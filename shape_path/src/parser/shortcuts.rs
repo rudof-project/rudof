@@ -3,8 +3,8 @@
 //! `shortcut ::= ("@" | "~" | "$") iri`
 
 use super::lexical::{iri, token};
-use crate::compact::{IRes, Span};
-use crate::shexpath::{Attribute, AttributeOrAny, Axis, Comparator, Filter, Operand, RValue, ShExPath, Step, TermType};
+use super::span::{IRes, Span};
+use crate::{Attribute, AttributeOrAny, Axis, Comparator, Filter, Operand, RValue, ShExPath, Step, TermType};
 use nom::{Parser, branch::alt, combinator::map, sequence::preceded};
 use prefixmap::IriRef;
 
@@ -19,7 +19,7 @@ pub(super) fn shortcut(i: Span) -> IRes<Vec<Step>> {
 }
 
 /// `@label` is `/shapes/*[id = label][assert count() = 1]/shapeExpr`.
-fn shape_label_shortcut(label: IriRef) -> Vec<Step> {
+pub(crate) fn shape_label_shortcut(label: IriRef) -> Vec<Step> {
     vec![
         Step::child(AttributeOrAny::Attribute(Attribute::Shapes)),
         Step::child(AttributeOrAny::Any)
@@ -30,7 +30,7 @@ fn shape_label_shortcut(label: IriRef) -> Vec<Step> {
 }
 
 /// `~iri` is `/thisShapeExpr::Shape/expression/thisTripleExpr::TripleConstraint[predicate = iri]`.
-fn predicate_shortcut(predicate: IriRef) -> Vec<Step> {
+pub(crate) fn predicate_shortcut(predicate: IriRef) -> Vec<Step> {
     vec![
         Step::axis(Axis::ThisShapeExpr).with_filter(Filter::TermType(TermType::Shape)),
         Step::child(AttributeOrAny::Attribute(Attribute::Expression)),
@@ -41,7 +41,7 @@ fn predicate_shortcut(predicate: IriRef) -> Vec<Step> {
 }
 
 /// `$label` is `/descendant::[id = label][assert count() = 1]`.
-fn triple_expr_label_shortcut(label: IriRef) -> Vec<Step> {
+pub(crate) fn triple_expr_label_shortcut(label: IriRef) -> Vec<Step> {
     vec![
         Step::axis(Axis::Descendant)
             .with_filter(id_is(label))

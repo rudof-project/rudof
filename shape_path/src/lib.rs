@@ -4,6 +4,9 @@
 //! [`ShExPathParser`] reads a path into a [`ShExPath`]. A path is
 //! evaluated over the ShExJ form of a schema, a [`ShExJDocument`], and selects
 //! [`ShExPathItem`]s: the nodes of that document, each with its [`Location`].
+//!
+//! This crate does not depend on `shex_ast`: a [`ShExJDocument`] is made from a ShExJ value, and
+//! `shex_ast::shexpath` makes one from a parsed schema.
 
 mod ast;
 mod document;
@@ -11,14 +14,14 @@ mod error;
 mod eval;
 mod item;
 mod parser;
-mod shexj;
+mod schema_path;
 
 pub use ast::*;
 pub use document::*;
 pub use error::*;
 pub use item::*;
 pub use parser::*;
-pub use shexj::*;
+pub use schema_path::*;
 
 #[cfg(test)]
 mod tests {

@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use crate::cli::parser::CommonArgsAll;
 use crate::cli::wrappers::{
-    DataFormatCli, DataReaderModeCli, RecursionSemanticsCli, ResultValidationFormatCli, ShExFormatCli,
-    ShaclValidationModeCli, ShapeMapFormatCli, ValidationModeCli, ValidationSortByModeCli,
+    DataFormatCli, DataReaderModeCli, RecursionSemanticsCli, ResultValidationFormatCli, ShExDetailsLayoutCli,
+    ShExFormatCli, ShaclValidationModeCli, ShapeMapFormatCli, ValidationModeCli, ValidationSortByModeCli,
 };
 use clap::Args;
 use rudof_lib::formats::InputSpec;
@@ -132,6 +132,18 @@ pub struct ValidateArgs {
     )]
     pub result_format: ResultValidationFormatCli,
 
+    #[arg(
+        long = "details-layout",
+        value_name = "LAYOUT",
+        ignore_case = true,
+        help = "In ShEx mode, where the details result format writes the details of each result: \
+                'below' (default) writes a summary in each row and the details below the table, \
+                'table' writes all the details in the table",
+        default_value_t = ShExDetailsLayoutCli::Below,
+        value_enum
+    )]
+    pub details_layout: ShExDetailsLayoutCli,
+
     #[arg(long = "map-state", value_name = "FILE", help = "MapState file name")]
     pub map_state: Option<PathBuf>,
 
@@ -143,7 +155,7 @@ pub struct ValidateArgs {
 
     #[arg(
         long = "statistics",
-        help = "Show the number of triples that the validation reads and the number of distinct triples. With ShEx, also show the number of valid and invalid triples"
+        help = "Show the number of triples that the validation reads and the number of distinct triples. and the number of valid and invalid triples"
     )]
     pub statistics: bool,
 
@@ -168,7 +180,7 @@ pub struct ValidateArgs {
     #[arg(
         long = "valid",
         value_name = "FILE",
-        help = "Write the valid subgraph to FILE: the triples that the conformant node/shape pairs match (ShEx only)"
+        help = "Write the valid subgraph to FILE: the triples that the conformant node/shape pairs match"
     )]
     pub valid: Option<PathBuf>,
 
@@ -184,7 +196,7 @@ pub struct ValidateArgs {
     #[arg(
         long = "invalid",
         value_name = "FILE",
-        help = "Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid (ShEx only)"
+        help = "Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid"
     )]
     pub invalid: Option<PathBuf>,
 

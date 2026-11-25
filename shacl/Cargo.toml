@@ -24,6 +24,7 @@ http-client = ["sparql", "sparql_service/http-client", "rudof_rdf/http-client"]
 anyhow.workspace = true
 dashmap.workspace = true
 either.workspace = true
+indexmap.workspace = true
 indoc.workspace = true
 itertools.workspace = true
 petgraph.workspace = true
@@ -51,7 +52,9 @@ oxrdf = { workspace = true, features = ["oxsdatatypes"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 libtest-mimic.workspace = true
-shacl_testsuite.workspace = true
+# Only a path, no version: shacl_testsuite is not published, and `cargo
+# publish` drops the dev-dependencies that have no version.
+shacl_testsuite = { path = "../shacl_testsuite" }
 
 [[example]]
 name = "endpoint_validation"

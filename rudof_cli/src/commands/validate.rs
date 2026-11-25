@@ -10,7 +10,7 @@ use crate::{
         base::{Command, CommandContext},
     },
 };
-use anyhow::{Result, bail};
+use anyhow::Result;
 
 /// Implementation of the `validate` command.
 ///
@@ -44,6 +44,7 @@ impl ValidateCommand {
             base_data: self.args.base_data.clone(),
             reader_mode: self.args.reader_mode,
             result_format: self.args.result_format.into(),
+            details_layout: self.args.details_layout,
             map_state: self.args.map_state.clone(),
             max_steps: self.args.max_steps,
             strategy: crate::cli::wrappers::EndpointStrategyCli::Sparql,
@@ -64,9 +65,6 @@ impl ValidateCommand {
 
     /// Convert ValidateArgs to ShaclValidateArgs  
     fn to_shacl_args(&self) -> Result<ShaclValidateArgs> {
-        if self.args.valid.is_some() || self.args.invalid.is_some() {
-            bail!("--valid and --invalid are only supported for ShEx validation");
-        }
         Ok(ShaclValidateArgs {
             data: self.args.data.clone(),
             data_format: self.args.data_format,
@@ -86,6 +84,10 @@ impl ValidateCommand {
             statistics: self.args.statistics,
             visited: self.args.visited.clone(),
             visited_format: self.args.visited_format,
+            valid: self.args.valid.clone(),
+            valid_format: self.args.valid_format,
+            invalid: self.args.invalid.clone(),
+            invalid_format: self.args.invalid_format,
             common: self.args.common.clone(),
         })
     }
