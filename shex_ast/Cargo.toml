@@ -34,7 +34,6 @@ serde.workspace = true
 serde_json.workspace = true
 rudof_rdf.workspace = true
 tabled.workspace = true
-term_size.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 tracing.workspace = true
