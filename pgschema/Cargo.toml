@@ -4,8 +4,8 @@ version.workspace = true
 edition = "2024"
 license = "MIT"
 description = "Prototype for PG-SChema with property constraints"
-homepage = "https://github.com/wesopapers/pgschemapc"
-repository = "https://github.com/wesopapers/pgschemapc"
+homepage.workspace = true
+repository.workspace = true
 keywords = ["pgschema", "property-graphs", "property-constraints"]
 categories = [
     "command-line-utilities",

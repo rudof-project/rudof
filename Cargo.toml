@@ -41,11 +41,12 @@ license = "MIT OR Apache-2.0"
 description = "RDF and Knowledge Graphs processing tool"
 repository = "https://github.com/rudof-project/rudof"
 homepage = "https://rudof-project.github.io/rudof"
-readme = "./README.md"
 keywords = ["rdf", "linked-data", "semantic-web", "shex"]
 categories = ["database"]
 authors = [
     "Jose Emilio Labra Gayo <labra@uniovi.es>",
+    "Álvaro García Fernández <garciafalvaro@uniovi.es>",
+    "Samuel Bustamante Larriet <bustamantesamuel@uniovi.es>",
     "Ángel Iglesias Préstamo <angel.iglesias.prestamo@gmail.com>",
     "Marc-Antoine Arnaud <marc-antoine.arnaud@luminvent.com>",
 ]
