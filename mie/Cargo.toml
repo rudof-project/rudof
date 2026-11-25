@@ -9,6 +9,9 @@ documentation = "https://docs.rs/mie"
 homepage.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 hashlink.workspace = true
 rudof_iri.workspace = true

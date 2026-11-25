@@ -9,6 +9,9 @@ documentation = "https://docs.rs/rbe"
 homepage.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 either.workspace = true
 hashbag.workspace = true

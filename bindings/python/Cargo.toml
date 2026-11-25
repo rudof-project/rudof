@@ -18,6 +18,9 @@ homepage = "https://rudof-project.github.io/rudof"
 documentation = "https://rudof-project.github.io/rudof/"
 keywords = ["semantic-web", "knowledge-graphs", "data-models", "python"]
 
+[lints]
+workspace = true
+
 [features]
 default = []
 stub-gen = ["pyo3-stub-gen"]

@@ -9,6 +9,9 @@ documentation = "https://docs.rs/shapes_comparator"
 homepage.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 rudof_config.workspace = true
 rudof_iri.workspace = true

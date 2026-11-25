@@ -9,6 +9,9 @@ documentation = "https://docs.rs/rdf_config"
 homepage.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 hashlink.workspace = true
 indexmap.workspace = true

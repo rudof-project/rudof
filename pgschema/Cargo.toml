@@ -14,6 +14,9 @@ categories = [
     "data-structures",
 ]
 
+[lints]
+workspace = true
+
 [dependencies]
 anyhow.workspace = true
 colored.workspace = true

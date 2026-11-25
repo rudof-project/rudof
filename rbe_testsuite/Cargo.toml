@@ -8,6 +8,9 @@ documentation = "https://docs.rs/rbe_testsuite"
 edition.workspace = true
 license.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 anyhow.workspace = true
 rbe.workspace = true

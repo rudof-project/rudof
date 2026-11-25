@@ -11,6 +11,9 @@ keywords.workspace = true
 categories.workspace = true
 authors.workspace = true
 
+[lints]
+workspace = true
+
 # The library also builds for WebAssembly (rudof_wasm): generation from schema text into
 # strings, without files, threads or the clock.
 [dependencies]

@@ -17,6 +17,9 @@ include = [
     "LICENSE-APACHE",
 ]
 
+[lints]
+workspace = true
+
 [features]
 default = [ "sparql", "comparison", "conversion", "dctap", "pg-db", "pgschema", "rdf-config" ]
 # Optional subsystems, which can be left out to make smaller builds (e.g. for
