@@ -9,6 +9,9 @@
   <a href="https://hub.docker.com/r/angelip2303/rudof"><img src="https://img.shields.io/docker/v/angelip2303/rudof?sort=semver&label=docker" alt="Docker Hub"></a>
   <a href="https://github.com/rudof-project/rudof/actions/workflows/ci.yml"><img src="https://github.com/rudof-project/rudof/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://rudof-project.github.io/rudof/"><img src="https://img.shields.io/badge/docs-manual-blue" alt="Documentation"></a>
+  <a href="https://deps.rs/repo/github/rudof-project/rudof"><img src="https://deps.rs/repo/github/rudof-project/rudof/status.svg" alt="Dependency Status"></a>
+  <a href="https://codescene.io/projects/72637"><img src="https://codescene.io/images/analyzed-by-codescene-badge.svg" alt="CodeScene general"></a>
+  <a href="https://github.com/pre-commit/pre-commit"><img src="https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit" alt="pre-commit"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License"></a>
 </p>
 
@@ -31,6 +34,7 @@ rudof is a semantic-less tool for the Semantic Web. It validates and processes k
 - [DCTAP](https://www.dublincore.org/specifications/dctap/) and [rdf-config](https://github.com/dbcls/rdf-config) data models.
 - Comparison of schemas, also across languages, and of RDF graphs.
 - Generation of synthetic data from ShEx, SHACL and PG-Schema schemas.
+- [LinkML](https://linkml.io/)
 
 ## Installation
 

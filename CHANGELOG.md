@@ -10,14 +10,36 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 
 ## [Unreleased]
+### Changed
+- README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
+
+### Removed
+- `shapemap_oxgraph`: an old crate that was not in the workspace ([#975](https://github.com/rudof-project/rudof/issues/975)).
+
+## 0.3.42
 ### Fixed
+- `rudof_rdf`: `is_isomorphic` gave random results for RDF 1.2 graphs with blank nodes only in triple terms; it now uses the `is_subgraph` search when the canonical forms are different.
+
+### Changed
+- CI: the GitHub Pages workflow uses `configure-pages` v6, `upload-pages-artifact` v5 and `deploy-pages` v5, because the deploy job did not find the artifact.
+
+## 0.3.41
+### Added
+- `shacl`, `rudof_lib`, `rudof_cli`: SHACL validation writes the valid subgraph and the invalid subgraph with `--valid` and `--invalid`, as ShEx validation does (native engine only) ([#972](https://github.com/rudof-project/rudof/issues/972)).
+- `rudof_wasm`: `validateShex` and `validateShacl` take a `subgraphs` argument, and the report then has `validTriples`, `invalidTriples`, `validSubgraph` and `invalidSubgraph` ([#972](https://github.com/rudof-project/rudof/issues/972)).
+- `pyrudof`: `validate_shex` and `validate_shacl` take `subgraphs=True`, and the report then has `valid_triples`, `invalid_triples`, `serialize_valid_triples()` and `serialize_invalid_triples()` ([#972](https://github.com/rudof-project/rudof/issues/972)).
+
+### Fixed
+- `pyrudof`: the docstrings of the subgraph properties do not stop the Sphinx docs build.
 - `pgschema`: the build script generates the parsers into `OUT_DIR` instead of `src/`, so the crate builds from a read-only source tree. This fixes the docs.rs builds of `pgschema` and of the crates that depend on it.
 - `rudof_lib`: docs.rs builds the documentation without the `pg-db` feature, which needs a prebuilt library that docs.rs cannot download.
 - `rudof_cli`: "Ouput" typo in the help of `--result-format`.
+- 
 ### Changed
 - `rudof_mcp`: no longer enables the `pg-db` feature of `rudof_lib`, which the server does not use.
 - Documentation: the user manual has a new structure, for users only. Contributor and design documentation moved to `dev-docs/`, and the internals of each crate to its README. Every crate has a README with the same structure.
 - `shape_path`, `shex_ast`, `shex_validation`, `rudof_lib`: ShExPath moved from `shex_ast` to the new `shape_path` crate, with no change in behaviour ([#969](https://github.com/rudof-project/rudof/issues/969)). `shape_path` does not depend on `shex_ast`, and `shex_ast::shexpath` re-exports it, so `shex_ast::shexpath::*` keeps working. `ShExJDocument::new(&Schema)` is now `shex_ast::shexpath::shexj_document(&Schema)`, and `ShExJDocument::from_value` makes a document from any ShExJ value.
+- `shex_ast`: `ShExJDocument::new(&Schema)` is now `shex_ast::shexpath::shexj_document(&Schema)`, and `ShExJDocument::from_value` makes a document from any ShExJ value ([#969](https://github.com/rudof-project/rudof/issues/969)).
 
 ## 0.3.40
 ### Added
