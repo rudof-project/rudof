@@ -28,7 +28,7 @@ by the project lead.
 
 Maintainers who can run the `Release` workflow and publish to crates.io and npm. Publishing a
 release follows the checklist in
-[Releases](https://rudof-project.github.io/rudof/contributing/releases.html).
+[Releases](https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/releases.md).
 
 ### Project lead
 
@@ -47,7 +47,7 @@ working on that area.
   doubt, ask in the issue rather than in the pull request.
 - **Disagreements** are settled by discussion. If that fails, the project lead decides.
 - **Changes to these policies** (this file, `CONTRIBUTING.md`, the pages under
-  `docs/src/contributing/`, the issue templates and `.github/labels.yml`) can be debated in the
+  `dev-docs/contributing/`, the issue templates and `.github/labels.yml`) can be debated in the
   corresponding discussion and are handled as pull requests like any other. The policy for the
   internal board is not here: it lives in `rudof-project/weso_rudof`.
 

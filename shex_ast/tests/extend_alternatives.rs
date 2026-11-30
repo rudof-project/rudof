@@ -1,6 +1,6 @@
 //! Tests for `SchemaIR::extend_alternatives`: resolution of extended parents that are
 //! references, ShapeAnds and ShapeOrs into selection alternatives.
-//! See docs/src/internals/feasibility-model.md §3.
+//! See dev-docs/shex/feasibility-model.md §3.
 
 use rudof_iri::iri;
 use shex_ast::ShapeLabelIdx;

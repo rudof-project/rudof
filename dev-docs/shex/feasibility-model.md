@@ -88,7 +88,7 @@ above the virtual root (§3, §4).
 
 ## 2. Worked example A: `person-OneOf.shex` → feasibility structure {#2-worked-example-a}
 
-[`examples/shex/person-OneOf.shex`](../../../examples/shex/person-OneOf.shex) keeps all disjunction inside one
+[`examples/shex/person-OneOf.shex`](../../examples/shex/person-OneOf.shex) keeps all disjunction inside one
 triple expression; rudof validates it today via `rbe` derivatives. It grounds the tables on
 a schema rudof already handles, and shows what `F` adds.
 
@@ -106,7 +106,7 @@ EachOf(
   t_badge  ex:badgeNumber xsd:integer      [1,1] )
 ```
 
-**alice** ([`examples/shex/person-Engineer.ttl`](../../../examples/shex/person-Engineer.ttl)) has 10 triples.
+**alice** ([`examples/shex/person-Engineer.ttl`](../../examples/shex/person-Engineer.ttl)) has 10 triples.
 Every predicate here belongs to exactly one TC, so candidate sets are singletons and there
 are 9 classes (the two `ex:rolls` triples share the candidate set `{t_rolls}` and form one
 class of size 2). Initial intervals: `hi(t_rolls) = 2`; `hi = 1` for the 7 present
@@ -134,7 +134,7 @@ the choice once — which is precisely why it is worth supporting.
 
 ## 3. Worked example B: `person-extends.shex` → selection alternatives {#3-worked-example-b}
 
-[`examples/shex/person-extends.shex`](../../../examples/shex/person-extends.shex):
+[`examples/shex/person-extends.shex`](../../examples/shex/person-extends.shex):
 `<Person> EXTENDS @<Contact1> EXTENDS @<Tools> CLOSED { ex:badgeNumber xsd:integer }`.
 
 **Step 1 — resolve each parent into *alternatives*** (DNF over *shape atoms*), by structural
