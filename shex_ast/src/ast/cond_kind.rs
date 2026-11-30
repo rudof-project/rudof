@@ -482,3 +482,53 @@ pub(crate) fn check_node_max_length(node: &Node, len: usize) -> CResult<()> {
         }))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const XSD: &str = "http://www.w3.org/2001/XMLSchema#";
+
+    /// Checks `"lexical_form"^^xsd:local` against the datatype `xsd:local`, as a ShEx
+    /// node constraint does.
+    fn check(lexical_form: &str, xsd_local: &str) -> CResult<()> {
+        let datatype = IriS::new_unchecked(&format!("{XSD}{xsd_local}"));
+        let node = Node::literal(ConcreteLiteral::DatatypeLiteral {
+            lexical_form: lexical_form.to_string(),
+            datatype: IriRef::iri(datatype.clone()),
+        });
+        check_node_datatype(&node, &datatype)
+    }
+
+    // Ill-typed literals do not match their datatype, for xsd:date, xsd:time and xsd:int as for
+    // the numeric types (issue #980)
+    #[test]
+    fn ill_typed_dates_times_and_ints_do_not_match_their_datatype() {
+        for (lexical_form, xsd_local) in [
+            ("2024-13-45", "date"),
+            ("2024-02-30", "date"),
+            ("25:61:00", "time"),
+            ("not-a-number", "int"),
+            ("2147483648", "int"),
+        ] {
+            let result = check(lexical_form, xsd_local);
+            assert!(
+                matches!(
+                    result.as_ref().map_err(|e| e.as_ref()),
+                    Err(SchemaIRError::WrongDatatypeLiteralMatch { .. })
+                ),
+                "\"{lexical_form}\"^^xsd:{xsd_local}: {result:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn valid_dates_times_and_ints_match_their_datatype() {
+        for (lexical_form, xsd_local) in [("2024-02-29", "date"), ("13:20:00", "time"), ("-2147483648", "int")] {
+            assert!(
+                check(lexical_form, xsd_local).is_ok(),
+                "\"{lexical_form}\"^^xsd:{xsd_local}"
+            );
+        }
+    }
+}
