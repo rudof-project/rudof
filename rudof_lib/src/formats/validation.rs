@@ -684,7 +684,7 @@ impl Display for ResultPgSchemaValidationFormat {
             ResultPgSchemaValidationFormat::Json => "json",
             ResultPgSchemaValidationFormat::Csv => "csv",
         };
-        write!(f, "{}", s)
+        write!(f, "{s}")
     }
 }
 

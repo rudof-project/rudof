@@ -67,7 +67,7 @@ impl DependencyGraph {
 impl Display for DependencyGraph {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for (source, target, posneg) in self.graph.edge_references() {
-            writeln!(f, "{} -{}-> {} ", source, posneg, target,)?;
+            writeln!(f, "{source} -{posneg}-> {target} ",)?;
         }
         Ok(())
     }

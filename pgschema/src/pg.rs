@@ -209,7 +209,7 @@ impl Display for PropertyGraph {
                 .find(|(_, id)| *id == node_id)
                 .map(|(label, _)| label)
                 .unwrap_or(&node_id_str);
-            writeln!(f, "Node {}: {}", node_label, node)?;
+            writeln!(f, "Node {node_label}: {node}")?;
         }
         for (edge_id, edge) in self.edges.iter() {
             let edge_id_str = edge_id.to_string();
@@ -219,7 +219,7 @@ impl Display for PropertyGraph {
                 .find(|(_, id)| *id == edge_id)
                 .map(|(label, _)| label)
                 .unwrap_or(&edge_id_str);
-            writeln!(f, "Edge {}: {}", edge_label, edge)?;
+            writeln!(f, "Edge {edge_label}: {edge}")?;
         }
         Ok(())
     }

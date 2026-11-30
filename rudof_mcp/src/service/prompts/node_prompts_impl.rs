@@ -57,10 +57,7 @@ pub async fn explore_rdf_node_prompt_impl(
     let messages = vec![
         PromptMessage::new_text(
             Role::User,
-            format!(
-                "Explore RDF node `{}` with mode: **{}**, predicates: {}",
-                node, mode_str, predicates_display
-            ),
+            format!("Explore RDF node `{node}` with mode: **{mode_str}**, predicates: {predicates_display}"),
         ),
         PromptMessage::new_text(
             Role::Assistant,
@@ -132,8 +129,6 @@ pub async fn explore_rdf_node_prompt_impl(
         ),
     ];
 
-    Ok(GetPromptResult::new(messages).with_description(format!(
-        "Explore RDF node {} ({}, predicates: {})",
-        node, mode_description, predicates_display
-    )))
+    Ok(GetPromptResult::new(messages)
+        .with_description(format!("Explore RDF node {node} ({mode_description}, predicates: {predicates_display})")))
 }

@@ -73,10 +73,7 @@ fn test_extract_shacl_shapes_from_loaded_data() {
     assert!(serialized.contains("CompanyShape") || serialized.contains("company"));
     assert!(serialized.contains("name") || serialized.contains("age"));
 
-    println!(
-        "\n===== test_extract_shacl_shapes_from_loaded_data =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_shacl_shapes_from_loaded_data =====\n{serialized}============================================");
 }
 
 #[test]
@@ -134,10 +131,7 @@ fn test_extract_shacl_shapes_mixed_data() {
     assert!(serialized.contains("PersonShape") || serialized.contains("person"));
     assert!(serialized.contains("name"));
 
-    println!(
-        "\n===== test_extract_shacl_shapes_mixed_data =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_shacl_shapes_mixed_data =====\n{serialized}============================================");
 }
 
 #[test]
@@ -268,10 +262,7 @@ fn test_extract_and_serialize_complex_shapes() {
     assert!(serialized.contains("AddressShape") || serialized.contains("address"));
     assert!(serialized.contains("email") || serialized.contains("age"));
 
-    println!(
-        "\n===== test_extract_and_serialize_complex_shapes =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_and_serialize_complex_shapes =====\n{serialized}============================================");
 }
 
 #[test]
@@ -344,10 +335,7 @@ fn test_extract_shapes_then_load_separate_schema() {
     assert!(!serialized2.contains("Shape1") && !serialized2.contains("Class1"));
     assert!(serialized2.contains("Shape2") || serialized2.contains("Class2"));
 
-    println!(
-        "\n===== test_extract_shapes_then_load_separate_schema =====\n{}============================================",
-        serialized2
-    );
+    println!("\n===== test_extract_shapes_then_load_separate_schema =====\n{serialized2}============================================");
 }
 
 #[test]
@@ -394,10 +382,7 @@ fn test_extract_shacl_shapes_with_lists() {
     assert!(serialized.contains("PersonShape") || serialized.contains("person"));
     assert!(serialized.contains("status") || serialized.contains("role"));
 
-    println!(
-        "\n===== test_extract_shacl_shapes_with_lists =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_shacl_shapes_with_lists =====\n{serialized}============================================");
 }
 
 #[test]
@@ -458,10 +443,7 @@ fn test_extract_shapes_multiple_data_sources() {
     assert!(serialized.contains("PersonShape") || serialized.contains("person"));
     assert!(serialized.contains("CompanyShape") || serialized.contains("company"));
 
-    println!(
-        "\n===== test_extract_shapes_multiple_data_sources =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_shapes_multiple_data_sources =====\n{serialized}============================================");
 }
 
 #[test]
@@ -536,8 +518,5 @@ fn test_extract_shapes_with_merge() {
     assert!(serialized.contains("PersonShape") || serialized.contains("person"));
     assert!(serialized.contains("CompanyShape") || serialized.contains("company"));
 
-    println!(
-        "\n===== test_extract_shapes_with_merge =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_extract_shapes_with_merge =====\n{serialized}============================================");
 }

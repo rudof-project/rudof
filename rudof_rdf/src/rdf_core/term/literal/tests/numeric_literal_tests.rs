@@ -283,7 +283,7 @@ proptest! {
         prop_assert!(result.is_ok());
 
         if let Ok(NumericLiteral::Decimal(d)) = result {
-            let str_repr = format!("{}.{}", whole, fraction);
+            let str_repr = format!("{whole}.{fraction}");
             let expected = Decimal::from_str_exact(&str_repr).unwrap();
             prop_assert_eq!(d, expected);
         }

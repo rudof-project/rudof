@@ -34,7 +34,7 @@ impl Display for Iri {
             Iri::String(s) => s,
             Iri::IriS(iri_s) => iri_s.as_str(),
         };
-        write!(f, "{}", str)
+        write!(f, "{str}")
     }
 }
 

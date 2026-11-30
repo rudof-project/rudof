@@ -88,10 +88,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
     let messages = vec![
         PromptMessage::new_text(
             Role::User,
-            format!(
-                "Guide me through {} validation.\nNode: {}\nShape: {}",
-                technology_label, node_display, shape_display
-            ),
+            format!("Guide me through {technology_label} validation.\nNode: {node_display}\nShape: {shape_display}"),
         ),
         PromptMessage::new_text(
             Role::Assistant,

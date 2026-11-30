@@ -26,7 +26,7 @@ impl<'de> Visitor<'de> for IriRefVisitor {
                     let local = parts[1].to_owned();
                     Ok(IriRef::Prefixed { prefix, local })
                 } else {
-                    Err(E::custom(format!("Invalid IRI or prefixed name: {}", v)))
+                    Err(E::custom(format!("Invalid IRI or prefixed name: {v}")))
                 }
             },
         }

@@ -1254,7 +1254,7 @@ impl NeighsRDF for OxigraphEndpoint {
             select_vars.join(" ")
         };
 
-        let query = format!("SELECT {} WHERE {{ {} {} {} }}", select_clause, s_str, p_str, o_str);
+        let query = format!("SELECT {select_clause} WHERE {{ {s_str} {p_str} {o_str} }}");
 
         let solutions = self.query_select(&query)?;
 
@@ -1854,7 +1854,7 @@ fn parse_sparql_ask_results(body: &str) -> Result<bool> {
     match json_parser.for_reader(sanitized.as_bytes())? {
         ReaderQueryResultsParserOutput::Boolean(b) => Ok(b),
         _ => Err(OxigraphEndpointError::ParsingBody {
-            body: format!("Expected boolean ASK result, got: {}", body),
+            body: format!("Expected boolean ASK result, got: {body}"),
         }),
     }
 }
@@ -1911,7 +1911,7 @@ fn parse_sparql_json_results(body: &str) -> Result<Vec<OxQuerySolution>> {
         solutions
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| OxigraphEndpointError::ParsingBody {
-                body: format!("Error parsing solution: {}", e),
+                body: format!("Error parsing solution: {e}"),
             })
     } else {
         Err(OxigraphEndpointError::ParsingBody { body: body.to_owned() })

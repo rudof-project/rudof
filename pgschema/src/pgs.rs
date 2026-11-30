@@ -198,7 +198,7 @@ impl PropertyGraphSchema {
         if let Some(node_id) = self.node_names.get(type_name) {
             if let Some(spec) = self.node_types.get(node_id) {
                 match spec.semantics(self) {
-                    Ok(semantics) => Ok(format!("Semantics of {}: {}", type_name, semantics)),
+                    Ok(semantics) => Ok(format!("Semantics of {type_name}: {semantics}")),
                     Err(e) => Err(e),
                 }
             } else {
@@ -207,7 +207,7 @@ impl PropertyGraphSchema {
         } else if let Some(edge_id) = self.edge_names.get(type_name) {
             if let Some(spec) = self.edge_types.get(edge_id) {
                 match spec.semantics(self) {
-                    Ok(semantics) => Ok(format!("Semantics of {}: {}", type_name, semantics)),
+                    Ok(semantics) => Ok(format!("Semantics of {type_name}: {semantics}")),
                     Err(e) => Err(e),
                 }
             } else {
@@ -226,11 +226,11 @@ impl Display for PropertyGraphSchema {
         writeln!(f, "Property Graph Schema:")?;
         writeln!(f, "Node Types:")?;
         for (id, node) in &self.node_types {
-            writeln!(f, "  {}: {}", id, node)?;
+            writeln!(f, "  {id}: {node}")?;
         }
         writeln!(f, "Edge Types:")?;
         for (id, edge) in &self.edge_types {
-            writeln!(f, "  {}: {}", id, edge)?;
+            writeln!(f, "  {id}: {edge}")?;
         }
         Ok(())
     }

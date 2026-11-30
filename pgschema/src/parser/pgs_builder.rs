@@ -351,7 +351,7 @@ fn get_value(value: SingleValue) -> Result<Value, PgsError> {
         SingleValue::NumberValue(str_number_) => {
             let number = str_number_
                 .parse::<i32>()
-                .map_err(|_| PgsError::InvalidNumber(format!("Invalid number value: {}", str_number_)))?;
+                .map_err(|_| PgsError::InvalidNumber(format!("Invalid number value: {str_number_}")))?;
             Ok(Value::int(number))
         },
         SingleValue::DateValue(date) => {

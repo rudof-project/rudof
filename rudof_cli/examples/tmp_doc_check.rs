@@ -11,7 +11,7 @@ use std::str::FromStr;
 fn core() {
     let mut rudof = Rudof::new(RudofConfig::default());
     let version = rudof.version().execute();
-    println!("Rudof version: {}", version);
+    println!("Rudof version: {version}");
     rudof.update_config(RudofConfig::default());
     rudof.reset_all().execute();
 }
@@ -88,7 +88,7 @@ fn data_endpoint() {
 
     let endpoints = rudof.list_endpoints().execute().unwrap();
     for (name, url) in endpoints {
-        println!("{}, {}", name, url);
+        println!("{name}, {url}");
     }
 }
 

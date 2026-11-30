@@ -38,10 +38,7 @@ WHERE {
     assert!(serialized.contains("?name"));
     assert!(serialized.contains("WHERE") || serialized.to_uppercase().contains("WHERE"));
 
-    println!(
-        "\n===== test_load_and_serialize_basic_select_query =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_basic_select_query =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -73,10 +70,7 @@ WHERE {
     assert!(serialized.contains("?person"));
     assert!(serialized.contains("foaf:name") || serialized.contains("name"));
 
-    println!(
-        "\n===== test_load_and_serialize_construct_query =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_construct_query =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -105,10 +99,7 @@ WHERE {
     assert!(serialized.contains("?age"));
     assert!(serialized.contains("FILTER") || serialized.to_uppercase().contains("FILTER"));
 
-    println!(
-        "\n===== test_load_and_serialize_query_with_filter =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_query_with_filter =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -139,10 +130,7 @@ WHERE {
     assert!(serialized.contains("?person"));
     assert!(serialized.contains("OPTIONAL") || serialized.to_uppercase().contains("OPTIONAL"));
 
-    println!(
-        "\n===== test_load_and_serialize_query_with_optional =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_query_with_optional =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -168,8 +156,5 @@ ASK {
     assert!(serialized.contains("ASK") || serialized.to_uppercase().contains("ASK"));
     assert!(serialized.contains("Person") || serialized.contains("ex:Person"));
 
-    println!(
-        "\n===== test_load_and_serialize_ask_query =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_ask_query =====\n{serialized}\n============================================");
 }

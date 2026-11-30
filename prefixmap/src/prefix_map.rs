@@ -399,7 +399,7 @@ impl PrefixMap {
     /// # Ok::<(), PrefixMapError>(())
     /// ```
     pub fn qualify(&self, iri: &IriS) -> String {
-        self.qualify_optional(iri).unwrap_or_else(|| format!("<{}>", iri))
+        self.qualify_optional(iri).unwrap_or_else(|| format!("<{iri}>"))
     }
 
     /// Qualifies an IRI against a [`PrefixMap`]
@@ -694,7 +694,7 @@ impl PrefixMap {
 impl Display for PrefixMap {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (alias, iri) in self.map.iter() {
-            writeln!(f, "prefix {}: <{}>", alias, iri)?
+            writeln!(f, "prefix {alias}: <{iri}>")?
         }
         Ok(())
     }

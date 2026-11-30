@@ -44,7 +44,7 @@ impl SemanticActionExtension for MapActionExtension {
         if let Some(param) = parameter {
             trace!("Parameter: {}", param);
             let iri = IriS::parse_turtle(param.trim()).map_err(|e| SemanticActionError::InvalidParameter {
-                details: format!("Invalid IRI parameter: {}", e),
+                details: format!("Invalid IRI parameter: {e}"),
             })?;
             if let Some(object) = context.o() {
                 trace!("Object from context: {}", object);

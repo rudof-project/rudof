@@ -115,7 +115,7 @@ impl CacheHeader {
         read_exact(reader, &mut magic, "magic bytes")?;
         if &magic != MAGIC {
             return Err(Box::new(SchemaIRError::CacheReadError {
-                msg: format!("Not a SchemaIR cache: expected magic {:?}, found {:?}", MAGIC, magic),
+                msg: format!("Not a SchemaIR cache: expected magic {MAGIC:?}, found {magic:?}"),
             }));
         }
 

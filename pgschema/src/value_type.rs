@@ -97,20 +97,20 @@ impl ValueType {
                         Ok(true) => continue,
                         Ok(false) => {
                             return Either::Left(vec![PgsError::ConditionFailed {
-                                condition: format!("{}", cond),
-                                value: format!("{}", value),
+                                condition: format!("{cond}"),
+                                value: format!("{value}"),
                             }]);
                         },
                         Err(e) => return Either::Left(vec![e]),
                     }
                 }
                 Either::Right(vec![Evidence::ConditionPassed {
-                    condition: format!("{}", cond),
-                    values: format!("{:?}", values),
+                    condition: format!("{cond}"),
+                    values: format!("{values:?}"),
                 }])
             },
             ValueType::Any => Either::Right(vec![Evidence::Any {
-                values: format!("{:?}", values),
+                values: format!("{values:?}"),
             }]),
             ValueType::BoolType(card) => {
                 if !card.contains(values.len()) {
@@ -146,14 +146,14 @@ where
 impl Display for ValueType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ValueType::StringType(card) => write!(f, "String({})", card),
-            ValueType::IntegerType(card) => write!(f, "Integer({})", card),
-            ValueType::DateType(card) => write!(f, "Date({})", card),
-            ValueType::Intersection(a, b) => write!(f, "({} ∩ {})", a, b),
-            ValueType::Union(a, b) => write!(f, "({} ∪ {})", a, b),
-            ValueType::Cond(expr) => write!(f, "Condition({})", expr),
+            ValueType::StringType(card) => write!(f, "String({card})"),
+            ValueType::IntegerType(card) => write!(f, "Integer({card})"),
+            ValueType::DateType(card) => write!(f, "Date({card})"),
+            ValueType::Intersection(a, b) => write!(f, "({a} ∩ {b})"),
+            ValueType::Union(a, b) => write!(f, "({a} ∪ {b})"),
+            ValueType::Cond(expr) => write!(f, "Condition({expr})"),
             ValueType::Any => write!(f, "ANY"),
-            ValueType::BoolType(card) => write!(f, "Bool({})", card),
+            ValueType::BoolType(card) => write!(f, "Bool({card})"),
         }
     }
 }

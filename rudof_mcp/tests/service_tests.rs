@@ -222,8 +222,7 @@ mod tool_router_tests {
         for expected in expected_tools {
             assert!(
                 tool_names.iter().any(|n| n == expected),
-                "Expected tool '{}' should be present",
-                expected
+                "Expected tool '{expected}' should be present"
             );
         }
     }
@@ -276,8 +275,7 @@ mod prompt_router_tests {
         for expected in expected_prompts {
             assert!(
                 prompt_names.iter().any(|n| n == expected),
-                "Expected prompt '{}' should be present",
-                expected
+                "Expected prompt '{expected}' should be present"
             );
         }
     }

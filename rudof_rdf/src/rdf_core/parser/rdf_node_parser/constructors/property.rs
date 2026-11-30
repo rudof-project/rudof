@@ -397,7 +397,7 @@ where
                 let rdf_lit: RDF::Literal = term_to_literal::<RDF>(&t)?;
 
                 let slit: ConcreteLiteral = rdf_lit.clone().try_into().map_err(|_| RDFError::DefaultError {
-                    msg: format!("Error converting literal {} to SLiteral", rdf_lit),
+                    msg: format!("Error converting literal {rdf_lit} to SLiteral"),
                 })?;
 
                 Ok(slit)

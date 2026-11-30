@@ -162,7 +162,7 @@ fn show_errors(errors: &[PgsError]) -> String {
 impl Display for TypeMap {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for ass in &self.associations {
-            writeln!(f, "  {}", ass)?;
+            writeln!(f, "  {ass}")?;
         }
         Ok(())
     }

@@ -138,7 +138,7 @@ pub async fn node_info_impl(
 
     if let Err(e) = showing_node_info.with_show_colors(false).execute() {
         return Ok(ToolExecutionError::with_hint(
-            format!("Node not found: {}", e),
+            format!("Node not found: {e}"),
             "Verify the node exists in the loaded RDF data. Use the correct IRI or prefixed name.",
         )
         .into_call_tool_result());
@@ -170,7 +170,7 @@ pub async fn node_info_impl(
         Ok(arcs) => arcs,
         Err(e) => {
             return Ok(ToolExecutionError::with_hint(
-                format!("Failed to walk the neighborhood of {}: {}", node, e),
+                format!("Failed to walk the neighborhood of {node}: {e}"),
                 "Give the predicates as angle-bracketed IRIs or prefixed names",
             )
             .into_call_tool_result());

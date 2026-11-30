@@ -35,7 +35,7 @@ impl Pred {
         if self.is_direct {
             iri_str
         } else {
-            format!("^{}", iri_str)
+            format!("^{iri_str}")
         }
     }
 }

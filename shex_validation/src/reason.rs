@@ -317,7 +317,7 @@ impl Reason {
         let root_str = self.root_qualified(nodes_prefixmap, schema, width)?;
         let mut tree = Tree::new(root_str);
         self.build_tree(&mut tree, nodes_prefixmap, schema, width)?;
-        write!(writer, "{}", tree).map_err(|e| PrefixMapError::IOError { error: e.to_string() })?;
+        write!(writer, "{tree}").map_err(|e| PrefixMapError::IOError { error: e.to_string() })?;
         Ok(())
     }
 
@@ -441,8 +441,7 @@ impl Display for Reason {
                 reasons,
             } => write!(
                 f,
-                "Partition passed. Node {node}, shape: {shape}, idx: {idx}, partition: {}, reasons: {reasons}",
-                partition,
+                "Partition passed. Node {node}, shape: {shape}, idx: {idx}, partition: {partition}, reasons: {reasons}",
             ),
             Reason::ParentShapeNodeConstraint { node, idx, nc } => write!(
                 f,

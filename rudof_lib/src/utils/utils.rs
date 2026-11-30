@@ -41,7 +41,7 @@ pub(crate) fn normalize_iri_str(s: &str, mode: IriNormalizationMode) -> String {
                 && !trimmed.starts_with('"')
                 && trimmed.contains("://");
             if is_bare_iri {
-                format!("<{}>", trimmed)
+                format!("<{trimmed}>")
             } else {
                 trimmed.to_owned()
             }

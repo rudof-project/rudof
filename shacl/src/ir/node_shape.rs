@@ -299,7 +299,7 @@ impl Display for IRNodeShape {
         }
 
         if let Some(deactivated) = self.deactivated() {
-            writeln!(f, " Deactivated: {}", deactivated)?;
+            writeln!(f, " Deactivated: {deactivated}")?;
         }
         if self.severity() != &Severity::Violation {
             writeln!(f, " Severity: {}", self.severity())?;

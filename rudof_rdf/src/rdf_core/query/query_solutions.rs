@@ -175,7 +175,7 @@ fn write_csv_table<S: Rdf>(
                     let object = S::term_as_object(term)?;
                     match object {
                         Object::Iri(iri) => prefixmap.qualify(&iri),
-                        Object::BlankNode(blank_node) => format!("_:{}", blank_node),
+                        Object::BlankNode(blank_node) => format!("_:{blank_node}"),
                         Object::Literal(literal) => literal.to_string(),
                         Object::Triple {
                             subject,
@@ -230,7 +230,7 @@ fn write_ascii_table<S: Rdf>(
                     let object = S::term_as_object(term)?;
                     match object {
                         Object::Iri(iri) => prefixmap.qualify(&iri),
-                        Object::BlankNode(blank_node) => format!("_:{}", blank_node),
+                        Object::BlankNode(blank_node) => format!("_:{blank_node}"),
                         Object::Literal(literal) => literal.to_string(),
                         Object::Triple {
                             subject,

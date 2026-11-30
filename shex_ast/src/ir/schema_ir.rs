@@ -750,7 +750,7 @@ impl SchemaIR {
         if let Some(label) = self.shape_label_from_idx(idx) {
             self.show_label(label)
         } else {
-            format!("_:{}", idx)
+            format!("_:{idx}")
         }
     }
 
@@ -859,7 +859,7 @@ impl SchemaIR {
                 if let Some(label) = self.shape_label_from_idx(idx) {
                     self.show_label(label)
                 } else {
-                    format!("@{}", idx)
+                    format!("@{idx}")
                 }
             })
             .collect();
@@ -873,13 +873,13 @@ impl SchemaIR {
             let from_str = if let Some(label) = self.shape_label_from_idx(&from_resolved) {
                 self.show_label(label)
             } else {
-                format!("@{}", from_resolved)
+                format!("@{from_resolved}")
             };
 
             let to_str = if let Some(label) = self.shape_label_from_idx(&to_resolved) {
                 self.show_label(label)
             } else {
-                format!("@{}", to_resolved)
+                format!("@{to_resolved}")
             };
 
             let mut path_parts = vec![from_str.clone()];
@@ -893,7 +893,7 @@ impl SchemaIR {
                 let shape_str = if let Some(label) = self.shape_label_from_idx(&resolved) {
                     self.show_label(label)
                 } else {
-                    format!("@{}", resolved)
+                    format!("@{resolved}")
                 };
                 path_parts.push(shape_str);
             }
@@ -903,7 +903,7 @@ impl SchemaIR {
             let first_part = format!("{} <--[NOT]-- {}", path_parts[0], path_parts[1]);
             let positive_path = path_parts[2..path_parts.len()].join(" <-- ");
 
-            let path = format!("{} <-- {}", first_part, positive_path);
+            let path = format!("{first_part} <-- {positive_path}");
 
             edges.push(path);
         }

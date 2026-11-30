@@ -45,7 +45,7 @@ impl Display for Card {
             Card::One => write!(f, "1"),
             Card::ZeroOrMore => write!(f, "0..*"),
             Card::OneOrMore => write!(f, "1..*"),
-            Card::Range(min, max) => write!(f, "{}..{}", min, max),
+            Card::Range(min, max) => write!(f, "{min}..{max}"),
         }
     }
 }
@@ -70,7 +70,7 @@ impl Display for Max {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Max::Unbounded => write!(f, "∞"),
-            Max::Bounded(n) => write!(f, "{}", n),
+            Max::Bounded(n) => write!(f, "{n}"),
         }
     }
 }

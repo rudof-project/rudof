@@ -64,10 +64,7 @@ fn test_load_shapemap_compact_success() {
     assert!(serialized.contains("alice"));
     assert!(serialized.contains("PersonShape"));
 
-    println!(
-        "\n===== test_load_shapemap_compact_success =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_shapemap_compact_success =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -120,10 +117,7 @@ fn test_load_shapemap_replace() {
     assert!(serialized.contains("bob"));
     assert!(serialized.contains("EmployeeShape"));
 
-    println!(
-        "\n===== test_load_shapemap_replace =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_shapemap_replace =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -268,10 +262,7 @@ fn test_load_shapemap_with_base_nodes() {
 
     assert!(serialized.contains("alice"));
 
-    println!(
-        "\n===== test_load_shapemap_with_base_nodes =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_shapemap_with_base_nodes =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -318,8 +309,5 @@ fn test_serialize_shapemap_json() {
     // JSON format check
     assert!(serialized.contains("{") && serialized.contains("}"));
 
-    println!(
-        "\n===== test_serialize_shapemap_json =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_serialize_shapemap_json =====\n{serialized}\n============================================");
 }

@@ -33,5 +33,5 @@ fn show_details(details: &Either<Vec<PgsError>, Vec<Evidence>>) -> String {
             .collect::<Vec<_>>()
             .join("\n   "),
     };
-    format!(" Details:   {}", details_str)
+    format!(" Details:   {details_str}")
 }

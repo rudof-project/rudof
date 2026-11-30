@@ -166,7 +166,7 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
             Ok(())
         } else {
             Err(RudofError::InputSpec(InputSpecError::InvalidInput {
-                error: format!("Invalid prefix declaration: '{}'", content),
+                error: format!("Invalid prefix declaration: '{content}'"),
             }))
         }
     };
@@ -263,7 +263,7 @@ fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name
 
     data_reader.read_to_string(&mut data_content).map_err(|error| {
         Box::new(DataError::DataSourceSpec {
-            message: format!("Failed to read data from '{}': {error}", source_name),
+            message: format!("Failed to read data from '{source_name}': {error}"),
         })
     })?;
 

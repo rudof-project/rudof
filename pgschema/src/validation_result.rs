@@ -80,7 +80,7 @@ impl Display for ValidationResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Result - valid?: {}: ", self.is_valid)?;
         for association in &self.associations {
-            write!(f, "\n{}", association)?;
+            write!(f, "\n{association}")?;
         }
         Ok(())
     }

@@ -1546,7 +1546,7 @@ impl QueryRDF for OxigraphInMemory {
         if let Some(store) = &self.store {
             let parsed_query = SparqlEvaluator::new().parse_query(query_str).map_err(|e| {
                 OxigraphInMemoryError::ParsingQueryError {
-                    msg: format!("Error parsing query: {}", e),
+                    msg: format!("Error parsing query: {e}"),
                 }
             })?;
 
@@ -1556,7 +1556,7 @@ impl QueryRDF for OxigraphInMemory {
                     .execute()
                     .map_err(|e| OxigraphInMemoryError::RunningQueryError {
                         query: query_str.to_owned(),
-                        msg: format!("Error executing query: {}", e),
+                        msg: format!("Error executing query: {e}"),
                     })?;
 
             let solutions = cnv_query_results(query_results)?;
@@ -1619,7 +1619,7 @@ fn cnv_query_results(
             solution_result
                 .map(cnv_query_solution)
                 .map_err(|e| OxigraphInMemoryError::QueryResultError {
-                    msg: format!("Error getting query solution: {}", e),
+                    msg: format!("Error getting query solution: {e}"),
                 })
         })
         .collect()

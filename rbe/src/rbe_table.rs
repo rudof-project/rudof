@@ -361,7 +361,7 @@ where
             .keys()
             .map(|k| {
                 let cond = self.find_cond(k).unwrap();
-                format!("{} {}", k, cond)
+                format!("{k} {cond}")
             })
             .collect::<Vec<_>>()
             .join(", ")

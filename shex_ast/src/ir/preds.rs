@@ -25,7 +25,7 @@ impl Preds {
             .map(|pred| pred.show_qualified(prefixmap))
             .collect::<Vec<String>>()
             .join(", ");
-        format!("[{}]", preds_str)
+        format!("[{preds_str}]")
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &Pred> {

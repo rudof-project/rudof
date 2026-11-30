@@ -54,13 +54,13 @@ impl RecordType {
         let (missing_record_type_keys, extra_record_keys) = compare_keys(&record_type_keys, &record_keys);
         if non_empty(&missing_record_type_keys) {
             return Left(vec![PgsError::MissingKeys {
-                keys: format!("{:?}", missing_record_type_keys),
+                keys: format!("{missing_record_type_keys:?}"),
                 record_type: self.to_string(),
             }]);
         }
         if non_empty(&extra_record_keys) && !self.open {
             return Left(vec![PgsError::ExtraKeysNotOpen {
-                keys: format!("{:?}", extra_record_keys),
+                keys: format!("{extra_record_keys:?}"),
                 record_type: self.to_string(),
             }]);
         }
@@ -121,7 +121,7 @@ impl Display for RecordType {
             .map
             .iter()
             .sorted_by_key(|(k, _)| *k)
-            .map(|(k, v)| format!("{}: {}", k, v))
+            .map(|(k, v)| format!("{k}: {v}"))
             .collect();
         write!(f, "{{{}}}", entries.join(", "))
     }

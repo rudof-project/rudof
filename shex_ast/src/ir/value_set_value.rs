@@ -270,7 +270,7 @@ impl ValueSetValue {
                 s
             },
             ValueSetValue::Language { language_tag } => {
-                format!("@{}", language_tag)
+                format!("@{language_tag}")
             },
             ValueSetValue::LanguageStem { stem } => {
                 format!("@{stem}~")

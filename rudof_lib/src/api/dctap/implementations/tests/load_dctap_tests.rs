@@ -39,10 +39,7 @@ fn test_load_and_serialize_basic_dctap_csv() {
     assert!(serialized.contains("schema:name") || serialized.contains("name"));
     assert!(serialized.contains("schema:age") || serialized.contains("age"));
 
-    println!(
-        "\n===== test_load_and_serialize_basic_dctap_csv =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_load_and_serialize_basic_dctap_csv =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -67,8 +64,5 @@ fn test_serialize_dctap_json_format() {
     // Verify it's valid JSON
     assert!(serde_json::from_str::<serde_json::Value>(&serialized).is_ok());
 
-    println!(
-        "\n===== test_serialize_dctap_json_format =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_serialize_dctap_json_format =====\n{serialized}\n============================================");
 }

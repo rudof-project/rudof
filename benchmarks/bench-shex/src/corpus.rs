@@ -91,11 +91,11 @@ fn load_case(spec: CaseSpec, root: &Path) -> anyhow::Result<Case> {
         .parent()
         .ok_or_else(|| anyhow::anyhow!("schema has no parent dir: {}", schema_path.display()))?;
     let base_str = format!("file://{}/", schema_dir.display());
-    let base = IriS::new(&base_str).with_context(|| format!("create base IRI from {}", base_str))?;
+    let base = IriS::new(&base_str).with_context(|| format!("create base IRI from {base_str}"))?;
 
     let source_iri_str = format!("file://{}", schema_path.display());
     let source_iri =
-        IriS::new(&source_iri_str).with_context(|| format!("create source IRI from {}", source_iri_str))?;
+        IriS::new(&source_iri_str).with_context(|| format!("create source IRI from {source_iri_str}"))?;
 
     Ok(Case {
         id: spec.id,

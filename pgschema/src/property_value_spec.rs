@@ -95,11 +95,11 @@ impl PropertyValue {
 impl Display for PropertyValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            PropertyValue::EachOf(left, right) => write!(f, "{} , {}", left, right),
-            PropertyValue::OneOf(left, right) => write!(f, "({} | {})", left, right),
-            PropertyValue::Property(key, type_spec) => write!(f, "{}: {}", key, type_spec),
+            PropertyValue::EachOf(left, right) => write!(f, "{left} , {right}"),
+            PropertyValue::OneOf(left, right) => write!(f, "({left} | {right})"),
+            PropertyValue::Property(key, type_spec) => write!(f, "{key}: {type_spec}"),
             PropertyValue::OptionalProperty(key, type_spec) => {
-                write!(f, "{}: {} (optional)", key, type_spec)
+                write!(f, "{key}: {type_spec} (optional)")
             },
             PropertyValue::Empty => write!(f, "Empty"),
         }
@@ -132,8 +132,8 @@ impl PropertyValueSpec {}
 impl Display for PropertyValueSpec {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            PropertyValueSpec::Closed(pv) => write!(f, "{}", pv),
-            PropertyValueSpec::Open(pv) => write!(f, "{} OPEN", pv),
+            PropertyValueSpec::Closed(pv) => write!(f, "{pv}"),
+            PropertyValueSpec::Open(pv) => write!(f, "{pv} OPEN"),
         }
     }
 }

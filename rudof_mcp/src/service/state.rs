@@ -175,9 +175,9 @@ pub enum StatePersistenceError {
 impl std::fmt::Display for StatePersistenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Io(e) => write!(f, "IO error: {}", e),
-            Self::Json(e) => write!(f, "JSON error: {}", e),
-            Self::RdfSerialization(e) => write!(f, "RDF serialization error: {}", e),
+            Self::Io(e) => write!(f, "IO error: {e}"),
+            Self::Json(e) => write!(f, "JSON error: {e}"),
+            Self::RdfSerialization(e) => write!(f, "RDF serialization error: {e}"),
         }
     }
 }

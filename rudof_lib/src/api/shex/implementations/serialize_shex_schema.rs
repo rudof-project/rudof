@@ -162,7 +162,7 @@ fn serialize_schema_ir<W: io::Write>(rudof: &Rudof, writer: &mut W) -> Result<()
     let shex_schema_ir = rudof.shex_schema_ir.as_ref().ok_or(ShExError::NoShExSchemaLoaded)?;
     writeln!(writer, "# ShEx Schema Internal Representation (IR):")
         .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
-    writeln!(writer, "{}", shex_schema_ir).map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
+    writeln!(writer, "{shex_schema_ir}").map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
     Ok(())
 }
 
@@ -216,7 +216,7 @@ fn serialize_schema(
             let shex_schema_ir = rudof.shex_schema_ir.as_ref().ok_or(ShExError::NoShExSchemaLoaded)?;
             writeln!(writer, "# ShEx Schema Internal Representation (IR):")
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
-            writeln!(writer, "{}", shex_schema_ir)
+            writeln!(writer, "{shex_schema_ir}")
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
         },
         ShExFormat::Turtle

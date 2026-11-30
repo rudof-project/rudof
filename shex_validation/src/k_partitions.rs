@@ -173,7 +173,7 @@ mod tests {
         let predicates = build_predicates(&triple_exprs).collect::<Vec<_>>();
         let mut count = 0;
         for (i, partition) in KPartitionIteratorMultiPredicate::new(data.clone(), predicates).enumerate() {
-            println!("{}: {:?}", i, partition);
+            println!("{i}: {partition:?}");
             count += 1;
         }
         /*
@@ -205,7 +205,7 @@ mod tests {
         let predicates = build_predicates(&triple_exprs).collect::<Vec<_>>();
         let mut count = 0;
         for (i, partition) in KPartitionIteratorMultiPredicate::new(data.clone(), predicates).enumerate() {
-            println!("{}: {:?}", i, partition);
+            println!("{i}: {partition:?}");
             count += 1;
         }
         /*

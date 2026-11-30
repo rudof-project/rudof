@@ -807,7 +807,7 @@ impl AST2IR {
             sem_actions_conds.push(cond);
             Ok((
                 MatchCond::and(sem_actions_conds),
-                format!("value expression {} + semantic actions", display),
+                format!("value expression {display} + semantic actions"),
             ))
         } else {
             Ok((cond, display))

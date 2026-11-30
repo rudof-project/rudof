@@ -88,13 +88,13 @@ impl FormalBaseType {
             if record_type.conforms(content).is_right() {
                 return Either::Right(vec![Evidence::LabelsContentConforms {
                     labels: labels.iter().cloned().collect::<Vec<_>>().join(", ").to_string(),
-                    record: format!("{}", content),
-                    type_content: format!("{}", record_type),
+                    record: format!("{content}"),
+                    type_content: format!("{record_type}"),
                 }]);
             };
         }
         Either::Left(vec![PgsError::RecordContentFails {
-            record: format!("{}", content),
+            record: format!("{content}"),
             type_content: self
                 .content
                 .iter()
@@ -213,7 +213,7 @@ impl Display for FormalBaseType {
                 write!(
                     f,
                     "Content({})",
-                    content.iter().map(|c| format!("{}", c)).collect::<Vec<_>>().join(", ")
+                    content.iter().map(|c| format!("{c}")).collect::<Vec<_>>().join(", ")
                 )
             },
             FormalBaseType { labels, content, .. } => {
@@ -232,17 +232,17 @@ impl Display for FormalBaseType {
                 let value_spec = if !content.is_empty() {
                     format!(
                         "Content({})",
-                        content.iter().map(|c| format!("{}", c)).collect::<Vec<_>>().join(", ")
+                        content.iter().map(|c| format!("{c}")).collect::<Vec<_>>().join(", ")
                     )
                 } else {
                     String::new()
                 };
                 if !spec.is_empty() && !value_spec.is_empty() {
-                    write!(f, "{}, {}", spec, value_spec)
+                    write!(f, "{spec}, {value_spec}")
                 } else if !spec.is_empty() {
-                    write!(f, "{}", spec)
+                    write!(f, "{spec}")
                 } else if !value_spec.is_empty() {
-                    write!(f, "{}", value_spec)
+                    write!(f, "{value_spec}")
                 } else {
                     write!(f, "Empty")
                 }

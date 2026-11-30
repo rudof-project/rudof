@@ -34,7 +34,7 @@ ex:PersonShape a sh:NodeShape ;
 "#;
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure generator with property_fill_probability = 0.5
@@ -67,18 +67,10 @@ ex:PersonShape a sh:NodeShape ;
     // So 3-sigma is +/- 48. Range [452, 548].
     // Let's be generous: [400, 600].
 
-    println!("Total property triples generated: {}", property_triples);
+    println!("Total property triples generated: {property_triples}");
 
-    assert!(
-        property_triples >= 400,
-        "Too few properties generated: {}",
-        property_triples
-    );
-    assert!(
-        property_triples <= 600,
-        "Too many properties generated: {}",
-        property_triples
-    );
+    assert!(property_triples >= 400, "Too few properties generated: {property_triples}");
+    assert!(property_triples <= 600, "Too many properties generated: {property_triples}");
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -98,15 +90,12 @@ ex:ManyPropsShape a sh:NodeShape ;
     );
 
     for i in 1..=20 {
-        shacl_schema.push_str(&format!(
-            "    sh:property [ sh:path ex:p{} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n",
-            i
-        ));
+        shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
     }
     shacl_schema.push_str("    .\n");
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure with max_properties_per_instance = 5
@@ -133,7 +122,7 @@ ex:ManyPropsShape a sh:NodeShape ;
         .count();
     let property_triples = total_triples - type_triples;
 
-    println!("Total property triples (max=5): {}", property_triples);
+    println!("Total property triples (max=5): {property_triples}");
 
     // 10 entities * 5 properties = 50 properties
     assert_eq!(
@@ -158,15 +147,12 @@ ex:RandomPropsShape a sh:NodeShape ;
     );
 
     for i in 1..=10 {
-        shacl_schema.push_str(&format!(
-            "    sh:property [ sh:path ex:p{} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n",
-            i
-        ));
+        shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
     }
     shacl_schema.push_str("    .\n");
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure with Strategy::Random and Prob=0.5
@@ -196,7 +182,7 @@ ex:RandomPropsShape a sh:NodeShape ;
         .count();
     let property_triples = total_triples - type_triples;
 
-    println!("Total property triples (Random Strategy): {}", property_triples);
+    println!("Total property triples (Random Strategy): {property_triples}");
 
     // 20 entities * 5 properties = 100 properties
     assert_eq!(
@@ -207,12 +193,8 @@ ex:RandomPropsShape a sh:NodeShape ;
     // 5. Verify that not all instances have the SAME 5 properties (random selection)
     // We can't easily parse NTriples here without a parser, but we can check if all p1..p10 are present in the file
     for i in 1..=10 {
-        let prop = format!("http://example.org/p{}", i);
-        assert!(
-            output_content.contains(&prop),
-            "Property {} should appear at least once in 20 entities",
-            prop
-        );
+        let prop = format!("http://example.org/p{i}");
+        assert!(output_content.contains(&prop), "Property {prop} should appear at least once in 20 entities");
     }
 }
 
@@ -232,15 +214,12 @@ ex:VariancePropsShape a sh:NodeShape ;
     );
 
     for i in 1..=20 {
-        shacl_schema.push_str(&format!(
-            "    sh:property [ sh:path ex:p{} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n",
-            i
-        ));
+        shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
     }
     shacl_schema.push_str("    .\n");
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure with Variance = 0.8
@@ -286,21 +265,19 @@ ex:VariancePropsShape a sh:NodeShape ;
     }
 
     let counts: Vec<usize> = counts_per_subject.values().cloned().collect();
-    println!("Property counts per instance: {:?}", counts);
+    println!("Property counts per instance: {counts:?}");
 
     assert!(!counts.is_empty(), "Should have generated entities");
 
     let min_count = *counts.iter().min().unwrap();
     let max_count = *counts.iter().max().unwrap();
 
-    println!("Min count: {}, Max count: {}", min_count, max_count);
+    println!("Min count: {min_count}, Max count: {max_count}");
 
     // Assert significant variance
     assert!(
         max_count - min_count >= 3,
-        "Should have variance in property counts. Range got: {}-{}",
-        min_count,
-        max_count
+        "Should have variance in property counts. Range got: {min_count}-{max_count}"
     );
 
     // Also assert we are somewhat within expected range [2, 18]
@@ -326,7 +303,7 @@ ex:ExcludeShape a sh:NodeShape ;
 "#;
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure with excluded_properties = ["http://example.org/skip"]
@@ -374,7 +351,7 @@ ex:ShapeLow a sh:NodeShape ;
 "#;
 
     let mut schema_file = NamedTempFile::new().unwrap();
-    writeln!(schema_file, "{}", shacl_schema).unwrap();
+    writeln!(schema_file, "{shacl_schema}").unwrap();
     let output_file = NamedTempFile::new().unwrap();
 
     // 2. Configure default prob=1.0, but override ShapeLow to be 0.0

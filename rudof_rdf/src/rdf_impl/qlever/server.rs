@@ -106,7 +106,7 @@ impl QleverServer {
                     use bollard::models::{PortBinding, PortMap};
                     let mut bindings: PortMap = std::collections::HashMap::new();
                     bindings.insert(
-                        format!("{}/tcp", container_port),
+                        format!("{container_port}/tcp"),
                         Some(vec![PortBinding {
                             host_ip: Some("0.0.0.0".to_owned()),
                             host_port: Some(host_port.to_string()),

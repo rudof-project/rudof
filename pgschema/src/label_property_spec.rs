@@ -95,14 +95,14 @@ impl Display for LabelPropertySpec {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             LabelPropertySpec::Empty => write!(f, "Empty"),
-            LabelPropertySpec::Label(label) => write!(f, "Label({})", label),
-            LabelPropertySpec::Ref(type_name) => write!(f, "Ref({})", type_name),
-            LabelPropertySpec::Optional(spec) => write!(f, "Optional({})", spec),
-            LabelPropertySpec::And(left, right) => write!(f, "And({}, {})", left, right),
-            LabelPropertySpec::Or(left, right) => write!(f, "Or({}, {})", left, right),
-            LabelPropertySpec::Open(spec) => write!(f, "Open({})", spec),
+            LabelPropertySpec::Label(label) => write!(f, "Label({label})"),
+            LabelPropertySpec::Ref(type_name) => write!(f, "Ref({type_name})"),
+            LabelPropertySpec::Optional(spec) => write!(f, "Optional({spec})"),
+            LabelPropertySpec::And(left, right) => write!(f, "And({left}, {right})"),
+            LabelPropertySpec::Or(left, right) => write!(f, "Or({left}, {right})"),
+            LabelPropertySpec::Open(spec) => write!(f, "Open({spec})"),
             LabelPropertySpec::Content(spec, value_spec) => {
-                write!(f, "Content({}, {})", spec, value_spec)
+                write!(f, "Content({spec}, {value_spec})")
             },
         }
     }

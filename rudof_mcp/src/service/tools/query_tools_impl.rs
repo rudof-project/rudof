@@ -88,7 +88,7 @@ async fn generate_sparql_from_natural_language(
                                     - Make the query efficient and correct
                                     - If you need to guess prefixes, use common ones like rdf:, rdfs:, xsd:, ex:, etc."#;
 
-    let user_message = format!("Generate a SPARQL query for: {}", natural_language);
+    let user_message = format!("Generate a SPARQL query for: {natural_language}");
 
     // Sampling is the client's to provide. Asking a client that never declared
     // it yields an opaque "method not found", so say what is missing instead.
@@ -220,7 +220,7 @@ pub async fn execute_sparql_query_impl(
     // Guard: SELECT queries only support the 'internal' result format.
     if matches!(query_type, Some("SELECT")) && result_format != ResultQueryFormatParam::Internal {
         return Ok(ToolExecutionError::with_hint(
-            format!("Format '{}' is not yet supported for SELECT queries", result_format),
+            format!("Format '{result_format}' is not yet supported for SELECT queries"),
             "SELECT queries only support 'internal' format. Omit result_format or use 'internal'.",
         )
         .into_call_tool_result());
@@ -304,10 +304,7 @@ pub async fn execute_sparql_query_impl(
         QueryResultKind::Ask => format!("Answer: {}", response.boolean.unwrap_or_default()),
         QueryResultKind::Construct => "Constructed an RDF graph".to_owned(),
     };
-    let summary = format!(
-        "SPARQL query executed.\n{}\nResult format: {}\nResult size: {} bytes",
-        outcome, result_format, result_size_bytes
-    );
+    let summary = format!("SPARQL query executed.\n{outcome}\nResult format: {result_format}\nResult size: {result_size_bytes} bytes");
 
     let mut result = CallToolResult::success(vec![ContentBlock::text(summary)]);
     result.structured_content = Some(structured);

@@ -36,7 +36,7 @@ pub enum ServiceCreationError {
 impl std::fmt::Display for ServiceCreationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::RudofError(e) => write!(f, "Failed to initialize Rudof: {}", e),
+            Self::RudofError(e) => write!(f, "Failed to initialize Rudof: {e}"),
         }
     }
 }

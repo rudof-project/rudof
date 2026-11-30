@@ -61,7 +61,7 @@ impl Value {
             _ => Err(PgsError::TypeMismatch {
                 operation: ">".into(),
                 expected: "Integer".into(),
-                found: format!("{:?}", other),
+                found: format!("{other:?}"),
             }),
         }
     }
@@ -73,7 +73,7 @@ impl Value {
             _ => Err(PgsError::TypeMismatch {
                 operation: "<".into(),
                 expected: "Integer".into(),
-                found: format!("{:?}", other),
+                found: format!("{other:?}"),
             }),
         }
     }
@@ -85,7 +85,7 @@ impl Value {
             _ => Err(PgsError::TypeMismatch {
                 operation: "<=".into(),
                 expected: "Integer".into(),
-                found: format!("{:?}", other),
+                found: format!("{other:?}"),
             }),
         }
     }
@@ -97,7 +97,7 @@ impl Value {
             _ => Err(PgsError::TypeMismatch {
                 operation: ">=".into(),
                 expected: "Integer".into(),
-                found: format!("{:?}", other),
+                found: format!("{other:?}"),
             }),
         }
     }
@@ -115,7 +115,7 @@ impl Value {
             _ => Err(PgsError::TypeMismatch {
                 operation: "regex_match".into(),
                 expected: "String".into(),
-                found: format!("{:?}", self),
+                found: format!("{self:?}"),
             }),
         }
     }
@@ -124,10 +124,10 @@ impl Value {
 impl Display for Value {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Value::String(s) => write!(f, "{}", s),
-            Value::Integer(i) => write!(f, "{}", i),
-            Value::Date(d) => write!(f, "{}", d),
-            Value::Bool(b) => write!(f, "{}", b),
+            Value::String(s) => write!(f, "{s}"),
+            Value::Integer(i) => write!(f, "{i}"),
+            Value::Date(d) => write!(f, "{d}"),
+            Value::Bool(b) => write!(f, "{b}"),
         }
     }
 }

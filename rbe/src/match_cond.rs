@@ -92,7 +92,7 @@ where
     }
 
     pub fn show(&self) -> String {
-        format!("{}", self)
+        format!("{self}")
     }
 }
 

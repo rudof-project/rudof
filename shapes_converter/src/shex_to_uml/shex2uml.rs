@@ -643,22 +643,22 @@ fn string_facet2name(facet: &shex_ast::ast::xs_facet::StringFacet) -> Result<Nam
 fn numeric_facet2name(facet: &shex_ast::ast::xs_facet::NumericFacet) -> Result<Name, ShEx2UmlError> {
     match facet {
         shex_ast::ast::xs_facet::NumericFacet::MinInclusive(n) => {
-            Ok(Name::new(format!("minInclusive={}", n).as_str(), None))
+            Ok(Name::new(format!("minInclusive={n}").as_str(), None))
         },
         shex_ast::ast::xs_facet::NumericFacet::MinExclusive(n) => {
-            Ok(Name::new(format!("minExclusive={}", n).as_str(), None))
+            Ok(Name::new(format!("minExclusive={n}").as_str(), None))
         },
         shex_ast::ast::xs_facet::NumericFacet::MaxInclusive(n) => {
-            Ok(Name::new(format!("maxInclusive={}", n).as_str(), None))
+            Ok(Name::new(format!("maxInclusive={n}").as_str(), None))
         },
         shex_ast::ast::xs_facet::NumericFacet::MaxExclusive(n) => {
-            Ok(Name::new(format!("maxExclusive={}", n).as_str(), None))
+            Ok(Name::new(format!("maxExclusive={n}").as_str(), None))
         },
         shex_ast::ast::xs_facet::NumericFacet::TotalDigits(n) => {
-            Ok(Name::new(format!("totalDigits={}", n).as_str(), None))
+            Ok(Name::new(format!("totalDigits={n}").as_str(), None))
         },
         shex_ast::ast::xs_facet::NumericFacet::FractionDigits(n) => {
-            Ok(Name::new(format!("fractionDigits={}", n).as_str(), None))
+            Ok(Name::new(format!("fractionDigits={n}").as_str(), None))
         },
     }
 }

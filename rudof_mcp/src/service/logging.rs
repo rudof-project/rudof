@@ -108,7 +108,7 @@ fn truncate_text(text: &str) -> String {
         text.to_owned()
     } else {
         let truncated: String = text.chars().take(MAX_TEXT_FIELD_CHARS).collect();
-        format!("{}...[truncated]", truncated)
+        format!("{truncated}...[truncated]")
     }
 }
 

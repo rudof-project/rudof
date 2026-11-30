@@ -31,7 +31,7 @@ pub fn check_shex_schema<W: io::Write>(
     ) {
         Ok(_) => true,
         Err(e) => {
-            writeln!(writer, "Schema is malformed. Error during parsing:\n{}\n", e)
+            writeln!(writer, "Schema is malformed. Error during parsing:\n{e}\n")
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             false
         },
@@ -62,7 +62,7 @@ pub fn check_shex_schema<W: io::Write>(
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
 
             for shape in &shapes {
-                writeln!(writer, "    - {}", shape)
+                writeln!(writer, "    - {shape}")
                     .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             }
 
@@ -70,7 +70,7 @@ pub fn check_shex_schema<W: io::Write>(
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
 
             for path in &edges {
-                writeln!(writer, "    {}", path).map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
+                writeln!(writer, "    {path}").map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             }
 
             writeln!(writer).map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;

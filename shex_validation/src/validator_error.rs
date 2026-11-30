@@ -634,23 +634,18 @@ impl ValidatorError {
             ValidatorError::SchemaIRError { .. } => "Schema IRI error".to_owned(),
             ValidatorError::ShapeMapError { .. } => "Shape map error".to_owned(),
             ValidatorError::RbeFailed() => "Regular expression failed".to_owned(),
-            ValidatorError::PrefixMapError(err) => format!("Prefix map error: {}", err),
+            ValidatorError::PrefixMapError(err) => format!("Prefix map error: {err}"),
             ValidatorError::ShapeLabelNotFoundError { .. } => "Shape label not found".to_owned(),
             ValidatorError::ShapeExtendsError { .. } => "Shape extends error".to_owned(),
             ValidatorError::AddingNonConformantError { node, label, error } => {
-                format!(
-                    "Adding non-conformant for node: {} and label: {}, error: {}",
-                    node, label, error
-                )
+                format!("Adding non-conformant for node: {node} and label: {label}, error: {error}")
             },
-            ValidatorError::AddingConformantError { node, label, error } => format!(
-                "Adding conformant for node: {} and label: {}, error: {}",
-                node, label, error
-            ),
-            ValidatorError::AddingPendingError { node, label, error } => format!(
-                "Adding pending for node: {} and label: {}, error: {}",
-                node, label, error
-            ),
+            ValidatorError::AddingConformantError { node, label, error } => {
+                format!("Adding conformant for node: {node} and label: {label}, error: {error}")
+            },
+            ValidatorError::AddingPendingError { node, label, error } => {
+                format!("Adding pending for node: {node} and label: {label}, error: {error}")
+            },
             ValidatorError::ShapeExprNotFound { idx } => {
                 format!("Shape expression {} not found", show_label(idx, schema, width))
             },

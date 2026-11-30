@@ -40,9 +40,9 @@ impl Display for PartitionsDisplay {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut result = String::new();
         for partition in self.partitions.iter() {
-            result.push_str(&format!("{}", partition));
+            result.push_str(&format!("{partition}"));
         }
-        write!(f, "{}", result)
+        write!(f, "{result}")
     }
 }
 
@@ -83,7 +83,7 @@ impl PartitionDisplay {
             .iter()
             .map(|rbe| show_rbe_qualified(rbe, nodes_prefixmap, schema, width))
             .try_fold(String::new(), |acc, rbe_str| rbe_str.map(|s| acc + &s))?;
-        result.push_str(&format!("Expressions = [{}], ", rbe_str));
+        result.push_str(&format!("Expressions = [{rbe_str}], "));
         let neighs_str = self
             .neighs
             .iter()
@@ -96,7 +96,7 @@ impl PartitionDisplay {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        result.push_str(&format!("Neighbors: [{}]", neighs_str));
+        result.push_str(&format!("Neighbors: [{neighs_str}]"));
         Ok(result)
     }
 }
@@ -126,7 +126,7 @@ impl Display for PartitionDisplay {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut result = String::new();
         if let Some(label) = self.maybe_label {
-            result.push_str(&format!("Shape {} = ", label));
+            result.push_str(&format!("Shape {label} = "));
         } else {
             result.push_str("Base = ");
         }
@@ -136,14 +136,14 @@ impl Display for PartitionDisplay {
             .map(|rbe| rbe.to_string())
             .collect::<Vec<_>>()
             .join(", ");
-        result.push_str(&format!(" Expressions [{}]\n", rbe_str));
+        result.push_str(&format!(" Expressions [{rbe_str}]\n"));
         let neighs_str = self
             .neighs
             .iter()
             .map(|(pred, node, _context)| format!("{} {}", pred.iri(), node))
             .collect::<Vec<_>>()
             .join(", ");
-        result.push_str(&format!(" Neighbors: [{}]\n", neighs_str));
-        write!(f, "{}", result)
+        result.push_str(&format!(" Neighbors: [{neighs_str}]\n"));
+        write!(f, "{result}")
     }
 }

@@ -91,10 +91,7 @@ fn test_show_node_info_basic_outgoing() {
     assert!(output_str.contains("foaf:name"));
     assert!(output_str.contains("Alice"));
 
-    println!(
-        "\n===== test_show_node_info_basic_outgoing =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_basic_outgoing =====\n{output_str}============================================");
 }
 
 #[test]
@@ -119,10 +116,7 @@ fn test_show_node_info_basic_incoming() {
     assert!(output_str.contains("Incoming arcs"));
     assert!(output_str.contains("foaf:knows"));
 
-    println!(
-        "\n===== test_show_node_info_basic_incoming =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_basic_incoming =====\n{output_str}============================================");
 }
 
 #[test]
@@ -147,10 +141,7 @@ fn test_show_node_info_both_directions() {
     assert!(output_str.contains("Outgoing arcs"));
     assert!(output_str.contains("Incoming arcs"));
 
-    println!(
-        "\n===== test_show_node_info_both_directions =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_both_directions =====\n{output_str}============================================");
 }
 
 #[test]
@@ -178,10 +169,7 @@ fn test_show_node_info_with_predicate_filter() {
     // Should not contain other predicates
     assert!(!output_str.contains("foaf:knows") || output_str.matches("foaf:knows").count() == 0);
 
-    println!(
-        "\n===== test_show_node_info_with_predicate_filter =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_with_predicate_filter =====\n{output_str}============================================");
 }
 
 #[test]
@@ -207,10 +195,7 @@ fn test_show_node_info_multiple_predicates_filter() {
     assert!(output_str.contains("foaf:name"));
     assert!(output_str.contains("foaf:age"));
 
-    println!(
-        "\n===== test_show_node_info_multiple_predicates_filter =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_multiple_predicates_filter =====\n{output_str}============================================");
 }
 
 #[test]
@@ -237,10 +222,7 @@ fn test_show_node_info_depth_1() {
     // Should not show deeper levels at depth 1
     assert!(!output_str.contains("level2a"));
 
-    println!(
-        "\n===== test_show_node_info_depth_1 =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_depth_1 =====\n{output_str}============================================");
 }
 
 #[test]
@@ -267,10 +249,7 @@ fn test_show_node_info_depth_2() {
     // Should not show level 3 at depth 2
     assert!(!output_str.contains("level3a"));
 
-    println!(
-        "\n===== test_show_node_info_depth_2 =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_depth_2 =====\n{output_str}============================================");
 }
 
 #[test]
@@ -297,10 +276,7 @@ fn test_show_node_info_depth_3() {
     assert!(output_str.contains("level3a"));
     assert!(!output_str.contains("level4a"));
 
-    println!(
-        "\n===== test_show_node_info_depth_3 =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_depth_3 =====\n{output_str}============================================");
 }
 
 #[test]
@@ -325,10 +301,7 @@ fn test_show_node_info_incoming_depth_2() {
     assert!(output_str.contains("level1a"));
     assert!(output_str.contains("level0"));
 
-    println!(
-        "\n===== test_show_node_info_incoming_depth_2 =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_incoming_depth_2 =====\n{output_str}============================================");
 }
 
 #[test]
@@ -354,10 +327,7 @@ fn test_show_node_info_without_colors() {
     assert!(!output_str.contains('\u{1b}'));
     assert!(output_str.contains("foaf:name"));
 
-    println!(
-        "\n===== test_show_node_info_without_colors =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_without_colors =====\n{output_str}============================================");
 }
 
 // Colorization must depend only on the explicit `show_colors` flag, never on
@@ -435,10 +405,7 @@ fn test_show_node_info_default_values() {
 
     // Should use default mode (Outgoing), depth (1), no hyperlinks, colors enabled
     let output_str = String::from_utf8(output.into_inner()).unwrap();
-    println!(
-        "\n===== test_show_node_info_default_values =====\n{}============================================",
-        output_str
-    );
+    println!("\n===== test_show_node_info_default_values =====\n{output_str}============================================");
 }
 
 #[test]
