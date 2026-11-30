@@ -85,7 +85,7 @@ pub struct ShaclValidateArgs {
         long = "result-format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Ouput result format",
+        help = "Output result format",
         default_value_t = ResultShaclValidationFormatCli::Details
     )]
     pub result_format: ResultShaclValidationFormatCli,

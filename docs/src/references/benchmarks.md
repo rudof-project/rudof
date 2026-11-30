@@ -1,12 +1,14 @@
 # Benchmarks
 
-## SHACL Validation benchmarks
+## SHACL validation
 
-The following figures contain some information about benchmarks comparing SHACL validation in rudof with othre SHACL libraries.
+These figures compare the SHACL validation time of rudof with other SHACL libraries, for a conforming and a non-conforming RDF graph. The last two figures use the Python bindings.
+
+The [`benchmarks`](https://github.com/rudof-project/rudof/tree/master/benchmarks) folder of the repository has the ShEx benchmarks, which you can run locally.
 
 <figure>
     <img
-        src="https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/docs/src/assets/img/conformant.svg"
+        src="../assets/img/conformant.svg"
         alt="Conforming RDF graph against a SHACL shape"
     />
     <figcaption>
@@ -16,7 +18,7 @@ The following figures contain some information about benchmarks comparing SHACL 
 
 <figure>
     <img
-        src="https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/docs/src/assets/img/non-conformant.svg"
+        src="../assets/img/non-conformant.svg"
         alt="Non-conforming RDF graph against a SHACL shape"
     />
     <figcaption>
@@ -26,7 +28,7 @@ The following figures contain some information about benchmarks comparing SHACL 
 
 <figure>
     <img
-        src="https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/docs/src/assets/img/py-conformant.svg"
+        src="../assets/img/py-conformant.svg"
         alt="Conforming RDF graph against a SHACL shape, Python-bindings"
     />
     <figcaption>
@@ -36,7 +38,7 @@ The following figures contain some information about benchmarks comparing SHACL 
 
 <figure>
     <img
-        src="https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/docs/src/assets/img/py-non-conformant.svg"
+        src="../assets/img/py-non-conformant.svg"
         alt="Non-conforming RDF graph against a SHACL shape, Python-bindings"
     />
     <figcaption>

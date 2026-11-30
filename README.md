@@ -1,405 +1,125 @@
+<p align="center">
+  <img src="docs/src/assets/corp/rudof.svg" alt="rudof" width="300">
+</p>
+
+<p align="center">
+  <a href="https://crates.io/crates/rudof_cli"><img src="https://img.shields.io/crates/v/rudof_cli.svg?label=crates.io" alt="crates.io"></a>
+  <a href="https://pypi.org/project/pyrudof/"><img src="https://img.shields.io/pypi/v/pyrudof" alt="PyPI"></a>
+  <a href="https://www.npmjs.com/package/@rudof/rudof"><img src="https://img.shields.io/npm/v/@rudof/rudof" alt="npm"></a>
+  <a href="https://hub.docker.com/r/angelip2303/rudof"><img src="https://img.shields.io/docker/v/angelip2303/rudof?sort=semver&label=docker" alt="Docker Hub"></a>
+  <a href="https://github.com/rudof-project/rudof/actions/workflows/ci.yml"><img src="https://github.com/rudof-project/rudof/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://rudof-project.github.io/rudof/"><img src="https://img.shields.io/badge/docs-manual-blue" alt="Documentation"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License"></a>
+</p>
+
 # rudof
 
-[![Latest Version](https://img.shields.io/crates/v/rudof-cli.svg)](https://crates.io/crates/rudof-cli)
-[![PyPI](https://img.shields.io/pypi/v/pyrudof)](https://pypi.org/project/pyrudof/)
-[![rudof](https://github.com/rudof-project/rudof/actions/workflows/ci.yml/badge.svg)](https://github.com/rudof-project/rudof/actions/workflows/ci.yml)
-[![dependency status](https://deps.rs/repo/github/rudof-project/rudof/status.svg)](https://deps.rs/repo/github/rudof-project/rudof)
-[![CodeScene general](https://codescene.io/images/analyzed-by-codescene-badge.svg)](https://codescene.io/projects/72637)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+rudof is a semantic-less tool for the Semantic Web. It validates and processes knowledge graphs: RDF data and property graphs, and the languages that describe their structure. rudof is written in Rust. You can use it in these forms:
 
-
-This repo contains an RDF and Knowledge Graphs processing tool implemented in Rust.
-
-The implementation supports RDF and property graphs data, as well as 
-[ShEx](http://shex.io/),
-[SHACL](https://www.w3.org/TR/shacl/),
-[DCTap](https://www.dublincore.org/specifications/dctap/), 
-[PGSchema](https://dl.acm.org/doi/10.1145/3589778),
-and conversions between different RDF data modeling formalisms.
-
-The code can be used as a Rust library
-but it also contains a binary called `rudof`
-which can be used as an RDF playground.
-
-We provide binaries for Linux, Windows, Mac and Docker
-(see [releases](https://github.com/rudof-project/rudof/releases)),
-as well as Python bindings.
-
-- [Documentation](https://rudof-project.github.io/rudof/)
-- [Using rudof as Jupyter notebooks](https://rudof-project.github.io/tutorials)
-- [Installation](https://github.com/rudof-project/rudof?tab=readme-ov-file#installation)
-- [List of issues](https://github.com/rudof-project/rudof/issues)
-- [Contributing](./CONTRIBUTING.md)
-- [Discussion](https://github.com/rudof-project/rudof/discussions)
-- [FAQ](https://github.com/rudof-project/rudof/wiki/FAQ)
-- [How to guides](https://github.com/rudof-project/rudof/wiki/How%E2%80%90to-guides)
-- [Roadmap](https://github.com/rudof-project/rudof/issues/1)
-
-
->[!NOTE]
->Starting from version 0.2.17, all `rudof` dependencies are version-aligned. Therefore, if you need to use a specific dependency, it must match the same version used by rudof.
-
->[!WARNING]
->The use of versions between 0.2.19 and 0.3.0 (inclusive) is discouraged due to some problems with the CI/CD pipeline.
->Its possible that some of the published versions in that range may not work as expected, or even does not exist.
+- A command line tool, with an interactive shell.
+- A Rust library.
+- A Python package and a WebAssembly package.
+- An MCP server for AI assistants.
 
 ## Features
 
-`rudof` currently supports the following:
-
-- RDF and RDF 1.2 parsing, conversion and visualization.
-- SPARQL querying to RDF data and endpoints
-- Parsing SPARQL service description
-- ShEx
-- SHACL
-- DCTAP
-- Property graphs and Schemas for Property Graphs ([PGSchema]()https://dl.acm.org/doi/10.1145/3589778)
-
-Future features we are planning to add:
-
-- rdf-config
-- LinkML
+- RDF and RDF 1.2 data in Turtle, N-Triples, N-Quads, TriG, N3, RDF/XML and JSON-LD: parse, convert, inspect and draw.
+- Validation of RDF data with [ShEx](https://shex.io/) and [SHACL](https://www.w3.org/TR/shacl/), on local files or on SPARQL endpoints.
+- Validation of property graphs with [PG-Schema](https://arxiv.org/abs/2211.10962).
+- SPARQL queries on files and on remote endpoints such as Wikidata, and SPARQL service descriptions.
+- Conversion between data modeling languages (SHACL to ShEx, DCTAP to ShEx) and from schemas to UML diagrams, HTML pages and SPARQL queries.
+- [DCTAP](https://www.dublincore.org/specifications/dctap/) and [rdf-config](https://github.com/dbcls/rdf-config) data models.
+- Comparison of schemas, also across languages, and of RDF graphs.
+- Generation of synthetic data from ShEx, SHACL and PG-Schema schemas.
 
 ## Installation
 
-### Official releases
+| Channel | Command |
+| --- | --- |
+| Release binaries (Linux, Windows, macOS) | Download from the [latest release](https://github.com/rudof-project/rudof/releases/latest). |
+| Cargo | `cargo install rudof_cli` |
+| Debian | `sudo dpkg -i rudof_X.Y.Z_amd64.deb` (from the release), or the [Debian package](https://packages.debian.org/source/sid/rudof). |
+| Nix | `nix run github:rudof-project/rudof#rudof -- --help` |
+| Docker | `docker run --rm ghcr.io/rudof-project/rudof:latest --help` |
+| Python | `pip install pyrudof` |
+| JavaScript | `npm install @rudof/rudof` |
 
-You can download a binary from the [latest release](https://github.com/rudof-project/rudof/releases/latest) page.
-There you will also find the compiled packages
-for the installation on your system using a package manager.
+The [installation guide](https://rudof-project.github.io/rudof/general/installation.html) has the details for each channel.
 
-#### Published Debian packages
+## Quick start
 
-rudof is available as a [Debian package](https://packages.debian.org/source/sid/rudof) for Debian-based distributions (like Ubuntu).
-
-It is also possible to download the binary from <https://github.com/rudof-project/rudof/releases>
-and install the `.deb` package running the following commands after replacing X.X.X by the latest version:
-
-```sh
-wget https://github.com/rudof-project/rudof/releases/download/vX.X.X/rudof_vX.X.X_amd64.deb
-sudo dpkg -i rudof_vX.X.X_amd64.deb
-```
-
-#### Windows
-
-The binary can be downloaded from <https://github.com/rudof-project/rudof/releases>.
-
-#### Mac
-
-The binary is available at:
-<https://github.com/rudof-project/rudof/releases>
-so you can download the corresponding binary to your machine.
-
-The usual way to run/install a binary in Mac is to download it in a folder,
-add that folder to your PATH and activating the binary using:
-
-```sh
-chmod +x <binary_file>
-```
-
-After that, the processor may complain the first time about security
-and you have to agree to use it.
-Once you agree, it should work.
-
-<details markdown="block">
-<summary>Compiling from source</summary>
-
-### Compiling from source
-
-`rudof` has been implemented in Rust
-and is compiled using [cargo](https://doc.rust-lang.org/cargo/).
-The command `cargo run` can be used to compile and run locally the code.
-
-For example:
-
-```sh
-cargo run -- validate examples/user.ttl --schema examples/user.shex --shapemap examples/user.sm
-```
-
-#### Troubleshooting
-
-If the example doesn’t work as expected, here are a few things you can try:
-- **Use the --release flag** to compile in release mode, which can resolve some build issues and improve performance:
-
-```sh
-cargo build --release
-```
-
-which generates a binary in `target/release/rudof`. You can then run the example with:
-```
-target/release/rudof -- validate examples/user.ttl --schema examples/user.shex --shapemap examples/user.sm
-```
-
-- **Run the command inside WSL** (Windows Subsystem for Linux). If you're using Windows, compiling the project in WSL can help resolve environment-related issues, as Rust tends to compile more reliably and efficiently in Linux-based systems.
-
-### Compiling from source and installing the binary (Debian)
-
-Install `cargo deb` (only the first time)
-
-```sh
-cargo install cargo-deb
-```
-
-Create the `.deb` package by:
-
-```sh
-cargo deb
-```
-
-And run:
-
-```sh
-sudo dpkg -i target/debian/rudof_<VERSION>_amd64.deb
-```
-
-### Alternative for Linux
-
-To create a binary for Linux with debug information:
-
-```sh
-cargo build --target x86_64-unknown-linux-gnu
-```
-
-The binary will be created in: `target/x86_64-unknown-linux-gnu/debug/rudof`
-
-If you want a release binary which is more optimized, you can run:
-
-```sh
-cargo build --target x86_64-unknown-linux-gnu
-```
-
-In this case, the binary will be `target/x86_64-unknown-linux-gnu/release/rudof`
-
-## Docker
-
-The library is also published as a Docker image
-(`angelip2303/rudof:latest`).
-
-</details>
-
-## Usage
-
-### Some examples
-
-The folder `examples` contains several example files with ShEx schemas and RDF data.
-
-### Validate a simple RDF file with a ShEx schema using a ShapeMap
+The [`examples`](./examples) folder has ShEx schemas, SHACL shapes and RDF data. Validate RDF data with a ShEx schema and a ShapeMap:
 
 ```sh
 rudof validate examples/user.ttl --schema examples/user.shex --shapemap examples/user.sm
 ```
 
-We maintain a Wiki page with some common [Usage scenarios and How-to guides](https://github.com/rudof-project/rudof/wiki/Howto-guides).
-
-### Debugging information
-
-It is possible to change the debug level information with:
+Validate RDF data with SHACL shapes:
 
 ```sh
-export RUST_LOG=info
+rudof shacl-validate examples/book.ttl --shapes examples/simple_shacl.ttl
 ```
 
-where `value` can be `error`, `warn`, `info`, `debug` or `trace` to show more information. A
-bare level like this is automatically scoped to rudof's own crates, with dependencies (HTTP/TLS
-libraries, the shell's line editor, etc.) capped at `warn` — so `RUST_LOG=debug` won't flood
-your terminal with unrelated internals. Write a filter containing `=` or `,` yourself if you
-want more control (e.g. to also see a specific dependency's own logs), and it's used exactly
-as written:
-
-```
-export RUST_LOG=info,shacl_validation=trace,hyper=trace
-```
-
-In case you use nu_shell, you can use:
-
-```
-$env.RUST_LOG = 'info,shacl_validation=trace,hyper=trace'
-```
-
-This can also be set persistently in `rudof.toml` (`[logging] level = "debug"`, see the
-[Config reference](https://rudof-project.github.io/rudof/references/config.html#logging--diagnostic-output)),
-and, inside the interactive shell, changed live for the rest of the session with
-`config set logging.level debug` — unlike `$RUST_LOG`, which can only be read once, at
-process start.
-
-## Command line usage
+Run a SPARQL query:
 
 ```sh
-RDF and Knowledge Graphs processing tool
-
-Usage: rudof [OPTIONS] [COMMAND]
-
-Commands:
-  mcp                Export rudof as an MCP server
-  shapemap           Show information about ShEx ShapeMaps
-  shex               Show information about ShEx schemas
-  pgschema           Show information about Property Graph Schemas
-  validate           Validate RDF data using ShEx or SHACL
-  shex-validate      Validate RDF using ShEx schemas
-  shacl-validate     Validate RDF data using SHACL shapes
-  data               Show information about RDF data
-  node               Show information about a node in an RDF Graph
-  shacl              Show information about SHACL shapes
-  dctap              Arguments for the `dctap` command
-  convert            Arguments for the `convert` command
-  compare            Compare two shapes (which can be in different formats)
-  rdf-config         Show information about rdf config
-  service            Show information about SPARQL service
-  query              Run SPARQL queries
-  generate           Generate synthetic RDF data from ShEx or SHACL schemas
-  materialize        Materialize an RDF graph from a ShEx schema and Map semantic-action state
-  pgschema-validate  Validate Property Graph data using PGSchema
-  config             Dump the effective configuration rudof is using as TOML
-  help               Print this message or the help of the given subcommand(s)
-
-Options:
-  -d, --debug...  Increase logging verbosity
-  -h, --help      Print help
-  -V, --version   Print version
+rudof query examples/user.ttl --query examples/user.sparql
 ```
 
-You can see the [manual](https://rudof-project.github.io/rudof/)
+Run `rudof --help` for the list of commands. The [quick start](https://rudof-project.github.io/rudof/general/getting-started.html) of the manual has a full walkthrough.
 
-## Main modules
+## Documentation
 
-The repo is divided in the following modules:
+- [User manual](https://rudof-project.github.io/rudof/): installation, guides and the [CLI reference](https://rudof-project.github.io/rudof/cli_usage/index.html).
+- [Online demo](https://rudof-project.github.io/rudof/demo/index.html): rudof in the browser.
+- [Rust library guide](https://rudof-project.github.io/rudof/library/rust.html) and the [API reference](https://docs.rs/rudof_lib).
+- [Python documentation](https://pyrudof.readthedocs.io) and [Jupyter tutorials](https://rudof-project.github.io/tutorials).
+- [FAQ](https://rudof-project.github.io/rudof/references/faq.html) and [publications](https://rudof-project.github.io/rudof/references/publications.html).
 
-- [rudof_iri](https://github.com/rudof-project/rudof/tree/master/rudof_iri) defines simple IRIs.
-- [srdf](https://github.com/rudof-project/rudof/tree/master/srdf) simple RDF model which will be used for validation.
-- [prefixmap](https://github.com/rudof-project/rudof/tree/master/prefixmap) Prefix maps implementation.
-- [shapemap](https://github.com/rudof-project/rudof/tree/master/shapemap) ShapeMap implementation.
-- [shex_ast](https://github.com/rudof-project/rudof/tree/master/shex_ast) defines the ShEx Abstract syntax
-- [shex_compact](https://github.com/rudof-project/rudof/tree/master/shex_compact) contains the code required to handle ShEx compact syntax.
-- [shex_validation](https://github.com/rudof-project/rudof/tree/master/shex_validation) contains the code required to validate RDF using ShEx.
-- [shex_testsuite](https://github.com/rudof-project/rudof/tree/master/shex_testsuite) contains the code required to run the ShEx testsuite.
-- [shacl_ast](https://github.com/rudof-project/rudof/tree/master/shacl_ast) defines the SHACL core Abstract syntax.
-- [shacl_validation](https://github.com/rudof-project/rudof/tree/master/shacl_validation) contains the code required to validate RDF using SHACL.
-- [dctap](https://github.com/rudof-project/rudof/tree/master/dctap) contains the code required to do handle DCTAP files.
-- [shapes_converter](https://github.com/rudof-project/rudof/tree/master/shapes_converter) contains the code required to do conversion between different shapes formalisms.
+## Crates
 
-## Publishing the crates
+The workspace publishes these crates to crates.io. The README of each crate describes its purpose and internals.
 
-```sh
-cargo workspaces publish
-```
+| Crate | Purpose |
+| --- | --- |
+| [`rudof_cli`](./rudof_cli) | The `rudof` command line tool. |
+| [`rudof_lib`](./rudof_lib) | The main library. It gives one entry point to all the features. |
+| [`rudof_mcp`](./rudof_mcp) | The Model Context Protocol (MCP) server. |
+| [`rudof_rdf`](./rudof_rdf) | RDF model, parsers, serializers, SPARQL endpoints and backends. |
+| [`rudof_rdf_sink`](./rudof_rdf_sink) | Destinations for the RDF triples that rudof produces. |
+| [`rudof_iri`](./rudof_iri) | IRI types. |
+| [`prefixmap`](./prefixmap) | Prefix maps. |
+| [`shex_ast`](./shex_ast) | ShEx abstract syntax, ShExC and ShExJ parsers, and ShapeMaps. |
+| [`shex_validation`](./shex_validation) | ShEx validation. |
+| [`shape_path`](./shape_path) | ShExPath. |
+| [`rbe`](./rbe) | Regular bag expressions. |
+| [`shacl`](./shacl) | SHACL validation. |
+| [`dctap`](./dctap) | DCTAP profiles. |
+| [`pgschema`](./pgschema) | PG-Schema and property graph validation. |
+| [`rdf_config`](./rdf_config) | rdf-config documents. |
+| [`mie`](./mie) | MIE documents. |
+| [`shapes_converter`](./shapes_converter) | Conversion between shape languages, and to UML, HTML and SPARQL. |
+| [`shapes_comparator`](./shapes_comparator) | Comparison of shapes. |
+| [`sparql_service`](./sparql_service) | SPARQL service descriptions and the query processor. |
+| [`rudof_generate`](./rudof_generate) | Synthetic data generation. |
+| [`rudof_config`](./rudof_config) | The TOML configuration layer. |
+| [`rudof_viz`](./rudof_viz) | Visualization primitives. |
+| [`rudof_typing`](./rudof_typing) | The typing cache of the validators. |
+| [`rudof_earl`](./rudof_earl) | EARL reports. |
 
-## Worskpaces
+The bindings are in [`bindings/`](./bindings): [Python](./bindings/python) (`pyrudof`), [WebAssembly](./bindings/wasm) (`@rudof/rudof`) and [Emacs](./bindings/emacs).
 
-The project is using cargo workspaces wihch can be installed with:
+> [!NOTE]
+> Since version 0.2.17, all rudof crates have the same version number. If you use several rudof crates, use the same version for all of them.
 
-```sh
-cargo install cargo-workspaces
-```
+> [!WARNING]
+> Do not use the versions from 0.2.19 to 0.3.0. Problems in the release pipeline affected them: some of these versions do not work as expected, and some were not published.
 
-## Unit-testing
+## Contributing
 
-In order to test all the sub-projects
+Contributions are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to set up a development environment, run the tests and send a pull request. The [Code of Conduct](./CODE_OF_CONDUCT.md) applies to all participation, and [GOVERNANCE.md](./GOVERNANCE.md) explains how the project makes decisions. To report a vulnerability, read [SECURITY.md](./SECURITY.md).
 
-```sh
-cargo test --all
-```
-
-### Requirements for the Python bindings tests
-
-`cargo test --all` also builds and runs the tests of the Python bindings (`pyrudof`),
-which link against the Python shared library (`libpython3.x`). This requires:
-
-- A Python 3.10+ interpreter available as `python3` (or pointed to by the `PYO3_PYTHON` environment variable).
-- The Python shared library, which is included by most Python distributions
-  (on Debian/Ubuntu, install the `python3-dev` package).
-
-If Python is installed outside the default library paths (e.g. Homebrew, pyenv or conda),
-the tests may fail with an error like:
-
-```
-error while loading shared libraries: libpython3.14.so.1.0: cannot open shared object file: No such file or directory
-```
-
-In that case, add the directory containing the Python library to the loader path before running the tests:
-
-```sh
-# Linux
-export LD_LIBRARY_PATH="$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))'):$LD_LIBRARY_PATH"
-# macOS
-export DYLD_LIBRARY_PATH="$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))'):$DYLD_LIBRARY_PATH"
-```
-
-Alternatively, you can skip the Python bindings tests:
-
-```sh
-cargo test --workspace --exclude pyrudof
-```
-
-Testing one specific subproject:
-
-```sh
-cargo test -p shex_validation
-```
-
-## Using the ShEx test-suite
-
-The ShEx testsuite is included in a git submodule. In order to obtain it, it is necessary to do:
-
-```sh
-git submodule update --init --recursive
-cargo run -p shex_testsuite
-```
-
-```sh
-Usage: shex_testsuite [OPTIONS]
-
-Options:
-  -m, --manifest <Manifest FILE (.jsonld)>
-          Name of Manifest file [default: shex_testsuite/shexTest/validation/manifest.jsonld]
-  -c, --config <Config file>
-          [default: shex_testsuite/config.toml]
-  -x, --run_mode <MANIFEST_RUN_MODE>
-          [default: collect-errors] [possible values: collect-errors, fail-first-error]
-  -f, --manifest_mode <MANIFEST_MODE>
-          [possible values: schemas, validation, negative-syntax, negative-structure]
-  -p, --print_result_mode <PRINT_RESULT_MODE>
-          [default: basic] [possible values: basic, failed, passed, not-implemented, all]
-  -e, --entry <Entry names>
-
-  -t, --trait <Trait names>
-
-  -h, --help
-          Print help
-  -V, --version
-          Print version
-```
-
-### Validation conformance tests for ShEx
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld 
-```
-If you want to see the failed tests, you can run:
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -p failed
-```
-
-
-
-### Schemas tests
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/schemas/manifest.jsonld -f schemas -p failed
-```
-
-## Benchmarks
-
-Performance benchmarks live in [`benchmarks/`](./benchmarks/). They are not published to crates.io and are not executed in CI. Run them locally with Criterion.
-
-## License
-
-Licensed under either of
-
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
-- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
-
-at your option.
+For questions, use [GitHub Discussions](https://github.com/rudof-project/rudof/discussions). To report a bug, open an [issue](https://github.com/rudof-project/rudof/issues).
 
 ## Contributors
 
@@ -412,57 +132,15 @@ at your option.
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
-### Contribution
+The [manual](https://rudof-project.github.io/rudof/#contributors) lists the main contributors, funders and adopters. The [contributors graph](https://github.com/rudof-project/rudof/graphs/contributors) has the full list.
 
-Contributions are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to get set up and
-how work is organised — issues, branches, pull requests, releases and our
-[policy on the use of AI](https://rudof-project.github.io/rudof/contributing/ai.html).
-Participation is governed by our [Code of Conduct](./CODE_OF_CONDUCT.md), and
-[GOVERNANCE.md](./GOVERNANCE.md) describes who decides what.
+## License
 
-Unless you explicitly state otherwise,
-any contribution intentionally submitted for inclusion in the work by you,
-as defined in the Apache-2.0 license,
-shall be dual licensed as above,
-without any additional terms or conditions.
+Licensed under either of
 
-### Local development
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
 
-[Precommit](https://pre-commit.com/) has been configured to run formatters and linters before each commit.
-It is recommended to use it to ensure that the code is formatted and linted correctly before pushing it to the repository.
+at your option.
 
-In order to install it, you can run:
-
-```sh
-# Installs pre-commit it self
-pip install pre-commit
-
-# Installs the pre-commit hooks defined in .pre-commit-config.yaml
-pre-commit install
-```
-
-#### Nix
-
-If you have [Nix](https://nixos.org/download) with flakes enabled, the repository provides a ready-to-use development shell that includes all required dependencies.
-
-Simply run the following command from the root of the repository:
-
-```shell
-nix develop
-```
-
-This drops you into a shell with everything pre-configured.  No manual installation of Rust, `cargo`, or any other tool is needed.
-
-You can also run a one-off command without entering the shell interactively:
-
-```shell
-nix develop --command cargo test
-```
-
-> If you use [direnv](https://direnv.net/), add a `.envrc` file with `use flake` to activate the development environment automatically whenever you `cd` into the repository:
-> ```shell
-> echo "use flake" > .envrc && direnv allow
-> ```
-
-The flake also exposes the `rudof` binary and NixOS/home-manager modules — see the
-[Nix installation docs](https://rudof-project.github.io/rudof/general/installation.html#nix) for usage.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.

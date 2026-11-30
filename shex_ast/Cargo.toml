@@ -2,7 +2,7 @@
 name = "shex_ast"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "ShEx abstract syntax, ShExC and ShExJ parsers, and ShapeMaps"
 documentation = "https://docs.rs/shex_ast"
 edition.workspace = true
 license.workspace = true

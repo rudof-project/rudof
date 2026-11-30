@@ -1,18 +1,14 @@
-# Exporting rudof as an MCP server
+# rudof mcp
 
-Part of `rudof` can be exported as an [MCP (Model Context Protocol) server](https://modelcontextprotocol.io/docs/getting-started/intro),
-which offers its capabilities to any MCP client: an AI assistant, an IDE extension or your own
-program.
+`rudof mcp` starts rudof as an [MCP (Model Context Protocol) server](https://modelcontextprotocol.io/docs/getting-started/intro). Any MCP client can use its features: an AI assistant, an IDE extension or your own program.
 
 ```sh
 rudof mcp
 ```
 
-That starts the server over the `stdio` transport, where the client launches `rudof` as a
-subprocess and both exchange JSON-RPC messages through standard input and output. The alternative
-is `streamable-http`, where the server runs on its own and serves several clients over HTTP POST
-and GET, optionally streaming messages back with Server-Sent Events. By default it listens on
-`127.0.0.1:8000` under the route `/rudof`.
+This starts the server with the `stdio` transport. The client starts `rudof` as a subprocess, and both send JSON-RPC messages through standard input and output.
+
+The other transport is `streamable-http`. The server runs on its own and serves several clients over HTTP POST and GET. It can stream messages back with Server-Sent Events. By default, it listens on `127.0.0.1:8000`, at the route `/rudof`.
 
 Exporting RDF data to PlantUML, SVG or PNG needs [plantuml.jar](https://github.com/plantuml/plantuml/releases)
 on disk and the `PLANTUML` environment variable pointing at it. Set it in the client
@@ -20,7 +16,6 @@ configuration (see [Connecting a client](#connecting-a-client)) or in the enviro
 is started from.
 
 ## What the server offers
-
 | Capability | Feature |
 |---------------|------------------------------------------------------|
 | `tools` | 13 tools for validation, querying, data and session operations |
@@ -37,7 +32,7 @@ Data management:
 | Tool | Description |
 |------|-------------|
 | `load_rdf_data_from_sources` | Load RDF data from URLs, files, raw text, or SPARQL endpoints |
-| `export_rdf_data` | Serialize RDF data to various formats (Turtle, JSON-LD, N-Triples, etc.) |
+| `export_rdf_data` | Serialize RDF data to a format such as Turtle, JSON-LD or N-Triples |
 | `export_plantuml` | Generate a PlantUML diagram of the RDF graph |
 | `export_image` | Generate an SVG or PNG visualization of the RDF graph |
 
@@ -54,7 +49,7 @@ ShEx and SHACL:
 |------|-------------|
 | `validate_shex` | Validate RDF data against a ShEx schema |
 | `check_shex` | Check if a ShEx schema is well-formed |
-| `generate_data` | `triple_count`, the generated `data` (Turtle), the `shapemap` of every generated node, ready for `validate_shex`; from a PG-Schema also `property_graph` and `type_map`; with violations, the `violations` report (and `rdf_violations` for the RDF reading of a property graph) |
+| `generate_data` | `triple_count`, the generated `data` (Turtle), and the `shapemap` of every generated node, ready for `validate_shex`. From a PG-Schema, also `property_graph` and `type_map`. With violations, the `violations` report, and `rdf_violations` for the RDF version of a property graph |
 | `show_shex` | Serialize a ShEx schema, with optional statistics and dependencies |
 | `validate_shacl` | Validate RDF data against a SHACL schema |
 
@@ -65,12 +60,11 @@ Session management:
 | `reset_session_state` | Clear session state (all, or specific targets like data/shex/shacl/...) |
 | `get_rudof_version` | Report the rudof version this MCP server is running |
 | `manage_prefixes` | Show or manage the session's default prefixes (list/add/remove/rename/copy), mirroring the shell's `prefixes` command |
-| `generate_data` | Generate synthetic data from a ShEx, SHACL or PG-Schema schema, optionally with controlled violations and the report of what a validator must flag; the data is loaded into the session for validation |
+| `generate_data` | Generate synthetic data from a ShEx, SHACL or PG-Schema schema. It can add controlled violations, with the report of what a validator must find. The data is loaded into the session for validation |
 
-Data loaded in a session stays there until the session ends or `reset_session_state` clears it, and
-every `load_rdf_data_from_sources` call merges into it. A relative file path is resolved against
-the working directory the client started the server in; if you need to resolve paths elsewhere, pass
-absolute paths or run a filesystem MCP server alongside this one.
+The data of a session stays loaded until the session ends or `reset_session_state` clears it. Each `load_rdf_data_from_sources` call merges new data into it.
+
+The server resolves a relative file path against the working directory where the client started it. To use files in other folders, pass absolute paths, or run a filesystem MCP server next to this one.
 
 ### Prompts
 
@@ -82,21 +76,16 @@ absolute paths or run a filesystem MCP server alongside this one.
 
 ### Tool parameters and results
 
-Every parameter that takes one of a fixed set of values (an RDF format, a validation mode, a sort
-order) declares those values in the tool's input schema, so a client reads them from `tools/list`
-and never has to guess.
+A parameter can have a fixed set of values, such as an RDF format, a validation mode or a sort order. The input schema of the tool lists these values. A client reads them from `tools/list` and does not have to guess.
 
 Each tool answers with both halves of an MCP tool result:
 
-- `structuredContent` carries the facts, against the tool's output schema. RDF terms are typed
-  rather than rendered: an IRI, a blank node, a literal with its datatype and language tag, or an
-  RDF 1.2 triple term.
-- `content` carries a short summary of those facts, and the rendered report keeps a field of its own
-  in `structuredContent` (`report` for the validators, `results` for the rest).
+- `structuredContent` has the facts, in the output schema of the tool. RDF terms are typed, not rendered as text. A term is an IRI, a blank node, a literal with its datatype and language tag, or an RDF 1.2 triple term.
+- `content` has a short summary of the facts. The rendered report also has its own field in `structuredContent`: `report` for the validators, and `results` for the other tools.
 
 | Tool | What `structuredContent` carries |
 |------|----------------------------------|
-| `validate_shacl` | `conforms`, `counts_by_severity`, one entry per result with its focus node, severity, constraint component, path, value, source shape, messages and nested `sh:detail` results, and the rendered `report` |
+| `validate_shacl` | `conforms`, `counts_by_severity`, the rendered `report`, and one entry per result. Each entry has the focus node, severity, constraint component, path, value, source shape, messages and nested `sh:detail` results |
 | `validate_shex` | `conforms`, `counts` by status, one `entries` item per `(node, shape)` pair with the validator's reason, and the rendered `report` |
 | `execute_sparql_query` | `query_type`, plus `bindings` (variables and one row per solution, keyed by variable name) for a SELECT or `boolean` for an ASK |
 | `node_info` | `outgoing_arcs` and `incoming_arcs`, each arc with its direction, depth, predicate and the term at its far end, plus `stats` |
@@ -116,7 +105,6 @@ One more resource describes a `validate_shex` parameter:
 - `rudof://shex/external-resolvers`, the external-shape resolver kinds the tool accepts.
 
 ## Changing MCP server settings
-
 ### Transport type
 
 `--transport` (or `-t`) takes `stdio` (the default) or `streamable-http`:
@@ -136,15 +124,11 @@ reachable from this machine only, which is also the safest choice:
 rudof mcp --transport streamable-http --bind 0.0.0.0
 ```
 
-Binding to `0.0.0.0` or `::` makes the server reachable from every interface, so combine it with
-firewall rules and with `--allowed-host`, which becomes **required**: a wildcard bind cannot be
-resolved to the authority clients will use, so only loopback `Host` headers are accepted until you
-name your own.
+With `0.0.0.0` or `::`, the server is reachable from every network interface. Use firewall rules with it. `--allowed-host` is then required: with a wildcard address, the server cannot know the name that clients will use. Until you add your own names, it accepts only loopback `Host` headers.
 
 ### Port and route
 
-`--port` (or `-p`) defaults to `8000`; `--route` (or `-r`) defaults to `/rudof` and has to start
-with a `/`:
+`--port` (or `-p`) defaults to `8000`. `--route` (or `-r`) defaults to `/rudof` and must start with a `/`:
 
 ```sh
 rudof mcp --transport streamable-http --port 9000 --route /rdfserver
@@ -155,32 +139,27 @@ rudof mcp --transport streamable-http --port 9000 --route /rdfserver
 The MCP specification requires an HTTP server to validate two request headers, and rudof configures
 both.
 
-`Origin`: which browser origins may call the server. An origin is a `(scheme, host, port)` triple
-per RFC 6454. By default only loopback origins are accepted (`http://localhost:*`,
-`http://127.0.0.1:*`, `http://[::1]:*` and their `https` forms). A request carrying any other
-`Origin` gets `403 Forbidden`; a request with no `Origin` header at all (curl, a CLI client,
-server to server) is not subject to the check.
+`Origin`: the browser origins that can call the server. An origin is a `(scheme, host, port)` triple, as RFC 6454 defines. By default, the server accepts only loopback origins (`http://localhost:*`, `http://127.0.0.1:*`, `http://[::1]:*` and their `https` forms). A request with another `Origin` gets `403 Forbidden`. A request with no `Origin` header (curl, a CLI client, server to server) skips this rule.
 
-Set your own list with `--allowed-origin` (or `-o`), comma-separated or repeated. Every entry needs
-a scheme, and should carry an explicit port or `:*`:
+To set your own list, use `--allowed-origin` (or `-o`), with commas or several times. Each entry needs a scheme, and must have an explicit port or `:*`:
 
 ```sh
 rudof mcp --transport streamable-http -o https://app.example.com:443 -o http://localhost:*
 ```
 
-`Host`: which authorities clients may use to reach the server. This is what stops DNS rebinding.
-Loopback is always accepted, and a concrete `--bind` address is added automatically. Name a
-wildcard bind with `--allowed-host` (or `-H`):
+`Host`: the names that clients can use to reach the server. This rule stops DNS rebinding attacks. The server always accepts loopback, and adds a specific `--bind` address automatically. For a wildcard address, give the names with `--allowed-host` (or `-H`):
 
 ```sh
 rudof mcp --transport streamable-http --bind 0.0.0.0 -H rdf.example.com
 ```
 
-The three options answer three different questions: `--bind` is which interface the server listens
-on, `--allowed-origin` which web origins may call it (browser clients) and `--allowed-host` which
-names it answers to (DNS-rebinding protection). They combine as needed, for instance to serve port
-`8080` under `/rdf`, reachable on the local network as `rdf.example.com` and callable from one web
-app:
+The three options control different things:
+
+- `--bind`: the network interface where the server listens.
+- `--allowed-origin`: the web origins that can call it (browser clients).
+- `--allowed-host`: the names that it answers to (protection against DNS rebinding).
+
+You can combine them. For example, this command serves port `8080` at `/rdf`, for the name `rdf.example.com` on the local network, and for one web application:
 
 ```sh
 rudof mcp --transport streamable-http --bind 0.0.0.0 --port 8080 --route /rdf -H rdf.example.com -o https://app.example.com:443
@@ -188,15 +167,10 @@ rudof mcp --transport streamable-http --bind 0.0.0.0 --port 8080 --route /rdf -H
 
 ### Keeping the data of a containerized server
 
-A server whose container is recreated on every tool call would lose the loaded data with it, so
-when the directory of its state file exists, the server writes the data there and reads it back on
-startup. The file is `/app/state/data.json`, so mounting a volume at `/app/state/` is enough;
-`RUDOF_MCP_STATE_PATH` points it somewhere else.
+If the container of a server is created again for each tool call, the loaded data is lost. To prevent this, if the folder of the state file exists, the server writes the data there and reads it again at startup. The file is `/app/state/data.json`, so you only need to mount a volume at `/app/state/`. `RUDOF_MCP_STATE_PATH` sets another path.
 
 ## Connecting a client
-
-Any [MCP client](https://modelcontextprotocol.io/clients) can talk to the server. The examples
-below use Claude Desktop; the entries go under the MCP servers section of its configuration file.
+Any [MCP client](https://modelcontextprotocol.io/clients) can use the server. The examples below use Claude Desktop. The entries go in the MCP servers section of its configuration file.
 
 Over `stdio`, the client launches the server itself:
 
@@ -229,7 +203,6 @@ needs [Node.js](https://nodejs.org/es/download):
 ```
 
 ## Prompt examples
-
 Once connected, you drive `rudof` in natural language. The data can be loaded inline, from a file
 or from a URL:
 
@@ -332,4 +305,47 @@ Check if the following ShEx schema is valid:
 
 prefix : <http://example.org/>
 :Shape { :property . }
+```
+
+## Options
+
+```text
+$ rudof mcp --help
+Export rudof as an MCP server
+
+Usage: rudof mcp [OPTIONS]
+
+Options:
+  -t, --transport <TRANSPORT>
+          Transport type: stdio (for CLI/IDE) or streamable-http (for web clients)
+
+          Possible values:
+          - stdio:           Standard input/output transport (for local CLI usage)
+          - streamable-http: HTTP with Server-Sent Events transport (for network usage)
+
+          [default: stdio]
+
+  -b, --bind <ADDRESS>
+          Bind address for the streamable-http transport. Examples: 127.0.0.1 (localhost IPv4), 0.0.0.0 (all IPv4 interfaces), ::1 (localhost IPv6), :: (all IPv6 interfaces). Default: 127.0.0.1 for security
+
+          [default: 127.0.0.1]
+
+  -p, --port <PORT>
+          Port number (only used with the streamable-http transport)
+
+          [default: 8000]
+
+  -r, --route <PATH>
+          Route path for the MCP endpoint (only used with the streamable-http transport)
+
+          [default: /rudof]
+
+  -o, --allowed-origin [<ORIGIN>...]
+          Browser origin allowed to call the server (only used with the streamable-http transport). Can be comma-separated or specified multiple times. Each entry needs a scheme and should carry an explicit port or ':*'. Examples: http://localhost:*, https://app.example.com:443. If not specified, only loopback origins are allowed
+
+  -H, --allowed-host [<HOST>...]
+          Host authority clients may use to reach the server, on top of loopback (only used with the streamable-http transport). Can be comma-separated or specified multiple times. Required when binding to all interfaces. Examples: example.com, example.com:8080, 10.0.0.5
+
+  -h, --help
+          Print help (see a summary with '-h')
 ```

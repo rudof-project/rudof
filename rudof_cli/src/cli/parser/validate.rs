@@ -127,7 +127,7 @@ pub struct ValidateArgs {
         short = 'r',
         long = "result-format",
         ignore_case = true,
-        value_name = "FORMAT", help = "Ouput result format, default = compact",
+        value_name = "FORMAT", help = "Output result format, default = compact",
         default_value_t = ResultValidationFormatCli::Compact
     )]
     pub result_format: ResultValidationFormatCli,

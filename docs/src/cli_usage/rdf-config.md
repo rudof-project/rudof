@@ -1,14 +1,21 @@
-# rdf-config
+# rudof rdf-config
 
-The `rdf-config` command reads a schema description written in the [rdf-config](https://github.com/dbcls/rdf-config) YAML DSL.
+`rudof rdf-config` reads a model description in the [rdf-config](https://github.com/dbcls/rdf-config) YAML format and shows it. rdf-config, from DBCLS, describes the structure of an RDF dataset: its classes, properties and example values.
 
 ```sh
-rudof rdf-config -s schema.yaml
+rudof rdf-config -s model.yaml
 ```
+
+The default result format, `internal`, shows the model as rudof reads it. With `-r yaml`, the command writes the model back as YAML.
+
+The rdf-config repository has [example models](https://github.com/dbcls/rdf-config/tree/master/config).
 
 ## Options
 
-```sh
+```text
+$ rudof rdf-config --help
+Show information about rdf config
+
 Usage: rudof rdf-config [OPTIONS] --source-file <INPUT>
 
 Options:

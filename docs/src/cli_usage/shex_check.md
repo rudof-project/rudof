@@ -1,9 +1,8 @@
-# shex-check
+# rudof shex-check
 
 The command `shex-check` checks whether a ShEx schema is well-formed: it parses the schema, compiles it, and checks for negative dependency cycles. Unlike `shex`, it never loads the schema into session state, and unlike `shex-validate`, it needs no RDF data or ShapeMap — it only checks the schema itself.
 
 ## Examples
-
 ### Check a well-formed schema
 
 ```sh

@@ -1,57 +1,114 @@
-<div align="center">
-
 # rudof_rdf
 
-</div>
+[![crates.io](https://img.shields.io/crates/v/rudof_rdf.svg)](https://crates.io/crates/rudof_rdf)
+[![docs.rs](https://img.shields.io/docsrs/rudof_rdf)](https://docs.rs/rudof_rdf)
 
-## Overview
+The RDF foundation of rudof. It defines generic traits to read, query, build and visualize RDF graphs, and implementations for in-memory graphs, SPARQL endpoints and QLever.
 
-The `rudof_rdf` crate is a core component of the Rudof project, providing foundational data structures, utilities, and algorithms for working with RDF (Resource Description Framework) data in Rust. It is designed to support parsing, querying, manipulating, and visualizing RDF graphs, and serves as the backbone for higher-level crates in the Rudof ecosystem.
+This crate is part of [rudof](https://github.com/rudof-project/rudof). Most rudof crates depend on it.
 
-## Architecture and Package Structure
+## Installation
 
-The crate is organized into several key modules:
+```sh
+cargo add rudof_rdf
+```
 
-- `rdf_core`: Core logic for RDF handling, including:
-  - `term`: RDF terms (IRIs, blank nodes, literals, triples)
-  - `parser`: Parsers for RDF nodes and documents
-  - `query`: SPARQL query support and result handling
-  - `vocab`: Common RDF, RDFS, XSD, and SHACL vocabulary constants
-  - `utils`: Utilities such as regex helpers
-  - `visualizer`: Tools for visualizing RDF graphs (UML, styles, etc.)
-  - `matcher`, `focus_rdf`, `neighs_rdf`, etc.: Advanced graph navigation and matching
-- `rdf_impl`: Implementations of RDF storage and access:
-  - `oxigraph`: Oxigraph-based backends
-    - `in_memory`: In-memory RDF graph implementation (`OxigraphInMemory`)
-    - `endpoint`: SPARQL endpoint integration (`OxigraphEndpoint`)
-    - `oxrdf_impl`: Integration with the `oxrdf` crate
-  - `qlever`: Locally-launched QLever Docker container backend (`QleverGraphContainer`). Compressed RDF dumps are streamed through a host-side decompressor into the index builder; supported families are `bz2`, `xz`, and `gz`.
-  - `backend`: `RdfBackend` strategy enum unifying every backend behind a single
-    set of trait impls (`Rdf`, `NeighsRDF`, `QueryRDF`, `FocusRDF`, `BuildRDF`).
+| Feature | Default | Description |
+| --- | --- | --- |
+| `sparql` | yes | SPARQL support and `OxigraphEndpoint`, the remote SPARQL client. |
+| `http-client` | no | Lets a `SERVICE` clause in a query on `OxigraphInMemory` reach the endpoint that it names. Without it, such a query is refused. Native targets only. |
+| `qlever` | no | The QLever backend (`QleverGraphContainer`). Native targets only. |
+| `qlever-docker-tests` | no | Enables the QLever integration tests. Running them needs Docker. |
+| `jspi` | no | Remote SPARQL endpoints on WebAssembly, through the JavaScript `fetch` function and JSPI. |
 
-## Dependencies
-
-### Main Dependencies
-
-The `rudof_rdf` crate depends on several key libraries, both internal and external:
-
-- Main Internal Rudof crates dependecies:
-  - `rudof_iri`: IRI handling
-  - `prefixmap`: Prefix mapping for compact IRI representation
-- Main External dependencies:
-  - `oxigraph`, `oxrdf`, `oxjsonld`, `oxiri`, `oxilangtag`, `oxrdfio`, `oxrdfxml`, `oxsdatatypes`, `oxttl`: Libraries for RDF parsing, serialization, and datatype support
-  - `reqwest`: HTTP client for remote data access
-  - `tokio`: Asynchronous runtime
-
-### Crates That Depend on `rudof_rdf`
-The `rudof_rdf` crate is a foundational dependency for many other Rudof crates:
-
-- `rudof_lib`: The main library crate for Rudof, which re-exports and builds upon rdf for higher-level features.
-- `rudof_cli`: The command-line interface for Rudof, enabling users to interact with RDF data and perform validation, conversion, and querying.
-- `shacl_ast`, `shacl_ir`, `shacl_rdf`, `shacl_validation`: SHACL (Shapes Constraint Language) support.
-- `shex_ast`, `shex_validation`: ShEx (Shape Expressions) support.
-- `shex_testsuite`, `shapes_comparator`, `shapes_converter`, `sparql_service`, and others.
+`http-client` is off by default, so that a program that links rudof does not make outbound requests that it did not ask for. Remote endpoints use `reqwest` and do not need it. `sparql_service`, `shacl` and `rudof_lib` pass the feature on with the same name. The `rudof` command line tool, `pyrudof`, `rudof_mcp` and the Emacs bindings turn it on.
 
 ## Usage
-The `rudof_rdf` crate is not typically used directly by end-users, but rather as a building block for higher-level libraries and applications in the Rudof project. 
-It provides the essential types and traits for representing RDF graphs, parsing and serializing RDF data, executing SPARQL queries, and integrating with other semantic web technologies.
+
+```rust
+use rudof_iri::iri;
+use rudof_rdf::rdf_core::BuildRDF;
+use rudof_rdf::rdf_impl::OxigraphInMemory;
+
+let mut graph = OxigraphInMemory::new();
+graph.add_triple(
+    iri!("http://example.org/alice"),
+    iri!("http://example.org/knows"),
+    iri!("http://example.org/bob"),
+)?;
+assert_eq!(graph.len(), 1);
+```
+
+The [low-level RDF page](https://rudof-project.github.io/rudof/library/rust/rdf.html) of the user manual describes the traits and the implementations, and has a parser combinator example.
+
+## Documentation
+
+See the [API reference](https://docs.rs/rudof_rdf) for all public types and functions.
+
+## Internals
+
+### Modules
+
+`rdf_core` holds the generic RDF code:
+
+| Module | Content |
+| --- | --- |
+| `rdf`, `neighs_rdf`, `build_rdf`, `focus_rdf`, `async_rdf` | The core traits. |
+| `term` | RDF terms: IRIs, blank nodes, literals and triples. |
+| `parser` | Parsers for RDF nodes and documents, including the parser combinators. |
+| `query` | SPARQL queries and results. |
+| `vocabs` | RDF, RDFS, XSD and SHACL vocabulary constants. |
+| `shacl_path` | SHACL property paths. |
+| `blank_node_mode` | `BlankNodeMode` (`Simplify` or `Preserve`). `BuildRDF::serialize_with_blank_node_mode` uses it to rename blank nodes to `_:b0`, `_:b1` and so on, or to keep their labels. |
+| `visualizer` | `VisualRDFGraph`, which builds a diagram of an RDF graph with [`rudof_viz`](https://crates.io/crates/rudof_viz). |
+| `matcher`, `neighs_iterator` | Graph navigation and matching. |
+| `endpoint_description`, `endpoint_limits` | Endpoint metadata and request limits. |
+| `rdf_data_config`, `rdf_format` | The RDF configuration and the RDF formats. |
+
+`rdf_impl` holds the backends:
+
+| Module | Content |
+| --- | --- |
+| `oxigraph` | `OxigraphInMemory` (an `oxrdf::Graph` plus an optional Oxigraph `Store` for SPARQL), `OxigraphEndpoint` (a remote endpoint client), and `oxrdf_impl`, the shared `oxrdf` implementations of the traits. |
+| `qlever` | `QleverGraphContainer`, a local QLever Docker container. |
+| `backend`, `endpoint_strategy` | Backend selection and endpoint access strategies. |
+
+All backends implement the same traits: `Rdf`, `NeighsRDF`, `QueryRDF`, `FocusRDF`, `BuildRDF` and `AsyncRDF`. Code can change the backend without other changes.
+
+`OxigraphEndpoint` reads with GET requests and keeps one HTTP client per `QueryResultFormat`. `update` sends a SPARQL Update with POST to `update_iri`, on native targets only.
+
+### QLever backend
+
+`QleverGraphContainer` runs a QLever Docker container and exposes it as another `Rdf` implementation. It produces the same `oxrdf` types as `OxigraphInMemory`. The data is in a QLever index on disk, and the backend queries it through the SPARQL endpoint of the container.
+
+| File | Content |
+| --- | --- |
+| `config.rs` | `QleverConfig`, `InputFile` and `NativeFormat`. The configuration maps to the flags of the QLever index builder and server. |
+| `cli_probe.rs` | Detects the QLever CLI version of the image (v1: `IndexBuilderMain`/`ServerMain`, v2: `qlever-index`/`qlever-server`), pings Docker and pulls the image. |
+| `decompressor.rs` | The host-side decompressors: the `CompressionStrategy` trait, `Bzip2Strategy` and `XzStrategy`. |
+| `index_builder.rs` | Builds the index on disk with one-shot containers. If the index exists, it skips the build. |
+| `server.rs` | `QleverServer`, the long-running container, with the port mapping and the readiness probe. |
+| `graph_container.rs` | `QleverGraphContainer`. It uses an `OxigraphEndpoint` that points at the container. |
+| `error.rs` | `QleverError`. |
+
+Design decisions:
+
+- Indexing is idempotent. The index folder holds a `<name>.meta` file. `IndexHandle::is_built()` finds it and skips a new build.
+- `from_paths(paths, format, config)` indexes any number of files in one pass. `from_path` and `from_reader` call it. An explicit format overrides the detection from the file extension.
+- QLever reads only Turtle, N-Triples and N-Quads. The backend converts other formats with `oxrdfio` first: TriG and JSON-LD to N-Quads, and RDF/XML and N3 to N-Triples.
+- Compressed dumps (for example `dump.nt.bz2` or `data.ttl.xz`) go to the container through stdin. The backend runs the decompressor on the host and streams its output. It attaches to the container before it starts it. It runs the stdin copy, the output drain and the stderr capture concurrently with `tokio::try_join!`. If the decompressor fails, the error is `QleverError::DecompressorExit`, with the end of its stderr output. A build accepts at most one compressed input.
+- To add a compression format (for example gzip or zstd), add a `CompressionStrategy` implementation, a match arm in `Compression::strategy` and an entry in `strategies()`.
+- The backend is read-only. `add_triple`, `remove_triple`, `add_type` and `add_bnode` return `QleverError::ReadOnly`.
+- The trait methods are synchronous, but the work is async. `QleverGraphContainer` also has async constructors and async query methods (`query_select_async`, `query_construct_async`, `query_ask_async`).
+- Clones share the container and the HTTP connection pool through an `Arc`. When the last clone is dropped, the container stops. If `auto_delete_if_created` is set and this run created the index, the index is deleted.
+
+The `[rdf.qlever]` table of the rudof configuration file sets the `QleverConfig`.
+
+### Dependencies
+
+- rudof crates: `rudof_iri`, `prefixmap`, `rudof_viz` and `rudof_config`.
+- External crates: `oxigraph`, `oxrdf`, `oxrdfio`, `oxttl`, `oxrdfxml`, `oxjsonld`, `oxiri`, `oxilangtag`, `oxsdatatypes`, `reqwest` and `tokio`. The `qlever` feature adds `testcontainers`, `bollard`, `nix`, `futures` and `tokio-util`.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.
