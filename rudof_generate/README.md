@@ -40,6 +40,24 @@ rudof generate --generator-config rudof_generate/examples/configs/basic.toml \
 
 The [generate page](https://rudof-project.github.io/rudof/cli_usage/generate.html) of the user manual describes all the options, the configuration file, the output files and the supported schema features. In Rust, use `Rudof::generate_data` from [`rudof_lib`](https://crates.io/crates/rudof_lib), as the [generation page](https://rudof-project.github.io/rudof/library/rust/generation.html) of the manual shows. The [examples folder](https://github.com/rudof-project/rudof/tree/master/rudof_generate/examples) has schemas and configuration files.
 
+## Configuration
+
+The generator reads TOML or JSON configuration files with `version = 2`. Pass one with
+`--generator-config`. Command-line options override matching values. The
+[configuration examples](./examples/configs/) cover the available options.
+
+```toml
+version = 2
+
+[run]
+seed = 42
+scale = { entities = 100 }
+
+[output]
+dir = "out"
+formats = ["turtle"]
+```
+
 ## Documentation
 
 See the [API reference](https://docs.rs/rudof_generate) for all public types and functions.
