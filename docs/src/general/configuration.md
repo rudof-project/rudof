@@ -12,24 +12,21 @@ loaded, merged, and structured.
 rudof builds its effective configuration by layering several sources. From lowest to
 highest precedence:
 
-1. **Built-in defaults** — every setting has a sensible default, so a config file only
-   needs to mention what it wants to override.
-2. **System config file** - a system-wide `config.toml` in the platform config directory:
+1. Built-in defaults. Every key has a default, so a configuration file needs only the keys that you want to change.
+2. The system configuration file: a `config.toml` for the whole system, in the configuration folder of the platform:
    - Linux: `/etc/rudof/config.toml`
    - Windows: `%ProgramData%\rudof\config.toml`
    - macOS: `/etc/rudof/config.toml`
-3. **User config file** — a per-user `config.toml` in the platform config directory:
+3. The user configuration file: a `config.toml` for each user in the configuration folder of the platform:
    - Linux: `~/.config/rudof/config.toml`
    - Windows: `%LOCALAPPDATA%\rudof\config.toml`
    - macOS: `~/Library/Application Support/rudof/config.toml`
-4. **Project `rudof.toml` files** — starting from the current working directory and
-   walking up to the filesystem root, every `rudof.toml` found is merged.
-5. **CLI flags** — options passed on the command line always take precedence.
+4. Project `rudof.toml` files. rudof starts in the current working directory, goes up to the root of the file system, and merges every `rudof.toml` that it finds.
+5. CLI options. Options on the command line always have priority.
 
-Sources 1–3 are merged **per key** ("deep merge"): a file only overrides the keys it
-actually sets and inherits everything else from the layers below it.
+rudof merges sources 1 to 3 key by key ("deep merge"). A file overrides only the keys that it sets. It gets all other keys from the layers below it.
 
-### Explicit `--config` bypasses discovery
+### An explicit --config-file skips the discovery
 
 Passing an explicit file with `--config-file` / `-c` flag makes the tool use only that configuration file.
 There is no discovery when the flag is present.
@@ -77,29 +74,17 @@ level = "info"
 See the [Config reference](../references/config.md) for every key each of these tables
 accepts.
 
-A per-section `base_iri` (e.g. under `[rdf]`) overrides the top-level `base_iri` for that
-section only; sections that don't set their own inherit the common one. Shared sections
-such as `[rdf]`, `[shex]` and `[tap]` are automatically injected into the subsystems that
-build on them (validation, conversion, SHACL), so you configure them **once**.
+A `base_iri` in a section (for example in `[rdf]`) overrides the top-level `base_iri` for that section only. Sections without their own `base_iri` use the top-level one. rudof copies shared sections, such as `[rdf]`, `[shex]` and `[tap]`, into the subsystems that use them (validation, conversion, SHACL). So you configure them once.
 
 > You can generate a starting template with `rudof config -o rudof.toml` and then edit it to your needs.
 
 ## Logging
 
-`[logging].level` controls the verbosity of rudof's own diagnostic output (progress,
-retries, warnings — distinct from command results, which go to stdout/`--output`). It's a
-[`tracing_subscriber::EnvFilter`](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html)
-string, most commonly just a bare level: `"error"`, `"warn"`, `"info"`, `"debug"`, or
-`"trace"`. A bare level only turns up rudof's *own* crates — dependencies (HTTP/TLS
-libraries, the shell's line editor, ...) stay capped at `warn`, so `debug`/`trace` doesn't
-flood the terminal with unrelated internals. Write a filter containing `=` or `,` yourself
-(e.g. `"debug,reqwest=trace"`) to opt into a dependency's own logs too.
+`[logging].level` sets the detail of the diagnostic output of rudof: progress, retries and warnings. Command results go to stdout or `--output-file`, not to this output. The value is a [`tracing_subscriber::EnvFilter`](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html) string, usually a bare level: `"error"`, `"warn"`, `"info"`, `"debug"` or `"trace"`.
 
-Unset, it defers to the `$RUST_LOG` environment variable (and to `"info"` if that's unset as
-well) — but inside the [shell](../cli_usage/shell.md), `config set logging.level <LEVEL>`
-changes it live, for the rest of the session, which `$RUST_LOG` cannot do once the process
-has started. See the [Config reference](../references/config.md#logging--diagnostic-output)
-for the full details.
+A bare level applies only to the rudof crates. Dependencies, such as the HTTP and TLS libraries and the line editor of the shell, stay at `warn`, so `debug` and `trace` show only rudof messages. To see the logs of a dependency too, write a filter with `=` or `,`, for example `"debug,reqwest=trace"`.
+
+If unset, rudof uses the `$RUST_LOG` environment variable, and `"info"` if that is also unset. rudof reads `$RUST_LOG` only at startup. In the [shell](../cli_usage/shell.md), `config set logging.level <LEVEL>` changes the level for the rest of the session. See the [configuration reference](../references/config.md#logging--diagnostic-output).
 
 ## Loading configs programmatically
 
@@ -107,9 +92,9 @@ Every configuration struct in rudof implements the `TomlConfig` trait from the
 [`rudof_config`](https://github.com/rudof-project/rudof/tree/master/rudof_config) crate,
 which provides a uniform API:
 
-- `from_toml_str(&str)` — parse from a TOML string.
-- `from_path(path)` — load from a TOML file.
-- `to_toml_string()` — serialize back to TOML.
+- `from_toml_str(&str)`: parse from a TOML string.
+- `from_path(path)`: load from a TOML file.
+- `to_toml_string()`: serialize to TOML.
 
 The aggregate [`RudofConfig`](https://github.com/rudof-project/rudof/blob/master/rudof_lib/src/config/rudof.rs)
 additionally offers `discover()`, which implements the layered precedence described above.

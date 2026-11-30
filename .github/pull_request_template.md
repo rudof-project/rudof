@@ -6,7 +6,7 @@ the release notes, so please write it as a Conventional Commit:
 
     fix(shacl): interpolate message variables in sh:sparql constraints
 
-Full guide: https://rudof-project.github.io/rudof/contributing/workflow.html
+Full guide: https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/workflow.md
 -->
 
 ## Related issue
@@ -17,7 +17,7 @@ Refs #
 Use `Refs #123`, NOT `Closes #123` or `Fixes #123`.
 
 Issues in rudof are closed when the release containing the fix is published, not when
-the pull request is merged. See https://rudof-project.github.io/rudof/contributing/issues.html#lifecycle-and-closing
+the pull request is merged. See https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/issues.md#lifecycle-and-closing
 
 For a trivial change with no issue, say so here instead.
 -->
@@ -47,5 +47,5 @@ Write "None" if this is internal only.
 - [ ] User-visible changes have an entry under `## [Unreleased]` in `CHANGELOG.md`
 - [ ] User-visible changes are documented under `docs/src/`
 - [ ] The title follows Conventional Commits
-- [ ] The commits carry no AI co-authorship trailers ([why](https://rudof-project.github.io/rudof/contributing/ai.html))
+- [ ] The commits carry no AI co-authorship trailers ([why](https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/ai.md))
 - [ ] I can explain every line of this pull request in review

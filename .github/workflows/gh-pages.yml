@@ -30,30 +30,17 @@ jobs:
       - uses: jontze/action-mdbook@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          # Optional Plugins have to be enabled with a version
+          # Optional plugins have to be enabled with a version.
+          # mdbook-linkcheck, mdbook-toc, mdbook-open-on-gh and mdbook-admonish are not used:
+          # their releases do not work with mdBook 0.5. The book uses the native
+          # admonitions of mdBook 0.5 (> [!NOTE]) and theme/pagetoc.js for the page TOC.
           mdbook-version: "0.5.4" # Use a semver compatible string
-          use-linkcheck: true
-          linkcheck-version: "~0.7.0"
           use-mermaid: true
           mermaid-version: "~0.17.0"
-          use-toc: true
-          toc-version: "~0.7.0"
-          use-opengh: true
-          opengh-version: "~2.0.0"
-          use-admonish: true
-          admonish-version: "~1.8.0"
       - name: Show mdbook version
         run: mdbook --version
-      - name: Show linkchecker version
-        run: mdbook-linkcheck --version
       - name: Show mermaid version
         run: mdbook-mermaid --version
-      - name: Show toc version
-        run: mdbook-toc --version
-      - name: Show open-on-gh version
-        run: mdbook-open-on-gh --version
-      - name: Show admonish version
-        run: mdbook-admonish --version
       - name: Build Book
         run: |
           cd docs

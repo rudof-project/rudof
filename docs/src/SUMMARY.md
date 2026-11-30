@@ -1,90 +1,78 @@
-# General
+[Introduction](./overview.md)
 
-- [Overview](./overview.md)
+# Getting started
+
 - [Installation](./general/installation.md)
-- [Getting started](./general/getting-started.md)
+  - [Nix](./general/nix.md)
+- [Quick start](./general/getting-started.md)
 - [Online demo](./general/online-demo.md)
+- [Shell completions](./general/completion.md)
+
+# User guide
+
 - [Configuration](./general/configuration.md)
-- [Completion Scripts](./general/completion.md)
+- [RDF backends](./guides/backends.md)
+- [IRI normalization](./guides/iri-normalization.md)
+- [ShExPath](./guides/shexpath.md)
+- [Precompiled ShEx schemas](./guides/precompiled-shex-schemas.md)
+- [Troubleshooting and logging](./general/troubleshooting.md)
 
-# rudof CLI commands
+# CLI reference
 
-- [config](./cli_usage/config.md)
-- [shell](./cli_usage/shell.md)
-- [mcp](./cli_usage/mcp.md)
-- [Backend (`--backend`)](./cli_usage/backend.md)
-- [connect](./cli_usage/connect.md)
-- [load](./cli_usage/load.md)
-- [ddl](./cli_usage/ddl.md)
+- [Overview](./cli_usage/index.md)
+- [Session and setup]()
+  - [rudof config](./cli_usage/config.md)
+  - [rudof shell](./cli_usage/shell.md)
+  - [rudof mcp](./cli_usage/mcp.md)
+- [RDF data and queries]()
+  - [rudof data](./cli_usage/data.md)
+  - [rudof node](./cli_usage/node.md)
+  - [rudof query](./cli_usage/query.md)
+  - [rudof sparql](./cli_usage/sparql.md)
+  - [rudof service](./cli_usage/service.md)
+- [ShEx]()
+  - [rudof shex](./cli_usage/shex.md)
+  - [rudof shex-check](./cli_usage/shex_check.md)
+  - [rudof shex-path](./cli_usage/shex_path.md)
+  - [rudof shapemap](./cli_usage/shapemap.md)
+  - [rudof shex-validate](./cli_usage/shex_validate.md)
+  - [rudof materialize](./cli_usage/materialize.md)
+- [SHACL]()
+  - [rudof shacl](./cli_usage/shacl.md)
+  - [rudof shacl-validate](./cli_usage/shacl_validate.md)
+  - [rudof validate](./cli_usage/validate.md)
+- [Property graphs]()
+  - [rudof pgschema](./cli_usage/pgschema.md)
+  - [rudof pgschema-validate](./cli_usage/pgschema_validate.md)
+  - [rudof connect](./cli_usage/connect.md)
+  - [rudof load](./cli_usage/load.md)
+  - [rudof ddl](./cli_usage/ddl.md)
+- [Schemas and data models]()
+  - [rudof convert](./cli_usage/convert.md)
+  - [rudof compare](./cli_usage/compare.md)
+  - [rudof dctap](./cli_usage/dctap.md)
+  - [rudof rdf-config](./cli_usage/rdf-config.md)
+  - [rudof generate](./cli_usage/generate.md)
 
-## rudof technology commands
+# Using rudof from code
 
-- [data](./cli_usage/data.md)
-- [sparql](./cli_usage/sparql.md)
-- [node](./cli_usage/node.md)
-- [shex](./cli_usage/shex.md)
-- [shacl](./cli_usage/shacl.md)
-- [shapemap](./cli_usage/shapemap.md)
-- [pgschema](./cli_usage/pgschema.md)
-- [dctap](./cli_usage/dctap.md)
-- [service](./cli_usage/service.md)
-- [rdf-config](./cli_usage/rdf-config.md)
-
-## rudof action commands
-
-- [shex-check](./cli_usage/shex_check.md)
-- [shex-path](./cli_usage/shex_path.md)
-- [shex-validate](./cli_usage/shex_validate.md)
-- [shacl-validate](./cli_usage/shacl_validate.md)
-- [pgschema-validate](./cli_usage/pgschema_validate.md)
-- [validate](./cli_usage/validate.md)
-- [query](./cli_usage/query.md)
-- [convert](./cli_usage/convert.md)
-- [compare](./cli_usage/compare.md)
-- [generate](./cli_usage/generate.md)
-- [materialize](./cli_usage/materialize.md)
-
-# How to
-
-- [Precompiled ShEx schemas](./using-rudof/precompiled-shex-schemas.md)
-- [ShExPath](./using-rudof/shexpath.md)
-
-# `rudof` as a library
-
-- [Docs](./library/docs.md)
-- [Processing RDF](./library/rdf_processing.md)
-- [Parsing RDF](./library/parsing_processing.md)
-
-# `rudof` internals
-
-- [Scope of the project](./internals/scope.md)
-- [Architecture](./internals/architecture.md)
-  - [`rudof_iri`](./internals/crates/rudof_iri.md)
-  - [`prefixmap`](./internals/crates/prefixmap.md)
-  - [`bindings/python`](./internals/crates/python.md)
-  - [`rudof_cli`](./internals/crates/rudof_cli.md)
-  - [`rudof_lib`](./internals/crates/rudof_lib.md)
-  - [`rudof_rdf`](./internals/crates/rudof_rdf.md)
-  - [`rudof_rdf_sink`](./internals/crates/rudof_rdf_sink.md)
-  - [`rudof_viz`](./internals/crates/rudof_viz.md)
-  - [`rudof_mcp`](./internals/crates/rudof_mcp.md)
-  - [`rudof_earl`](./internals/crates/rudof_earl.md)
-  - [`shape_path`](./internals/crates/shape_path.md)
-- [ADRs](./internals/ADRs.md)
-- [IRI normalization](./internals/iri-normalization.md)
-- [Feasibility model](./internals/feasibility-model.md)
+- [Rust](./library/rust.md)
+  - [Core and session state](./library/rust/core.md)
+  - [Data](./library/rust/data.md)
+  - [ShEx](./library/rust/shex.md)
+  - [SHACL](./library/rust/shacl.md)
+  - [Property graphs](./library/rust/property-graphs.md)
+  - [SPARQL queries](./library/rust/query.md)
+  - [Conversion and comparison](./library/rust/conversion.md)
+  - [Data generation and materialization](./library/rust/generation.md)
+  - [Low-level RDF](./library/rust/rdf.md)
+- [Python](./library/python.md)
+- [JavaScript and WebAssembly](./library/javascript.md)
 
 # Reference
 
-- [Config](./references/config.md)
+- [Configuration file](./references/config.md)
 - [Nix module options](./references/nix-options.md)
 - [Benchmarks](./references/benchmarks.md)
 - [FAQ](./references/faq.md)
-
-# Contributing
-
-- [Issue policy](./contributing/issues.md)
-- [Label reference](./contributing/labels.md)
-- [Development workflow](./contributing/workflow.md)
-- [Releases](./contributing/releases.md)
-- [Use of AI](./contributing/ai.md)
+- [Publications and related projects](./references/publications.md)

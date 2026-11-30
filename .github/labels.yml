@@ -1,6 +1,6 @@
 # Label taxonomy for rudof — single source of truth.
 #
-# Documented in docs/src/contributing/labels.md; keep both in sync.
+# Documented in dev-docs/contributing/labels.md; keep both in sync.
 # `from` records the previous name of a renamed label, so applying this file
 # preserves the label's existing assignments.
 #

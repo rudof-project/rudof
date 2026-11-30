@@ -1,21 +1,21 @@
 // Parser for simple Property Graphs
-pub mod pg;
+rustemo::rustemo_mod!(pub pg, "/src/parser");
 
-pub mod pg_actions;
+rustemo::rustemo_mod!(pub pg_actions, "/src/parser");
 
 pub mod pg_builder;
 
 // Parser for property graph schemas
-pub mod pgs;
+rustemo::rustemo_mod!(pub pgs, "/src/parser");
 
-pub mod pgs_actions;
+rustemo::rustemo_mod!(pub pgs_actions, "/src/parser");
 
 // Builder created for property graph schemas
 pub mod pgs_builder;
 
 // Parser for type maps associations
-pub mod map;
+rustemo::rustemo_mod!(pub map, "/src/parser");
 
-pub mod map_actions;
+rustemo::rustemo_mod!(pub map_actions, "/src/parser");
 
 pub mod map_builder;

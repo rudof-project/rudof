@@ -1,4 +1,4 @@
-# DCTAP
+# rudof dctap
 
 `rudof` supports [DCTAP (Dublin Core Tabular Application Profiles)](https://www.dublincore.org/specifications/dctap/).
 
@@ -34,7 +34,7 @@ Company,founder, Person,,,false,false
 The following command can process the file and represent the shapes that it contains:
 
 ```sh
-❯ rudof dctap -s user.csv
+$ rudof dctap -s user.csv
 Shape(Person)
  name xsd:string
  birthDate xsd:date ?
@@ -45,49 +45,31 @@ Shape(Company)
  founder @Person ?
 ```
 
-Apart of CSV, `rudof` can also directly process files in spreadsheet formats like `xlsx`, assuming the previous table is stored in a file `user.xlsx`, it can be processed as:
+rudof also reads spreadsheet formats such as `xlsx`. If the table above is in the file `user.xlsx`, run:
 
 ```sh
-❯ rudof dctap -s user.xlsx -f xlsx
+$ rudof dctap -s user.xlsx -f xlsx
 ```
 
 ## DCTAP command
-
 The general format of the DCTAP subcommand is:
 
-```sh
-❯ rudof dctap --help
-Usage: rudof dctap [OPTIONS]
-
-Options:
-  -s, --source-file <FILE>      DCTap source file. If omitted, shows the currently loaded DCTap
-  -f, --format <FORMAT>         DCTap file format [default: csv] [possible values: csv, xlsx, xlsb, xlsm, xls]
-  -r, --result-format <FORMAT>  Ouput results format [default: internal] [possible values: internal, json]
-  -c, --config-file <FILE>      Config file name
-  -o, --output-file <FILE>      Output file name, default = terminal
-      --force-overwrite         Force overwrite to output file if it already exists
-  -h, --help                    Print help
-```
 
 `--source-file` is optional: a bare `rudof dctap` shows the DCTap already loaded in the current session (relevant inside `rudof shell`).
 
 ## DCTAP Configuration file
-
 The parameter `--config-file` (`-c` in short form) can be used to pass a configuration file in [TOML](https://toml.io/) format.
 
 The fields that it can contain are:
 
 - delimiter: field delimiter to use when parsing CSV. The default value is `,`. Another typical value is `;`.
 - quote: The quote character to use when parsing CSV. The default is `"`. It can be used to indicate single quotes instead of double quotes.
-- flexible: a boolean value that indicates if the number of fields in records is allowed to change or not. When disabled, parsing CSV data will return an error if a record is found with a number of fields different from the number of fields in a previous record. It is enabled by default.
+- flexible: whether records can have different numbers of fields. If it is off, a record with a different number of fields than the previous records is an error. It is on by default.
 - picklist_delimiter: character that is used to separate values in a picklist cell. The default value is a bar `|`.
 
-The following fields are experimental and may be changed:
+These fields are experimental, and they can change:
 
-- property_placeholders: Table that can be used to generate values for some keys. When the processor finds a cell with some of those keys, it generates a value according to the placeholder resolver indicated.
-At this moment, `rudof` supports the placeholder resolver `Stem` which means that it will replace the key by the corresponding stem value.
-For example, if the property placeholder has the entry `x` with the placeholder resolver of type `Stem` and the value `stem = "Pending"`,
-when a cell contains `x:User`, the generated value will be: `pending:User`.
+- property_placeholders: a table that generates values for some keys. If a cell contains one of those keys, rudof generates a value with the placeholder resolver of the key. The only placeholder resolver is `Stem`, which replaces the key with a stem value. For example, the entry `x` has the resolver `Stem` and the value `stem = "Pending"`. A cell with `x:User` then gives `pending:User`.
 
 - empty_property_placeholder: Indicates how to generate a value for a row whose property ID is empty.
 The value is a placeholder resolver similar to the values in `property_placeholders`.
@@ -104,4 +86,22 @@ stem = "pending"
 
 [empty_property_placeholder.Stem]
 stem = "empty"
+```
+
+## Options
+
+```text
+$ rudof dctap --help
+Arguments for the `dctap` command
+
+Usage: rudof dctap [OPTIONS]
+
+Options:
+  -s, --source-file <FILE>      DCTap source file. If omitted, shows the currently loaded DCTap
+  -f, --format <FORMAT>         DCTap file format [default: csv] [possible values: csv, xlsx, xlsb, xlsm, xls]
+  -r, --result-format <FORMAT>  Output results format [default: internal] [possible values: internal, json]
+  -c, --config-file <FILE>      Config file name
+  -o, --output-file <FILE>      Output file name, default = terminal
+      --force-overwrite         Force overwrite to output file if it already exists
+  -h, --help                    Print help
 ```

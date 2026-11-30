@@ -2,7 +2,7 @@
 name = "rudof_iri"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "IRI types, macros and dereferencing for rudof"
 documentation = "https://docs.rs/rudof_iri"
 edition.workspace = true
 license.workspace = true

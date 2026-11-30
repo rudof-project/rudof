@@ -2,7 +2,7 @@
 name = "shapes_converter"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Conversion between RDF data modeling languages (ShEx, SHACL, DCTAP) and to UML, HTML and SPARQL"
 documentation = "https://docs.rs/shapes_converter"
 edition.workspace = true
 license.workspace = true

@@ -2,7 +2,7 @@
 name = "rudof_lib"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Main rudof library: RDF data, ShEx, SHACL, PG-Schema, SPARQL, schema conversion and data generation"
 documentation = "https://docs.rs/rudof_lib"
 edition.workspace = true
 license.workspace = true
@@ -94,3 +94,9 @@ sparesults.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dev-dependencies]
 wasm-bindgen-test = "0.3"
+
+# docs.rs builds without network access, so it cannot fetch the prebuilt LadybugDB
+# library that the `pg-db` feature (lbug) needs. Document every other default feature.
+[package.metadata.docs.rs]
+no-default-features = true
+features = ["sparql", "comparison", "conversion", "dctap", "pgschema", "rdf-config"]

@@ -3,7 +3,7 @@
 Validate RDF data with **ShEx** and **SHACL**, and query it with **SPARQL**,
 in the browser and in Node.js.
 
-This is the JavaScript package of [rudof](https://github.com/rudof-project/rudof),
+This is the JavaScript package of [rudof](https://github.com/rudof-project/rudof), a semantic-less tool for the Semantic Web,
 compiled to WebAssembly. Its API mirrors rudof's
 [Python bindings](https://pypi.org/project/pyrudof/), and it ships TypeScript
 declarations.
@@ -164,4 +164,4 @@ Oxigraph store.
 
 ## License
 
-MIT or Apache-2.0, at your option.
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

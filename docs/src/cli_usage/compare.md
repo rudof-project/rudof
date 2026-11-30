@@ -1,10 +1,232 @@
-# compare: Compare Shapes and RDF data
+# rudof compare
 
-`rudof` supports comparison between different schemas and shapes, given with `--schema1` and `--schema2`, and between RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options say what to compare; `--mode schema` or `--mode data` can also say it explicitly, and then must agree with the options.
+`rudof compare` compares two schemas or shapes, given with `--schema1` and `--schema2`. It also compares two RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options tell what to compare. `--mode schema` or `--mode data` can also say it. Then it must agree with the options.
 
-The `compare` has the following structure:
+
+## Example
+The following command can be used to compare the shape `http://example.org/Person` in the schemas `examples/shex/compare1.shex` and `examples/shex/compare2.shex`:
+
+```sh
+$ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person"
+Shapes Comparison:
+ Equal properties:
+  - http://example.org/knows:
+  - descr1:   - value: http://example.org/knows
+  - datatype: _
+
+  - descr2:   - value: http://example.org/knows
+  - datatype: _
+
+
+  - http://example.org/name:
+  - descr1:   - value: http://example.org/name
+  - datatype: _
+
+  - descr2:   - value: http://example.org/name
+  - datatype: _
+
+
+ Properties in shape 1 that are not in shape 2:
+  - http://example.org/worksFor:
+  - descr:   - value: http://example.org/worksFor
+  - datatype: _
+
+
+  - http://example.org/age:
+  - descr:   - value: http://example.org/age
+  - datatype: _
+
+
+ Properties in shape 2 that are not in shape 1:
+  - http://example.org/email:
+  - descr:   - value: http://example.org/email
+  - datatype: _
+
+
+  - http://example.org/birthDate:
+  - descr:   - value: http://example.org/birthDate
+  - datatype: _
+```
+
+The output of the comparison can be in compact form (by default) or in JSON using the option `-r json`:
+
+```sh
+$ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person" -r json
+{
+  "equal_properties": {
+    "http://example.org/knows": {
+      "description1": {
+        "iri_ref": "http://example.org/knows"
+      },
+      "description2": {
+        "iri_ref": "http://example.org/knows"
+      }
+    },
+    "http://example.org/name": {
+      "description1": {
+        "iri_ref": "http://example.org/name"
+      },
+      "description2": {
+        "iri_ref": "http://example.org/name"
+      }
+    }
+  },
+  "properties1": {
+    "http://example.org/worksFor": {
+      "description": {
+        "iri_ref": "http://example.org/worksFor"
+      }
+    },
+    "http://example.org/age": {
+      "description": {
+        "iri_ref": "http://example.org/age"
+      }
+    }
+  },
+  "properties2": {
+    "http://example.org/email": {
+      "description": {
+        "iri_ref": "http://example.org/email"
+      }
+    },
+    "http://example.org/birthDate": {
+      "description": {
+        "iri_ref": "http://example.org/birthDate"
+      }
+    }
+  }
+}
+```
+
+### Python
+
+In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
+
+## Comparing RDF data
+With `--data1` and `--data2`, `compare` tells whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one contains the other. RDF 1.2 triple terms are supported. Blank nodes inside triple terms are mapped like other blank nodes.
+
+The result is one of:
+
+| Result | Meaning |
+|--------|---------|
+| `isomorphic` | Both graphs are equal up to blank node renaming |
+| `equivalent` | Each graph is contained in the other, but they are not isomorphic (only with `--subgraph-mode homomorphic` or `entailment`) |
+| `subgraph` | The first graph is contained in the second, but not the other way round |
+| `supergraph` | The second graph is contained in the first, but not the other way round |
+| `different` | Neither graph is contained in the other |
+
+### Subgraph modes
+
+`--subgraph-mode` sets what the blank nodes of a graph can map to, when rudof tests whether the other graph contains it:
+
+- `injective` (default): one-to-one onto blank nodes, so the first graph is isomorphic to a subgraph of the second.
+- `homomorphic`: onto blank nodes, several possibly onto the same one.
+- `entailment`: onto any term (IRI, literal, blank node or triple term), several possibly onto the same one. This is [simple entailment](https://www.w3.org/TR/rdf12-semantics/#simpleentailment): `subgraph` means the second graph entails the first.
+
+For example, with `general.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+:alice :knows [ :name "Bob" ] .
+```
+
+and `specific.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+:alice :knows :bob .
+:bob :name "Bob" .
+```
+
+```sh
+$ rudof compare --data1 general.ttl --data2 specific.ttl
+different: neither the first graph nor the second graph is contained in the other (mode: injective)
+$ rudof compare --data1 general.ttl --data2 specific.ttl --subgraph-mode entailment
+subgraph: the first graph is contained in the second graph, but not the other way round (mode: entailment)
+```
+
+A graph with redundant blank nodes (`:a :p [], [] .`) and its lean version (`:a :p [] .`) are `subgraph` with the default mode, and `equivalent` with the other two.
+
+<div class="warning">These checks are NP-complete in general: the worst case is exponential in the number of blank nodes. Ground triples are checked directly and the search is pruned, so typical data is fast.</div>
+
+### Showing the differences
+
+`--show-diff` also lists the triples of each graph that are not in the other graph. It also shows how their blank nodes were matched. The triples use the prefixes of the documents: those of the first document, and those of the second document that the first one does not have. The `PREFIX` declarations come first. IRIs without a prefix are written in full. Blank nodes keep the labels of their documents. With `bob.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+:alice :knows _:b .
+_:b :name "Bob" .
+```
+
+and `robert.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+:alice :knows _:c .
+_:c :name "Robert" .
+```
+
+```sh
+$ rudof compare --data1 bob.ttl --data2 robert.ttl --show-diff
+different: neither the first graph nor the second graph is contained in the other (mode: injective)
+PREFIX : <http://example.org/>
+Only in the first graph (1):
+  _:b :name "Bob" .
+Only in the second graph (1):
+  _:c :name "Robert" .
+Blank nodes of the first graph matched in the second graph:
+  _:b = _:c
+```
+
+With `-r json`, the output has these fields:
+
+- `relation`, `mode` and `exact`.
+- `only_in_first` and `only_in_second`: triples in N-Triples with full IRIs, without the final `.`.
+- `first_to_second` and `second_to_first`: `[blank node, term]` pairs.
+
+How the blank nodes are matched:
+
+- When one graph is contained in the other, the mapping found by the containment check is used, and the diff is exact.
+- Otherwise, rudof searches for the mapping that leaves the fewest unmatched triples. That problem is NP-hard, so rudof first pairs blank nodes with the same neighbourhood and matches the others greedily. If that result is not provably the best one, an exact search improves it, in at most `--exact-search-limit` steps (100000 by default). Past the limit the heuristic result is kept and rudof says the diff is approximate.
+
+Both lists come from one mapping, from one graph into the other. With `--subgraph-mode homomorphic` or `entailment`, several blank nodes can map to the same term. So a diff can be empty for graphs that are not isomorphic. For example, `:a :p :a` contains `_:b :p _:b`, and the mapping `_:b = :a` matches every triple of both.
+
+### Formats and base IRIs
+
+rudof reads both graphs as Turtle, unless `--format1` or `--format2` gives another format (`turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, `nquads` or `jsonld`). `--base1` and `--base2` set their base IRIs. `--shape1`, `--shape2`, `--mode1`, `--mode2` and `--target-folder` apply only to schemas.
+
+```sh
+$ rudof compare --data1 data.ttl --data2 data.nt --format2 ntriples
+isomorphic: the first graph and the second graph are equal up to blank node renaming (mode: injective)
+```
+
+### JSON output
+
+`-r json` prints the result for programs:
+
+```sh
+$ rudof compare --data1 general.ttl --data2 specific.ttl --subgraph-mode entailment -r json
+{
+  "mode": "entailment",
+  "relation": "subgraph"
+}
+```
+
+### In the shell
+
+In the [shell](./shell.md), `--data1` can be left out: the loaded data is then the first graph, compared with `--data2` (also with `--show-diff`):
 
 ```
+rudof> data general.ttl
+2 triple(s) loaded
+rudof> compare --data2 specific.ttl --subgraph-mode entailment
+subgraph: the loaded data is contained in the given graph, but not the other way round (mode: entailment)
+```
+
+## Options
+
+```text
 $ rudof compare --help
 Compare two schemas or shapes (--schema1, --schema2), or two RDF graphs (--data1, --data2)
 
@@ -107,223 +329,4 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
-```
-
-## Example
-
-The following command can be used to compare the shape `http://example.org/Person` in the schemas `examples/shex/compare1.shex` and `examples/shex/compare2.shex`:
-
-```sh
-$ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person"
-Shapes Comparison:
- Equal properties:
-  - http://example.org/knows:
-  - descr1:   - value: http://example.org/knows
-  - datatype: _
-
-  - descr2:   - value: http://example.org/knows
-  - datatype: _
-
-
-  - http://example.org/name:
-  - descr1:   - value: http://example.org/name
-  - datatype: _
-
-  - descr2:   - value: http://example.org/name
-  - datatype: _
-
-
- Properties in shape 1 that are not in shape 2:
-  - http://example.org/worksFor:
-  - descr:   - value: http://example.org/worksFor
-  - datatype: _
-
-
-  - http://example.org/age:
-  - descr:   - value: http://example.org/age
-  - datatype: _
-
-
- Properties in shape 2 that are not in shape 1:
-  - http://example.org/email:
-  - descr:   - value: http://example.org/email
-  - datatype: _
-
-
-  - http://example.org/birthDate:
-  - descr:   - value: http://example.org/birthDate
-  - datatype: _
-```
-
-The output of the comparison can be in compact form (by default) or in JSON using the option `-r json`:
-
-```sh
-$ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person" -r json
-{
-  "equal_properties": {
-    "http://example.org/knows": {
-      "description1": {
-        "iri_ref": "http://example.org/knows"
-      },
-      "description2": {
-        "iri_ref": "http://example.org/knows"
-      }
-    },
-    "http://example.org/name": {
-      "description1": {
-        "iri_ref": "http://example.org/name"
-      },
-      "description2": {
-        "iri_ref": "http://example.org/name"
-      }
-    }
-  },
-  "properties1": {
-    "http://example.org/worksFor": {
-      "description": {
-        "iri_ref": "http://example.org/worksFor"
-      }
-    },
-    "http://example.org/age": {
-      "description": {
-        "iri_ref": "http://example.org/age"
-      }
-    }
-  },
-  "properties2": {
-    "http://example.org/email": {
-      "description": {
-        "iri_ref": "http://example.org/email"
-      }
-    },
-    "http://example.org/birthDate": {
-      "description": {
-        "iri_ref": "http://example.org/birthDate"
-      }
-    }
-  }
-}
-```
-
-### Python
-
-In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
-
-## Comparing RDF data
-
-With `--data1` and `--data2`, `compare` checks whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one is contained in the other. RDF 1.2 triple terms are supported: blank nodes inside triple terms are mapped like any other blank node.
-
-The result is one of:
-
-| Result | Meaning |
-|--------|---------|
-| `isomorphic` | Both graphs are equal up to blank node renaming |
-| `equivalent` | Each graph is contained in the other, but they are not isomorphic (only with `--subgraph-mode homomorphic` or `entailment`) |
-| `subgraph` | The first graph is contained in the second, but not the other way round |
-| `supergraph` | The second graph is contained in the first, but not the other way round |
-| `different` | Neither graph is contained in the other |
-
-### Subgraph modes
-
-`--subgraph-mode` says what the blank nodes of a graph may be mapped to when checking whether it is contained in the other one:
-
-- `injective` (default): one-to-one onto blank nodes, so the first graph is isomorphic to a subgraph of the second.
-- `homomorphic`: onto blank nodes, several possibly onto the same one.
-- `entailment`: onto any term (IRI, literal, blank node or triple term), several possibly onto the same one. This is [simple entailment](https://www.w3.org/TR/rdf12-semantics/#simpleentailment): `subgraph` means the second graph entails the first.
-
-For example, with `general.ttl`:
-
-```turtle
-prefix : <http://example.org/>
-:alice :knows [ :name "Bob" ] .
-```
-
-and `specific.ttl`:
-
-```turtle
-prefix : <http://example.org/>
-:alice :knows :bob .
-:bob :name "Bob" .
-```
-
-```sh
-$ rudof compare --data1 general.ttl --data2 specific.ttl
-different: neither the first graph nor the second graph is contained in the other (mode: injective)
-$ rudof compare --data1 general.ttl --data2 specific.ttl --subgraph-mode entailment
-subgraph: the first graph is contained in the second graph, but not the other way round (mode: entailment)
-```
-
-A graph with redundant blank nodes (`:a :p [], [] .`) and its lean version (`:a :p [] .`) are `subgraph` with the default mode, and `equivalent` with the other two.
-
-<div class="warning">These checks are NP-complete in general: the worst case is exponential in the number of blank nodes. Ground triples are checked directly and the search is pruned, so typical data is fast.</div>
-
-### Showing the differences
-
-`--show-diff` also lists the triples of each graph that the other one does not have, and how their blank nodes were matched. The triples are written with the prefixes of the documents (those of the first one, and those of the second one that the first one does not have), preceded by the `PREFIX` declarations used; IRIs with no prefix are written in full. Blank nodes keep the labels of their documents. With `bob.ttl`:
-
-```turtle
-prefix : <http://example.org/>
-:alice :knows _:b .
-_:b :name "Bob" .
-```
-
-and `robert.ttl`:
-
-```turtle
-prefix : <http://example.org/>
-:alice :knows _:c .
-_:c :name "Robert" .
-```
-
-```sh
-$ rudof compare --data1 bob.ttl --data2 robert.ttl --show-diff
-different: neither the first graph nor the second graph is contained in the other (mode: injective)
-PREFIX : <http://example.org/>
-Only in the first graph (1):
-  _:b :name "Bob" .
-Only in the second graph (1):
-  _:c :name "Robert" .
-Blank nodes of the first graph matched in the second graph:
-  _:b = _:c
-```
-
-With `-r json`, the output has the fields `relation`, `mode`, `exact`, `only_in_first`, `only_in_second` (triples in N-Triples with full IRIs, without the final `.`), `first_to_second` and `second_to_first` (`[blank node, term]` pairs).
-
-How the blank nodes are matched:
-
-- When one graph is contained in the other, the mapping found by the containment check is used, and the diff is exact.
-- Otherwise, rudof searches for the mapping that leaves the fewest unmatched triples. That problem is NP-hard, so rudof first pairs blank nodes with the same neighbourhood and matches the others greedily. If that result is not provably the best one, an exact search improves it, in at most `--exact-search-limit` steps (100000 by default). Past the limit the heuristic result is kept and rudof says the diff is approximate.
-
-Both lists come from one mapping, from one graph into the other. With `--subgraph-mode homomorphic` or `entailment` several blank nodes can map to the same term, so a diff can be empty although the graphs are not isomorphic: for example, `_:b :p _:b` is contained in `:a :p :a`, and the mapping `_:b = :a` matches every triple of both.
-
-### Formats and base IRIs
-
-Both graphs are read as Turtle unless `--format1`/`--format2` say otherwise (`turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, `nquads` or `jsonld`); `--base1` and `--base2` set their base IRIs. `--shape1`, `--shape2`, `--mode1`, `--mode2` and `--target-folder` only apply to schemas.
-
-```sh
-$ rudof compare --data1 data.ttl --data2 data.nt --format2 ntriples
-isomorphic: the first graph and the second graph are equal up to blank node renaming (mode: injective)
-```
-
-### JSON output
-
-`-r json` prints the result for programs:
-
-```sh
-$ rudof compare --data1 general.ttl --data2 specific.ttl --subgraph-mode entailment -r json
-{
-  "mode": "entailment",
-  "relation": "subgraph"
-}
-```
-
-### In the shell
-
-In the [shell](./shell.md), `--data1` can be left out: the loaded data is then the first graph, compared with `--data2` (also with `--show-diff`):
-
-```
-rudof> data general.ttl
-2 triple(s) loaded
-rudof> compare --data2 specific.ttl --subgraph-mode entailment
-subgraph: the loaded data is contained in the given graph, but not the other way round (mode: entailment)
 ```
