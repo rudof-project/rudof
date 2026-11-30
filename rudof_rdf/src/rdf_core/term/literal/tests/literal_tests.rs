@@ -818,7 +818,7 @@ mod base_direction_tests {
 }
 
 // ============================================================================
-// Lexical forms of xsd:date, xsd:time and xsd:int (issue #980)
+// Lexical form of xsd:int (issues #873, #980)
 // ============================================================================
 
 /// A typed literal read from RDF, as the validators read it.
@@ -830,14 +830,8 @@ fn read_typed(lexical_form: &str, xsd_local: &str) -> ConcreteLiteral {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn ill_typed_dates_times_and_ints_are_wrong_datatype_literals() {
+fn ill_typed_ints_are_wrong_datatype_literals() {
     for (lexical_form, xsd_local) in [
-        ("2024-13-45", "date"),
-        ("2024-02-30", "date"),
-        ("not a date", "date"),
-        ("2024-01-31T10:00:00", "date"),
-        ("25:61:00", "time"),
-        ("noon", "time"),
         ("not-a-number", "int"),
         ("1.5", "int"),
         ("2147483648", "int"),
@@ -853,13 +847,8 @@ fn ill_typed_dates_times_and_ints_are_wrong_datatype_literals() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn valid_dates_times_and_ints_keep_their_lexical_form() {
+fn valid_ints_keep_their_lexical_form() {
     for (lexical_form, xsd_local) in [
-        ("2024-02-29", "date"),
-        ("2024-01-31Z", "date"),
-        ("-0044-03-15", "date"),
-        ("13:20:00", "time"),
-        ("13:20:00.5+01:00", "time"),
         ("42", "int"),
         ("+0042", "int"),
         ("-2147483648", "int"),

@@ -500,17 +500,11 @@ mod tests {
         check_node_datatype(&node, &datatype)
     }
 
-    // Ill-typed literals do not match their datatype, for xsd:date, xsd:time and xsd:int as for
-    // the numeric types (issue #980)
+    // Ill-typed literals do not match their datatype (ShEx 5.4.3) for the SPARQL 1.1 operand
+    // datatypes, xsd:int as the other numeric types (issues #873, #980)
     #[test]
-    fn ill_typed_dates_times_and_ints_do_not_match_their_datatype() {
-        for (lexical_form, xsd_local) in [
-            ("2024-13-45", "date"),
-            ("2024-02-30", "date"),
-            ("25:61:00", "time"),
-            ("not-a-number", "int"),
-            ("2147483648", "int"),
-        ] {
+    fn ill_typed_ints_do_not_match_their_datatype() {
+        for (lexical_form, xsd_local) in [("not-a-number", "int"), ("2147483648", "int")] {
             let result = check(lexical_form, xsd_local);
             assert!(
                 matches!(
@@ -523,8 +517,8 @@ mod tests {
     }
 
     #[test]
-    fn valid_dates_times_and_ints_match_their_datatype() {
-        for (lexical_form, xsd_local) in [("2024-02-29", "date"), ("13:20:00", "time"), ("-2147483648", "int")] {
+    fn valid_ints_match_their_datatype() {
+        for (lexical_form, xsd_local) in [("42", "int"), ("-2147483648", "int")] {
             assert!(
                 check(lexical_form, xsd_local).is_ok(),
                 "\"{lexical_form}\"^^xsd:{xsd_local}"

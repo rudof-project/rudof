@@ -977,19 +977,6 @@ impl ConcreteLiteral {
     pub fn parse_int(s: &str) -> Result<i32, String> {
         s.parse::<i32>().map_err(|e| format!("Cannot convert {s} to int: {e}"))
     }
-
-    /// Checks the lexical form of an `xsd:date` (a valid calendar date, with an optional
-    /// timezone).
-    pub fn parse_date(s: &str) -> Result<oxsdatatypes::Date, String> {
-        s.parse::<oxsdatatypes::Date>()
-            .map_err(|e| format!("Cannot convert {s} to date: {e}"))
-    }
-
-    /// Checks the lexical form of an `xsd:time`.
-    pub fn parse_time(s: &str) -> Result<oxsdatatypes::Time, String> {
-        s.parse::<oxsdatatypes::Time>()
-            .map_err(|e| format!("Cannot convert {s} to time: {e}"))
-    }
 }
 
 // ============================================================================
@@ -1364,23 +1351,16 @@ fn check_literal_datatype(lexical_form: &str, datatype: &IriRef) -> Result<Concr
         ConcreteLiteral::datetime
     );
 
-    // Checked, but kept as a DatatypeLiteral with its lexical form: there is no variant for
-    // their values, and ShEx and SHACL compare literals as RDF terms (issue #980)
-    let kept = || ConcreteLiteral::DatatypeLiteral {
-        lexical_form: lexical_form.to_string(),
-        datatype: datatype.clone(),
-    };
-    check_xsd_type!(XsdVocab::XSD_INT, ConcreteLiteral::parse_int, |_: i32| kept());
-    check_xsd_type!(
-        XsdVocab::XSD_DATE,
-        ConcreteLiteral::parse_date,
-        |_: oxsdatatypes::Date| kept()
-    );
-    check_xsd_type!(
-        XsdVocab::XSD_TIME,
-        ConcreteLiteral::parse_time,
-        |_: oxsdatatypes::Time| kept()
-    );
+    // xsd:int is one of the SPARQL 1.1 operand datatypes, whose lexical forms SHACL (4.1.2)
+    // and ShEx (5.4.3) require to be checked. It is checked, but kept as a DatatypeLiteral with
+    // its lexical form: there is no variant for its value, and ShEx and SHACL compare literals
+    // as RDF terms (issues #873, #980)
+    check_xsd_type!(XsdVocab::XSD_INT, ConcreteLiteral::parse_int, |_: i32| {
+        ConcreteLiteral::DatatypeLiteral {
+            lexical_form: lexical_form.to_string(),
+            datatype: datatype.clone(),
+        }
+    });
 
     // Unknown or custom datatype: do not validate lexical form
     Ok(ConcreteLiteral::DatatypeLiteral {
