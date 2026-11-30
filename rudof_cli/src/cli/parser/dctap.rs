@@ -29,7 +29,7 @@ pub struct DCTapArgs {
         long = "result-format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Ouput results format",
+        help = "Output results format",
         default_value_t = ResultDCTapFormatCli::Internal
     )]
     pub result_format: ResultDCTapFormatCli,
