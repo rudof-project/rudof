@@ -18,7 +18,7 @@ clap.workspace = true
 rmcp.workspace = true
 # Without `pg-db`: the server does not use the property graph database, and lbug cannot
 # build on docs.rs. rudof_cli enables `pg-db` on rudof_lib for its own use.
-rudof_lib = { workspace = true, default-features = false, features = [
+rudof_lib = { path = "../rudof_lib", default-features = false, features = [
     "http-client",
     "sparql",
     "comparison",
