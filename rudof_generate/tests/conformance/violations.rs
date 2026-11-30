@@ -770,3 +770,46 @@ async fn an_inline_class_qualified_shape_counts_members_by_type() {
     let v = validate_shacl(&r.data, &shapes);
     assert_eq!(v.failing, r.expected_failing(), "{}\n{}", v.report, r.data);
 }
+
+/// Every XSD datatype the generator writes values of and `ill-typed-literal` has an invalid
+/// lexical form for, one property each (rudof-project/rudof#980: the validators missed the
+/// ill-typed xsd:date, "2024-13-45"; xsd:int, also fixed there, has no value generator).
+const ILL_TYPED_DATATYPES: [&str; 5] = ["integer", "decimal", "boolean", "date", "dateTime"];
+
+#[tokio::test]
+async fn ill_typed_literals_of_every_datatype_are_reported_by_shex_and_shacl() {
+    let shex = format!(
+        "PREFIX ex: <{EX}>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nex:TypedShape {{\n  a [ex:Typed] ;\n{}\n}}",
+        ILL_TYPED_DATATYPES
+            .iter()
+            .map(|t| format!("  ex:{t} xsd:{t}"))
+            .collect::<Vec<_>>()
+            .join(" ;\n")
+    );
+    let shacl = format!(
+        "@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <{EX}> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\
+         ex:TypedShape a sh:NodeShape ; sh:targetClass ex:Typed ;\n{} .\n",
+        ILL_TYPED_DATATYPES
+            .iter()
+            .map(|t| format!("  sh:property [ sh:path ex:{t} ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:{t} ]"))
+            .collect::<Vec<_>>()
+            .join(" ;\n")
+    );
+    let toml = "rate = 1.0\noperators = [\"ill-typed-literal\"]";
+
+    let r = run(Fixture::shex(&shex), toml, 80).await;
+    // Every datatype is broken on some node
+    let broken: BTreeSet<String> = r
+        .direct()
+        .iter()
+        .map(|l| l["property"].as_str().unwrap().trim_start_matches(EX).to_string())
+        .collect();
+    let all: BTreeSet<String> = ILL_TYPED_DATATYPES.iter().map(|t| t.to_string()).collect();
+    assert_eq!(broken, all, "{:?}", r.labels);
+    let v = validate_shex(&r.data, &shex, &r.shapemap);
+    assert_eq!(v.failing, r.expected_failing(), "ShEx\n{}\n{}", v.report, r.data);
+
+    let r = run(Fixture::shacl(&shacl), toml, 80).await;
+    let v = validate_shacl(&r.data, &shacl);
+    assert_eq!(v.failing, r.expected_failing(), "SHACL\n{}\n{}", v.report, r.data);
+}
