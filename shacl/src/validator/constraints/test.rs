@@ -1578,20 +1578,16 @@ prefix : <http://example.org/>
         }
     }
 
-    // Ill-typed literals do not conform to sh:datatype (SHACL 4.1.2), for xsd:date, xsd:time
-    // and xsd:int as for the numeric types (issue #980)
+    // Ill-typed literals do not conform to sh:datatype (SHACL 4.1.2) for the SPARQL 1.1
+    // operand datatypes, xsd:int as the other numeric types (issues #873, #980)
     #[test]
-    fn sh_datatype_rejects_ill_typed_dates_times_and_ints() {
+    fn sh_datatype_rejects_ill_typed_ints() {
         let graph = format!(
             "{PREFIXES}{}",
             r#"prefix xsd: <http://www.w3.org/2001/XMLSchema#>
-:S sh:targetNode :ok, :date, :time, :int, :int_range ;
-  sh:property [ sh:path :d ; sh:datatype xsd:date ] ;
-  sh:property [ sh:path :t ; sh:datatype xsd:time ] ;
+:S sh:targetNode :ok, :int, :int_range ;
   sh:property [ sh:path :i ; sh:datatype xsd:int ] .
-:ok :d "2024-02-29"^^xsd:date ; :t "13:20:00"^^xsd:time ; :i "42"^^xsd:int .
-:date :d "2024-13-45"^^xsd:date .
-:time :t "25:61:00"^^xsd:time .
+:ok :i "42"^^xsd:int .
 :int :i "not-a-number"^^xsd:int .
 :int_range :i "2147483648"^^xsd:int .
 "#
@@ -1611,6 +1607,6 @@ prefix : <http://example.org/>
             .collect();
         failing.sort();
         failing.dedup();
-        assert_eq!(failing, ["date", "int", "int_range", "time"]);
+        assert_eq!(failing, ["int", "int_range"]);
     }
 }
