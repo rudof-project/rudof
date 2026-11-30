@@ -51,7 +51,7 @@ pub struct Case {
     pub source_iri: IriS,
 }
 
-pub fn load_corpus(manifest_path: &Path) -> anyhow::Result<Vec<Case>> {
+pub fn load_corpus(manifest_path: &Path) -> Result<Vec<Case>> {
     let manifest_text =
         std::fs::read_to_string(manifest_path).with_context(|| format!("read mainfest {}", manifest_path.display()))?;
     let manifest: Manifest =
@@ -67,7 +67,7 @@ pub fn load_corpus(manifest_path: &Path) -> anyhow::Result<Vec<Case>> {
     manifest.case.into_iter().map(|spec| load_case(spec, &root)).collect()
 }
 
-fn load_case(spec: CaseSpec, root: &Path) -> anyhow::Result<Case> {
+fn load_case(spec: CaseSpec, root: &Path) -> Result<Case> {
     let schema_path = root
         .join(&spec.schema)
         .canonicalize()

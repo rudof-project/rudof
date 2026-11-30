@@ -158,7 +158,7 @@ impl Manifest for ManifestNegativeStructure {
         }
     }
 
-    fn has_traits(&self, _name: &str) -> Result<Vec<std::string::String>, Box<ManifestError>> {
+    fn has_traits(&self, _name: &str) -> Result<Vec<String>, Box<ManifestError>> {
         Ok(Vec::new())
     }
 }

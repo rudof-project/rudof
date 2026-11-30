@@ -14,7 +14,7 @@ use pretty::{Arena, DocAllocator, DocBuilder, RefDoc};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang, NumericLiteral};
 use rust_decimal::Decimal;
-use std::{borrow::Cow, io, marker::PhantomData};
+use std::{borrow::Cow, io::{self, Write}, marker::PhantomData};
 use tracing::trace;
 
 use crate::compact::compact_printer::is_bare_numeric;
@@ -108,7 +108,7 @@ impl ShExFormatter {
         printer.pretty_print()
     }
 
-    pub fn write_schema<W: std::io::Write>(&self, schema: &Schema, writer: &mut W) -> Result<(), std::io::Error> {
+    pub fn write_schema<W: Write>(&self, schema: &Schema, writer: &mut W) -> Result<(), io::Error> {
         let arena = Arena::<()>::new();
         let mut printer = ShExCompactPrinter::new(schema, &arena);
         printer = printer.with_keyword_color(self.keyword_color);
@@ -209,7 +209,7 @@ where
     }
 
     /// Writes a ShEx schema to a `std::io::Write` object
-    pub fn pretty_print_write<W: io::Write>(&self, writer: &mut W) -> Result<(), std::io::Error> {
+    pub fn pretty_print_write<W: Write>(&self, writer: &mut W) -> Result<(), io::Error> {
         let doc = self.pp_schema();
         doc.render(self.width, writer)
     }

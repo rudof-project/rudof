@@ -5,7 +5,8 @@ use crate::common::*;
 use rudof_generate::config::{CardinalityStrategy, EntityDistribution, OutputFormat};
 use rudof_generate::{DataGenerator, GeneratorConfig};
 use std::collections::HashMap;
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 const EX: &str = "http://example.org/";
 
@@ -338,7 +339,7 @@ fill = 0.0
 
 #[test]
 fn every_shipped_example_config_parses() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
     let mut checked = 0;
     for entry in walk(&dir) {
         if entry.extension().is_some_and(|e| e == "toml") {
@@ -350,9 +351,9 @@ fn every_shipped_example_config_parses() {
     assert!(checked > 0, "no example configs found in {}", dir.display());
 }
 
-fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+fn walk(dir: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
-    for entry in std::fs::read_dir(dir).unwrap().flatten() {
+    for entry in fs::read_dir(dir).unwrap().flatten() {
         let path = entry.path();
         if path.is_dir() {
             files.extend(walk(&path));
@@ -383,8 +384,8 @@ async fn a_coherence_target_is_reached_and_the_data_stays_valid() {
         assert!(report.within_tolerance, "{report:?}");
         assert!((report.reached - target).abs() <= 0.02, "{report:?}");
 
-        let data = std::fs::read_to_string(fixture.output()).unwrap();
-        let map = std::fs::read_to_string(fixture.dir.path().join("out.shapemap")).unwrap();
+        let data = fs::read_to_string(fixture.output()).unwrap();
+        let map = fs::read_to_string(fixture.dir.path().join("out.shapemap")).unwrap();
         let verdict = validate_shex(&data, SCHEMA, &map);
         assert!(verdict.conforms(), "{}", verdict.report);
     }
@@ -408,7 +409,7 @@ async fn an_unreachable_coherence_target_yields_the_closest_graph() {
 
 #[test]
 fn the_configuration_in_the_readme_parses() {
-    let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
+    let readme = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     let section = &readme[readme.find("## Configuration").expect("a Configuration section")..];
     let start = section.find("```toml\n").expect("a TOML block") + "```toml\n".len();
     let block = &section[start..start + section[start..].find("```").unwrap()];
@@ -431,7 +432,7 @@ async fn generate_refs(toml: &str) -> (String, String) {
     config.output.shapemap = Some(map.clone());
     config.output.write_stats = false;
     let data = generate(&fixture, config).await;
-    (data, std::fs::read_to_string(map).unwrap())
+    (data, fs::read_to_string(map).unwrap())
 }
 
 #[tokio::test]

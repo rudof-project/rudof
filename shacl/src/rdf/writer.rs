@@ -72,7 +72,7 @@ mod tests {
 
         let graph = OxigraphInMemory::from_str(SHAPES, &RDFFormat::Turtle, None, &ReaderMode::default()).unwrap();
         let ast = ShaclParser::new(graph).parse().unwrap();
-        let ir: crate::ir::IRSchema = ast.try_into().map_err(|e: IRError| e.to_string()).unwrap();
+        let ir: IRSchema = ast.try_into().map_err(|e: IRError| e.to_string()).unwrap();
 
         let mut writer: ShaclWriter<OxigraphInMemory> = ShaclWriter::new();
         writer.register(&ir).unwrap();

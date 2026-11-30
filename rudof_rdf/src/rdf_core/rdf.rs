@@ -314,7 +314,7 @@ pub trait Rdf: Sized {
     /// # Errors
     ///
     /// Returns `RDFError::TermAsLang` if the term is not a language-tagged literal.
-    fn term_as_lang(term: &Self::Term) -> std::result::Result<Lang, RDFError> {
+    fn term_as_lang(term: &Self::Term) -> Result<Lang, RDFError> {
         if let Ok(literal) = Self::term_as_literal(term)
             && let Ok(lang) = Lang::new(literal.lexical_form())
         {

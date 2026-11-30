@@ -100,7 +100,7 @@ fn read_command(editor: &mut Editor<ShellHelper, DefaultHistory>) -> Result<Stri
             },
             Err(err @ ReadlineError::Eof) => {
                 let _ = writeln!(
-                    std::io::stderr(),
+                    io::stderr(),
                     "Warning: input ended with an unterminated quote; discarding: {buffer}"
                 );
                 return Err(err);
@@ -161,7 +161,7 @@ pub fn run(ctx: &mut CommandContext) -> Result<()> {
     // still works, just without Ctrl-C cancellation.
     if let Err(err) = crate::signals::install_shell_ctrl_c_handler() {
         writeln!(
-            std::io::stderr(),
+            io::stderr(),
             "Warning: could not install Ctrl-C handler ({err}); Ctrl-C during a running command will exit the shell"
         )?;
     }
@@ -174,7 +174,7 @@ pub fn run(ctx: &mut CommandContext) -> Result<()> {
                     continue;
                 }
                 if let Err(err) = editor.add_history_entry(line) {
-                    writeln!(std::io::stderr(), "Warning: could not record history entry: {err}")?;
+                    writeln!(io::stderr(), "Warning: could not record history entry: {err}")?;
                 }
                 match line {
                     "exit" | "quit" => break,
@@ -186,7 +186,7 @@ pub fn run(ctx: &mut CommandContext) -> Result<()> {
                         rudof_rdf::cancellation::reset();
                         if let Err(err) = dispatch_catching_panics(line, ctx) {
                             writeln!(
-                                std::io::stderr(),
+                                io::stderr(),
                                 "{} {}",
                                 crate::output::error_prefix(),
                                 crate::output::format_error(&err)
@@ -199,7 +199,7 @@ pub fn run(ctx: &mut CommandContext) -> Result<()> {
             Err(ReadlineError::Interrupted) => continue,
             Err(ReadlineError::Eof) => break,
             Err(err) => {
-                writeln!(std::io::stderr(), "Readline error: {err}")?;
+                writeln!(io::stderr(), "Readline error: {err}")?;
                 break;
             },
         }
@@ -208,7 +208,7 @@ pub fn run(ctx: &mut CommandContext) -> Result<()> {
     if let Some(path) = &history_path
         && let Err(err) = editor.save_history(path)
     {
-        writeln!(std::io::stderr(), "Warning: could not save shell history: {err}")?;
+        writeln!(io::stderr(), "Warning: could not save shell history: {err}")?;
     }
 
     Ok(())

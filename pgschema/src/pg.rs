@@ -50,7 +50,7 @@ impl PropertyGraph {
     /// Edges are remapped to the new node IDs to avoid conflicts.
     pub fn merge(&mut self, other: &PropertyGraph) {
         // Map old node IDs in `other` to new IDs in `self`
-        let mut id_map: std::collections::HashMap<NodeId, NodeId> = HashMap::new();
+        let mut id_map: HashMap<NodeId, NodeId> = HashMap::new();
 
         // Merge nodes
         for (name, other_id) in &other.node_names {

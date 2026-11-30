@@ -318,7 +318,7 @@ impl Rudof {
     ///
     /// # Parameters
     /// - `path`: filesystem path to the JSON-encoded MapState file.
-    pub fn load_map_state<'a>(&'a mut self, path: &'a std::path::Path) -> LoadMapStateBuilder<'a> {
+    pub fn load_map_state<'a>(&'a mut self, path: &'a Path) -> LoadMapStateBuilder<'a> {
         LoadMapStateBuilder::new(self, path)
     }
 
@@ -504,7 +504,7 @@ impl Rudof {
     /// retries included, since the endpoint was selected.
     pub fn endpoint_request_count(&self) -> u64 {
         #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
-        if let Some(crate::types::Data::RDFData(rdf_data)) = self.data.as_ref() {
+        if let Some(Data::RDFData(rdf_data)) = self.data.as_ref() {
             return rdf_data.use_endpoints().values().map(|e| e.request_count()).sum();
         }
         0

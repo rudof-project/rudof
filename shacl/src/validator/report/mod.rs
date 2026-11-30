@@ -243,8 +243,8 @@ mod tests {
         let mut graph = OxigraphInMemory::empty();
         report.to_rdf(&mut graph).unwrap();
 
-        let conforms_pred: <OxigraphInMemory as rudof_rdf::rdf_core::Rdf>::IRI = ShaclVocab::sh_conforms().into();
-        let false_term: <OxigraphInMemory as rudof_rdf::rdf_core::Rdf>::Term = Object::boolean(false).into();
+        let conforms_pred: <OxigraphInMemory as Rdf>::IRI = ShaclVocab::sh_conforms().into();
+        let false_term: <OxigraphInMemory as Rdf>::Term = Object::boolean(false).into();
         let found = graph
             .triples_with_predicate(&conforms_pred)
             .unwrap()

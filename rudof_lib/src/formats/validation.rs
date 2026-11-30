@@ -677,7 +677,7 @@ impl FromStr for ResultShaclValidationFormat {
 // ============================================================================
 
 impl Display for ResultPgSchemaValidationFormat {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let s = match self {
             ResultPgSchemaValidationFormat::Compact => "compact",
             ResultPgSchemaValidationFormat::Details => "details",

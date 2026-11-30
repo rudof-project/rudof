@@ -3,7 +3,7 @@
 //! The struct composes a [`OxigraphEndpoint`] internally.
 
 use std::collections::HashSet;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
@@ -91,7 +91,7 @@ impl QleverGraphContainer {
         let already_built = {
             let fp = fingerprint_inputs(&inputs);
             let dir = config.resolve_index_dir(&fp);
-            super::IndexHandle::new(&dir, &config.index_name).is_built()
+            IndexHandle::new(&dir, &config.index_name).is_built()
         };
         let handle = build_index(&inputs, &config).await?;
         let mut server = QleverServer::start(&handle, &config).await?;
@@ -385,11 +385,11 @@ impl BuildRDF for QleverGraphContainer {
         Err(QleverError::read_only("add_bnode"))
     }
 
-    fn serialize<W: io::Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), QleverError> {
+    fn serialize<W: Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), QleverError> {
         self.serialize_with_blank_node_mode(format, BlankNodeMode::default(), writer)
     }
 
-    fn serialize_with_blank_node_mode<W: io::Write>(
+    fn serialize_with_blank_node_mode<W: Write>(
         &self,
         format: &RDFFormat,
         mode: BlankNodeMode,
@@ -558,9 +558,9 @@ fn copy_reader_to_file<R: Read>(mut read: R, file: &mut std::fs::File) -> io::Re
         if n == 0 {
             break;
         }
-        std::io::Write::write_all(file, &buf[..n])?;
+        Write::write_all(file, &buf[..n])?;
     }
-    std::io::Write::flush(file)
+    Write::flush(file)
 }
 
 fn fingerprint_for_path(path: &Path) -> String {

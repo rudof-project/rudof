@@ -254,7 +254,7 @@ fn read_rdf_data<R: Read>(
 }
 
 #[cfg(feature = "pgschema")]
-fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name: &str, merge: bool) -> Result<()> {
+fn read_pg_data<R: Read>(rudof: &mut Rudof, data_reader: &mut R, source_name: &str, merge: bool) -> Result<()> {
     if !merge || rudof.data.is_none() || matches!(rudof.data, Some(ref data) if data.is_rdf()) {
         rudof.data = Some(Data::empty_pg());
     }

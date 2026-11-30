@@ -252,7 +252,7 @@ where
     struct VecBoxStringOrStruct<T>(PhantomData<T>);
     struct SeqAccessStringOrStruct<T>(PhantomData<T>);
 
-    impl<'de, T> de::SeqAccess<'de> for SeqAccessStringOrStruct<T>
+    impl<'de, T> SeqAccess<'de> for SeqAccessStringOrStruct<T>
     where
         T: Deserialize<'de> + FromStr,
         <T as FromStr>::Err: Display,

@@ -16,7 +16,7 @@ pub trait Table {
         detailed: Option<bool>,
         colored: Option<bool>,
         termial_width: Option<usize>,
-    ) -> Result<(), std::io::Error>;
+    ) -> Result<(), Error>;
 }
 
 impl Table for ValidationReport {

@@ -688,7 +688,7 @@ mod tests {
         let te = TripleExpr::triple_constraint(
             None,
             None,
-            IriRef::iri(rudof_iri::IriS::new_unchecked("http://a.example/p1")),
+            IriRef::iri(IriS::new_unchecked("http://a.example/p1")),
             None,
             None,
             None,
@@ -731,7 +731,7 @@ mod tests {
         let te = TripleExpr::triple_constraint(
             None,
             None,
-            IriRef::iri(rudof_iri::IriS::new_unchecked("http://a.example/p1")),
+            IriRef::iri(IriS::new_unchecked("http://a.example/p1")),
             Some(ShapeExpr::shape_ref(ShapeExprLabel::bnode(BNode::new("b1")))),
             None,
             None,

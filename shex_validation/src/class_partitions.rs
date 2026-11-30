@@ -46,7 +46,7 @@ where
     R: Ref,
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
-    T: std::hash::Hash + Eq + Clone,
+    T: Hash + Eq + Clone,
 {
     ClassPartitionIterator::new(neighs, exprs)
 }
@@ -64,7 +64,7 @@ where
     R: Ref,
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
-    T: std::hash::Hash + Eq + Clone,
+    T: Hash + Eq + Clone,
 {
     buckets: Vec<(&'a T, &'a Vec<RbeTable<K, V, R, Ctx, P>>)>,
     classes: Vec<Class<K, V, Ctx>>,
@@ -85,7 +85,7 @@ where
     R: Ref,
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
-    T: std::hash::Hash + Eq + Clone,
+    T: Hash + Eq + Clone,
 {
     fn new(neighs: &'a [(K, V, Ctx)], exprs: &'a HashMap<T, Vec<RbeTable<K, V, R, Ctx, P>>>) -> Self {
         let buckets: Vec<(&T, &Vec<RbeTable<K, V, R, Ctx, P>>)> = exprs.iter().collect();
@@ -252,7 +252,7 @@ where
     R: Ref,
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
-    T: std::hash::Hash + Eq + Clone,
+    T: Hash + Eq + Clone,
 {
     type Item = Partitions<T, K, V, R, Ctx, P>;
 
@@ -351,10 +351,10 @@ mod tests {
             write!(f, "{}", self.0)
         }
     }
-    impl rbe::Key for C {}
-    impl rbe::Value for C {}
-    impl rbe::Ref for C {}
-    impl rbe::Context for C {}
+    impl Key for C {}
+    impl Value for C {}
+    impl Ref for C {}
+    impl Context for C {}
 
     /// Test-only `MatchKind` payload: accepts any value or only a given character.
     #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -248,7 +248,7 @@ impl IRPropertyShape {
                 OrderValue::Decimal(d) => {
                     let decimal_literal = ConcreteLiteral::NumericLiteral(NumericLiteral::Decimal(*d));
                     let literal: RDF::Literal =
-                        <ConcreteLiteral as std::convert::Into<RDF::Literal>>::into(decimal_literal);
+                        <ConcreteLiteral as Into<RDF::Literal>>::into(decimal_literal);
                     literal
                 },
             };

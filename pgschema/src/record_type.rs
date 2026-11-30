@@ -78,7 +78,7 @@ impl RecordType {
                 // In principle, this should not happen as the keys are checked first
                 // but we handle it anyway
                 if !self.open {
-                    return Either::Left(vec![PgsError::KeyNotFoundClosedRecordType {
+                    return Left(vec![PgsError::KeyNotFoundClosedRecordType {
                         key: key.clone(),
                         record_type: self.to_string(),
                     }]); // Key not found in RecordType and open is false

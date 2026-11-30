@@ -460,7 +460,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    type Item = Result<Pending<K, V, R>, rbe_error::RbeError<K, V, R, Ctx, P>>;
+    type Item = Result<Pending<K, V, R>, RbeError<K, V, R, Ctx, P>>;
 
     fn next(&mut self) -> Option<Self::Item> {
         match self {
@@ -555,7 +555,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    type Item = Result<Pending<K, V, R>, rbe_error::RbeError<K, V, R, Ctx, P>>;
+    type Item = Result<Pending<K, V, R>, RbeError<K, V, R, Ctx, P>>;
 
     fn next(&mut self) -> Option<Self::Item> {
         let next_state = self.state.next();
@@ -813,7 +813,7 @@ mod tests {
 
         assert_eq!(
             iter.next(),
-            Some(Err(rbe_error::RbeError::MsgError {
+            Some(Err(RbeError::MsgError {
                 msg: "Value b!='a'".to_owned()
             }))
         );

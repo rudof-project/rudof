@@ -57,7 +57,7 @@ pub enum ShEx2HtmlError {
     #[error(transparent)]
     IOError {
         #[from]
-        err: std::io::Error,
+        err: io::Error,
     },
 
     #[error(transparent)]

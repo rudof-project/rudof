@@ -351,7 +351,7 @@ mod tests {
         let mut diagram = Diagram::new()
             .with_hide_empty_members(true)
             .with_hide_circles(true)
-            .with_direction(crate::model::Direction::TopToBottom)
+            .with_direction(Direction::TopToBottom)
             .with_shadowing(true)
             .with_class_skin(ClassSkin {
                 border_color: Color::Black,

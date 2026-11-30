@@ -22,8 +22,8 @@ pub struct TapShape {
 impl TapShape {
     pub fn new(line: u64) -> TapShape {
         TapShape {
-            shape_id: Option::None,
-            shape_label: Option::None,
+            shape_id: None,
+            shape_label: None,
             statements: Vec::new(),
             start_line: line,
             extends: Vec::new(),

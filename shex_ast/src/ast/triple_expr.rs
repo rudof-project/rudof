@@ -558,7 +558,7 @@ impl FromStr for TripleExpr {
 }
 
 impl SerializeStringOrStruct for TripleExpr {
-    fn serialize_string_or_struct<S>(&self, serializer: S) -> result::Result<S::Ok, S::Error>
+    fn serialize_string_or_struct<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {

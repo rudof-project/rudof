@@ -66,7 +66,7 @@ type MandatoryValues<A> = Either<Vec<DerivError<A>>, Vec<A>>;
 
 impl<A> Rbe<A>
 where
-    A: PartialEq + Eq + Hash + Clone + fmt::Debug + fmt::Display,
+    A: PartialEq + Eq + Hash + Clone + Debug + Display,
 {
     pub fn match_bag_deriv(&self, bag: &Bag<A>, open: bool) -> Result<(), DerivError<A>> {
         tracing::trace!("Matching bag {bag} against RBE {self} with open={open}");
@@ -590,7 +590,7 @@ where
 
 impl<A> Debug for Rbe<A>
 where
-    A: Debug + Hash + Eq + fmt::Display,
+    A: Debug + Hash + Eq + Display,
 {
     fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
         match &self {

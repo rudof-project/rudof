@@ -123,7 +123,7 @@ impl FromStr for ResultQueryFormat {
 // ============================================================================
 
 impl Display for QueryType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let s = match self {
             QueryType::Select => "select",
             QueryType::Construct => "construct",

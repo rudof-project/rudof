@@ -23,7 +23,7 @@ pub enum StringOrWildcardError {
 }
 
 impl Serialize for StringOrWildcard {
-    fn serialize<S>(&self, serializer: S) -> result::Result<S::Ok, S::Error>
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {

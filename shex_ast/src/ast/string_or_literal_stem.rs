@@ -52,7 +52,7 @@ pub enum StringOrLiteralStemError {
 }
 
 impl SerializeStringOrStruct for StringOrLiteralStem {
-    fn serialize_string_or_struct<S>(&self, serializer: S) -> result::Result<S::Ok, S::Error>
+    fn serialize_string_or_struct<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {

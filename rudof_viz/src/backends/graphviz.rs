@@ -358,7 +358,7 @@ mod tests {
         let mut diagram = Diagram::new();
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, ":Employee"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":Person"));
-        diagram.add_connector(crate::model::Connector::new(
+        diagram.add_connector(Connector::new(
             BoxId::new(0),
             BoxId::new(1),
             ConnectorKind::Generalization,
@@ -374,12 +374,12 @@ mod tests {
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, ":Person"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":Company"));
         diagram.add_connector(
-            crate::model::Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
+            Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
                 .with_label(":worksFor")
                 .with_target_decoration("*"),
         );
         diagram.add_connector(
-            crate::model::Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
+            Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
                 .with_label("subj")
                 .with_style(ArrowStyle::new().with_line_color(Color::Blue)),
         );
@@ -406,7 +406,7 @@ mod tests {
         let mut diagram = Diagram::new();
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, "B"));
-        diagram.add_connector(crate::model::Connector::new(
+        diagram.add_connector(Connector::new(
             BoxId::new(0),
             BoxId::new(1),
             ConnectorKind::Association,

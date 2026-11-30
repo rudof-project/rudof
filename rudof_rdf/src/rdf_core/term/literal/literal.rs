@@ -1208,7 +1208,7 @@ impl From<&ConcreteLiteral> for oxrdf::Literal {
 /// # Parameters
 /// - `value`: A reference to the boolean value to serialize.
 /// - `serializer`: The serializer to use (implements the `Serializer` trait).
-fn serialize_boolean_literal<S>(value: &bool, serializer: S) -> result::Result<S::Ok, S::Error>
+fn serialize_boolean_literal<S>(value: &bool, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
 {

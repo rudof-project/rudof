@@ -76,7 +76,7 @@ pub enum StringFacet {
     Pattern(Pattern),
 }
 
-fn serialize_pattern<S>(p: &Pattern, serializer: S) -> result::Result<S::Ok, S::Error>
+fn serialize_pattern<S>(p: &Pattern, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
 {

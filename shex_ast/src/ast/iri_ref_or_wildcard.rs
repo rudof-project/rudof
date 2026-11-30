@@ -20,7 +20,7 @@ impl FromStr for IriRefOrWildcard {
 }
 
 impl Serialize for IriRefOrWildcard {
-    fn serialize<S>(&self, serializer: S) -> result::Result<S::Ok, S::Error>
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {

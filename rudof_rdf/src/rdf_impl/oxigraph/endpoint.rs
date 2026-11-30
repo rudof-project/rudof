@@ -2006,7 +2006,7 @@ mod rate_limit_tests {
     #[tokio::test]
     async fn zero_interval_does_not_wait() {
         let e = endpoint("https://example.org/sparql").with_min_request_interval_ms(0);
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         for _ in 0..10 {
             e.enforce_rate_limit().await.unwrap();
         }
@@ -2017,7 +2017,7 @@ mod rate_limit_tests {
     #[tokio::test]
     async fn configured_interval_is_enforced() {
         let e = endpoint("http://localhost/sparql").with_min_request_interval_ms(100);
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         for _ in 0..3 {
             e.enforce_rate_limit().await.unwrap();
         }

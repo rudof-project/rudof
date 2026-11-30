@@ -66,7 +66,7 @@ pub struct OxigraphInMemory {
 }
 
 impl Debug for OxigraphInMemory {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("OxigraphInMemory")
             .field("triples_count", &self.graph.len())
             .field("prefixmap", &self.pm)
@@ -1392,7 +1392,7 @@ fn n3_quad_to_triple(quad: N3Quad) -> Result<OxTriple, String> {
     Ok(OxTriple::new(subject, predicate, object))
 }
 
-fn handle_parse_error<T, E: std::fmt::Display>(
+fn handle_parse_error<T, E: Display>(
     result: Result<T, E>,
     reader_mode: &ReaderMode,
     error_constructor: impl FnOnce(String) -> OxigraphInMemoryError,

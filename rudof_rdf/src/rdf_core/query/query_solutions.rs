@@ -115,7 +115,7 @@ impl<S: Rdf> QuerySolutions<S> {
     }
 }
 
-impl<S: Rdf + serde::Serialize> QuerySolutions<S> {
+impl<S: Rdf + Serialize> QuerySolutions<S> {
     /// Serializes the query solutions as pretty-printed JSON.
     pub fn as_json(&self) -> String {
         serde_json::to_string_pretty(&self).unwrap_or_else(|_| "[]".to_owned())

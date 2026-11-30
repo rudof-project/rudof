@@ -32,7 +32,7 @@ impl MapActionExtension {
 }
 
 impl SemanticActionExtension for MapActionExtension {
-    fn action_iri(&self) -> rudof_iri::IriS {
+    fn action_iri(&self) -> IriS {
         iri!("http://shex.io/extensions/Map/")
     }
 

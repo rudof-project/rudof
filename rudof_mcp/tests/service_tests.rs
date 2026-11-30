@@ -386,7 +386,7 @@ mod log_level_tests {
     use rmcp::model::LoggingLevel;
 
     /// Helper to run async code in tests
-    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    fn block_on<F: Future>(f: F) -> F::Output {
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

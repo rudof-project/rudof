@@ -197,7 +197,7 @@ impl NeighsRDF for RdfBackend {
         &self,
         subject: &Self::Subject,
         preds: &[Self::IRI],
-    ) -> std::result::Result<
+    ) -> Result<
         (
             std::collections::HashMap<Self::IRI, std::collections::HashSet<Self::Term>>,
             Vec<Self::IRI>,

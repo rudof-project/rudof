@@ -21,7 +21,7 @@ use serde::Serialize;
 use serde::ser::SerializeStruct;
 #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
 use std::collections::HashMap;
-use std::fmt::Debug;
+use std::{collections::HashSet, fmt::Debug, io::Write};
 use std::io;
 use std::str::FromStr;
 
@@ -259,7 +259,7 @@ impl RdfData {
         format!("{}", str.red())
     }
 
-    pub fn serialize<W: io::Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), RdfDataError> {
+    pub fn serialize<W: Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), RdfDataError> {
         BuildRDF::serialize(&self.primary, format, writer).map_err(|e| RdfDataError::Serializing {
             format: *format,
             error: format!("{e}"),
@@ -515,7 +515,7 @@ impl NeighsRDF for RdfData {
         &self,
         subjects: &[Self::Subject],
         preds: &[Self::IRI],
-    ) -> std::result::Result<(), Self::Err> {
+    ) -> Result<(), Self::Err> {
         self.primary
             .prefetch_outgoing_arcs(subjects, preds)
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })?;
@@ -530,15 +530,15 @@ impl NeighsRDF for RdfData {
         &self,
         subject: &Self::Subject,
         preds: &[Self::IRI],
-    ) -> std::result::Result<
+    ) -> Result<
         (
-            std::collections::HashMap<Self::IRI, std::collections::HashSet<Self::Term>>,
+            HashMap<Self::IRI, HashSet<Self::Term>>,
             Vec<Self::IRI>,
         ),
         Self::Err,
     > {
         if preds.is_empty() {
-            return Ok((std::collections::HashMap::new(), Vec::new()));
+            return Ok((HashMap::new(), Vec::new()));
         }
         // Primary backend (in-memory or endpoint-backed): uses its own FILTER query when available
         #[cfg_attr(all(target_family = "wasm", not(feature = "jspi")), allow(unused_mut))]
@@ -624,11 +624,11 @@ impl BuildRDF for RdfData {
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })
     }
 
-    fn serialize<W: std::io::Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), Self::Err> {
+    fn serialize<W: Write>(&self, format: &RDFFormat, writer: &mut W) -> Result<(), Self::Err> {
         self.serialize_with_blank_node_mode(format, BlankNodeMode::default(), writer)
     }
 
-    fn serialize_with_blank_node_mode<W: std::io::Write>(
+    fn serialize_with_blank_node_mode<W: Write>(
         &self,
         format: &RDFFormat,
         mode: BlankNodeMode,

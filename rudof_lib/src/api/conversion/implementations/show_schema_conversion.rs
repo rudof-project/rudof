@@ -531,7 +531,7 @@ fn show_schema_conversion_dctap_to_uml<W: io::Write>(
 }
 
 #[cfg(feature = "dctap")]
-fn show_schema_conversion_dctap_to_html<P: AsRef<std::path::Path>>(
+fn show_schema_conversion_dctap_to_html<P: AsRef<Path>>(
     rudof: &mut Rudof,
     schema: &InputSpec,
     input_format: &ConversionFormat,

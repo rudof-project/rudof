@@ -36,7 +36,7 @@ impl ParallelGenerator {
     }
 
     /// Set the shapes to generate data for
-    pub async fn set_shapes(&mut self, shape_infos: Vec<crate::ir::shape_info::ShapeInfo>) -> Result<()> {
+    pub async fn set_shapes(&mut self, shape_infos: Vec<ShapeInfo>) -> Result<()> {
         let mut shapes = self.shapes.write().await;
         shapes.clear();
 
