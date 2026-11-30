@@ -133,12 +133,12 @@ where
         Either::Right(vec![]) // All values conform
     } else {
         Either::Left(vec![PgsError::PredicateFailed {
-            predicate_name: predicate_name.to_string(),
+            predicate_name: predicate_name.to_owned(),
             value: values
                 .iter()
                 .find(|v| !predicate(v))
                 .cloned()
-                .unwrap_or(Value::String("".to_string())),
+                .unwrap_or(Value::String("".to_owned())),
         }])
     }
 }

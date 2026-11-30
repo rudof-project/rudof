@@ -252,14 +252,14 @@ mod imp {
             match &entry.action.shape {
                 Some(shape) if shape.starts_with("_:") => shape.clone(),
                 Some(shape) => format!("<{shape}>"),
-                None => "START".to_string(),
+                None => "START".to_owned(),
             }
         );
 
         let mut rudof = Rudof::new(RudofConfig::default());
         let outcome = (|| -> anyhow::Result<bool> {
             read_shex(&mut rudof, schema_text, None, Some(schema_base))?;
-            read_data(&mut rudof, data_text, Some("turtle".to_string()), Some(base))?;
+            read_data(&mut rudof, data_text, Some("turtle".to_owned()), Some(base))?;
             read_shapemap(&mut rudof, shapemap_text, None, None, None)?;
             let quadruples = validate_shex_quadruples(&mut rudof)?;
             Ok(quadruples.iter().any(|(_, _, status, _)| status == "conformant"))
@@ -316,7 +316,7 @@ mod imp {
             ranked.push(RankedEntry {
                 rank: ranked.len(),
                 name: entry.name.clone(),
-                new_traits: new_traits.into_iter().map(str::to_string).collect(),
+                new_traits: new_traits.into_iter().map(str::to_owned).collect(),
             });
         }
 
@@ -344,8 +344,8 @@ mod imp {
             .unwrap_or(BOOTSTRAP_FAST_TIER_SIZE);
 
         let manifest = RankedManifest {
-            generate_with: GENERATE_WITH.to_string(),
-            run_full_suite_with: RUN_FULL_SUITE_WITH.to_string(),
+            generate_with: GENERATE_WITH.to_owned(),
+            run_full_suite_with: RUN_FULL_SUITE_WITH.to_owned(),
             default_fast_tier_size,
             rankings,
         };

@@ -88,7 +88,7 @@ fn init_defaults(
     shex_format: Option<&ShExFormat>,
 ) -> (String, bool, bool, bool, bool, bool, ShExFormat) {
     (
-        shape_label.map(|s| s.to_string()).unwrap_or_default(),
+        shape_label.map(|s| s.to_owned()).unwrap_or_default(),
         show_schema.unwrap_or(true),
         show_statistics.unwrap_or(false),
         show_dependencies.unwrap_or(false),
@@ -256,7 +256,7 @@ fn serialize_schema(
                 error: "this format can be used to read a ShEx schema, but not to write one out; \
                         use shexc, shexj, json, jsonld, internal, binary, turtle, ntriples, rdfxml, trig, n3 or \
                         nquads instead"
-                    .to_string(),
+                    .to_owned(),
             }
             .into());
         },
@@ -419,7 +419,7 @@ fn show_triple_exprs(idx: &ShapeLabelIdx, schema: &SchemaIR, writer: &mut impl i
 fn parse_shape_selector(shape_label: &str) -> Result<ShapeSelector> {
     let selector =
         ShapeMapParser::parse_shape_selector(shape_label).map_err(|e| ShExError::ShapeSelectorParseError {
-            shape_selector: shape_label.to_string(),
+            shape_selector: shape_label.to_owned(),
             error: e.to_string(),
         })?;
     Ok(selector)

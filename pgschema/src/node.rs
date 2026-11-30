@@ -18,7 +18,7 @@ impl Node {
     }
 
     pub fn with_label(mut self, label: &str) -> Self {
-        self.labels.insert(label.to_string());
+        self.labels.insert(label.to_owned());
         self
     }
 
@@ -115,7 +115,7 @@ mod tests {
         );
 
         let mut graph = PropertyGraphSchema::new();
-        let person_label = LabelPropertySpec::Label("Person".to_string());
+        let person_label = LabelPropertySpec::Label("Person".to_owned());
         let name = PropertyValue::property(Key::new("name"), TypeSpec::string(Card::One));
         let age = PropertyValue::property(Key::new("age"), TypeSpec::integer(Card::One));
         let aliases = PropertyValue::property(Key::new("aliases"), TypeSpec::string(Card::ZeroOrMore));
@@ -129,10 +129,10 @@ mod tests {
         let semantics = property_value_spec.semantics(&graph).unwrap();
         debug!("Semantics of person type: {:?}", semantics);
 
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice).is_right());
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice_wrong1).is_left());
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice_wrong2).is_left());
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice_wrong3).is_left())
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice).is_right());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice_wrong1).is_left());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice_wrong2).is_left());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice_wrong3).is_left())
     }
 
     #[test]
@@ -144,7 +144,7 @@ mod tests {
         );
 
         let mut graph = PropertyGraphSchema::new();
-        let person_label = LabelPropertySpec::Label("Person".to_string());
+        let person_label = LabelPropertySpec::Label("Person".to_owned());
         let name = PropertyValue::property(Key::new("name"), TypeSpec::string(Card::One));
         let age = PropertyValue::property(Key::new("age"), TypeSpec::integer(Card::One));
         let aliases = PropertyValue::property(Key::new("aliases"), TypeSpec::string(Card::ZeroOrMore));
@@ -153,7 +153,7 @@ mod tests {
             "PersonType",
             LabelPropertySpec::content(person_label, PropertyValueSpec::closed(person_content)),
         );
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice).is_left(),)
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice).is_left(),)
     }
 
     #[test]
@@ -172,7 +172,7 @@ mod tests {
         );
 
         let mut graph = PropertyGraphSchema::new();
-        let person_label = LabelPropertySpec::Label("Person".to_string());
+        let person_label = LabelPropertySpec::Label("Person".to_owned());
         let name = PropertyValue::property(Key::new("name"), TypeSpec::string(Card::One));
         let age = PropertyValue::optional_property(Key::new("age"), TypeSpec::integer(Card::One));
         let aliases = PropertyValue::property(Key::new("aliases"), TypeSpec::string(Card::ZeroOrMore));
@@ -181,8 +181,8 @@ mod tests {
             "PersonType",
             LabelPropertySpec::content(person_label, PropertyValueSpec::closed(person_content)),
         );
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice).is_right());
-        assert!(graph.conforms_node(&"PersonType".to_string(), &bob).is_right())
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice).is_right());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &bob).is_right())
     }
 
     #[traced_test]
@@ -210,7 +210,7 @@ mod tests {
                 .with_key_value("aliases", Value::str("Bobby")),
         );
 
-        let person_label = LabelPropertySpec::Label("Person".to_string());
+        let person_label = LabelPropertySpec::Label("Person".to_owned());
         let name = PropertyValue::property(Key::new("name"), TypeSpec::string(Card::One));
         let first_name = PropertyValue::property(Key::new("first_name"), TypeSpec::string(Card::One));
         let last_name = PropertyValue::property(Key::new("last_name"), TypeSpec::string(Card::One));
@@ -226,10 +226,10 @@ mod tests {
             LabelPropertySpec::content(person_label, PropertyValueSpec::closed(person_content)),
         );
 
-        assert!(graph.conforms_node(&"PersonType".to_string(), &alice).is_right());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &alice).is_right());
 
-        assert!(graph.conforms_node(&"PersonType".to_string(), &bob).is_right());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &bob).is_right());
 
-        assert!(graph.conforms_node(&"PersonType".to_string(), &wrong1).is_left());
+        assert!(graph.conforms_node(&"PersonType".to_owned(), &wrong1).is_left());
     }
 }

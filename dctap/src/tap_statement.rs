@@ -80,11 +80,11 @@ impl TapStatement {
     }
 
     pub fn set_property_label(&mut self, property_label: &str) {
-        self.property_label = Some(property_label.to_string());
+        self.property_label = Some(property_label.to_owned());
     }
 
     pub fn set_note(&mut self, note: &str) {
-        self.note = Some(note.to_string());
+        self.note = Some(note.to_owned());
     }
 
     pub fn property_id(&self) -> PropertyId {
@@ -169,10 +169,10 @@ fn show_cardinality(mandatory: Option<bool>, repeatable: Option<bool>) -> String
     let mandatory = mandatory.unwrap_or(false);
     let repeatable = repeatable.unwrap_or(false);
     match (mandatory, repeatable) {
-        (false, false) => "?".to_string(),
-        (false, true) => "*".to_string(),
-        (true, false) => "".to_string(),
-        (true, true) => "+".to_string(),
+        (false, false) => "?".to_owned(),
+        (false, true) => "*".to_owned(),
+        (true, false) => "".to_owned(),
+        (true, true) => "+".to_owned(),
     }
 }
 
@@ -180,6 +180,6 @@ fn show_note(note: &Option<String>) -> String {
     if let Some(note) = note {
         format!(" // {note}")
     } else {
-        "".to_string()
+        "".to_owned()
     }
 }

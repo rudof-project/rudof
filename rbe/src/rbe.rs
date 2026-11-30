@@ -886,7 +886,7 @@ mod tests {
                 "card": {"min": 1, "max": 2 }
             }
         }"#;
-        let expected = sym("foo".to_string(), 1, Max::IntMax(2));
+        let expected = sym("foo".to_owned(), 1, Max::IntMax(2));
         let rbe: Rbe<String> = serde_json::from_str(str).unwrap();
         assert_eq!(rbe, expected);
     }

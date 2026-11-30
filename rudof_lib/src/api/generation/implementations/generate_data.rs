@@ -109,17 +109,17 @@ fn init_defaults(
         InputSpec::Path(path) => path.clone(),
         InputSpec::Stdin => {
             return Err(GenerationError::UnsupportedGenerationSchemaInput {
-                input: "stdin".to_string(),
+                input: "stdin".to_owned(),
             })?;
         },
         InputSpec::Url(_url) => {
             return Err(GenerationError::UnsupportedGenerationSchemaInput {
-                input: "url".to_string(),
+                input: "url".to_owned(),
             })?;
         },
         InputSpec::Str(_s) => {
             return Err(GenerationError::UnsupportedGenerationSchemaInput {
-                input: "string".to_string(),
+                input: "string".to_owned(),
             })?;
         },
     };

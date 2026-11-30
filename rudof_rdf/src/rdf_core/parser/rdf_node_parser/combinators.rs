@@ -687,7 +687,7 @@ where
     /// or propagates errors from the dynamically selected parser.
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let mut result = Err(RDFError::DefaultError {
-            msg: "Opaque parser failed".to_string(),
+            msg: "Opaque parser failed".to_owned(),
         });
         (self.0.borrow_mut())(&mut |parser| {
             result = parser.parse_focused(rdf);

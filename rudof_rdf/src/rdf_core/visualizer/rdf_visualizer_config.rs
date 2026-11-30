@@ -148,10 +148,10 @@ impl RDFVisualizationConfig {
             .with_round_corner(0)
     }
 
-    #[inline] fn default_subject_label() -> String { "subject".to_string() }
-    #[inline] fn default_predicate_label() -> String { "predicate".to_string() }
-    #[inline] fn default_object_label() -> String { "object".to_string() }
-    #[inline] fn default_reifies_label() -> String { "reifies".to_string() }
+    #[inline] fn default_subject_label() -> String { "subject".to_owned() }
+    #[inline] fn default_predicate_label() -> String { "predicate".to_owned() }
+    #[inline] fn default_object_label() -> String { "object".to_owned() }
+    #[inline] fn default_reifies_label() -> String { "reifies".to_owned() }
 
     #[inline] fn default_unasserted_triple_shape() -> UmlShape { UmlShape::Cloud }
     #[inline] fn default_asserted_triple_shape() -> UmlShape { UmlShape::Rectangle }
@@ -175,9 +175,9 @@ impl RDFVisualizationConfig {
             .with_line_thickness(LineStyle::Dashed)
     }
 
-    #[inline] fn default_subject_text() -> String { "subj".to_string() }
-    #[inline] fn default_predicate_text() -> String { "pred".to_string() }
-    #[inline] fn default_object_text() -> String { "obj".to_string() }
+    #[inline] fn default_subject_text() -> String { "subj".to_owned() }
+    #[inline] fn default_predicate_text() -> String { "pred".to_owned() }
+    #[inline] fn default_object_text() -> String { "obj".to_owned() }
 }
 
 impl RDFVisualizationConfig {

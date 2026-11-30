@@ -66,7 +66,7 @@ impl Display for QualifiedValueShape {
             self.qualified_max_count(),
             self.qualified_value_shapes_disjoint(),
             if self.siblings().is_empty() {
-                "".to_string()
+                "".to_owned()
             } else {
                 format!(
                     ", siblings: [{}]",

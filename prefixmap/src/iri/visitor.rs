@@ -22,8 +22,8 @@ impl<'de> Visitor<'de> for IriRefVisitor {
                 // Try to parse as prefixed name
                 let parts: Vec<&str> = v.splitn(2, ':').collect();
                 if parts.len() == 2 {
-                    let prefix = parts[0].to_string();
-                    let local = parts[1].to_string();
+                    let prefix = parts[0].to_owned();
+                    let local = parts[1].to_owned();
                     Ok(IriRef::Prefixed { prefix, local })
                 } else {
                     Err(E::custom(format!("Invalid IRI or prefixed name: {}", v)))

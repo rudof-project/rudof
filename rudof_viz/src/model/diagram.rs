@@ -83,7 +83,7 @@ impl DiagramScope {
     }
 
     pub fn neighs(title: &str) -> DiagramScope {
-        DiagramScope::Neighs(title.to_string())
+        DiagramScope::Neighs(title.to_owned())
     }
 }
 
@@ -459,11 +459,11 @@ mod tests {
         let b = DiagramBox::new(BoxId::new(0), Shape::Class, "Person")
             .with_href("http://example.org/Person")
             .with_stereotype("(S,#FF7700)")
-            .with_compartments(vec![":name xsd:string".to_string()]);
+            .with_compartments(vec![":name xsd:string".to_owned()]);
         assert_eq!(b.title(), "Person");
         assert_eq!(b.href(), Some("http://example.org/Person"));
         assert_eq!(b.stereotype(), Some("(S,#FF7700)"));
-        assert_eq!(b.compartments(), &[":name xsd:string".to_string()]);
+        assert_eq!(b.compartments(), &[":name xsd:string".to_owned()]);
     }
 
     #[test]

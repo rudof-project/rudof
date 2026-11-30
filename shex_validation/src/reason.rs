@@ -276,7 +276,7 @@ impl Reason {
                 "Partition component for {} matches {}: {}",
                 node.show_qualified(nodes_prefixmap),
                 // schema.show_shape(shape, width),
-                maybe_label.map(|l| schema.show_idx(&l)).unwrap_or("Base".to_string()),
+                maybe_label.map(|l| schema.show_idx(&l)).unwrap_or("Base".to_owned()),
                 partition.show_qualified(nodes_prefixmap, schema, width)?,
                 // neighs,
             )),
@@ -428,7 +428,7 @@ impl Display for Reason {
             } => write!(
                 f,
                 "Partition component passed. Node {node}, shape: {shape}, idx: {idx}, maybe_label: {}, partition_idx: {}, partition: {}, neighs: {}, reasons: {reasons}",
-                maybe_label.map(|l| l.to_string()).unwrap_or("None".to_string()),
+                maybe_label.map(|l| l.to_string()).unwrap_or("None".to_owned()),
                 partition_idx,
                 partition,
                 neighs,

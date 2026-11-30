@@ -2452,7 +2452,7 @@ mod tests {
     #[test]
     fn test_string_literal() {
         let (_, result) = string_literal1()(Span::new("'a'")).unwrap();
-        let expected = "a".to_string();
+        let expected = "a".to_owned();
         assert_eq!(result, expected)
     }
 

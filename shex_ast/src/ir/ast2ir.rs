@@ -800,7 +800,7 @@ impl AST2IR {
         } else {
             Ok((
                 MatchCond::single(SingleCond::new().with_name(".").with_kind(CondKind::Any)),
-                ".".to_string(),
+                ".".to_owned(),
             ))
         }?;
         if !sem_actions_conds.is_empty() {
@@ -1026,7 +1026,7 @@ fn valueset2match_cond(vs: ValueSet, prefixmap: &PrefixMap) -> (Cond, String) {
 fn options2match_cond<T: IntoIterator<Item = Option<(Cond, String)>>>(os: T) -> (Cond, String) {
     let vec: Vec<(Cond, String)> = os.into_iter().flatten().collect();
     match &vec[..] {
-        [] => (MatchCond::empty(), ".".to_string()),
+        [] => (MatchCond::empty(), ".".to_owned()),
         [(c, s)] => (c.clone(), s.clone()),
         _ => (
             MatchCond::And(vec.iter().map(|(c, _)| c.clone()).collect()),
@@ -1040,7 +1040,7 @@ fn mk_cond_ref(idx: ShapeLabelIdx) -> Cond {
 }
 
 fn mk_cond_sem_act(name: IriS, code: Option<String>) -> Cond {
-    let display = name.as_str().to_string();
+    let display = name.as_str().to_owned();
     MatchCond::single(
         SingleCond::new()
             .with_name(display.as_str())
@@ -1147,8 +1147,8 @@ fn mk_cond_nodekind(nodekind: ast::NodeKind) -> Cond {
 fn mk_cond_pattern(regex: &str, flags: Option<&str>, base: &Option<IriS>) -> Cond {
     let name = format!("/{regex}/{}", flags.unwrap_or(""));
     MatchCond::single(SingleCond::new().with_name(name.as_str()).with_kind(CondKind::Pattern {
-        regex: regex.to_string(),
-        flags: flags.map(|f| f.to_string()),
+        regex: regex.to_owned(),
+        flags: flags.map(|f| f.to_owned()),
         base: base.clone(),
     }))
 }
@@ -1223,7 +1223,7 @@ fn cnv_lang_or_wildcard(stem: &ast::LangOrWildcard) -> CResult<crate::ir::value_
     match stem {
         ast::LangOrWildcard::Lang(s) => Ok(crate::ir::value_set_value::LangOrWildcard::Lang(s.clone())),
         ast::LangOrWildcard::Wildcard => Ok(crate::ir::value_set_value::LangOrWildcard::Wildcard {
-            type_: "Lang wildcard".to_string(),
+            type_: "Lang wildcard".to_owned(),
         }),
     }
 }
@@ -1232,7 +1232,7 @@ fn cnv_string_or_wildcard(stem: &ast::StringOrWildcard) -> CResult<crate::ir::va
     match stem {
         ast::StringOrWildcard::String(s) => Ok(crate::ir::value_set_value::StringOrWildcard::String(s.to_string())),
         ast::StringOrWildcard::Wildcard => {
-            Ok(crate::ir::value_set_value::StringOrWildcard::Wildcard { type_: "".to_string() })
+            Ok(crate::ir::value_set_value::StringOrWildcard::Wildcard { type_: "".to_owned() })
         },
     }
 }
@@ -1247,7 +1247,7 @@ fn cnv_iriref_or_wildcard(
             Ok(crate::ir::value_set_value::IriOrWildcard::Iri(cnv_iri))
         },
         ast::IriRefOrWildcard::Wildcard => {
-            Ok(crate::ir::value_set_value::IriOrWildcard::Wildcard { type_: "".to_string() })
+            Ok(crate::ir::value_set_value::IriOrWildcard::Wildcard { type_: "".to_owned() })
         },
     }
 }

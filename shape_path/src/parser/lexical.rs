@@ -37,7 +37,7 @@ pub(super) fn integer(i: Span) -> IRes<i64> {
 /// A case sensitive keyword, which is a whole word.
 pub(super) fn keyword<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(verify(word, move |w: &Span| *w.fragment() == keyword), move || {
-        ParseError::ExpectedToken(keyword.to_string())
+        ParseError::ExpectedToken(keyword.to_owned())
     })
 }
 
@@ -45,7 +45,7 @@ pub(super) fn keyword<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes
 pub(super) fn keyword_no_case<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(
         verify(word, move |w: &Span| w.fragment().eq_ignore_ascii_case(keyword)),
-        move || ParseError::ExpectedToken(keyword.to_string()),
+        move || ParseError::ExpectedToken(keyword.to_owned()),
     )
 }
 
@@ -65,7 +65,7 @@ pub(super) fn word(i: Span) -> IRes<Span> {
 /// A token, after any whitespace and comments.
 pub(super) fn token<'a>(token: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(preceded(ws, tag(token)), move || {
-        ParseError::ExpectedToken(token.to_string())
+        ParseError::ExpectedToken(token.to_owned())
     })
 }
 

@@ -117,7 +117,7 @@ impl SchemaPath {
     fn show(&self, show_iri: impl Fn(&IriS) -> String) -> String {
         let mut out = match &self.root {
             SchemaPathRoot::Shape(label) => format!("@{}", show_iri(label)),
-            SchemaPathRoot::Start => "/start".to_string(),
+            SchemaPathRoot::Start => "/start".to_owned(),
             SchemaPathRoot::TripleExpr(label) => format!("${}", show_iri(label)),
         };
         for step in &self.steps {

@@ -14,7 +14,7 @@ pub enum Value {
 
 impl Value {
     pub fn str(s: &str) -> Self {
-        Value::String(s.to_string())
+        Value::String(s.to_owned())
     }
 
     pub fn int(i: i32) -> Self {
@@ -24,7 +24,7 @@ impl Value {
     pub fn date(repr: &str) -> Result<Self, PgsError> {
         let format = format_description!("[year]-[month]-[day]");
         let date = Date::parse(repr, &format).map_err(|e| PgsError::InvalidDate {
-            date: repr.to_string(),
+            date: repr.to_owned(),
             error: e.to_string(),
         })?;
         Ok(Value::Date(date))
@@ -106,7 +106,7 @@ impl Value {
         match self {
             Value::String(s) => {
                 let regex = Regex::new(pattern).map_err(|e| PgsError::InvalidRegex {
-                    pattern: pattern.to_string(),
+                    pattern: pattern.to_owned(),
                     error: e.to_string(),
                 })?;
                 let matches = regex.is_match(s);

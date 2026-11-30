@@ -31,8 +31,8 @@ pub fn serialize_pgschema_validation_results<W: io::Write>(
         },
         ResultPgSchemaValidationFormat::Details => {
             return Err(PgSchemaError::FailedSerializingValidationResults {
-                format: "details".to_string(),
-                error: "not implemented yet".to_string(),
+                format: "details".to_owned(),
+                error: "not implemented yet".to_owned(),
             }
             .into());
         },

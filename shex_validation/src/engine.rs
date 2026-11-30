@@ -1708,7 +1708,7 @@ impl Engine {
                 maybe_main_shape
                     .clone()
                     .map(|ms| ms.to_string())
-                    .unwrap_or("None".to_string()),
+                    .unwrap_or("None".to_owned()),
                 rest_exprs.iter().map(|e| e.to_string()).join(", ")
             );
             let mut errors = Vec::new();

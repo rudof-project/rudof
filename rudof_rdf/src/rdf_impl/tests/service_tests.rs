@@ -61,7 +61,7 @@ fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
 fn service_reaches_the_endpoint_with_the_http_client() {
     let (endpoint, requests) = serve();
     let values = query_service(&endpoint).unwrap();
-    assert_eq!(values, vec!["\"remote\"".to_string()]);
+    assert_eq!(values, vec!["\"remote\"".to_owned()]);
     assert!(requests.load(Ordering::SeqCst) > 0);
 }
 

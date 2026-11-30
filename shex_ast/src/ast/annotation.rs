@@ -145,7 +145,7 @@ impl<'de> Deserialize<'de> for Annotation {
                             if value != "Annotation" {
                                 return Err(de::Error::custom(format!("Expected type `Annotation`, found: {value}")));
                             }
-                            type_ = Some("Annotation".to_string());
+                            type_ = Some("Annotation".to_owned());
                         },
                         Field::Object => {
                             if object.is_some() {

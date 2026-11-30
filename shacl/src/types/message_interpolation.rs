@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(object_to_message_value(&lit), "hello");
 
         let typed = Object::Literal(ConcreteLiteral::DatatypeLiteral {
-            lexical_form: "2020-01-01".to_string(),
+            lexical_form: "2020-01-01".to_owned(),
             datatype: IriS::new_unchecked("http://www.w3.org/2001/XMLSchema#date").into(),
         });
         assert_eq!(object_to_message_value(&typed), "2020-01-01");
@@ -208,7 +208,7 @@ mod tests {
 
     #[test]
     fn blank_node_value_has_prefix() {
-        let bnode = Object::bnode("b0".to_string());
+        let bnode = Object::bnode("b0".to_owned());
         assert_eq!(object_to_message_value(&bnode), "_:b0");
     }
 
@@ -217,14 +217,14 @@ mod tests {
         let en = Lang::new("en").unwrap();
         let es = Lang::new("es").unwrap();
         let messages = MessageMap::new()
-            .with_message(None, "Bad value {?v}".to_string())
-            .with_message(Some(en.clone()), "Value {?v} is bad".to_string())
-            .with_message(Some(es.clone()), "El valor {$v} es incorrecto".to_string());
+            .with_message(None, "Bad value {?v}".to_owned())
+            .with_message(Some(en.clone()), "Value {?v} is bad".to_owned())
+            .with_message(Some(es.clone()), "El valor {$v} es incorrecto".to_owned());
 
         let result = messages.interpolate(resolver(&[("v", "7")]));
 
-        assert_eq!(result.get(None), Some(&"Bad value 7".to_string()));
-        assert_eq!(result.get(Some(&en)), Some(&"Value 7 is bad".to_string()));
-        assert_eq!(result.get(Some(&es)), Some(&"El valor 7 es incorrecto".to_string()));
+        assert_eq!(result.get(None), Some(&"Bad value 7".to_owned()));
+        assert_eq!(result.get(Some(&en)), Some(&"Value 7 is bad".to_owned()));
+        assert_eq!(result.get(Some(&es)), Some(&"El valor 7 es incorrecto".to_owned()));
     }
 }

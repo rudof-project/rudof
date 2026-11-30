@@ -81,7 +81,7 @@ where
         let vals = self.inner.parse_focused(rdf)?;
         if vals.is_empty() {
             Err(RDFError::NoValuesPredicateError {
-                node: "focus node".to_string(),
+                node: "focus node".to_owned(),
                 pred: format!("{}", self.inner.property),
             })
         } else {
@@ -122,7 +122,7 @@ where
         let focus_str = rdf
             .get_focus()
             .map(|f| f.to_string())
-            .unwrap_or_else(|| "No focus node".to_string());
+            .unwrap_or_else(|| "No focus node".to_owned());
 
         let vals: HashSet<_> = ValuesPropertyParser {
             property: self.property.clone(),

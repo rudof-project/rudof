@@ -386,7 +386,7 @@ impl From<&CoreNeighborArc> for NeighborArc {
                 ArcDirection::Outgoing => "outgoing",
                 ArcDirection::Incoming => "incoming",
             }
-            .to_string(),
+            .to_owned(),
             depth: arc.depth,
             node: arc.node.to_string(),
             predicate: arc.predicate.to_string(),

@@ -310,7 +310,7 @@ impl GenerationStatistics {
                     let shape_type = triple.object.to_string();
                     // Remove angle brackets if present
                     let shape_type = shape_type.trim_start_matches('<').trim_end_matches('>');
-                    *shape_counts.entry(shape_type.to_string()).or_insert(0) += 1;
+                    *shape_counts.entry(shape_type.to_owned()).or_insert(0) += 1;
                 }
             }
         }

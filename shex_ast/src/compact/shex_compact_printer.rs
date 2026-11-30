@@ -775,7 +775,7 @@ where
     fn pp_pattern(&self, pattern: &Pattern) -> DocBuilder<'a, Arena<'a, A>, A> {
         let flags = match &pattern.flags {
             Some(flags) => flags.clone(),
-            None => "".to_string(),
+            None => "".to_owned(),
         };
         // '/' terminates the ShExC regexp literal, so any literal '/' in the
         // pattern (already unescaped by the parser, since it has no other

@@ -12,7 +12,7 @@ impl FromStr for StringOrWildcard {
     type Err = StringOrWildcardError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(StringOrWildcard::String(s.to_string()))
+        Ok(StringOrWildcard::String(s.to_owned()))
     }
 }
 

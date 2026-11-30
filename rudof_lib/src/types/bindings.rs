@@ -52,7 +52,7 @@ impl TryFrom<&QuerySolutions<RdfData>> for Bindings {
         let variables: Vec<String> = solutions
             .iter()
             .next()
-            .map(|solution| solution.variables_iter().map(|var| var.as_str().to_string()).collect())
+            .map(|solution| solution.variables_iter().map(|var| var.as_str().to_owned()).collect())
             .unwrap_or_default();
 
         let mut rows = Vec::with_capacity(solutions.count());

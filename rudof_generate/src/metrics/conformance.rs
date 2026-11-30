@@ -51,9 +51,9 @@ impl ConformanceMetrics {
         }
         let resolve_shape = |type_iri: &str| -> Option<String> {
             if model.shapes.contains_key(type_iri) {
-                Some(type_iri.to_string())
+                Some(type_iri.to_owned())
             } else {
-                class_to_shape.get(type_iri).map(|s| (*s).to_string())
+                class_to_shape.get(type_iri).map(|s| (*s).to_owned())
             }
         };
 
@@ -68,7 +68,7 @@ impl ConformanceMetrics {
                     subject_type.insert(triple.subject.clone(), shape_id);
                 }
             } else {
-                let key = (triple.subject.clone(), triple.predicate.as_str().to_string());
+                let key = (triple.subject.clone(), triple.predicate.as_str().to_owned());
                 *outgoing_counts.entry(key).or_insert(0) += 1;
             }
         }
@@ -140,7 +140,7 @@ fn validate_non_type_triple(
         return false;
     };
 
-    let count_key = (triple.subject.clone(), triple.predicate.as_str().to_string());
+    let count_key = (triple.subject.clone(), triple.predicate.as_str().to_owned());
     let count = outgoing_counts.get(&count_key).copied().unwrap_or(0);
 
     if let Some(max) = property.max_cardinality
@@ -184,7 +184,7 @@ fn evaluate_constraint(
                 Term::BlankNode(node) => NamedOrBlankNode::BlankNode(node.clone()),
                 _ => return false,
             };
-            let bare = |iri: &str| iri.trim_matches(['<', '>']).to_string();
+            let bare = |iri: &str| iri.trim_matches(['<', '>']).to_owned();
             subject_type
                 .get(&node)
                 .and_then(|s| model.shapes.get(s))

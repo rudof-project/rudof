@@ -231,7 +231,7 @@ impl ValueSetValue {
             ValueSetValue::IriStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     IriOrWildcard::Iri(iri) => prefixmap.qualify(iri),
-                    IriOrWildcard::Wildcard { type_: _ } => "*".to_string(),
+                    IriOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {
@@ -253,7 +253,7 @@ impl ValueSetValue {
             ValueSetValue::LiteralStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     StringOrWildcard::String(s) => s.clone(),
-                    StringOrWildcard::Wildcard { type_: _ } => "*".to_string(),
+                    StringOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {
@@ -278,7 +278,7 @@ impl ValueSetValue {
             ValueSetValue::LanguageStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     LangOrWildcard::Lang(lang) => lang.to_string(),
-                    LangOrWildcard::Wildcard { type_: _ } => "*".to_string(),
+                    LangOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {

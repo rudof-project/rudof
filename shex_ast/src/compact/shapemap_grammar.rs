@@ -205,7 +205,7 @@ mod tests {
         let (_, shape_map) = association(input).unwrap();
         let expected = ShapeMapStatement::Association {
             node_selector: NodeSelector::Sparql {
-                query: "foo".to_string(),
+                query: "foo".to_owned(),
             },
             shape_selector: ShapeSelector::prefixed("", "label"),
         };

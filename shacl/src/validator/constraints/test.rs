@@ -831,7 +831,7 @@ prefix : <http://example.org/>
     #[test]
     fn long_cycle_of_node_shapes_is_rejected() {
         on_small_stack(|| {
-            let mut graph = PREFIXES.to_string();
+            let mut graph = PREFIXES.to_owned();
             for i in 0..DEPTH {
                 graph.push_str(&format!(":S{i} sh:node :S{} .\n", i + 1));
             }
@@ -1050,9 +1050,9 @@ prefix : <http://example.org/>
                 .map(|i| format!("_:e{i} shnex:exists _:e{} .\n", i + 1))
                 .collect();
             for (expr, error) in [
-                ("_:e0 shnex:distinct _:e0 .\n".to_string(), "cyclic node expression"),
+                ("_:e0 shnex:distinct _:e0 .\n".to_owned(), "cyclic node expression"),
                 (
-                    "_:e0 shnex:count _:e1 .\n_:e1 shnex:if _:e0 ; shnex:then 1 .\n".to_string(),
+                    "_:e0 shnex:count _:e1 .\n_:e1 shnex:if _:e0 ; shnex:then 1 .\n".to_owned(),
                     "cyclic node expression",
                 ),
                 (deep, "cyclic node expression"),

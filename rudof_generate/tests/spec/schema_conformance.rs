@@ -48,7 +48,7 @@ fn write(dir: &TempDir, name: &str, body: &str) -> PathBuf {
 }
 
 fn strip(iri: &str) -> String {
-    iri.trim_matches(['<', '>']).to_string()
+    iri.trim_matches(['<', '>']).to_owned()
 }
 
 /// Read the shapes graph with the same parser the generator uses, so the test
@@ -89,7 +89,7 @@ fn parse_shapes(turtle: &str) -> Vec<ShapeRule> {
             };
             let number = |key: &str| -> Option<usize> {
                 one(rule_props, &sh(key))
-                    .and_then(|v| v.split('"').nth(1).map(str::to_string).or(Some(v)))
+                    .and_then(|v| v.split('"').nth(1).map(str::to_owned).or(Some(v)))
                     .and_then(|v| v.parse::<usize>().ok())
             };
             properties.push(PropertyRule {

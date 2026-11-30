@@ -249,8 +249,8 @@ fn staging() {
     let before = count(&rudof);
 
     let delta = [
-        (":carol".to_string(), ":name".to_string(), "\"Carol\"".to_string()),
-        (":carol".to_string(), ":knows".to_string(), ":alice".to_string()),
+        (":carol".to_owned(), ":name".to_owned(), "\"Carol\"".to_owned()),
+        (":carol".to_owned(), ":knows".to_owned(), ":alice".to_owned()),
     ];
 
     // Staged, then discarded: the data goes back to what it was.
@@ -296,7 +296,7 @@ fn node_neighborhood() {
     assert!(limited.truncated);
 
     // Predicates are written as in the command line: prefixed names or <IRI>s.
-    let names = [":name".to_string()];
+    let names = [":name".to_owned()];
     let only_names = rudof
         .node_neighborhood(":alice", Some(&names), None, None, None, None)
         .unwrap();
@@ -775,13 +775,13 @@ fn diff_data_lists_the_triples_only_in_each_graph() {
     assert!(diff.exact);
     assert_eq!(
         diff.only_in_first,
-        vec!["_:b <http://example.org/name> \"Bob\"".to_string()]
+        vec!["_:b <http://example.org/name> \"Bob\"".to_owned()]
     );
     assert_eq!(
         diff.only_in_second,
-        vec!["_:c <http://example.org/name> \"Robert\"".to_string()]
+        vec!["_:c <http://example.org/name> \"Robert\"".to_owned()]
     );
-    assert_eq!(diff.first_to_second, vec![["_:b".to_string(), "_:c".to_string()]]);
+    assert_eq!(diff.first_to_second, vec![["_:b".to_owned(), "_:c".to_owned()]]);
     assert!(
         diff.report
             .contains("PREFIX : <http://example.org/>\nOnly in the first graph (1):\n  _:b :name \"Bob\" .\n"),

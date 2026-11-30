@@ -17,14 +17,14 @@ use super::params::{ResultShExValidationFormatParam, ShExFormatParam, ShExSortBy
 fn normalize_iri_str(s: &str, strict: bool) -> String {
     let trimmed = s.trim();
     if strict {
-        return trimmed.to_string();
+        return trimmed.to_owned();
     }
     let is_bare_iri =
         !trimmed.starts_with('<') && !trimmed.starts_with('_') && !trimmed.starts_with('{') && trimmed.contains("://");
     if is_bare_iri {
         format!("<{}>", trimmed)
     } else {
-        trimmed.to_string()
+        trimmed.to_owned()
     }
 }
 
@@ -353,13 +353,13 @@ mod tests {
         let result = validate_shex_impl(
             &service,
             Parameters(ValidateShexRequest {
-                schema: SCHEMA.to_string(),
+                schema: SCHEMA.to_owned(),
                 schema_format: None,
                 base_schema: None,
                 base_data: None,
                 maybe_node: None,
                 maybe_shape: None,
-                shapemap: Some(":bob@:Person, :alice@:Person".to_string()),
+                shapemap: Some(":bob@:Person, :alice@:Person".to_owned()),
                 result_format: None,
                 sort_by: None,
                 strict_iris: None,

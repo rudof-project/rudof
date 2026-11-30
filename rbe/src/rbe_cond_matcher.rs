@@ -154,7 +154,7 @@ mod tests {
                         })
                     }
                 },
-                IntKind::RefX => Ok(Pending::from_pair(*v, "X".to_string())),
+                IntKind::RefX => Ok(Pending::from_pair(*v, "X".to_owned())),
             }
         }
     }
@@ -207,13 +207,13 @@ mod tests {
     fn test_rbe_matcher_len_name() {
         let rbe: RbeCond<char, String, String, char, StrKind> = RbeCond::and(vec![
             RbeCond::symbol_cond('a', cond_len(3), Min::from(1), Max::IntMax(1)),
-            RbeCond::symbol_cond('b', cond_name("foo".to_string()), Min::from(0), Max::IntMax(1)),
+            RbeCond::symbol_cond('b', cond_name("foo".to_owned()), Min::from(0), Max::IntMax(1)),
         ]);
         let expected = Pending::empty();
         let rbe_matcher = RbeCondMatcher::new().with_rbe(&rbe);
 
         assert_eq!(
-            rbe_matcher.matches(vec![('a', "baz".to_string(), 'a')].into_iter()),
+            rbe_matcher.matches(vec![('a', "baz".to_owned(), 'a')].into_iter()),
             Ok(expected)
         );
     }
@@ -228,7 +228,7 @@ mod tests {
             RbeCond::symbol_cond('b', cond_ref_x, Min::from(0), Max::IntMax(1)),
         ]);
         let mut expected = Pending::new();
-        expected.insert_with_key(42, "X".to_string(), 'b');
+        expected.insert_with_key(42, "X".to_owned(), 'b');
         let rbe_matcher = RbeCondMatcher::new().with_rbe(&rbe);
 
         assert_eq!(
@@ -247,7 +247,7 @@ mod tests {
             RbeCond::symbol_cond('b', cond_ref_x, Min::from(0), Max::IntMax(1)),
         ]);
         let mut expected = Pending::new();
-        expected.insert_with_key(42, "X".to_string(), 'b');
+        expected.insert_with_key(42, "X".to_owned(), 'b');
         let rbe_matcher = RbeCondMatcher::new().with_rbe(&rbe);
 
         assert_eq!(

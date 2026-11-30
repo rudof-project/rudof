@@ -57,7 +57,7 @@ impl TapReaderState {
 
     // Get a value for placeholder_id and increment its counter
     pub fn placeholder_id(&mut self, str: &str) -> u64 {
-        match self.placeholder_ids.entry(str.to_string()) {
+        match self.placeholder_ids.entry(str.to_owned()) {
             Entry::Occupied(mut r) => {
                 let v = r.get_mut();
                 *v += 1;

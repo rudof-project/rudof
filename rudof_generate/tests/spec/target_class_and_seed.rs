@@ -30,7 +30,7 @@ fn types_in(turtle: &str) -> Vec<String> {
         let (predicate, object) = (token[0], token[1]);
         let is_type = predicate == "a" || predicate.trim_matches(['<', '>']) == RDF_TYPE;
         if is_type && object.starts_with('<') {
-            found.push(object.trim_matches(['<', '>', ';', '.']).to_string());
+            found.push(object.trim_matches(['<', '>', ';', '.']).to_owned());
         }
     }
     found

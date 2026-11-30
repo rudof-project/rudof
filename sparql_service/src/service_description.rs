@@ -80,7 +80,7 @@ impl ServiceDescription {
     }
 
     pub fn add_title(&mut self, title: Option<&str>) {
-        self.title = title.map(|t| t.to_string());
+        self.title = title.map(|t| t.to_owned());
     }
 
     pub fn title(&self) -> &Option<String> {

@@ -37,7 +37,7 @@ pub fn load_data(
     let (data_format, reader_mode, base, merge) = init_defaults(rudof, data_format, reader_mode, base, merge)?;
     match (data, endpoint) {
         (Some(_data), Some(_endpoint)) => Err(Box::new(DataError::DataSourceSpec {
-            message: "Cannot specify both data and endpoint. Please choose one or the other.".to_string(),
+            message: "Cannot specify both data and endpoint. Please choose one or the other.".to_owned(),
         })
         .into()),
         (Some(data), None) => match data_format {
@@ -46,7 +46,7 @@ pub fn load_data(
         },
         (None, Some(endpoint)) => load_data_from_endpoint(rudof, endpoint, endpoint_strategy),
         (None, None) => Err(Box::new(DataError::DataSourceSpec {
-            message: "No data source specified. Please provide either data or an endpoint.".to_string(),
+            message: "No data source specified. Please provide either data or an endpoint.".to_owned(),
         })
         .into()),
     }
@@ -137,7 +137,7 @@ fn load_data_from_specs_rdf(
 fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
     if matches!(input_spec, InputSpec::Stdin) {
         return Err(RudofError::InputSpec(InputSpecError::InvalidInput {
-            error: "Stdin is not supported".to_string(),
+            error: "Stdin is not supported".to_owned(),
         }));
     }
     let mut pm = PrefixMap::new();
@@ -214,7 +214,7 @@ fn read_rdf_data<R: Read>(
         let mut content = String::new();
         data_reader.read_to_string(&mut content).map_err(|error| {
             Box::new(DataError::FailedParsingRdfData {
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 format: data_format.to_string(),
                 base: base.to_string(),
                 reader_mode: reader_mode.to_string(),
@@ -242,7 +242,7 @@ fn read_rdf_data<R: Read>(
 
     parse_result.map_err(|error| {
         Box::new(DataError::FailedParsingRdfData {
-            source_name: source_name.to_string(),
+            source_name: source_name.to_owned(),
             format: data_format.to_string(),
             base: base.to_string(),
             reader_mode: reader_mode.to_string(),
@@ -271,7 +271,7 @@ fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name
         Ok(pg) => pg,
         Err(error) => {
             return Err(Box::new(DataError::FailedParsingPgData {
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 error: error.to_string(),
             }))?;
         },
@@ -317,14 +317,14 @@ fn get_endpoint_name(rudof: &mut Rudof, endpoint_str: &str) -> Result<OxigraphEn
 
             let iri = IriS::from_str(endpoint_str).map_err(|error| {
                 Box::new(DataError::InvalidEndpoint {
-                    endpoint: (endpoint_str.to_string()),
+                    endpoint: (endpoint_str.to_owned()),
                     error: (error.to_string()),
                 })
             })?;
 
             let endpoint = OxigraphEndpoint::new(&iri, &PrefixMap::new()).map_err(|error| {
                 Box::new(DataError::InvalidEndpoint {
-                    endpoint: endpoint_str.to_string(),
+                    endpoint: endpoint_str.to_owned(),
                     error: error.to_string(),
                 })
             })?;
@@ -394,19 +394,19 @@ pub fn load_data_via_qlever(
     // Pg is the only non-RDF DataFormat; reject it before we try anything.
     if matches!(data_format, Some(DataFormat::Pg)) {
         return Err(Box::new(DataError::NonRdfFormat {
-            format: "pg".to_string(),
+            format: "pg".to_owned(),
         })
         .into());
     }
 
     let inputs = data.ok_or_else(|| {
         Box::new(DataError::DataSourceSpec {
-            message: "--backend qlever requires at least one --data input".to_string(),
+            message: "--backend qlever requires at least one --data input".to_owned(),
         })
     })?;
     if inputs.is_empty() {
         return Err(Box::new(DataError::DataSourceSpec {
-            message: "--backend qlever requires at least one --data input".to_string(),
+            message: "--backend qlever requires at least one --data input".to_owned(),
         })
         .into());
     }

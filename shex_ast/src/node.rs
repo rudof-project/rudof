@@ -113,7 +113,7 @@ impl TryFrom<&Node> for ObjectValue {
             }),
             Object::Triple { .. } => Err(SchemaJsonError::InvalidNodeInObjectValue {
                 node: node.to_string(),
-                error: "RDF triples are not supported in ObjectValue".to_string(),
+                error: "RDF triples are not supported in ObjectValue".to_owned(),
             }),
         }
     }

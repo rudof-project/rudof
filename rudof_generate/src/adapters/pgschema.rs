@@ -143,7 +143,7 @@ impl PgSchemaToUnified {
             // (`sh:hasValue L` on `rdf:type`), so that all three generate the same data.
             for label in parts.labels.iter().skip(1) {
                 properties.push(UnifiedPropertyConstraint {
-                    property_iri: RDF_TYPE.to_string(),
+                    property_iri: RDF_TYPE.to_owned(),
                     constraints: vec![UnifiedConstraint::HasValue(Value::Iri(label_iri(label)))],
                     min_cardinality: Some(1),
                     max_cardinality: Some(1),
@@ -251,11 +251,11 @@ fn keys(value: &PropertyValue, parts: &mut NodeParts) -> bool {
         PropertyValue::Empty => true,
         PropertyValue::EachOf(a, b) => keys(a, parts) & keys(b, parts),
         PropertyValue::Property(key, spec) => {
-            parts.keys.push((key.str().to_string(), spec.to_value_type(), true));
+            parts.keys.push((key.str().to_owned(), spec.to_value_type(), true));
             true
         },
         PropertyValue::OptionalProperty(key, spec) => {
-            parts.keys.push((key.str().to_string(), spec.to_value_type(), false));
+            parts.keys.push((key.str().to_owned(), spec.to_value_type(), false));
             true
         },
         PropertyValue::OneOf(_, _) => false,

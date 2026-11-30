@@ -144,7 +144,7 @@ where
     pub fn show_qualified(&self, show_key: &impl Fn(&K) -> String, show_value: &impl Fn(&V) -> String) -> String {
         match self {
             RbeCond::Fail { error } => format!("Fail {{{}}}", error.show_qualified(show_key, show_value)),
-            RbeCond::Empty => "Empty".to_string(),
+            RbeCond::Empty => "Empty".to_owned(),
             RbeCond::Symbol { key, cond, card } => format!("{}|{cond}{card}", show_key(key)),
             RbeCond::And { exprs } => exprs
                 .iter()
@@ -573,18 +573,18 @@ mod tests {
 
     #[test]
     fn deriv_symbol_b_2_3() {
-        let rbe: RbeCond<String, String, String, char> = RbeCond::symbol("b".to_string(), 2, Max::IntMax(3));
+        let rbe: RbeCond<String, String, String, char> = RbeCond::symbol("b".to_owned(), 2, Max::IntMax(3));
         let mut pending = Pending::empty();
         let d = rbe.deriv(
-            &"b".to_string(),
-            &"vb2".to_string(),
+            &"b".to_owned(),
+            &"vb2".to_owned(),
             &'a',
             1,
             true,
             &HashSet::new(),
             &mut pending,
         );
-        assert_eq!(RbeCond::symbol("b".to_string(), 1, Max::IntMax(2)), d);
+        assert_eq!(RbeCond::symbol("b".to_owned(), 1, Max::IntMax(2)), d);
     }
 
     #[test]

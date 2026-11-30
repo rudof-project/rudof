@@ -92,7 +92,7 @@ impl Tap2ShExConfig {
                     if prefix.is_empty() {
                         match &self.base_iri {
                             None => Err(Tap2ShExError::IriNoPrefix {
-                                str: str.to_string(),
+                                str: str.to_owned(),
                                 line,
                             }),
                             Some(base_iri) => base_iri
@@ -104,7 +104,7 @@ impl Tap2ShExConfig {
                         Err(Tap2ShExError::ResolvingPrefixError {
                             err: e,
                             line,
-                            field: str.to_string(),
+                            field: str.to_owned(),
                         })
                     }
                 },
@@ -112,7 +112,7 @@ impl Tap2ShExConfig {
         } else {
             let iri = match &self.base_iri {
                 None => Err(Tap2ShExError::IriNoPrefix {
-                    str: str.to_string(),
+                    str: str.to_owned(),
                     line,
                 }),
                 Some(base_iri) => base_iri.extend(str).map_err(|e| Tap2ShExError::IriSError { err: e }),
@@ -125,7 +125,7 @@ impl Tap2ShExConfig {
 pub fn prefix_local_name(str: &str) -> Option<(String, String)> {
     // TODO: Check how to escape special characters
     if let Some((prefix, localname)) = str.rsplit_once(':') {
-        Some((prefix.to_string(), localname.to_string()))
+        Some((prefix.to_owned(), localname.to_owned()))
     } else {
         None
     }

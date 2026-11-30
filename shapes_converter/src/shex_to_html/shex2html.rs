@@ -490,7 +490,7 @@ mod tests {
         let tmpl = env.get_template("hello").unwrap();
         assert_eq!(
             tmpl.render(context!(name => "John")).unwrap(),
-            "Hello John!".to_string()
+            "Hello John!".to_owned()
         )
     }
 

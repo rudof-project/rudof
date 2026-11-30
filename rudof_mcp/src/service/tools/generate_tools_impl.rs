@@ -431,7 +431,7 @@ mod tests {
 
     fn request(schema: &str, format: GenerationSchemaFormatParam) -> GenerateDataRequest {
         GenerateDataRequest {
-            schema: schema.to_string(),
+            schema: schema.to_owned(),
             schema_format: format,
             entities: Some(10),
             seed: Some(7),
@@ -455,13 +455,13 @@ mod tests {
         let result = validate_shex_impl(
             service,
             Parameters(ValidateShexRequest {
-                schema: schema.to_string(),
+                schema: schema.to_owned(),
                 schema_format: None,
                 base_schema: None,
                 base_data: None,
                 maybe_node: None,
                 maybe_shape: None,
-                shapemap: Some(shapemap.to_string()),
+                shapemap: Some(shapemap.to_owned()),
                 result_format: None,
                 sort_by: None,
                 strict_iris: None,
@@ -494,7 +494,7 @@ mod tests {
         second.load = Some(false);
 
         let triples = |turtle: &str| -> std::collections::BTreeSet<String> {
-            to_ntriples(turtle).unwrap().lines().map(str::to_string).collect()
+            to_ntriples(turtle).unwrap().lines().map(str::to_owned).collect()
         };
         assert_eq!(
             triples(&run(&service, first).await.data),
@@ -509,7 +509,7 @@ mod tests {
         broken.entities = Some(40);
         broken.violations = Some(ViolationsRequest {
             rate: 0.3,
-            operators: Some(vec!["drop-required".to_string()]),
+            operators: Some(vec!["drop-required".to_owned()]),
             closed: None,
             keys_required: None,
         });
@@ -558,7 +558,7 @@ mod tests {
         let mut broken = request(SHEX, GenerationSchemaFormatParam::ShEx);
         broken.violations = Some(ViolationsRequest {
             rate: 0.1,
-            operators: Some(vec!["no-such-operator".to_string()]),
+            operators: Some(vec!["no-such-operator".to_owned()]),
             closed: None,
             keys_required: None,
         });

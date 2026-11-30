@@ -94,7 +94,7 @@ fn negative_structure_regression() {
     let baseline_failing: BTreeSet<String> = baseline_content
         .lines()
         .filter(|l| !l.trim().is_empty())
-        .map(str::to_string)
+        .map(str::to_owned)
         .collect();
 
     let regressions: Vec<&String> = current_failing.difference(&baseline_failing).collect();

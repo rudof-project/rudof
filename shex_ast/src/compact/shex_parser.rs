@@ -235,7 +235,7 @@ fn check_node_constraint(nc: &NodeConstraint) -> Result<()> {
         let name = facet_name(facet);
         if !kinds.insert(name) {
             return Err(ParseError::DuplicateFacet {
-                facet: name.to_string(),
+                facet: name.to_owned(),
             });
         }
     }
@@ -246,7 +246,7 @@ fn check_node_constraint(nc: &NodeConstraint) -> Result<()> {
             .is_some_and(|local| NUMERIC_DATATYPES.contains(&local));
         if !numeric && let Some(facet) = facets.iter().find(|f| is_numeric_range(f)) {
             return Err(ParseError::NumericFacetWithoutNumericDatatype {
-                facet: facet_name(facet).to_string(),
+                facet: facet_name(facet).to_owned(),
                 datatype,
             });
         }

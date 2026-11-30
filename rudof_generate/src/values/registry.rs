@@ -26,7 +26,7 @@ impl FieldGeneratorRegistry {
 
     /// Register a field generator instance
     pub fn register_generator(&mut self, generator: Box<dyn FieldGenerator>) {
-        let name = generator.name().to_string();
+        let name = generator.name().to_owned();
 
         // Register mappings for supported datatypes
         for datatype in generator.supported_datatypes() {
@@ -38,7 +38,7 @@ impl FieldGeneratorRegistry {
 
     /// Register a field generator factory
     pub fn register_factory(&mut self, factory: Box<dyn FieldGeneratorFactory>) {
-        let name = factory.generator_name().to_string();
+        let name = factory.generator_name().to_owned();
         self.factories.insert(name, factory);
     }
 

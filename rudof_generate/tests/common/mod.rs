@@ -132,7 +132,7 @@ pub fn validate_shex(data: &str, schema: &str, shapemap: &str) -> Verdict {
             Some("FAIL") => {
                 verdict.violations += 1;
                 if let Some(node) = line.split(',').next() {
-                    verdict.failing.insert(node.to_string());
+                    verdict.failing.insert(node.to_owned());
                 }
             },
             other => panic!("unexpected ShEx status {other:?} in line: {line}"),

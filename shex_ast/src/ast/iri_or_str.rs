@@ -34,7 +34,7 @@ impl std::hash::Hash for IriOrStr {
 
 impl IriOrStr {
     pub fn new(str: &str) -> IriOrStr {
-        IriOrStr::String(str.to_string())
+        IriOrStr::String(str.to_owned())
     }
 
     pub fn iri(iri: IriS) -> IriOrStr {

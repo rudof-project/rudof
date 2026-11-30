@@ -277,7 +277,7 @@ pub trait Rdf: Sized {
     fn term_as_object(term: &Self::Term) -> Result<Object, RDFError> {
         <Self::Term as TryInto<Object>>::try_into(term.clone()).map_err(|_e| RDFError::TermAsObject {
             term: format!("Converting term to object: {term}"),
-            error: "Error term_as_object".to_string(),
+            error: "Error term_as_object".to_owned(),
         })
     }
 

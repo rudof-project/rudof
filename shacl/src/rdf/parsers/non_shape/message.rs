@@ -8,7 +8,7 @@ pub(crate) fn message<RDF: FocusRDF>() -> impl RDFNodeParse<RDF, Output = Messag
     LiteralsPropertyParser::new(ShaclVocab::sh_message()).flat_map(|lits| {
         if lits.is_empty() {
             return Err(RDFError::ParseFailError {
-                msg: "No sh:message found".to_string(),
+                msg: "No sh:message found".to_owned(),
             });
         }
         let map = lits.into_iter().fold(MessageMap::new(), |acc, lit| {

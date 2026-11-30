@@ -89,7 +89,7 @@ impl Failure {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
             .iter()
             .map(|item| {
-                let ty = item.value()["type"].as_str().unwrap_or("?").to_string();
+                let ty = item.value()["type"].as_str().unwrap_or("?").to_owned();
                 match item.value()["predicate"].as_str() {
                     Some(p) => format!("{ty}({})", p.replace("http://example.org/", ":")),
                     None => ty,

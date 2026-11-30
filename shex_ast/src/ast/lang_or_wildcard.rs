@@ -29,7 +29,7 @@ impl FromStr for LangOrWildcard {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let lang = Lang::new(s).map_err(|e| LangOrWildcardParseError::InvalidLang {
-            tag: s.to_string(),
+            tag: s.to_owned(),
             error: e.to_string(),
         })?;
         Ok(LangOrWildcard::Lang(lang))

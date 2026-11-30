@@ -250,7 +250,7 @@ ex:PersonShape a sh:NodeShape ;
     // Count how many name properties were generated
     let name_count = triples
         .iter()
-        .filter(|t| t.predicate.to_string() == "<http://example.org/name>".to_string())
+        .filter(|t| t.predicate.to_string() == "<http://example.org/name>".to_owned())
         .count();
 
     assert!(name_count > 0, "Should have generated at least one name property");

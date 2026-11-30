@@ -32,7 +32,7 @@ impl FromStr for StringOrLiteralStemWrapper {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(StringOrLiteralStemWrapper {
-            s: StringOrLiteralStem::String(s.to_string()),
+            s: StringOrLiteralStem::String(s.to_owned()),
         })
     }
 }
@@ -41,7 +41,7 @@ impl FromStr for StringOrLiteralStem {
     type Err = StringOrLiteralStemError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(StringOrLiteralStem::String(s.to_string()))
+        Ok(StringOrLiteralStem::String(s.to_owned()))
     }
 }
 

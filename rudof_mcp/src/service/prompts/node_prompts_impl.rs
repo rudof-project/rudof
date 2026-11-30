@@ -42,7 +42,7 @@ pub async fn explore_rdf_node_prompt_impl(
     let predicates = args.predicates.unwrap_or_default();
 
     let predicates_display = if predicates.is_empty() {
-        "none (showing all predicates)".to_string()
+        "none (showing all predicates)".to_owned()
     } else {
         format!("`{}`", predicates.join("`, `"))
     };
@@ -123,7 +123,7 @@ pub async fn explore_rdf_node_prompt_impl(
                 node,
                 node,
                 mode_str,
-                serde_json::to_string(&predicates).unwrap_or_else(|_| "[]".to_string()),
+                serde_json::to_string(&predicates).unwrap_or_else(|_| "[]".to_owned()),
                 node,
                 node,
                 node,

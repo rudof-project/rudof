@@ -475,7 +475,7 @@ impl<'de> Deserialize<'de> for NodeConstraint {
                             if value != "NodeConstraint" {
                                 return Err(de::Error::custom(format!("Expected NodeConstraint, found: {value}")));
                             }
-                            type_ = Some("NodeConstraint".to_string());
+                            type_ = Some("NodeConstraint".to_owned());
                         },
                         Field::Flags => {
                             if flags.is_some() {

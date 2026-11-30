@@ -337,7 +337,7 @@ fn get_cond(cond: Cond) -> Result<BooleanExpr, PgsError> {
         },
         Cond::Regex(pattern) => {
             let cleaned = remove_quotes(pattern.as_str());
-            Ok(BooleanExpr::Regex(cleaned.to_string()))
+            Ok(BooleanExpr::Regex(cleaned.to_owned()))
         },
     }
 }

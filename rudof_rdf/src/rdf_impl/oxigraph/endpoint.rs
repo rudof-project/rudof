@@ -35,7 +35,7 @@ impl FromStr for EndpointStrategy {
             "sparql" => Ok(EndpointStrategy::Sparql),
             "dereference" => Ok(EndpointStrategy::Dereference),
             other => Err(OxigraphEndpointError::UnknownEndpointStrategy {
-                name: other.to_string(),
+                name: other.to_owned(),
             }),
         }
     }
@@ -831,7 +831,7 @@ impl OxigraphEndpoint {
     /// caller with a synchronous interface (a sink of triples, say) uses.
     #[cfg(not(target_family = "wasm"))]
     pub fn update(&self, update: &str) -> Result<()> {
-        let (this, update) = (self.clone(), update.to_string());
+        let (this, update) = (self.clone(), update.to_owned());
         http::block_on(async move { this.update_async(&update).await })
     }
 
@@ -1031,7 +1031,7 @@ impl FromStr for OxigraphEndpoint {
             // Try to match predefined endpoint names
             match s.to_lowercase().as_str() {
                 "wikidata" => OxigraphEndpoint::wikidata(),
-                name => Err(OxigraphEndpointError::UnknownEndpointName { name: name.to_string() }),
+                name => Err(OxigraphEndpointError::UnknownEndpointName { name: name.to_owned() }),
             }
         }
     }
@@ -1227,15 +1227,15 @@ impl NeighsRDF for OxigraphEndpoint {
         let s_str = subject
             .value()
             .map(|s| s.to_string())
-            .unwrap_or_else(|| "?s".to_string());
+            .unwrap_or_else(|| "?s".to_owned());
         let p_str = predicate
             .value()
             .map(|p| p.to_string())
-            .unwrap_or_else(|| "?p".to_string());
+            .unwrap_or_else(|| "?p".to_owned());
         let o_str = object
             .value()
             .map(|o| o.to_string())
-            .unwrap_or_else(|| "?o".to_string());
+            .unwrap_or_else(|| "?o".to_owned());
 
         let mut select_vars = Vec::new();
         if subject.value().is_none() {
@@ -1249,7 +1249,7 @@ impl NeighsRDF for OxigraphEndpoint {
         }
         // SELECT * is valid when all positions are bound (returns one empty row if the triple exists)
         let select_clause = if select_vars.is_empty() {
-            "*".to_string()
+            "*".to_owned()
         } else {
             select_vars.join(" ")
         };
@@ -1496,7 +1496,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_construct_async`.
     fn query_construct(&self, query: &str, format: &QueryResultFormat) -> Result<String> {
-        let (this, query, format) = (self.clone(), query.to_string(), format.clone());
+        let (this, query, format) = (self.clone(), query.to_owned(), format.clone());
         http::block_on(async move { this.query_construct_async(&query, &format).await })
     }
 
@@ -1504,7 +1504,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_select_async`.
     fn query_select(&self, query: &str) -> Result<QuerySolutions<Self>> {
-        let (this, query) = (self.clone(), query.to_string());
+        let (this, query) = (self.clone(), query.to_owned());
         http::block_on(async move { this.query_select_async(&query).await })
     }
 
@@ -1512,7 +1512,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_ask_async`.
     fn query_ask(&self, query: &str) -> Result<bool> {
-        let (this, query) = (self.clone(), query.to_string());
+        let (this, query) = (self.clone(), query.to_owned());
         http::block_on(async move { this.query_ask_async(&query).await })
     }
 }
@@ -1612,7 +1612,7 @@ fn http_status_error(url: &Url, status: u16, body: &str) -> OxigraphEndpointErro
     let body = body.trim();
     let mut body = match body.char_indices().nth(MAX_ERROR_BODY_CHARS) {
         Some((end, _)) => format!("{}…", &body[..end]),
-        None => body.to_string(),
+        None => body.to_owned(),
     };
     if body.is_empty() {
         body.push_str("(empty body)");
@@ -1764,7 +1764,7 @@ async fn http_post_update_with_retry(
             return Err(OxigraphEndpointError::Cancelled);
         }
         trace!(url = %url, retry, "HTTP POST attempt");
-        let response = match client.post(url, SPARQL_UPDATE, update.to_string()).await {
+        let response = match client.post(url, SPARQL_UPDATE, update.to_owned()).await {
             Ok(response) => response,
             Err(SendError::Transient(err)) if retry < MAX_RETRIES => {
                 let delay_secs = (1u64 << retry).min(5);
@@ -1914,7 +1914,7 @@ fn parse_sparql_json_results(body: &str) -> Result<Vec<OxQuerySolution>> {
                 body: format!("Error parsing solution: {}", e),
             })
     } else {
-        Err(OxigraphEndpointError::ParsingBody { body: body.to_string() })
+        Err(OxigraphEndpointError::ParsingBody { body: body.to_owned() })
     }
 }
 
@@ -1954,7 +1954,7 @@ fn get_iri_solution(solution: &OxQuerySolution, name: &str) -> Result<OxNamedNod
     solution
         .get(name)
         .ok_or_else(|| OxigraphEndpointError::NotFoundInSolution {
-            value: name.to_string(),
+            value: name.to_owned(),
             solution: format!("{solution:?}"),
         })
         .and_then(|v| match v {
@@ -2239,7 +2239,7 @@ mod update_tests {
                     let mut reader = BufReader::new(stream.try_clone().unwrap());
                     let mut line = String::new();
                     reader.read_line(&mut line).unwrap();
-                    let request_line = line.trim_end().to_string();
+                    let request_line = line.trim_end().to_owned();
 
                     let (mut content_type, mut length) = (None, 0usize);
                     loop {
@@ -2249,7 +2249,7 @@ mod update_tests {
                         }
                         let (name, value) = line.split_once(':').unwrap();
                         match name.to_ascii_lowercase().as_str() {
-                            "content-type" => content_type = Some(value.trim().to_string()),
+                            "content-type" => content_type = Some(value.trim().to_owned()),
                             "content-length" => length = value.trim().parse().unwrap(),
                             _ => {},
                         }

@@ -40,7 +40,7 @@ impl FieldGenerator for StringGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_STRING.to_string()]
+        vec![XSD_STRING.to_owned()]
     }
 }
 
@@ -65,7 +65,7 @@ impl FieldGenerator for IntegerGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_INTEGER.to_string()]
+        vec![XSD_INTEGER.to_owned()]
     }
 }
 
@@ -95,7 +95,7 @@ impl FieldGenerator for DecimalGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DECIMAL.to_string()]
+        vec![XSD_DECIMAL.to_owned()]
     }
 }
 
@@ -121,7 +121,7 @@ impl FieldGenerator for BooleanGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_BOOLEAN.to_string()]
+        vec![XSD_BOOLEAN.to_owned()]
     }
 }
 
@@ -156,7 +156,7 @@ impl FieldGenerator for DateGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DATE.to_string()]
+        vec![XSD_DATE.to_owned()]
     }
 }
 
@@ -196,7 +196,7 @@ impl FieldGenerator for DateTimeGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DATETIME.to_string()]
+        vec![XSD_DATETIME.to_owned()]
     }
 }
 
@@ -228,7 +228,7 @@ impl FieldGenerator for UriGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_ANYURI.to_string()]
+        vec![XSD_ANYURI.to_owned()]
     }
 }
 
@@ -427,7 +427,7 @@ impl FieldGenerator for OtherXsdGenerator {
                 rng.gen_range(0..60),
                 rng.gen_range(0..60)
             ),
-            _ => "AAAA".to_string(), // base64Binary
+            _ => "AAAA".to_owned(), // base64Binary
         })
     }
 

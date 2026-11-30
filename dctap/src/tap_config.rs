@@ -194,12 +194,12 @@ mod tests {
         let key = "nalt";
         let resolver = PlaceholderResolver::stem("pending");
         let mut ph = HashMap::new();
-        ph.insert(key.to_string(), resolver.clone());
+        ph.insert(key.to_owned(), resolver.clone());
         let config = TapConfig::default()
             .with_property_placeholders(ph)
             .with_empty_property_placeholder(resolver.clone().into());
-        assert_eq!(config.get_property_placeholder(&"nalt".to_string()), Some(&resolver));
-        assert_eq!(config.get_property_placeholder(&"".to_string()), Some(&resolver))
+        assert_eq!(config.get_property_placeholder(&"nalt".to_owned()), Some(&resolver));
+        assert_eq!(config.get_property_placeholder(&"".to_owned()), Some(&resolver))
     }
 
     #[test]
@@ -234,7 +234,7 @@ picklist_delimiter = " "
             .with_property_placeholders(property_placeholders)
             .with_empty_property_placeholder(PlaceholderResolver::stem("empty")); */
         assert_eq!(
-            config.get_property_placeholder(&"x".to_string()).unwrap(),
+            config.get_property_placeholder(&"x".to_owned()).unwrap(),
             &PlaceholderResolver::stem("pending")
         );
         // let str = toml::to_string_pretty(&config).unwrap();

@@ -14,7 +14,7 @@ pub struct StyleRule {
 impl StyleRule {
     pub fn new(name: &str) -> Self {
         StyleRule {
-            name: name.to_string(),
+            name: name.to_owned(),
             background_color: None,
             line_thickness: None,
             line_color: None,

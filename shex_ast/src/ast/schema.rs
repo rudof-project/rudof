@@ -50,8 +50,8 @@ pub struct Schema {
 impl Schema {
     pub fn new(source_iri: &IriS) -> Schema {
         Schema {
-            context: "http://www.w3.org/ns/shex.jsonld".to_string(),
-            type_: "Schema".to_string(),
+            context: "http://www.w3.org/ns/shex.jsonld".to_owned(),
+            type_: "Schema".to_owned(),
             imports: None,
             start: None,
             start_acts: None,
@@ -266,7 +266,7 @@ impl Schema {
         } else {
             ShapeExprLabel::IriRef {
                 value: IriRef::try_from(label).map_err(|e| SchemaJsonError::InvalidIriRef {
-                    label: label.to_string(),
+                    label: label.to_owned(),
                     error: e.to_string(),
                 })?,
             }

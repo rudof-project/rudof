@@ -15,7 +15,7 @@ impl FromStr for StringOrIriStem {
     type Err = StringOrIriStemError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(StringOrIriStem::String(s.to_string()))
+        Ok(StringOrIriStem::String(s.to_owned()))
     }
 }
 

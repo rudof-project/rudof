@@ -183,7 +183,7 @@ impl ServerHandler for RudofMcpService {
             .with_field("has_arguments", request.arguments.is_some());
         send_log(
             LoggingLevel::Debug,
-            Some("tools".to_string()),
+            Some("tools".to_owned()),
             log_data,
             self.current_min_log_level.clone(),
             self.log_rate_limiter.clone(),
@@ -200,7 +200,7 @@ impl ServerHandler for RudofMcpService {
                 let log_data = LogData::new("Tool executed successfully").with_field("tool_name", tool_name.clone());
                 send_log(
                     LoggingLevel::Debug,
-                    Some("tools".to_string()),
+                    Some("tools".to_owned()),
                     log_data,
                     self.current_min_log_level.clone(),
                     self.log_rate_limiter.clone(),
@@ -214,7 +214,7 @@ impl ServerHandler for RudofMcpService {
                     .with_field("error", "[redacted]");
                 send_log(
                     LoggingLevel::Error,
-                    Some("tools".to_string()),
+                    Some("tools".to_owned()),
                     log_data,
                     self.current_min_log_level.clone(),
                     self.log_rate_limiter.clone(),

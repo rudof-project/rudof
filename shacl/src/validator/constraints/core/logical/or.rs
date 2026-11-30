@@ -56,7 +56,7 @@ impl<S: NeighsRDF + Debug> Validator<S> for Or {
                         .with_source(Some(shape.id().clone()));
                     outcome.push_evidence(ev);
                 } else {
-                    let msg = "OR not satisfied".to_string();
+                    let msg = "OR not satisfied".to_owned();
                     let vr = ValidationResult::new(fnode_obj.clone(), component.clone(), shape.severity().clone())
                         .with_message(MessageMap::from(msg))
                         .with_path(maybe_path.cloned())

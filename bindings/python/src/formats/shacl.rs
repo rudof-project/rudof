@@ -142,8 +142,8 @@ impl PyShapesGraphSource {
 
     fn __str__(&self) -> String {
         match self {
-            PyShapesGraphSource::CurrentData => "CurrentData".to_string(),
-            PyShapesGraphSource::CurrentSchema => "CurrentSchema".to_string(),
+            PyShapesGraphSource::CurrentData => "CurrentData".to_owned(),
+            PyShapesGraphSource::CurrentSchema => "CurrentSchema".to_owned(),
         }
     }
 

@@ -141,9 +141,9 @@ async fn generate_sparql_from_natural_language(
             .collect::<Vec<_>>()
             .join("\n")
             .trim()
-            .to_string()
+            .to_owned()
     } else {
-        generated_query.trim().to_string()
+        generated_query.trim().to_owned()
     };
 
     tracing::debug!(
@@ -302,7 +302,7 @@ pub async fn execute_sparql_query_impl(
     let outcome = match query_type {
         QueryResultKind::Select => format!("Rows: {}", response.bindings.as_ref().map_or(0, Bindings::count)),
         QueryResultKind::Ask => format!("Answer: {}", response.boolean.unwrap_or_default()),
-        QueryResultKind::Construct => "Constructed an RDF graph".to_string(),
+        QueryResultKind::Construct => "Constructed an RDF graph".to_owned(),
     };
     let summary = format!(
         "SPARQL query executed.\n{}\nResult format: {}\nResult size: {} bytes",
@@ -338,7 +338,7 @@ mod tests {
             .expect("the test data should load");
 
         rudof
-            .load_sparql_query(&InputSpec::Str(query.to_string()))
+            .load_sparql_query(&InputSpec::Str(query.to_owned()))
             .execute()
             .expect("the query should parse");
         rudof.run_query().execute().expect("the query should run");
@@ -363,14 +363,14 @@ mod tests {
         let alice = bindings
             .rows()
             .iter()
-            .find(|row| row.get("person").map(|term| term.to_string()) == Some("http://example.org/alice".to_string()))
+            .find(|row| row.get("person").map(|term| term.to_string()) == Some("http://example.org/alice".to_owned()))
             .expect("one row binds ?person to :alice");
         match alice.get("name") {
             Some(Object::Literal(literal)) => {
                 assert_eq!(literal.lexical_form(), "Alice");
                 assert_eq!(
-                    literal.lang().map(|lang| lang.as_str().to_string()),
-                    Some("en".to_string())
+                    literal.lang().map(|lang| lang.as_str().to_owned()),
+                    Some("en".to_owned())
                 );
             },
             other => panic!("?name should bind a language-tagged literal, not {other:?}"),

@@ -95,11 +95,11 @@ impl ShapeMapParser<'_> {
                 msg: format!("Incomplete input parsing node selector {str}: needed {s:?}"),
             },
             Err::Error(e) => ParseError::NodeSelectorNomError {
-                str: str.to_string(),
+                str: str.to_owned(),
                 err: Box::new(e),
             },
             Err::Failure(f) => ParseError::NodeSelectorNomError {
-                str: str.to_string(),
+                str: str.to_owned(),
                 err: Box::new(f),
             },
         })?;

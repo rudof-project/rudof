@@ -125,13 +125,13 @@ impl ExternalShapeResolverRegistry {
                 ExternalResolution::Abstain => continue,
                 ExternalResolution::Conformant { rationale } => {
                     return DispatchOutcome::Conformant {
-                        resolver: r.name().to_string(),
+                        resolver: r.name().to_owned(),
                         rationale,
                     };
                 },
                 ExternalResolution::NonConformant { rationale } => {
                     return DispatchOutcome::NonConformant {
-                        resolver: r.name().to_string(),
+                        resolver: r.name().to_owned(),
                         rationale,
                     };
                 },
@@ -153,7 +153,7 @@ impl ExternalShapeResolver for RejectAllExternalResolver {
 
     fn resolve(&self, _ctx: &ExternalResolveCtx<'_>) -> ExternalResolution {
         ExternalResolution::NonConformant {
-            rationale: "no resolver supplied a definition".to_string(),
+            rationale: "no resolver supplied a definition".to_owned(),
         }
     }
 }
@@ -295,18 +295,18 @@ pub fn resolver_from_spec(spec: &str) -> Result<Arc<dyn ExternalShapeResolver>, 
     match (kind, arg) {
         ("reject-all", None) => Ok(Arc::new(RejectAllExternalResolver)),
         ("reject-all", Some(_)) => Err(ExternalResolverError::ForbiddenArg {
-            kind: "reject-all".to_string(),
+            kind: "reject-all".to_owned(),
         }),
         ("schema", Some(path)) if !path.is_empty() => Ok(Arc::new(SchemaExternalResolver::from_path(path)?)),
         ("schema", _) => Err(ExternalResolverError::MissingArg {
-            kind: "schema".to_string(),
-            expected: "path to a ShEx file".to_string(),
+            kind: "schema".to_owned(),
+            expected: "path to a ShEx file".to_owned(),
         }),
         (other, _) => Err(ExternalResolverError::UnknownKind {
-            kind: other.to_string(),
+            kind: other.to_owned(),
             available: available_external_resolvers()
                 .into_iter()
-                .map(|i| i.name.to_string())
+                .map(|i| i.name.to_owned())
                 .collect(),
         }),
     }
@@ -338,8 +338,8 @@ mod tests {
     #[test]
     fn default_registry_rejects() {
         let reg = ExternalShapeResolverRegistry::default();
-        let names: Vec<_> = reg.resolvers().iter().map(|r| r.name().to_string()).collect();
-        assert_eq!(names, vec!["reject-all".to_string()]);
+        let names: Vec<_> = reg.resolvers().iter().map(|r| r.name().to_owned()).collect();
+        assert_eq!(names, vec!["reject-all".to_owned()]);
 
         // The reject-all terminator should answer NonConformant via dispatch.
         let node = Node::iri(IriS::new_unchecked("http://example/n"));
@@ -414,8 +414,8 @@ mod tests {
         match err {
             ExternalResolverError::UnknownKind { kind, available } => {
                 assert_eq!(kind, "bogus");
-                assert!(available.contains(&"reject-all".to_string()));
-                assert!(available.contains(&"schema".to_string()));
+                assert!(available.contains(&"reject-all".to_owned()));
+                assert!(available.contains(&"schema".to_owned()));
             },
             other => panic!("expected UnknownKind, got {other:?}"),
         }
@@ -435,8 +435,8 @@ mod tests {
         let resolver = SchemaExternalResolver::from_schema("test", externs);
 
         let reg = ExternalShapeResolverRegistry::default().with_resolver(resolver);
-        let names: Vec<_> = reg.resolvers().iter().map(|r| r.name().to_string()).collect();
-        assert_eq!(names, vec!["test".to_string(), "reject-all".to_string()]);
+        let names: Vec<_> = reg.resolvers().iter().map(|r| r.name().to_owned()).collect();
+        assert_eq!(names, vec!["test".to_owned(), "reject-all".to_owned()]);
 
         // rewrite_ast: user resolver substitutes the External; reject-all is a no-op for rewrite.
         let main = schema_with(vec![ShapeDecl::new(sext, ShapeExpr::External, false)]);

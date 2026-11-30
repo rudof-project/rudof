@@ -618,7 +618,7 @@ impl SchemaIR {
         match label {
             ShapeLabel::Iri(iri) => self.prefixmap.qualify(iri),
             ShapeLabel::BNode(bnode) => format!("{bnode}"),
-            ShapeLabel::Start => "START".to_string(),
+            ShapeLabel::Start => "START".to_owned(),
         }
     }
 
@@ -794,15 +794,15 @@ impl SchemaIR {
             ShapeExpr::ShapeNot { expr } => format!("NOT ({})", self.show_shape_idx(expr, width)),
             ShapeExpr::NodeConstraint(nc) => format!("{nc}"),
             ShapeExpr::Shape(shape) => self.show_shape(shape, width),
-            ShapeExpr::External {} => "EXTERNAL".to_string(),
+            ShapeExpr::External {} => "EXTERNAL".to_owned(),
             ShapeExpr::Ref { idx } => format!("@{}", self.show_idx(idx)),
-            ShapeExpr::Empty => "{}".to_string(),
+            ShapeExpr::Empty => "{}".to_owned(),
         }
     }
 
     pub fn show_shape(&self, shape: &Shape, width: usize) -> String {
         let extends = if shape.extends().is_empty() {
-            "".to_string()
+            "".to_owned()
         } else {
             format!(
                 " {}",
@@ -816,7 +816,7 @@ impl SchemaIR {
         };
         let closed = if shape.is_closed() { " CLOSED " } else { "" };
         let extra = if shape.extra().is_empty() {
-            "".to_string()
+            "".to_owned()
         } else {
             format!(
                 " EXTRA {}",
@@ -968,7 +968,7 @@ impl SchemaIR {
 
         if reader_mode.is_strict() && header.has_neg_cycle {
             return Err(Box::new(SchemaIRError::CacheReadError {
-                msg: "Cache built for a schema with negation cycles cannot be loaded in Strict mode".to_string(),
+                msg: "Cache built for a schema with negation cycles cannot be loaded in Strict mode".to_owned(),
             }));
         }
 
@@ -1015,7 +1015,7 @@ impl Display for SchemaIR {
         writeln!(dest, "Indexes to Shape Expressions:")?;
         for (idx, info) in self.shapes.iter() {
             let label_str = match info.label() {
-                None => "".to_string(),
+                None => "".to_owned(),
                 Some(label) => format!("{} = ", self.show_label(label)),
             };
             writeln!(
@@ -1024,7 +1024,7 @@ impl Display for SchemaIR {
                 if self.sources_counter > 1 {
                     format!(" (source: {})", info.source_idx())
                 } else {
-                    "".to_string()
+                    "".to_owned()
                 },
                 info.expr()
             )?;
@@ -1242,7 +1242,7 @@ mod tests {
             postcard::from_bytes(&bytes).unwrap_or_else(|e| panic!("[{name}] postcard decode: {e}"));
 
         fn sorted_lines(s: &str) -> Vec<String> {
-            let mut lines: Vec<String> = s.lines().map(str::to_string).collect();
+            let mut lines: Vec<String> = s.lines().map(str::to_owned).collect();
             lines.sort();
             lines
         }

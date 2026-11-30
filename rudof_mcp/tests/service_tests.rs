@@ -315,8 +315,8 @@ mod completion_tests {
         let completions = service.get_prompt_argument_completions("analyze_rdf_data", "focus");
 
         assert!(!completions.is_empty());
-        assert!(completions.contains(&"structure".to_string()));
-        assert!(completions.contains(&"all".to_string()));
+        assert!(completions.contains(&"structure".to_owned()));
+        assert!(completions.contains(&"all".to_owned()));
     }
 
     /// Test prompt argument completions for technology
@@ -327,8 +327,8 @@ mod completion_tests {
         let completions = service.get_prompt_argument_completions("validation_guide", "technology");
 
         assert!(!completions.is_empty());
-        assert!(completions.contains(&"shex".to_string()));
-        assert!(completions.contains(&"shacl".to_string()));
+        assert!(completions.contains(&"shex".to_owned()));
+        assert!(completions.contains(&"shacl".to_owned()));
     }
 
     /// Test resource URI completions for format
@@ -342,7 +342,7 @@ mod completion_tests {
             !completions.is_empty(),
             "Should have format completions for rudof:// URIs"
         );
-        assert!(completions.contains(&"turtle".to_string()));
+        assert!(completions.contains(&"turtle".to_owned()));
     }
 
     /// Test resource URI completions for endpoint

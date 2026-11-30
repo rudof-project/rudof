@@ -63,7 +63,7 @@ impl Display for FlatMap {
             .nodes()
             .as_ref()
             .map(|n| n.to_string())
-            .unwrap_or_else(|| "focusNode".to_string());
+            .unwrap_or_else(|| "focusNode".to_owned());
         write!(f, "FlatMap({} for {})", self.flat_map(), nodes)
     }
 }

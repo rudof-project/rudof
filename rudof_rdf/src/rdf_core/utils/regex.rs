@@ -97,7 +97,7 @@ impl RDFRegex {
             flags: if flags.is_empty() {
                 None
             } else {
-                Some(flags.to_string())
+                Some(flags.to_owned())
             },
         })
     }

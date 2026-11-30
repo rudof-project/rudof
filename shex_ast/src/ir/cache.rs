@@ -72,7 +72,7 @@ impl CacheHeader {
     pub fn new(fmt: CacheFormat, has_neg_cycle: bool) -> Self {
         CacheHeader {
             body_format: fmt,
-            rudof_version: env!("CARGO_PKG_VERSION").to_string(),
+            rudof_version: env!("CARGO_PKG_VERSION").to_owned(),
             has_neg_cycle,
         }
     }
@@ -86,7 +86,7 @@ impl CacheHeader {
             postcard::to_stdvec(self).map_err(|e| Box::new(SchemaIRError::CacheWriteError { msg: e.to_string() }))?;
         let header_len: u32 = header_bytes.len().try_into().map_err(|_| {
             Box::new(SchemaIRError::CacheWriteError {
-                msg: "cache header exceeds u32::MAX bytes".to_string(),
+                msg: "cache header exceeds u32::MAX bytes".to_owned(),
             })
         })?;
 

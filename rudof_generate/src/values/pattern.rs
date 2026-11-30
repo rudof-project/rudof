@@ -23,7 +23,7 @@ impl FieldGenerator for PatternGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec!["http://www.w3.org/2001/XMLSchema#string".to_string()]
+        vec!["http://www.w3.org/2001/XMLSchema#string".to_owned()]
     }
 }
 
@@ -418,13 +418,13 @@ mod tests {
     fn test_phone_pattern_generation() {
         let generator = PatternGenerator;
         let mut context = GenerationContext::new(
-            "http://example.org/phone".to_string(),
-            "http://www.w3.org/2001/XMLSchema#string".to_string(),
-            "subject1".to_string(),
+            "http://example.org/phone".to_owned(),
+            "http://www.w3.org/2001/XMLSchema#string".to_owned(),
+            "subject1".to_owned(),
         );
         context
             .parameters
-            .insert("pattern".to_string(), json!("\\d{3}-\\d{3}-\\d{4}"));
+            .insert("pattern".to_owned(), json!("\\d{3}-\\d{3}-\\d{4}"));
 
         let result = generator.generate(&context).unwrap();
         println!("Generated phone: {result}");
@@ -441,12 +441,12 @@ mod tests {
     fn test_email_pattern_generation() {
         let generator = PatternGenerator;
         let mut context = GenerationContext::new(
-            "http://example.org/email".to_string(),
-            "http://www.w3.org/2001/XMLSchema#string".to_string(),
-            "subject1".to_string(),
+            "http://example.org/email".to_owned(),
+            "http://www.w3.org/2001/XMLSchema#string".to_owned(),
+            "subject1".to_owned(),
         );
         context.parameters.insert(
-            "pattern".to_string(),
+            "pattern".to_owned(),
             json!("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"),
         );
 
@@ -461,9 +461,9 @@ mod tests {
     fn test_heuristic_generation() {
         let generator = PatternGenerator;
         let context = GenerationContext::new(
-            "http://example.org/phone".to_string(),
-            "http://www.w3.org/2001/XMLSchema#string".to_string(),
-            "subject1".to_string(),
+            "http://example.org/phone".to_owned(),
+            "http://www.w3.org/2001/XMLSchema#string".to_owned(),
+            "subject1".to_owned(),
         );
 
         let result = generator.generate(&context).unwrap();

@@ -126,7 +126,7 @@ impl ParallelGenerator {
             EntityDistribution::Weighted(weights) => {
                 let total_weight: f64 = weights.values().sum();
                 if total_weight <= 0.0 {
-                    return Err(DataGeneratorError::Config("Total weight must be positive".to_string()));
+                    return Err(DataGeneratorError::Config("Total weight must be positive".to_owned()));
                 }
 
                 for shape_id in shapes.keys() {
@@ -194,7 +194,7 @@ impl ParallelGenerator {
         // Store generated entity IRIs
         {
             let mut entities_guard = generated_entities.write().await;
-            entities_guard.insert(shape_id.to_string(), entity_iris);
+            entities_guard.insert(shape_id.to_owned(), entity_iris);
         }
 
         Ok(all_triples)
@@ -865,40 +865,40 @@ impl ParallelGenerator {
             match constraint {
                 UnifiedConstraint::MinInclusive(crate::ir::Value::Literal(val, _)) => {
                     if let Ok(i) = val.parse::<i64>() {
-                        params.insert("min".to_string(), json!(i));
+                        params.insert("min".to_owned(), json!(i));
                     } else if let Ok(f) = val.parse::<f64>() {
-                        params.insert("min".to_string(), json!(f));
+                        params.insert("min".to_owned(), json!(f));
                     }
                 },
                 UnifiedConstraint::MaxInclusive(crate::ir::Value::Literal(val, _)) => {
                     if let Ok(i) = val.parse::<i64>() {
-                        params.insert("max".to_string(), json!(i));
+                        params.insert("max".to_owned(), json!(i));
                     } else if let Ok(f) = val.parse::<f64>() {
-                        params.insert("max".to_string(), json!(f));
+                        params.insert("max".to_owned(), json!(f));
                     }
                 },
                 UnifiedConstraint::MinExclusive(crate::ir::Value::Literal(val, _)) => {
                     if let Ok(i) = val.parse::<i64>() {
-                        params.insert("min".to_string(), json!(i + 1));
+                        params.insert("min".to_owned(), json!(i + 1));
                     } else if let Ok(f) = val.parse::<f64>() {
-                        params.insert("min".to_string(), json!(f + 0.001));
+                        params.insert("min".to_owned(), json!(f + 0.001));
                     }
                 },
                 UnifiedConstraint::MaxExclusive(crate::ir::Value::Literal(val, _)) => {
                     if let Ok(i) = val.parse::<i64>() {
-                        params.insert("max".to_string(), json!(i - 1));
+                        params.insert("max".to_owned(), json!(i - 1));
                     } else if let Ok(f) = val.parse::<f64>() {
-                        params.insert("max".to_string(), json!(f - 0.001));
+                        params.insert("max".to_owned(), json!(f - 0.001));
                     }
                 },
                 UnifiedConstraint::MinLength(len) => {
-                    params.insert("min_length".to_string(), json!(*len));
+                    params.insert("min_length".to_owned(), json!(*len));
                 },
                 UnifiedConstraint::MaxLength(len) => {
-                    params.insert("max_length".to_string(), json!(*len));
+                    params.insert("max_length".to_owned(), json!(*len));
                 },
                 UnifiedConstraint::Pattern(pattern) => {
-                    params.insert("pattern".to_string(), json!(pattern));
+                    params.insert("pattern".to_owned(), json!(pattern));
                 },
                 UnifiedConstraint::In(values) => {
                     let json_values: Vec<Value> = values
@@ -909,14 +909,14 @@ impl ParallelGenerator {
                             _ => json!(null),
                         })
                         .collect();
-                    params.insert("values".to_string(), json!(json_values));
+                    params.insert("values".to_owned(), json!(json_values));
                 },
                 UnifiedConstraint::HasValue(value) => match value {
                     crate::ir::Value::Literal(val, _) => {
-                        params.insert("fixed_value".to_string(), json!(val));
+                        params.insert("fixed_value".to_owned(), json!(val));
                     },
                     crate::ir::Value::Iri(iri) => {
-                        params.insert("fixed_value".to_string(), json!(iri));
+                        params.insert("fixed_value".to_owned(), json!(iri));
                     },
                     _ => {},
                 },

@@ -41,7 +41,7 @@ impl PyRudof {
 
     /// Returns the version of the underlying rudof library.
     fn get_version(&self) -> String {
-        self.inner.version().execute().to_string()
+        self.inner.version().execute().to_owned()
     }
 
     fn __repr__(&self) -> String {

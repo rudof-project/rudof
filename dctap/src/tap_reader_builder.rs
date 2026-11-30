@@ -121,7 +121,7 @@ impl TapReaderBuilder {
             },
             Some(name) => excel.worksheet_range(name).map_err(|e| TapError::SheetNameError {
                 path: path_name.clone(),
-                sheet_name: name.to_string(),
+                sheet_name: name.to_owned(),
                 error: e,
             }),
         }?;

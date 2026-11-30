@@ -100,7 +100,7 @@ impl<S: Rdf> QuerySolution<S> {
         let mut result = String::new();
         for var in self.variables.iter() {
             let value = match self.find_solution(var) {
-                None => "()".to_string(),
+                None => "()".to_owned(),
                 Some(v) => format!("{v}"),
             };
             result.push_str(format!("{var} -> {value}\n").as_str())

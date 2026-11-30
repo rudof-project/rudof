@@ -236,7 +236,7 @@ mod tests {
         let result = node_info_impl(
             &service,
             Parameters(NodeInfoRequest {
-                node: node.to_string(),
+                node: node.to_owned(),
                 predicates: None,
                 depth: None,
                 mode,
@@ -266,8 +266,8 @@ mod tests {
             Object::Literal(literal) => {
                 assert_eq!(literal.lexical_form(), "Alice");
                 assert_eq!(
-                    literal.lang().map(|lang| lang.as_str().to_string()),
-                    Some("en".to_string())
+                    literal.lang().map(|lang| lang.as_str().to_owned()),
+                    Some("en".to_owned())
                 );
             },
             other => panic!("the :name arc should reach a literal, not {other}"),

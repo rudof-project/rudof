@@ -165,10 +165,10 @@ pub struct QleverConfig {
 impl Default for QleverConfig {
     fn default() -> Self {
         Self {
-            image_name: DEFAULT_IMAGE_NAME.to_string(),
-            image_tag: DEFAULT_IMAGE_TAG.to_string(),
+            image_name: DEFAULT_IMAGE_NAME.to_owned(),
+            image_tag: DEFAULT_IMAGE_TAG.to_owned(),
             index_dir: None,
-            index_name: DEFAULT_INDEX_NAME.to_string(),
+            index_name: DEFAULT_INDEX_NAME.to_owned(),
             auto_delete_if_created: false,
             stxxl_memory: None,
             parser_buffer_size: None,
@@ -179,9 +179,9 @@ impl Default for QleverConfig {
             container_port: DEFAULT_CONTAINER_PORT,
             access_token: None,
             num_simultaneous_queries: None,
-            memory_max_size: Some(DEFAULT_MEMORY_MAX_SIZE.to_string()),
-            cache_max_size: Some(DEFAULT_CACHE_MAX_SIZE.to_string()),
-            cache_max_size_single_entry: Some(DEFAULT_CACHE_MAX_SIZE_SINGLE_ENTRY.to_string()),
+            memory_max_size: Some(DEFAULT_MEMORY_MAX_SIZE.to_owned()),
+            cache_max_size: Some(DEFAULT_CACHE_MAX_SIZE.to_owned()),
+            cache_max_size_single_entry: Some(DEFAULT_CACHE_MAX_SIZE_SINGLE_ENTRY.to_owned()),
             lazy_result_max_cache_size: None,
             cache_max_num_entries: None,
             no_patterns: false,

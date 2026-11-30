@@ -114,7 +114,7 @@ impl Display for ASTComponent {
                 f,
                 "closed({is_closed}{})",
                 if ignored_properties.is_empty() {
-                    "".to_string()
+                    "".to_owned()
                 } else {
                     format!(
                         ", Ignored props: [{}]",
@@ -139,7 +139,7 @@ impl Display for ASTComponent {
                     f,
                     "qualifiedValueShape(shape: {shape}, qualified_min_count: {q_min_count:?}, qualified_max_count: {q_max_count:?}, qualified_value_shape_disjoint: {disjoint:?}{}",
                     if siblings.is_empty() {
-                        "".to_string()
+                        "".to_owned()
                     } else {
                         format!(", siblings: [{}]", siblings.iter().map(|s| s.to_string()).join(", "))
                     }
@@ -159,17 +159,17 @@ impl Display for ASTComponent {
                 if let Some(deactivated) = deactivated {
                     format!(", deactivated: {deactivated}")
                 } else {
-                    "".to_string()
+                    "".to_owned()
                 },
                 if let Some(msg) = message {
                     format!(", message: {msg}")
                 } else {
-                    "".to_string()
+                    "".to_owned()
                 },
                 if let Some(prefixes) = prefixes {
                     format!(", prefixes: {prefixes}")
                 } else {
-                    "".to_string()
+                    "".to_owned()
                 }
             ),
         }

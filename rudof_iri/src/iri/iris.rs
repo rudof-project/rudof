@@ -54,7 +54,7 @@ impl IriS {
 
     pub fn new(str: &str) -> Result<IriS, IriSError> {
         let iri = NamedNode::new(str).map_err(|e| IriSError::IriParseError {
-            str: str.to_string(),
+            str: str.to_owned(),
             error: e.to_string(),
         })?;
         Ok(IriS { iri })
@@ -63,12 +63,12 @@ impl IriS {
     /// Join a string to the current IRI
     pub fn join(self, str: &str) -> Result<Self, IriSError> {
         let url = Url::from_str(self.as_str()).map_err(|e| IriSError::IriParseError {
-            str: str.to_string(),
+            str: str.to_owned(),
             error: e.to_string(),
         })?;
 
         let joined = url.join(str).map_err(|e| IriSError::JoinError {
-            str: str.to_string(),
+            str: str.to_owned(),
             current: Box::new(self),
             error: e.to_string(),
         })?;
@@ -142,20 +142,20 @@ impl IriS {
         let other_ref = IriRef::parse(other).map_err(|e| IriSError::IriResolveError {
             error: e.to_string(),
             base: Box::new(IriS::new_unchecked(base.as_str())),
-            other: other.to_string(),
+            other: other.to_owned(),
         })?;
 
         base.resolve(&other_ref).map_err(|e| IriSError::IriResolveError {
             error: e.to_string(),
             base: Box::new(IriS::new_unchecked(base.as_str())),
-            other: other.to_string(),
+            other: other.to_owned(),
         })
     }
 
     /// Create a `NamedNode` from an IRI
     pub fn namednode_from_iri(iri: Iri<String>) -> Result<NamedNode, IriSError> {
         NamedNode::new(iri.as_str()).map_err(|e| IriSError::IriParseError {
-            str: iri.as_str().to_string(),
+            str: iri.as_str().to_owned(),
             error: e.to_string(),
         })
     }
@@ -167,8 +167,8 @@ impl IriS {
             IriS::new(inner_str)
         } else {
             Err(IriSError::TurtleParseError {
-                str: str.to_string(),
-                error: "IRI must be enclosed in angle brackets".to_string(),
+                str: str.to_owned(),
+                error: "IRI must be enclosed in angle brackets".to_owned(),
             })
         }
     }
@@ -185,13 +185,13 @@ impl IriS {
                     .base_url(Some(&base))
                     .parse(self.iri.as_str())
                     .map_err(|e| IriSError::IriParseErrorWithBase {
-                        str: self.iri.as_str().to_string(),
+                        str: self.iri.as_str().to_owned(),
                         base: format!("{base}"),
                         error: e.to_string(),
                     })?
             },
             None => Url::from_str(self.iri.as_str()).map_err(|e| IriSError::UrlParseError {
-                str: self.iri.as_str().to_string(),
+                str: self.iri.as_str().to_owned(),
                 error: e.to_string(),
             })?,
         };
@@ -280,9 +280,9 @@ impl IriS {
     pub fn relative_from(&self, base: &IriS) -> String {
         if self.as_str().starts_with(base.as_str()) {
             let relative_str = &self.as_str()[base.as_str().len()..];
-            relative_str.to_string()
+            relative_str.to_owned()
         } else {
-            self.as_str().to_string()
+            self.as_str().to_owned()
         }
     }
 }
@@ -336,7 +336,7 @@ impl TryFrom<&Path> for IriS {
         })?;
 
         let iri = NamedNode::new(url.as_str()).map_err(|e| IriSError::IriParseError {
-            str: url.as_str().to_string(),
+            str: url.as_str().to_owned(),
             error: e.to_string(),
         })?;
 
@@ -349,7 +349,7 @@ impl FromStr for IriS {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let iri = NamedNode::new(s).map_err(|e| IriSError::IriParseError {
-            str: s.to_string(),
+            str: s.to_owned(),
             error: e.to_string(),
         })?;
         Ok(IriS { iri })

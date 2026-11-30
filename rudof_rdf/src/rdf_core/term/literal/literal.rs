@@ -925,7 +925,7 @@ impl ConcreteLiteral {
     /// Returns an error if the string cannot be parsed as a `Decimal`.
     pub fn parse_decimal(s: &str) -> Result<Decimal, String> {
         if s.contains('e') || s.contains('E') {
-            return Err("Invalid decimal: unknown character".to_string());
+            return Err("Invalid decimal: unknown character".to_owned());
         }
         s.parse::<Decimal>()
             .map_err(|e| format!("Cannot convert {s} to decimal: {e}"))
@@ -1344,7 +1344,7 @@ fn check_literal_datatype(lexical_form: &str, datatype: &IriRef) -> Result<Concr
 
     // Unknown or custom datatype: do not validate lexical form
     Ok(ConcreteLiteral::DatatypeLiteral {
-        lexical_form: lexical_form.to_string(),
+        lexical_form: lexical_form.to_owned(),
         datatype: datatype.clone(),
     })
 }
@@ -1364,7 +1364,7 @@ where
     match parser(lexical_form) {
         Ok(value) => constructor(value),
         Err(err) => ConcreteLiteral::WrongDatatypeLiteral {
-            lexical_form: lexical_form.to_string(),
+            lexical_form: lexical_form.to_owned(),
             datatype: datatype.clone(),
             error: err.to_string(),
         },
@@ -1390,13 +1390,13 @@ where
         Ok(value) => match constructor(value) {
             Ok(literal) => literal,
             Err(err) => ConcreteLiteral::WrongDatatypeLiteral {
-                lexical_form: lexical_form.to_string(),
+                lexical_form: lexical_form.to_owned(),
                 datatype: datatype.clone(),
                 error: err.to_string(),
             },
         },
         Err(err) => ConcreteLiteral::WrongDatatypeLiteral {
-            lexical_form: lexical_form.to_string(),
+            lexical_form: lexical_form.to_owned(),
             datatype: datatype.clone(),
             error: err.to_string(),
         },

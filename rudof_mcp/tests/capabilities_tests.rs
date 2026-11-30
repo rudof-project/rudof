@@ -216,10 +216,10 @@ async fn test_current_data_is_readable_in_every_documented_format() {
 
     let mut arguments = serde_json::Map::new();
     arguments.insert(
-        "data".to_string(),
+        "data".to_owned(),
         serde_json::json!(["<http://a.example/s> <http://a.example/p> <http://a.example/o> ."]),
     );
-    arguments.insert("data_format".to_string(), serde_json::json!("ntriples"));
+    arguments.insert("data_format".to_owned(), serde_json::json!("ntriples"));
     client
         .call_tool(CallToolRequestParams::new("load_rdf_data_from_sources").with_arguments(arguments))
         .await

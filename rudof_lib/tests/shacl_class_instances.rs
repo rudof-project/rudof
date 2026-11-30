@@ -110,8 +110,8 @@ fn class_accepts_instances_of_subclasses_at_any_depth() {
         assert_eq!(
             violations(CLASS, mode),
             [(
-                "http://example.org/course".to_string(),
-                Some("http://example.org/dave".to_string())
+                "http://example.org/course".to_owned(),
+                Some("http://example.org/dave".to_owned())
             )],
             "{mode:?}"
         );

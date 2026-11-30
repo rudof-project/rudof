@@ -125,7 +125,7 @@ impl PrefixMap {
         //         value: self.map.get(key).unwrap().to_string(),
         //     });
         // }
-        self.map.insert(key.to_string(), iri.into());
+        self.map.insert(key.to_owned(), iri.into());
     }
 
     /// Finds an IRI associated with a given alias
@@ -216,7 +216,7 @@ impl PrefixMap {
     fn alias_color(&self, alias: &str) -> String {
         match self.qualify_prefix_color {
             Some(color) => Self::colorize(alias, color),
-            None => alias.to_string(),
+            None => alias.to_owned(),
         }
     }
 
@@ -224,7 +224,7 @@ impl PrefixMap {
     fn local_color(&self, rest: &str) -> String {
         match self.qualify_localname_color {
             Some(color) => Self::colorize(rest, color),
-            None => rest.to_string(),
+            None => rest.to_owned(),
         }
     }
 
@@ -232,7 +232,7 @@ impl PrefixMap {
     fn semicolon_color(&self) -> String {
         match self.qualify_semicolon_color {
             Some(color) => Self::colorize(":", color),
-            None => ":".to_string(),
+            None => ":".to_owned(),
         }
     }
 
@@ -526,7 +526,7 @@ impl PrefixMap {
     /// # Ok::<(), PrefixMapError>(())
     /// ```
     pub fn qualify_local(&self, iri: &IriS) -> Option<String> {
-        self.longest_prefix_match(iri).map(|(_, rest)| rest.to_string())
+        self.longest_prefix_match(iri).map(|(_, rest)| rest.to_owned())
     }
 
     /// Finds the longest prefix match for a given IRI in the [`PrefixMap`]

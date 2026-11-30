@@ -113,7 +113,7 @@ fn get_properties(property_spec: Vec<Property>) -> Result<Record, PgsError> {
 }
 
 fn get_property(property: Property) -> Result<(String, HashSet<Value>), PgsError> {
-    let key = property.key.as_str().to_string();
+    let key = property.key.as_str().to_owned();
     let values = get_values(property.values)?;
     Ok((key, values))
 }

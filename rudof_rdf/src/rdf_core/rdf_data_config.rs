@@ -112,11 +112,11 @@ impl RdfDataConfig {
     /// message (a file path, or a bundled endpoint's own file name).
     fn register_endpoint_description(&mut self, source: &str, toml_str: &str) -> Result<String, RDFError> {
         let mut endpoint: EndpointDescription = toml::from_str(toml_str).map_err(|error| RDFError::TomlError {
-            path_name: source.to_string(),
+            path_name: source.to_owned(),
             error,
         })?;
         endpoint.prefixmap = endpoint.prefixmap.with_default_colors().with_hyperlink(true);
-        let name = endpoint.name().to_string();
+        let name = endpoint.name().to_owned();
         self.endpoints.insert(name.clone(), endpoint);
         Ok(name)
     }
@@ -308,8 +308,8 @@ mod tests {
         assert_eq!(endpoint.name(), "Example");
         assert_eq!(endpoint.query_url().as_str(), "https://example.org/sparql");
         assert_eq!(
-            endpoint.prefixmap().map.get("ex").map(|iri| iri.as_str().to_string()),
-            Some("http://example.org/".to_string())
+            endpoint.prefixmap().map.get("ex").map(|iri| iri.as_str().to_owned()),
+            Some("http://example.org/".to_owned())
         );
     }
 

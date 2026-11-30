@@ -122,11 +122,11 @@ impl ValueConstraint {
     }
 
     pub fn nodekind(str: &str) -> Self {
-        ValueConstraint::NodeKind(str.to_string())
+        ValueConstraint::NodeKind(str.to_owned())
     }
 
     pub fn reference(r: &str) -> Result<Self, ComparatorError> {
-        Ok(ValueConstraint::Ref(r.to_string()))
+        Ok(ValueConstraint::Ref(r.to_owned()))
     }
 }
 

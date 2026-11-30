@@ -149,7 +149,7 @@ impl FromStr for DataFormat {
             "jsonld" => Ok(DataFormat::JsonLd),
             "pg" => Ok(DataFormat::Pg),
             other => Err(DataError::UnsupportedDataFormat {
-                format: other.to_string(),
+                format: other.to_owned(),
             }),
         }
     }
@@ -239,7 +239,7 @@ impl FromStr for DataReaderMode {
             "strict" => Ok(DataReaderMode::Strict),
             "lax" => Ok(DataReaderMode::Lax),
             other => Err(DataError::UnsupportedReaderMode {
-                mode: other.to_string(),
+                mode: other.to_owned(),
             }),
         }
     }
@@ -295,7 +295,7 @@ impl FromStr for ResultDataFormat {
             "plantuml" => Ok(ResultDataFormat::PlantUML),
             "svg" => Ok(ResultDataFormat::Svg),
             "png" => Ok(ResultDataFormat::Png),
-            _ => Err(DataError::UnsupportedResultDataFormat { format: s.to_string() }),
+            _ => Err(DataError::UnsupportedResultDataFormat { format: s.to_owned() }),
         }
     }
 }

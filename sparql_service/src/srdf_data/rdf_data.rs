@@ -199,8 +199,8 @@ impl RdfData {
     pub fn from_endpoint(name: &str, endpoint: OxigraphEndpoint) -> RdfData {
         RdfData {
             primary: RdfBackend::default(),
-            endpoints: HashMap::from([(name.to_string(), endpoint.clone())]),
-            use_endpoints: HashMap::from([(name.to_string(), endpoint)]),
+            endpoints: HashMap::from([(name.to_owned(), endpoint.clone())]),
+            use_endpoints: HashMap::from([(name.to_owned(), endpoint)]),
         }
     }
 
@@ -209,7 +209,7 @@ impl RdfData {
     #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
     pub fn add_endpoint(&mut self, name: &str, endpoint: OxigraphEndpoint) {
         self.endpoints
-            .entry(name.to_string())
+            .entry(name.to_owned())
             .and_modify(|e| *e = endpoint.clone())
             .or_insert(endpoint);
     }
@@ -226,7 +226,7 @@ impl RdfData {
 
     #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
     pub fn use_endpoint(&mut self, name: &str, endpoint: OxigraphEndpoint) {
-        self.use_endpoints.insert(name.to_string(), endpoint);
+        self.use_endpoints.insert(name.to_owned(), endpoint);
     }
 
     #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
@@ -399,7 +399,7 @@ impl Rdf for RdfData {
             }
         }
         Err(prefixmap::error::PrefixMapError::PrefixNotFound {
-            prefix: prefix.to_string(),
+            prefix: prefix.to_owned(),
             prefixmap: Box::new(PrefixMap::new()),
         })
     }
@@ -690,7 +690,7 @@ mod tests {
 
         let description = EndpointDescription::new_unchecked("local", "http://localhost:7878/query")
             .with_update_query(Some(iri!("http://localhost:7878/update")));
-        let config = RdfDataConfig::new().with_endpoints(HashMap::from([("local".to_string(), description)]));
+        let config = RdfDataConfig::new().with_endpoints(HashMap::from([("local".to_owned(), description)]));
 
         let rdf_data = RdfData::new().with_rdf_data_config(&config).unwrap();
 

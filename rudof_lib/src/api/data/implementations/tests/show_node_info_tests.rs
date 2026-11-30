@@ -157,7 +157,7 @@ fn test_show_node_info_both_directions() {
 fn test_show_node_info_with_predicate_filter() {
     let mut rudof = setup_test_rudof();
     let mut output = Cursor::new(Vec::new());
-    let predicates = vec!["foaf:name".to_string()];
+    let predicates = vec!["foaf:name".to_owned()];
 
     let result = show_node_info(
         &mut rudof,
@@ -188,7 +188,7 @@ fn test_show_node_info_with_predicate_filter() {
 fn test_show_node_info_multiple_predicates_filter() {
     let mut rudof = setup_test_rudof();
     let mut output = Cursor::new(Vec::new());
-    let predicates = vec!["foaf:name".to_string(), "foaf:age".to_string()];
+    let predicates = vec!["foaf:name".to_owned(), "foaf:age".to_owned()];
 
     let result = show_node_info(
         &mut rudof,

@@ -32,7 +32,7 @@ pub(crate) fn verify_connection(conn_info: &PgDbConnection) -> Result<()> {
 pub(crate) fn verify_in_memory(read_only: bool) -> Result<()> {
     let db = Database::in_memory(SystemConfig::default().read_only(read_only)).map_err(|error| {
         PgDbError::FailedOpenDatabase {
-            path: "<in-memory>".to_string(),
+            path: "<in-memory>".to_owned(),
             error: error.to_string(),
         }
     })?;
@@ -194,7 +194,7 @@ fn insert_nodes(conn: &Connection, triples: &[OxTriple], model: &PgSchemaModel) 
                 Err(e) => {
                     if !e.to_string().contains("duplicate key") {
                         return Err(PgDbError::FailedInsertNode {
-                            table: (*table_name).to_string(),
+                            table: (*table_name).to_owned(),
                             error: e.to_string(),
                         });
                     }
@@ -326,32 +326,32 @@ fn value_to_json(value: LbugValue) -> serde_json::Value {
 fn node_to_json(node: &NodeVal) -> serde_json::Value {
     let mut map = serde_json::Map::new();
     map.insert(
-        "id".to_string(),
+        "id".to_owned(),
         serde_json::Value::String(node.get_node_id().to_string()),
     );
     map.insert(
-        "label".to_string(),
+        "label".to_owned(),
         serde_json::Value::String(node.get_label_name().clone()),
     );
-    map.insert("properties".to_string(), properties_to_json(node.get_properties()));
+    map.insert("properties".to_owned(), properties_to_json(node.get_properties()));
     serde_json::Value::Object(map)
 }
 
 fn rel_to_json(rel: &RelVal) -> serde_json::Value {
     let mut map = serde_json::Map::new();
     map.insert(
-        "src".to_string(),
+        "src".to_owned(),
         serde_json::Value::String(rel.get_src_node().to_string()),
     );
     map.insert(
-        "dst".to_string(),
+        "dst".to_owned(),
         serde_json::Value::String(rel.get_dst_node().to_string()),
     );
     map.insert(
-        "label".to_string(),
+        "label".to_owned(),
         serde_json::Value::String(rel.get_label_name().clone()),
     );
-    map.insert("properties".to_string(), properties_to_json(rel.get_properties()));
+    map.insert("properties".to_owned(), properties_to_json(rel.get_properties()));
     serde_json::Value::Object(map)
 }
 

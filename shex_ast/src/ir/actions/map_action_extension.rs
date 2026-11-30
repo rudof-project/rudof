@@ -53,12 +53,12 @@ impl SemanticActionExtension for MapActionExtension {
                 trace!("Updated state: {}", *st);
             } else {
                 return Err(SemanticActionError::NoObjectInContext {
-                    details: "No object provided in context".to_string(),
+                    details: "No object provided in context".to_owned(),
                 });
             }
         } else {
             return Err(SemanticActionError::InvalidParameter {
-                details: "No parameter provided".to_string(),
+                details: "No parameter provided".to_owned(),
             });
         }
         Ok(())

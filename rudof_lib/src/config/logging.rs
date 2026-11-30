@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn toml_round_trip() {
-        let c = LoggingConfig::default().with_level(Some("trace".to_string()));
+        let c = LoggingConfig::default().with_level(Some("trace".to_owned()));
         let s = c.to_toml_string().unwrap();
         let d = LoggingConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

@@ -54,7 +54,7 @@ impl SemanticActionExtension for TestActionExtension {
         let caps = re
             .captures(code)
             .ok_or_else(|| SemanticActionError::InvalidTestParameter {
-                parameter: code.to_string(),
+                parameter: code.to_owned(),
             })?;
 
         let directive = &caps[1]; // "fail" or "print"

@@ -66,7 +66,7 @@ impl IndexHandle {
 /// Idempotent: if the on-disk index files are already present, this returns without doing any Docker work.
 pub async fn build_index(inputs: &[InputFile], config: &QleverConfig) -> Result<IndexHandle, QleverError> {
     if inputs.is_empty() {
-        return Err(QleverError::PreFlight("build_index called with no inputs".to_string()));
+        return Err(QleverError::PreFlight("build_index called with no inputs".to_owned()));
     }
 
     let fingerprint = fingerprint_inputs(inputs);
@@ -154,7 +154,7 @@ fn build_argv_and_binds(
         ));
     }
 
-    let mut argv: Vec<String> = vec![cli.index_builder_cmd().to_string()];
+    let mut argv: Vec<String> = vec![cli.index_builder_cmd().to_owned()];
     argv.push("-i".into());
     argv.push(config.index_name.clone());
 
@@ -183,9 +183,9 @@ fn build_argv_and_binds(
             argv.push("-f".into());
             argv.push("-".into());
             argv.push("-F".into());
-            argv.push(input.format_ext.cli_arg().to_string());
+            argv.push(input.format_ext.cli_arg().to_owned());
             argv.push("-g".into());
-            argv.push(input.graph_arg().to_string());
+            argv.push(input.graph_arg().to_owned());
             continue;
         }
 
@@ -199,7 +199,7 @@ fn build_argv_and_binds(
             Some(d) => d.clone(),
             None => {
                 let mount_name = if parent == index_dir {
-                    CONTAINER_WORKING_DIR.to_string()
+                    CONTAINER_WORKING_DIR.to_owned()
                 } else {
                     let n = dir_mounts.len();
                     let d = format!("/inputs/{n}");
@@ -222,9 +222,9 @@ fn build_argv_and_binds(
         argv.push("-f".into());
         argv.push(container_path);
         argv.push("-F".into());
-        argv.push(input.format_ext.cli_arg().to_string());
+        argv.push(input.format_ext.cli_arg().to_owned());
         argv.push("-g".into());
-        argv.push(input.graph_arg().to_string());
+        argv.push(input.graph_arg().to_owned());
     }
 
     Ok((argv, binds))
@@ -246,8 +246,8 @@ pub(crate) async fn run_one_shot(
     // prints a welcome message and exits 1.
     let body = ContainerCreateBody {
         image: Some(config.image()),
-        cmd: Some(vec!["-c".into(), cmd.to_string()]),
-        working_dir: Some(CONTAINER_WORKING_DIR.to_string()),
+        cmd: Some(vec!["-c".into(), cmd.to_owned()]),
+        working_dir: Some(CONTAINER_WORKING_DIR.to_owned()),
         user: user_string(config),
         host_config: Some(host_config),
         ..Default::default()
@@ -312,8 +312,8 @@ pub(crate) async fn run_one_shot_with_stdin(
 
     let body = ContainerCreateBody {
         image: Some(config.image()),
-        cmd: Some(vec!["-c".into(), cmd.to_string()]),
-        working_dir: Some(CONTAINER_WORKING_DIR.to_string()),
+        cmd: Some(vec!["-c".into(), cmd.to_owned()]),
+        working_dir: Some(CONTAINER_WORKING_DIR.to_owned()),
         user: user_string(config),
         host_config: Some(host_config),
         open_stdin: Some(true),
@@ -528,7 +528,7 @@ fn container_nonzero_exit(what: &str, status: i64, oom_killed: bool, mut logs: S
         logs.insert_str(0, hint);
     }
     QleverError::ContainerNonZeroExit {
-        what: what.to_string(),
+        what: what.to_owned(),
         status,
         logs,
     }
@@ -657,7 +657,7 @@ fn shell_join(argv: &[String]) -> String {
 
 fn shell_quote(s: &str) -> String {
     if s.bytes().all(safe_char) {
-        s.to_string()
+        s.to_owned()
     } else {
         // wrap in single quotes and escape any internal single quotes
         let escaped = s.replace('\'', "'\\''");
@@ -703,7 +703,7 @@ pub async fn convert_to_native(
     let target_name = source
         .file_stem()
         .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "input".to_string());
+        .unwrap_or_else(|| "input".to_owned());
     let target = dest_dir.join(format!("{target_name}.{target_ext}"));
 
     let source_format_ox = rdf_format_to_oxrdfio(source_format);
@@ -765,7 +765,7 @@ mod tests {
     fn input(host: &str, fmt: NativeFormat) -> InputFile {
         InputFile {
             host_path: PathBuf::from(host),
-            in_container_name: host.rsplit('/').next().unwrap().to_string(),
+            in_container_name: host.rsplit('/').next().unwrap().to_owned(),
             format_ext: fmt,
             graph_iri: None,
             compression: None,
@@ -775,7 +775,7 @@ mod tests {
     fn input_compressed(host: &str, fmt: NativeFormat, c: super::super::decompressor::Compression) -> InputFile {
         InputFile {
             host_path: PathBuf::from(host),
-            in_container_name: host.rsplit('/').next().unwrap().to_string(),
+            in_container_name: host.rsplit('/').next().unwrap().to_owned(),
             format_ext: fmt,
             graph_iri: None,
             compression: Some(c),
@@ -987,7 +987,7 @@ mod tests {
 
     #[test]
     fn container_nonzero_exit_prepends_oom_hint() {
-        let err = container_nonzero_exit("index-builder", 137, true, "WARN: parallel parser\n".to_string());
+        let err = container_nonzero_exit("index-builder", 137, true, "WARN: parallel parser\n".to_owned());
         match err {
             QleverError::ContainerNonZeroExit { logs, status, .. } => {
                 assert_eq!(status, 137);
@@ -1003,7 +1003,7 @@ mod tests {
 
     #[test]
     fn container_nonzero_exit_no_hint_when_not_oom() {
-        let err = container_nonzero_exit("index-builder", 1, false, "boom\n".to_string());
+        let err = container_nonzero_exit("index-builder", 1, false, "boom\n".to_owned());
         match err {
             QleverError::ContainerNonZeroExit { logs, .. } => {
                 assert!(!logs.contains("OOM-killed"), "unexpected OOM hint: {logs}");

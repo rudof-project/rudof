@@ -134,7 +134,7 @@ fn get_coshamo<R: io::Read>(
                 converter
                     .populate_from_shex(&shex, label)
                     .map_err(|e| ComparisonError::CoShaMoFromShExError {
-                        source_name: source_name.to_string(),
+                        source_name: source_name.to_owned(),
                         error: e.to_string(),
                     })?;
             Ok(coshamo)
@@ -155,7 +155,7 @@ fn source_iri(source_name: &str, _base: &IriS) -> Result<IriS> {
         error: "Failed to convert current directory to URL".into(),
     })?;
     let source_iri = IriS::from_str_base(source_name, Some(url.as_str())).map_err(|e| IriError::ParseError {
-        iri: source_name.to_string(),
+        iri: source_name.to_owned(),
         error: e.to_string(),
     })?;
     Ok(source_iri)
@@ -179,7 +179,7 @@ pub fn read_shex_only<R: io::Read>(reader: R, format: &ShExFormat, base: IriS, s
             let schema_json = ShExParser::from_reader(reader, Some(base), &source_iri).map_err(|e| {
                 ShExError::FailedParsingShExSchema {
                     error: e.to_string(),
-                    source_name: source_name.to_string(),
+                    source_name: source_name.to_owned(),
                     format: format.to_string(),
                 }
             })?;
@@ -188,7 +188,7 @@ pub fn read_shex_only<R: io::Read>(reader: R, format: &ShExFormat, base: IriS, s
         ShExFormat::ShExJ => {
             let schema_json = Schema::from_reader(reader).map_err(|e| ShExError::FailedParsingShExSchema {
                 error: e.to_string(),
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 format: format.to_string(),
             })?;
             Ok(schema_json)

@@ -97,7 +97,7 @@ impl Display for ASTNodeExpr {
             ),
             ASTNodeExpr::PathValues { focus_node, path } => {
                 let fnode = match focus_node {
-                    None => "".to_string(),
+                    None => "".to_owned(),
                     Some(n) => n.to_string(),
                 };
 

@@ -53,7 +53,7 @@ impl ValueSetValue {
 
     pub fn string_literal(value: &str, lang: Option<Lang>) -> ValueSetValue {
         let ov = ObjectValue::Literal(ConcreteLiteral::StringLiteral {
-            lexical_form: value.to_string(),
+            lexical_form: value.to_owned(),
             lang,
             direction: None,
         });
@@ -419,7 +419,7 @@ impl<'de> Deserialize<'de> for Stem {
             where
                 E: de::Error,
             {
-                Ok(Stem::Str(s.to_string()))
+                Ok(Stem::Str(s.to_owned()))
             }
 
             fn visit_map<V>(self, mut map: V) -> Result<Stem, V::Error>
@@ -468,7 +468,7 @@ impl StemType {
         match s {
             "Wildcard" => Ok(StemType::Wildcard),
             _ => Err(StemTypeError {
-                stem_type: s.to_string(),
+                stem_type: s.to_owned(),
             }),
         }
     }
@@ -670,7 +670,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                     Some(ValueSetValueType::LiteralStem) => match stem {
                         Some(stem) => {
                             let stem = stem.as_string().map_err(|_e| {
-                                de::Error::custom("LiteralStem: value of stem must be a string".to_string())
+                                de::Error::custom("LiteralStem: value of stem must be a string".to_owned())
                             })?;
                             Ok(ValueSetValue::LiteralStem { stem })
                         },

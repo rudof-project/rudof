@@ -313,7 +313,7 @@ mod tests {
         let result = show_shex_impl(
             &service,
             Parameters(ShowShexRequest {
-                schema: SCHEMA.to_string(),
+                schema: SCHEMA.to_owned(),
                 schema_format: None,
                 base_schema: None,
                 shape: None,
@@ -334,7 +334,7 @@ mod tests {
         let result = check_shex_impl(
             &service,
             Parameters(CheckShexRequest {
-                schema: schema.to_string(),
+                schema: schema.to_owned(),
                 schema_format: None,
                 base_schema: None,
             }),

@@ -41,7 +41,7 @@ impl<'de> Deserialize<'de> for ContextEntryValue {
             where
                 E: de::Error,
             {
-                Ok(ContextEntryValue::Plain(value.to_string()))
+                Ok(ContextEntryValue::Plain(value.to_owned()))
             }
 
             fn visit_map<V>(self, mut map: V) -> Result<Self::Value, V::Error>

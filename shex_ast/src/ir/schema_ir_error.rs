@@ -85,7 +85,7 @@ pub enum SchemaIRError {
         expected: IriS,
     },
 
-    #[error("Datatype expected {expected} but found literal {node} which has datatype: {}", (*node).datatype().map(|d| d.to_string()).unwrap_or("None".to_string()))]
+    #[error("Datatype expected {expected} but found literal {node} which has datatype: {}", (*node).datatype().map(|d| d.to_string()).unwrap_or("None".to_owned()))]
     DatatypeNoLiteral { expected: Box<IriS>, node: Box<Node> },
 
     #[error("Datatype expected {expected} but found String literal {lexical_form}")]

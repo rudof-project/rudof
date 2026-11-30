@@ -115,16 +115,16 @@ impl NoMatchReason {
 pub(crate) fn show_cardinality(cardinality: &Cardinality) -> String {
     let values = |n: usize| {
         if n == 1 {
-            "1 value".to_string()
+            "1 value".to_owned()
         } else {
             format!("{n} values")
         }
     };
     let min = cardinality.min.value;
     match &cardinality.max {
-        Max::Unbounded if min == 0 => "any number of values".to_string(),
+        Max::Unbounded if min == 0 => "any number of values".to_owned(),
         Max::Unbounded => format!("at least {}", values(min)),
-        Max::IntMax(0) => "no values".to_string(),
+        Max::IntMax(0) => "no values".to_owned(),
         Max::IntMax(max) if *max == min => format!("exactly {}", values(min)),
         Max::IntMax(max) if min == 0 => format!("at most {}", values(*max)),
         Max::IntMax(max) => format!("between {min} and {max} values"),

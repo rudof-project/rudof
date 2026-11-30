@@ -52,13 +52,13 @@ mod run {
             walker
                 .validate_entries()?
                 .into_iter()
-                .map(as_entry(suite.to_string(), Kind::Validate)),
+                .map(as_entry(suite.to_owned(), Kind::Validate)),
         );
         out.extend(
             walker
                 .node_expr_entries()?
                 .into_iter()
-                .map(as_entry(suite.to_string(), Kind::NodeExpr)),
+                .map(as_entry(suite.to_owned(), Kind::NodeExpr)),
         );
 
         Ok(out)
@@ -98,7 +98,7 @@ mod run {
                     }
                     ignored.push(IgnoredEntry {
                         test: entry.name.clone(),
-                        reason: previous.reason_for(&entry.name).map(str::to_string),
+                        reason: previous.reason_for(&entry.name).map(str::to_owned),
                         issue: None,
                     });
                 },

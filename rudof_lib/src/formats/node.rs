@@ -78,7 +78,7 @@ impl FromStr for NodeInspectionMode {
             "incoming" => Ok(NodeInspectionMode::Incoming),
             "both" => Ok(NodeInspectionMode::Both),
             other => Err(NodeInspectionError::UnsupportedNodeInspectionMode {
-                mode: other.to_string(),
+                mode: other.to_owned(),
             }),
         }
     }

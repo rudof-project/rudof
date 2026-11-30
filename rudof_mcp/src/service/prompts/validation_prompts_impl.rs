@@ -144,7 +144,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
                 if let Some(s) = shape.as_deref() {
                     format!(",\n  \"maybe_shape\": \"{s}\",\n",)
                 } else {
-                    ",\n".to_string()
+                    ",\n".to_owned()
                 },
                 schema_formats,
                 result_formats,

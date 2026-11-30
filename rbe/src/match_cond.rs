@@ -171,7 +171,7 @@ where
     }
 
     pub fn with_name(mut self, name: &str) -> Self {
-        self.name = Some(name.to_string());
+        self.name = Some(name.to_owned());
         self
     }
 
@@ -309,7 +309,7 @@ mod tests {
         fn cond_name(name: String) -> SingleCond<char, String, String, char, TestKind> {
             SingleCond::new().with_kind(TestKind::EqualsName(name))
         }
-        assert!(cond_name("foo".to_string()).matches(&"baz".to_string(), &'a').is_err());
+        assert!(cond_name("foo".to_owned()).matches(&"baz".to_owned(), &'a').is_err());
     }
 
     #[test]
@@ -320,7 +320,7 @@ mod tests {
                 .with_kind(TestKind::EqualsName(name))
         }
         assert_eq!(
-            cond_name("foo".to_string()).matches(&"foo".to_string(), &'a'),
+            cond_name("foo".to_owned()).matches(&"foo".to_owned(), &'a'),
             Ok(Pending::empty())
         );
     }

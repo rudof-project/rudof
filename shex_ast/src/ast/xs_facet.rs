@@ -105,15 +105,15 @@ pub struct Pattern {
 impl Pattern {
     pub fn new(str: &str) -> Pattern {
         Pattern {
-            str: str.to_string(),
+            str: str.to_owned(),
             flags: None,
         }
     }
 
     pub fn new_flags(str: &str, flags: &str) -> Pattern {
         Pattern {
-            str: str.to_string(),
-            flags: Some(flags.to_string()),
+            str: str.to_owned(),
+            flags: Some(flags.to_owned()),
         }
     }
 
@@ -131,7 +131,7 @@ impl FromStr for Pattern {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(Pattern {
-            str: s.to_string(),
+            str: s.to_owned(),
             flags: None,
         })
     }
@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn test_serde_xsfacet_pattern() {
         let pattern = StringFacet::Pattern(Pattern {
-            str: "o*".to_string(),
+            str: "o*".to_owned(),
             flags: None,
         });
 
@@ -171,8 +171,8 @@ mod tests {
     #[test]
     fn test_serde_xsfacet_pattern_flags() {
         let pattern = StringFacet::Pattern(Pattern {
-            str: "o*".to_string(),
-            flags: Some("i".to_string()),
+            str: "o*".to_owned(),
+            flags: Some("i".to_owned()),
         });
 
         let json_pattern = serde_json::to_string(&pattern).unwrap();

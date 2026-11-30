@@ -86,7 +86,7 @@ fn non_child_axis(i: Span) -> IRes<Axis> {
 fn term_type(i: Span) -> IRes<TermType> {
     map_error(map_opt(word, |w| TermType::from_keyword(w.fragment())), || {
         ParseError::Custom {
-            msg: "Expected a ShExPath term type".to_string(),
+            msg: "Expected a ShExPath term type".to_owned(),
         }
     })(i)
 }
@@ -104,7 +104,7 @@ fn attribute_or_any(i: Span) -> IRes<AttributeOrAny> {
 fn attribute(i: Span) -> IRes<Attribute> {
     map_error(map_opt(word, |w| Attribute::from_keyword(w.fragment())), || {
         ParseError::Custom {
-            msg: "Expected a ShExPath attribute".to_string(),
+            msg: "Expected a ShExPath attribute".to_owned(),
         }
     })(i)
 }

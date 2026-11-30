@@ -100,7 +100,7 @@ impl Display for ShapeExprLabel {
         let str = match self {
             ShapeExprLabel::IriRef { value } => value.to_string(),
             ShapeExprLabel::BNode { value } => value.to_string(),
-            ShapeExprLabel::Start => "START".to_string(),
+            ShapeExprLabel::Start => "START".to_owned(),
         };
         write!(f, "{str}")
     }

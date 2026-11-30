@@ -23,7 +23,7 @@ impl Edge {
     }
 
     pub fn with_label(mut self, label: &str) -> Self {
-        self.labels.insert(label.to_string());
+        self.labels.insert(label.to_owned());
         self
     }
 

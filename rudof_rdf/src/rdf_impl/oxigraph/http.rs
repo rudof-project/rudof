@@ -140,7 +140,7 @@ mod native {
                 .headers()
                 .get("Retry-After")
                 .and_then(|v| v.to_str().ok())
-                .map(str::to_string);
+                .map(str::to_owned);
             let body = response.text().await.map_err(|err| SendError::Fatal(err.into()))?;
             Ok(HttpResponse {
                 status,
@@ -182,7 +182,7 @@ mod native {
                 .headers()
                 .get("Retry-After")
                 .and_then(|v| v.to_str().ok())
-                .map(str::to_string);
+                .map(str::to_owned);
             let body = response.text().await.map_err(|err| SendError::Fatal(err.into()))?;
             Ok(HttpResponse {
                 status,

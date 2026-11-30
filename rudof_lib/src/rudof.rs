@@ -267,7 +267,7 @@ impl Rudof {
     /// Use [`Self::list_external_resolvers`] to enumerate the built-in kinds.
     pub fn add_external_resolver(&mut self, spec: &str) -> Result<()> {
         let resolver = resolver_from_spec(spec).map_err(|e| ShExError::InvalidExternalResolverSpec {
-            spec: spec.to_string(),
+            spec: spec.to_owned(),
             error: e.to_string(),
         })?;
         let vc = self

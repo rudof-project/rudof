@@ -60,7 +60,7 @@ impl EndpointDescription {
     /// * `str` - The URL string for the SPARQL query endpoint.
     pub fn new_unchecked(name: &str, str: &str) -> Self {
         EndpointDescription {
-            name: name.to_string(),
+            name: name.to_owned(),
             query_url: IriS::new_unchecked(str),
             update_url: Self::default_update_url(),
             prefixmap: Self::default_prefixmap(),

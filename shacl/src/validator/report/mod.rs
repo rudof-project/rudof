@@ -167,7 +167,7 @@ impl ValidationReport {
                     .map_err(error_mapper::<RDF>("Error adding result to bnode"))?;
 
                 let result_node_subject: RDF::Subject = RDF::Subject::try_from(result_node_term)
-                    .map_err(|_| ValidationError::CastError("term".to_string(), "subject".to_string()))?;
+                    .map_err(|_| ValidationError::CastError("term".to_owned(), "subject".to_owned()))?;
                 vr.to_rdf(writer, result_node_subject)?;
             }
         }

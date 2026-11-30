@@ -49,11 +49,11 @@ pub(crate) fn format_parse_error_context(context: &[LocatedParseError]) -> Strin
 
 impl nom::error::ParseError<Span<'_>> for LocatedParseError {
     fn from_error_kind(input: Span, kind: ErrorKind) -> Self {
-        ShExParseError::SyntaxError(kind.description().to_string()).at(input)
+        ShExParseError::SyntaxError(kind.description().to_owned()).at(input)
     }
 
     fn append(input: Span, kind: ErrorKind, other: Self) -> Self {
-        let mut error = ShExParseError::SyntaxError(kind.description().to_string()).at(input);
+        let mut error = ShExParseError::SyntaxError(kind.description().to_owned()).at(input);
         error.append(other);
         error
     }

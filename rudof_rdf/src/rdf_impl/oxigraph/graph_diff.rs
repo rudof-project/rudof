@@ -444,7 +444,7 @@ fn colours(graph: &Graph) -> HashMap<BlankNodeRef<'_>, u64> {
 fn signature(t: TripleRef<'_>, b: BlankNodeRef<'_>, colours: &HashMap<BlankNodeRef<'_>, u64>) -> String {
     fn node(n: BlankNodeRef<'_>, b: BlankNodeRef<'_>, colours: &HashMap<BlankNodeRef<'_>, u64>) -> String {
         if n == b {
-            "@".to_string()
+            "@".to_owned()
         } else {
             format!("#{}", colours[&n])
         }

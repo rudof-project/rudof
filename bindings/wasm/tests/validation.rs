@@ -479,7 +479,7 @@ fn session_prefixes() {
     assert!(
         rudof
             .prefixes()
-            .contains(&("ex".to_string(), "http://example.org/".to_string()))
+            .contains(&("ex".to_owned(), "http://example.org/".to_owned()))
     );
     rudof.rename_prefix("ex", "example").unwrap();
     assert!(rudof.prefixes().iter().any(|(alias, _)| alias == "example"));

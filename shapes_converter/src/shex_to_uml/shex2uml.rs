@@ -704,7 +704,7 @@ mod tests {
             ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
             UmlCardinality::OneOne,
         ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_string()));
+        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
         expected_uml
             .add_component(person_node, UmlComponent::class(person))
             .unwrap();
@@ -734,7 +734,7 @@ mod tests {
             ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
             UmlCardinality::OneOne,
         ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_string()));
+        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
         expected_uml
             .add_component(person_node, UmlComponent::class(person))
             .unwrap();
@@ -780,8 +780,8 @@ mod tests {
             ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
             UmlCardinality::OneOne,
         ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_string()));
-        let (company_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Company".to_string()));
+        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
+        let (company_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Company".to_owned()));
 
         expected_uml
             .add_component(person_node, UmlComponent::class(person))
@@ -829,7 +829,7 @@ mod tests {
             },
             UmlCardinality::OneOne,
         ));
-        let (a_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":A".to_string()));
+        let (a_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":A".to_owned()));
 
         expected_uml.add_component(a_node, UmlComponent::class(a)).unwrap();
 
@@ -855,11 +855,11 @@ mod tests {
         let mut expected_uml = Uml::new();
 
         let a = UmlClass::new(Name::new(":A", Some("http://example.org/A")));
-        let (a_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":A".to_string()));
+        let (a_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":A".to_owned()));
         let b = UmlClass::new(Name::new(":B", Some("http://example.org/B")));
-        let (b_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":B".to_string()));
+        let (b_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":B".to_owned()));
         let c = UmlClass::new(Name::new(":C", Some("http://example.org/C")));
-        let (c_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":C".to_string()));
+        let (c_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":C".to_owned()));
         let ors = BTreeSet::from([b_node, c_node]);
         let or = UmlComponent::or(ors.clone());
         let or_idx = expected_uml.get_logical_component_idx(&ors, &UmlLabelType::Or);

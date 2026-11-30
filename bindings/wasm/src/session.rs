@@ -60,7 +60,7 @@ impl Session {
 
     /// The version of the underlying rudof library.
     pub fn version(&self) -> String {
-        self.rudof.version().execute().to_string()
+        self.rudof.version().execute().to_owned()
     }
 
     // ------------------------------------------------------------------------
@@ -988,9 +988,9 @@ impl Session {
         Rudof::list_external_resolvers()
             .into_iter()
             .map(|info| ExternalResolver {
-                name: info.name.to_string(),
-                description: info.description.to_string(),
-                spec_syntax: info.spec_syntax.to_string(),
+                name: info.name.to_owned(),
+                description: info.description.to_owned(),
+                spec_syntax: info.spec_syntax.to_owned(),
             })
             .collect()
     }

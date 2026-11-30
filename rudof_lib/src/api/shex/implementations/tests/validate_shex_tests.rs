@@ -1058,7 +1058,7 @@ fn test_validate_shex_sinks_against_an_endpoint() {
     use std::sync::{Arc, Mutex};
 
     let wd = |local: &str| format!("http://www.wikidata.org/entity/{local}");
-    let p31 = "http://www.wikidata.org/prop/direct/P31".to_string();
+    let p31 = "http://www.wikidata.org/prop/direct/P31".to_owned();
     let url = serve_triples_endpoint(vec![
         (wd("Q42"), p31.clone(), wd("Q5")),
         (wd("Q42"), p31.clone(), wd("Q999")),

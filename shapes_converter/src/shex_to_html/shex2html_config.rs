@@ -188,13 +188,13 @@ impl ShEx2HtmlConfig {
 #[allow(dead_code)]
 #[rustfmt::skip]
 impl ShEx2HtmlConfig {
-    #[inline] fn default_title() -> String { "ShEx schema".to_string() }
-    #[inline] fn default_landing_page_name() -> String { "index.html".to_string() }
-    #[inline] fn default_shape_template_name() -> String { "shape.html".to_string() }
+    #[inline] fn default_title() -> String { "ShEx schema".to_owned() }
+    #[inline] fn default_landing_page_name() -> String { "index.html".to_owned() }
+    #[inline] fn default_shape_template_name() -> String { "shape.html".to_owned() }
     #[inline] fn default_template_folder() -> Option<String> { None }
-    #[inline] fn default_css_file_name() -> String { "shex2html.css".to_string() }
+    #[inline] fn default_css_file_name() -> String { "shex2html.css".to_owned() }
     #[inline] fn default_target_folder() -> PathBuf { Path::new(".").to_path_buf() }
-    #[inline] fn default_color_property_name() -> String { "blue".to_string() }
+    #[inline] fn default_color_property_name() -> String { "blue".to_owned() }
     #[inline] fn default_annotation_label() -> Vec<IriS> { vec![ RdfsVocab::rdfs_label() ] }
     #[inline] fn default_replace_iri_by_label() -> bool { true }
     #[inline] fn default_embed_svg_schema() -> bool { true }
@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn toml_round_trip() {
-        let c = ShEx2HtmlConfig::default().with_title("My schema".to_string());
+        let c = ShEx2HtmlConfig::default().with_title("My schema".to_owned());
         let s = c.to_toml_string().unwrap();
         let d = ShEx2HtmlConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

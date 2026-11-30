@@ -378,7 +378,7 @@ fn summarize(details: &str, node: &str, shape: &str, width: usize) -> (String, b
         None => (first, lines.next().is_some()),
     };
     if summary.chars().count() <= width {
-        (summary.to_string(), !rest)
+        (summary.to_owned(), !rest)
     } else {
         let cut: String = summary.chars().take(width.saturating_sub(1)).collect();
         (format!("{}…", cut.trim_end()), false)
@@ -466,7 +466,7 @@ mod tests {
         let details = ":a does not conform to :S: property :p: expected exactly 1 value, found 0";
         assert_eq!(
             summarize(details, ":a", ":S", 80),
-            ("property :p: expected exactly 1 value, found 0".to_string(), true)
+            ("property :p: expected exactly 1 value, found 0".to_owned(), true)
         );
     }
 
@@ -476,7 +476,7 @@ mod tests {
             ":a does not conform to :S\n└── property :p value :b does not conform to :T\n    └── property :q: ...";
         assert_eq!(
             summarize(details, ":a", ":S", 80),
-            ("property :p value :b does not conform to :T".to_string(), false)
+            ("property :p value :b does not conform to :T".to_owned(), false)
         );
     }
 
@@ -484,11 +484,11 @@ mod tests {
     fn a_long_summary_is_cut() {
         assert_eq!(
             summarize("Closed shape :S does not allow :z", ":a", ":S", 20),
-            ("Closed shape :S doe…".to_string(), false)
+            ("Closed shape :S doe…".to_owned(), false)
         );
         assert_eq!(
             summarize("Shape passed :a@:S", ":a", ":S", 20),
-            ("Shape passed :a@:S".to_string(), true)
+            ("Shape passed :a@:S".to_owned(), true)
         );
     }
 }

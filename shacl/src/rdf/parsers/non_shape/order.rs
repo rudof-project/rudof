@@ -10,7 +10,7 @@ pub(crate) fn order<RDF: FocusRDF>() -> impl RDFNodeParse<RDF, Output = OrderVal
     SingleLiteralPropertyParser::new(ShaclVocab::sh_order()).flat_map(|lit: RDF::Literal| match lit.try_into() {
         Ok(concrete_literal) => parse_order_value(concrete_literal),
         Err(_e) => Err(RDFError::ParseFailError {
-            msg: "Failed to convert literal to concrete literal".to_string(),
+            msg: "Failed to convert literal to concrete literal".to_owned(),
         }),
     })
 }

@@ -69,7 +69,7 @@ impl QleverGraphContainer {
         config: QleverConfig,
     ) -> Result<Self, QleverError> {
         if paths.is_empty() {
-            return Err(QleverError::PreFlight("from_paths called with no paths".to_string()));
+            return Err(QleverError::PreFlight("from_paths called with no paths".to_owned()));
         }
 
         // Shared dir for any conversion output, hashed from all input paths so repeated runs reuse the same converted files.
@@ -462,7 +462,7 @@ async fn input_file_from_path(
         let in_container_name = canonical
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| "data".to_string());
+            .unwrap_or_else(|| "data".to_owned());
         return Ok(InputFile {
             host_path: canonical,
             in_container_name,
@@ -490,7 +490,7 @@ async fn input_file_from_path(
             in_container_name: canonical
                 .file_name()
                 .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_else(|| "data".to_string()),
+                .unwrap_or_else(|| "data".to_owned()),
             format_ext: native,
             graph_iri: None,
             compression: None,
@@ -507,7 +507,7 @@ async fn input_file_from_path(
         in_container_name: converted
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_else(|| fallback_name.to_string()),
+            .unwrap_or_else(|| fallback_name.to_owned()),
         format_ext: native,
         graph_iri: None,
         compression: None,

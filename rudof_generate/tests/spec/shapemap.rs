@@ -31,7 +31,7 @@ fn associations(shapemap: &str) -> Vec<(String, String)> {
         .filter(|a| !a.is_empty())
         .map(|a| {
             let (node, shape) = a.split_once('@').unwrap_or_else(|| panic!("not an association: {a}"));
-            (node.to_string(), shape.to_string())
+            (node.to_owned(), shape.to_owned())
         })
         .collect()
 }

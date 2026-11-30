@@ -65,7 +65,7 @@ fn conforming(schema: &str, shape: &str) -> Vec<String> {
     nodes
         .iter()
         .filter(|node| result.get_info(node, &shape_label).unwrap().is_conformant())
-        .map(|node| node.to_string().trim_start_matches("http://example.org/").to_string())
+        .map(|node| node.to_string().trim_start_matches("http://example.org/").to_owned())
         .collect()
 }
 

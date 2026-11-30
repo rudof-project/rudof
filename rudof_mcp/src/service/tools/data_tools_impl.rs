@@ -361,7 +361,7 @@ pub async fn export_image_impl(
 
     let response = ExportImageResponse {
         image_format,
-        mime_type: mime_type.to_string(),
+        mime_type: mime_type.to_owned(),
         size_bytes,
     };
 

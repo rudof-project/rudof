@@ -50,7 +50,7 @@ pub fn predicates(doc: &ShExJDocument, path: &str) -> Vec<String> {
     select(doc, path)
         .iter()
         .map(|item| match item.value()["predicate"].as_str() {
-            Some(predicate) => predicate.rsplit(['/', '#']).next().unwrap_or(predicate).to_string(),
+            Some(predicate) => predicate.rsplit(['/', '#']).next().unwrap_or(predicate).to_owned(),
             None => panic!("{} has no predicate", item.value()),
         })
         .collect()
@@ -66,7 +66,7 @@ pub fn described(items: &[ShExPathItem<'_>]) -> Vec<String> {
             match value.as_str() {
                 Some(s) => format!("{:?}", s.replace("http://a.example/", ":")),
                 None => {
-                    let ty = value["type"].as_str().unwrap_or("?").to_string();
+                    let ty = value["type"].as_str().unwrap_or("?").to_owned();
                     match short(&value["predicate"]).or_else(|| short(&value["id"])) {
                         Some(name) => format!("{ty}({name})"),
                         None => ty,
@@ -107,7 +107,7 @@ pub fn labelled(items: &[ShExPathItem<'_>]) -> Vec<String> {
             let ty = value["type"].as_str().unwrap_or("?");
             match value["id"].as_str().or_else(|| value["predicate"].as_str()) {
                 Some(name) => format!("{ty}({})", name.replace("http://a.example/", ":")),
-                None => ty.to_string(),
+                None => ty.to_owned(),
             }
         })
         .collect()

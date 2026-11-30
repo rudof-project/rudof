@@ -90,7 +90,7 @@ impl IntoIterator for MessageMap {
 impl From<&str> for MessageMap {
     fn from(value: &str) -> Self {
         Self {
-            messages: HashMap::from([(None, value.to_string())]),
+            messages: HashMap::from([(None, value.to_owned())]),
         }
     }
 }

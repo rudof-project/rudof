@@ -814,7 +814,7 @@ mod tests {
         assert_eq!(
             iter.next(),
             Some(Err(rbe_error::RbeError::MsgError {
-                msg: "Value b!='a'".to_string()
+                msg: "Value b!='a'".to_owned()
             }))
         );
     }

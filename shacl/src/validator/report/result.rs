@@ -132,20 +132,20 @@ impl ValidationResult {
         let focus_node = store
             .object_for(validation_result, &ShaclVocab::sh_focus_node().into())?
             .ok_or(ValidationError::MissingRequiredField(
-                ShaclVocab::SH_FOCUS_NODE.to_string(),
+                ShaclVocab::SH_FOCUS_NODE.to_owned(),
             ))?;
 
         let severity = match store.object_for(validation_result, &ShaclVocab::sh_result_severity().into())? {
             Some(Object::Iri(severity)) => (&severity).into(),
             Some(other) => {
                 return Err(ValidationError::InvalidIriValue {
-                    field: ShaclVocab::SH_SEVERITY.to_string(),
+                    field: ShaclVocab::SH_SEVERITY.to_owned(),
                     value: other.to_string(),
                 });
             },
             None => {
                 return Err(ValidationError::MissingRequiredField(
-                    ShaclVocab::SH_SEVERITY.to_string(),
+                    ShaclVocab::SH_SEVERITY.to_owned(),
                 ));
             },
         };
@@ -153,7 +153,7 @@ impl ValidationResult {
         let constraint_component = store
             .object_for(validation_result, &ShaclVocab::sh_source_constraint_component().into())?
             .ok_or(ValidationError::MissingRequiredField(
-                ShaclVocab::SH_SOURCE_CONSTRAINT_COMPONENT.to_string(),
+                ShaclVocab::SH_SOURCE_CONSTRAINT_COMPONENT.to_owned(),
             ))?;
 
         // Process the optional fields
@@ -247,7 +247,7 @@ impl ValidationResult {
                 .add_triple(report_node.clone(), ShaclVocab::sh_detail(), detail_node.clone())
                 .map_err(error_mapper::<RDF>("Error adding detail to validation result"))?;
             let detail_subject = RDF::Subject::try_from(detail_node)
-                .map_err(|_| ValidationError::CastError("term".to_string(), "subject".to_string()))?;
+                .map_err(|_| ValidationError::CastError("term".to_owned(), "subject".to_owned()))?;
             detail.to_rdf(writer, detail_subject)?;
         }
 

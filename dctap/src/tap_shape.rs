@@ -49,7 +49,7 @@ impl TapShape {
     }
 
     pub fn set_shape_label(&mut self, shape_label: &str) {
-        self.shape_label = Some(shape_label.to_string());
+        self.shape_label = Some(shape_label.to_owned());
         // Reset the statements because we have a new shape
         self.statements = Vec::new();
     }
@@ -60,7 +60,7 @@ impl TapShape {
             Ok(())
         } else {
             Err(TapReaderWarning::ExtendsLabelWithoutExtendsId {
-                label: label.to_string(),
+                label: label.to_owned(),
                 line,
             })
         }

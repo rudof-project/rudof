@@ -36,7 +36,7 @@ impl ShapeDecl {
 
     pub fn new(label: ShapeExprLabel, shape_expr: ShapeExpr, is_abstract: bool) -> Self {
         ShapeDecl {
-            type_: "ShapeDecl".to_string(),
+            type_: "ShapeDecl".to_owned(),
             is_abstract,
             id: label,
             shape_expr,

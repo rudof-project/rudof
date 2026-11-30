@@ -45,7 +45,7 @@ fn data_rdf() {
         .unwrap();
 
     let node = "ex:alice";
-    let predicates = vec!["ex:age".to_string()];
+    let predicates = vec!["ex:age".to_owned()];
     rudof
         .show_node_info(node, &mut std::io::stdout())
         .with_show_node_mode(&NodeInspectionMode::Outgoing)

@@ -16,9 +16,9 @@ impl Name {
         let local_name = str.replace(':', "_");
         let local_name_html = format!("{local_name}.html");
         Name {
-            repr: str.to_string(),
+            repr: str.to_owned(),
             path: Some(target_folder.as_ref().join(Path::new(local_name_html.as_str()))),
-            href: href.map(|s| s.to_string()),
+            href: href.map(|s| s.to_owned()),
             relative_href: Some(local_name_html),
             label: None,
         }
@@ -57,6 +57,6 @@ impl Name {
     }
 
     pub fn add_label(&mut self, label: &str) {
-        self.label = Some(label.to_string());
+        self.label = Some(label.to_owned());
     }
 }

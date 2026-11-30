@@ -124,7 +124,7 @@ fn sorted_lines(dir: &tempfile::TempDir, name: &str) -> Vec<String> {
 fn visited_writes_every_triple_read() {
     for command in ["shex-validate", "validate"] {
         let (_, dir) = issue_957_run_with(command, &["--visited", "visited.nt", "--visited-format", "ntriples"]);
-        let mut expected = vec![ALICE_NAME.to_string()];
+        let mut expected = vec![ALICE_NAME.to_owned()];
         expected.extend(BOB_NAMES.map(String::from));
         assert_eq!(sorted_lines(&dir, "visited.nt"), expected, "{command}");
     }

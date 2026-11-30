@@ -37,7 +37,7 @@ fn qualify_shape_label(label: &ShapeLabel, prefixmap: &PrefixMap) -> String {
     match label {
         ShapeLabel::Iri(iri) => prefixmap.qualify(iri),
         ShapeLabel::BNode(bnode) => bnode.to_string(),
-        ShapeLabel::Start => "Start".to_string(),
+        ShapeLabel::Start => "Start".to_owned(),
     }
 }
 

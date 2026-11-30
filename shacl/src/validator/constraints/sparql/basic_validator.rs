@@ -92,7 +92,7 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
                         RDF::term_as_object(failure_term)
                 {
                     return Err(ValidationError::QueryError(
-                        "SPARQL constraint produced a failure".to_string(),
+                        "SPARQL constraint produced a failure".to_owned(),
                     ));
                 }
 

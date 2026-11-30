@@ -168,7 +168,7 @@ impl DataGenerator {
             }
             if let Some(reading) = &violations.rdf {
                 let rdf_labels = injected.rdf_labels.as_ref().ok_or_else(|| {
-                    DataGeneratorError::Config("[violations.rdf] needs a PG-Schema input".to_string())
+                    DataGeneratorError::Config("[violations.rdf] needs a PG-Schema input".to_owned())
                 })?;
                 violations::write_labels(&reading.labels, rdf_labels)?;
             }
@@ -237,11 +237,11 @@ impl DataGenerator {
         use rudof_rdf::rdf_core::NeighsRDF;
         let target = targets
             .coherence
-            .ok_or_else(|| DataGeneratorError::Config("[targets] sets no metric".to_string()))?;
+            .ok_or_else(|| DataGeneratorError::Config("[targets] sets no metric".to_owned()))?;
         let model = self
             .processor
             .get_unified_model()
-            .ok_or_else(|| DataGeneratorError::Config("[targets] needs a loaded schema".to_string()))?;
+            .ok_or_else(|| DataGeneratorError::Config("[targets] needs a loaded schema".to_owned()))?;
         let shapes = self.convert_unified_to_shape_infos(model);
 
         let mut best: Option<(TargetReport, ParallelGenerator, rudof_rdf::rdf_impl::OxigraphInMemory)> = None;
@@ -295,7 +295,7 @@ impl DataGenerator {
         }
 
         let (report, generator, graph) =
-            best.ok_or_else(|| DataGeneratorError::GraphGeneration("[targets] generated no graph".to_string()))?;
+            best.ok_or_else(|| DataGeneratorError::GraphGeneration("[targets] generated no graph".to_owned()))?;
         if !report.within_tolerance {
             tracing::warn!(
                 "[targets] coherence {} not reached: the closest graph has {:.4} (fill {:.4})",
@@ -317,7 +317,7 @@ impl DataGenerator {
         let model = self
             .processor
             .get_unified_model()
-            .ok_or_else(|| DataGeneratorError::Config("property graph output needs a loaded schema".to_string()))?;
+            .ok_or_else(|| DataGeneratorError::Config("property graph output needs a loaded schema".to_owned()))?;
         let triples: Vec<oxrdf::Triple> = graph
             .triples()
             .map_err(|e| DataGeneratorError::GraphGeneration(e.to_string()))?
@@ -352,7 +352,7 @@ impl DataGenerator {
         let model = self
             .processor
             .get_unified_model()
-            .ok_or_else(|| DataGeneratorError::Config("violations need a loaded schema".to_string()))?;
+            .ok_or_else(|| DataGeneratorError::Config("violations need a loaded schema".to_owned()))?;
         let mut triples: Vec<oxrdf::Triple> = graph
             .triples()
             .map_err(|e| DataGeneratorError::GraphGeneration(e.to_string()))?
@@ -409,7 +409,7 @@ impl DataGenerator {
         let model = self
             .processor
             .get_unified_model()
-            .ok_or_else(|| DataGeneratorError::Config("generation needs a loaded schema".to_string()))?;
+            .ok_or_else(|| DataGeneratorError::Config("generation needs a loaded schema".to_owned()))?;
         if adapters::pgschema::is_property_graph(model) {
             let triples: Vec<oxrdf::Triple> = graph
                 .triples()
@@ -563,7 +563,7 @@ impl DataGenerator {
                     annotations: None,
                     extends: None,
                 }),
-                type_: "".to_string(), // Empty string for type
+                type_: "".to_owned(), // Empty string for type
                 is_abstract: false,
             };
 

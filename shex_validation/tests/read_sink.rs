@@ -73,8 +73,8 @@ fn the_sink_receives_the_outgoing_and_incoming_arcs_read() {
     assert_eq!(
         sorted_triples(&sink),
         vec![
-            r#"<http://a.example/alice> <http://a.example/name> "Alice""#.to_string(),
-            "<http://a.example/bob> <http://a.example/knows> <http://a.example/alice>".to_string(),
+            r#"<http://a.example/alice> <http://a.example/name> "Alice""#.to_owned(),
+            "<http://a.example/bob> <http://a.example/knows> <http://a.example/alice>".to_owned(),
         ]
     );
     assert_eq!(sink.report().triples, 2);

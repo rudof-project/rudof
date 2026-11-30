@@ -403,7 +403,7 @@ proptest! {
     #[test]
     fn datatype_is_valid_iri(lit in numeric_literal_strategy()) {
         let datatype = lit.datatype();
-        let iri_str = datatype.to_string();
+        let iri_str = datatype.to_owned();
         prop_assert!(iri_str.starts_with("http://www.w3.org/2001/XMLSchema#"));
     }
 
@@ -590,11 +590,11 @@ mod edge_case_tests {
         assert!(!max_i128.lexical_form().is_empty());
         assert!(!min_i128.lexical_form().is_empty());
         assert_eq!(
-            max_i128.datatype().to_string(),
+            max_i128.datatype().to_owned(),
             "http://www.w3.org/2001/XMLSchema#integer"
         );
         assert_eq!(
-            min_i128.datatype().to_string(),
+            min_i128.datatype().to_owned(),
             "http://www.w3.org/2001/XMLSchema#integer"
         );
     }

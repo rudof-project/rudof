@@ -44,13 +44,13 @@ impl Display for Dataset {
         writeln!(
             f,
             "Dataset: {}",
-            self.id.as_ref().map(|v| v.to_string()).unwrap_or("No Id".to_string())
+            self.id.as_ref().map(|v| v.to_string()).unwrap_or("No Id".to_owned())
         )?;
         if let Some(default_graph) = &self.default_graph {
             writeln!(f, " default_graph: {default_graph}")?;
         }
         let named_graphs_str = if self.named_graphs.iter().peekable().peek().is_none() {
-            "[]".to_string()
+            "[]".to_owned()
         } else {
             format!(
                 " named graphs: {}",

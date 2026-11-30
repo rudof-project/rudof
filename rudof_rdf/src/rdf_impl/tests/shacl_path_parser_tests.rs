@@ -37,7 +37,7 @@ fn cyclic_paths_are_rejected() {
 #[test]
 fn exploding_shared_path_is_rejected() {
     // _:l1 is ( :q :q ) and each _:lN is ( _:lN-1 _:lN-1 ), so _:l30 has 2^30 steps
-    let mut paths = "_:p sh:zeroOrMorePath _:l30 . _:l1 rdf:first :q ; rdf:rest ( :q ) .".to_string();
+    let mut paths = "_:p sh:zeroOrMorePath _:l30 . _:l1 rdf:first :q ; rdf:rest ( :q ) .".to_owned();
     for n in 2..=30 {
         let m = n - 1;
         paths.push_str(&format!(" _:l{n} rdf:first _:l{m} ; rdf:rest ( _:l{m} ) ."));

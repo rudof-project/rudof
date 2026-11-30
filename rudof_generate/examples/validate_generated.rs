@@ -137,7 +137,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             }
                             if let Some((_, why)) = next.split_once("rejected: ") {
                                 let why = why.trim_end_matches('"');
-                                let key = why.split(" but got").next().unwrap_or(why).to_string();
+                                let key = why.split(" but got").next().unwrap_or(why).to_owned();
                                 *reasons.entry(key).or_default() += 1;
                             }
                             lines.next();
@@ -171,7 +171,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if line.contains("<http://www.w3.org/ns/shacl#sourceConstraintComponent>")
                     && let Some(component) = line.split_whitespace().nth(2)
                 {
-                    *reasons.entry(component.to_string()).or_default() += 1;
+                    *reasons.entry(component.to_owned()).or_default() += 1;
                 }
             }
         },

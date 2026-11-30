@@ -222,11 +222,11 @@ fn diff_lists_the_triples_only_in_each_graph() {
     let strings = |ts: &[oxrdf::Triple]| ts.iter().map(ToString::to_string).collect::<Vec<_>>();
     assert_eq!(
         strings(&diff.only_in_first),
-        vec!["_:b <http://example.org/name> \"Bob\"".to_string()]
+        vec!["_:b <http://example.org/name> \"Bob\"".to_owned()]
     );
     assert_eq!(
         strings(&diff.only_in_second),
-        vec!["_:c <http://example.org/name> \"Robert\"".to_string()]
+        vec!["_:c <http://example.org/name> \"Robert\"".to_owned()]
     );
 }
 

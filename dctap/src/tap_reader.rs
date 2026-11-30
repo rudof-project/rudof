@@ -169,7 +169,7 @@ impl<R: io::Read> TapReader<R> {
 
     fn get_shape_label(&mut self, rcd: &StringRecord) -> Result<Option<String>> {
         if let Some(str) = self.state.headers().shape_label(rcd) {
-            Ok(Some(str.trim().to_string()))
+            Ok(Some(str.trim().to_owned()))
         } else {
             Ok(None)
         }
@@ -420,7 +420,7 @@ fn parse_node_type(str: &str, pos: &Position) -> Result<NodeType> {
         "BNODE" => Ok(NodeType::Basic(BasicNodeType::BNode)),
         "LITERAL" => Ok(NodeType::Basic(BasicNodeType::Literal)),
         _ => Err(TapError::UnexpectedNodeType {
-            str: str.to_string(),
+            str: str.to_owned(),
             pos: pos.clone(),
         }),
     }
@@ -446,8 +446,8 @@ fn parse_boolean(str: &str, field: &str, pos: &Position) -> Result<bool> {
         "1" => Ok(true),
         "0" => Ok(false),
         _ => Err(TapError::ShouldBeBoolean {
-            field: field.to_string(),
-            value: str.to_string(),
+            field: field.to_owned(),
+            value: str.to_owned(),
             pos: pos.clone(),
         }),
     }

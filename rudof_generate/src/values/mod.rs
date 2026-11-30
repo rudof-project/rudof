@@ -39,7 +39,7 @@ impl GenerationContext {
             subject,
             parameters: HashMap::new(),
             quality: DataQuality::Medium,
-            locale: "en".to_string(),
+            locale: "en".to_owned(),
             seed: None,
         }
     }

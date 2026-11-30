@@ -160,7 +160,7 @@ impl RudofConfig {
             toml::Value::Table(table)
                 .try_into()
                 .map_err(|e: toml::de::Error| ConfigError::Parse {
-                    location: "<merged config>".to_string(),
+                    location: "<merged config>".to_owned(),
                     error: e.to_string(),
                 })?;
         config.check_version()?;
@@ -443,7 +443,7 @@ impl Default for RudofConfig {
 impl TomlConfig for RudofConfig {
     fn from_toml_str(s: &str) -> Result<Self, ConfigError> {
         let mut config: RudofConfig = toml::from_str(s).map_err(|e| ConfigError::Parse {
-            location: "<string>".to_string(),
+            location: "<string>".to_owned(),
             error: e.to_string(),
         })?;
         config.check_version()?;

@@ -90,7 +90,7 @@ impl Display for OrderBy {
         let desc = if let Some(flag) = &self.desc {
             format!(" desc={flag}")
         } else {
-            "".to_string()
+            "".to_owned()
         };
         write!(f, "OrderBy({} for {}{desc})", self.order_by(), self.nodes())
     }

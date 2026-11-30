@@ -109,7 +109,7 @@ impl FromStr for ResultQueryFormat {
             .find(|(aliases, _)| aliases.iter().any(|a| a.eq_ignore_ascii_case(s)))
             .map(|(_, format)| *format)
             .ok_or_else(|| QueryError::UnsupportedResultQueryFormat {
-                format: s.to_string(),
+                format: s.to_owned(),
                 formats: Self::FORMATS
                     .iter()
                     .flat_map(|(aliases, _)| aliases.iter())
@@ -152,7 +152,7 @@ impl FromStr for QueryType {
             .find(|(name, _)| name.eq_ignore_ascii_case(s))
             .map(|(_, variant)| *variant)
             .ok_or_else(|| QueryError::UnsupportedQueryType {
-                query_type: s.to_string(),
+                query_type: s.to_owned(),
                 variants: QueryType::VARIANTS.iter().map(|(name, _)| name.to_string()).collect(),
             })
     }

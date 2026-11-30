@@ -289,8 +289,8 @@ impl ValidatorConfig {
     #[inline] fn default_check_negation_requirement() -> bool { true }
     #[inline] fn default_width() -> usize { 80 }
     #[inline] fn default_show_intermediate_results() -> bool { false }
-    #[inline] fn default_conformant_color() -> String { "green".to_string() }
-    #[inline] fn default_non_conformant_color() -> String { "red".to_string() }
+    #[inline] fn default_conformant_color() -> String { "green".to_owned() }
+    #[inline] fn default_non_conformant_color() -> String { "red".to_owned() }
 }
 
 impl Default for ValidatorConfig {

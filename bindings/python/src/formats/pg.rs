@@ -76,7 +76,7 @@ impl PyDbEngine {
 
     fn __str__(&self) -> String {
         match self {
-            PyDbEngine::Lbug => "Lbug".to_string(),
+            PyDbEngine::Lbug => "Lbug".to_owned(),
         }
     }
 

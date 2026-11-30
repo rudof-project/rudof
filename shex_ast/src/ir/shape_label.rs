@@ -36,11 +36,11 @@ impl ShapeLabel {
             Object::BlankNode(bnode_id) => Ok(ShapeLabel::BNode(BNode::new(bnode_id))),
             Object::Literal(_) => Err(SchemaJsonError::InvalidShapeLabel {
                 value: obj.to_string(),
-                error: "Literal cannot be a ShapeLabel".to_string(),
+                error: "Literal cannot be a ShapeLabel".to_owned(),
             }),
             Object::Triple { .. } => Err(SchemaJsonError::InvalidShapeLabel {
                 value: obj.to_string(),
-                error: "Triple cannot be a ShapeLabel".to_string(),
+                error: "Triple cannot be a ShapeLabel".to_owned(),
             }),
         }
     }

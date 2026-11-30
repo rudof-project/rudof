@@ -715,9 +715,9 @@ mod edge_case_tests {
     fn test_wrong_datatype_literal_structure() {
         // This would typically be created internally during validation
         let wrong_lit = ConcreteLiteral::WrongDatatypeLiteral {
-            lexical_form: "not_a_number".to_string(),
+            lexical_form: "not_a_number".to_owned(),
             datatype: IriRef::iri(IriS::new_unchecked("http://www.w3.org/2001/XMLSchema#integer")),
-            error: "parse error".to_string(),
+            error: "parse error".to_owned(),
         };
 
         assert_eq!(wrong_lit.lexical_form(), "not_a_number");

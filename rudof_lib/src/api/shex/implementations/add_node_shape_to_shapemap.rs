@@ -20,7 +20,7 @@ pub fn add_node_shape_to_shapemap(
     let normalized_node = crate::utils::normalize_iri_str(node, iri_mode);
     let node_selector =
         ShapeMapParser::parse_node_selector(&normalized_node).map_err(|e| ShExError::NodeSelectorParseError {
-            node_selector: node.to_string(),
+            node_selector: node.to_owned(),
             error: e.to_string(),
         })?;
 
@@ -28,7 +28,7 @@ pub fn add_node_shape_to_shapemap(
         Some(s) => {
             let normalized_shape = crate::utils::normalize_iri_str(s, iri_mode);
             ShapeMapParser::parse_shape_selector(&normalized_shape).map_err(|e| ShExError::ShapeSelectorParseError {
-                shape_selector: s.to_string(),
+                shape_selector: s.to_owned(),
                 error: e.to_string(),
             })?
         },

@@ -57,7 +57,7 @@ ex:PersonShape {
             let datatype = lit.datatype().to_string();
             // Remove angle brackets if present
             let clean_datatype = datatype.trim_start_matches('<').trim_end_matches('>');
-            *datatype_counts.entry(clean_datatype.to_string()).or_insert(0) += 1;
+            *datatype_counts.entry(clean_datatype.to_owned()).or_insert(0) += 1;
         }
     }
 

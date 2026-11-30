@@ -106,7 +106,7 @@ impl Display for Record {
 
 fn show_values(values: &Set<Value>) -> String {
     if values.is_empty() {
-        return "[]".to_string();
+        return "[]".to_owned();
     }
     if values.len() == 1 {
         return values.iter().next().unwrap().to_string();

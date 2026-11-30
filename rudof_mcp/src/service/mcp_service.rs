@@ -222,23 +222,23 @@ impl RudofMcpService {
             // Base IRI suggestions
             (_, "base") | (_, "base_iri") => {
                 vec![
-                    "http://example.org/".to_string(),
-                    "https://schema.org/".to_string(),
-                    "http://www.w3.org/2001/XMLSchema#".to_string(),
+                    "http://example.org/".to_owned(),
+                    "https://schema.org/".to_owned(),
+                    "http://www.w3.org/2001/XMLSchema#".to_owned(),
                 ]
             },
             // Focus argument for analyze_rdf_data prompt
             ("analyze_rdf_data", "focus") | (_, "focus") => {
                 vec![
-                    "all".to_string(),
-                    "structure".to_string(),
-                    "quality".to_string(),
-                    "statistics".to_string(),
+                    "all".to_owned(),
+                    "structure".to_owned(),
+                    "quality".to_owned(),
+                    "statistics".to_owned(),
                 ]
             },
             // Technology argument for validation_guide prompt
             ("validation_guide", "technology") | (_, "technology") => {
-                vec!["shex".to_string(), "shacl".to_string()]
+                vec!["shex".to_owned(), "shacl".to_owned()]
             },
             _ => vec![],
         }
@@ -260,8 +260,8 @@ impl RudofMcpService {
             // The `{format}` of the `rudof://current-data/{format}` template
             "format" => RDF_FORMAT_LIST.iter().map(|s| s.to_string()).collect(),
             "endpoint" => vec![
-                "https://query.wikidata.org/sparql".to_string(),
-                "https://dbpedia.org/sparql".to_string(),
+                "https://query.wikidata.org/sparql".to_owned(),
+                "https://dbpedia.org/sparql".to_owned(),
             ],
             _ => vec![],
         }

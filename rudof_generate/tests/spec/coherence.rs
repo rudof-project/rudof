@@ -280,7 +280,7 @@ ex:VariancePropsShape a sh:NodeShape ;
         // Simple extraction of subject
         let parts: Vec<&str> = line.split_whitespace().collect();
         if parts.len() >= 3 {
-            let subject = parts[0].to_string();
+            let subject = parts[0].to_owned();
             *counts_per_subject.entry(subject).or_insert(0) += 1;
         }
     }
@@ -332,7 +332,7 @@ ex:ExcludeShape a sh:NodeShape ;
     // 2. Configure with excluded_properties = ["http://example.org/skip"]
     let mut config = GeneratorConfig::default();
     config.generation.entity_count = 10;
-    config.generation.excluded_properties = vec!["http://example.org/skip".to_string()];
+    config.generation.excluded_properties = vec!["http://example.org/skip".to_owned()];
     config.output.path = output_file.path().to_path_buf();
     config.output.format = OutputFormat::NTriples;
 
@@ -388,7 +388,7 @@ ex:ShapeLow a sh:NodeShape ;
 
     let mut overrides = HashMap::new();
     overrides.insert(
-        "http://example.org/ShapeLow".to_string(),
+        "http://example.org/ShapeLow".to_owned(),
         TypeOverrideConfig {
             property_fill_probability: Some(0.0), // Should have NO properties
             max_properties_per_instance: None,

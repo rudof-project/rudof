@@ -315,12 +315,12 @@ impl Object {
     /// - `RDFError::ParsingIri` if IRI parsing fails
     pub fn parse(str: &str, base: Option<&str>) -> Result<Object, RDFError> {
         if let Some(bnode_id) = str.strip_prefix("_:") {
-            Ok(Object::bnode(bnode_id.to_string()))
+            Ok(Object::bnode(bnode_id.to_owned()))
         } else if str.starts_with('"') {
             todo!()
         } else {
             let iri = IriS::from_str_base(str, base).map_err(|e| RDFError::ParsingIri {
-                iri: str.to_string(),
+                iri: str.to_owned(),
                 error: e.to_string(),
             })?;
             Ok(Object::iri(iri))

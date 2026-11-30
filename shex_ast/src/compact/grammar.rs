@@ -100,14 +100,14 @@ pub(crate) fn tws1(input: Span) -> IRes<()> {
 
 /// A combinator that creates a parser for a specific token.
 pub(crate) fn token<'a>(token: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
-    map_error(tag(token), || ShExParseError::ExpectedToken(token.to_string()))
+    map_error(tag(token), || ShExParseError::ExpectedToken(token.to_owned()))
 }
 
 /// A combinator that creates a parser for a specific token,
 /// surrounded by trailing whitespace or comments.
 pub(crate) fn token_tws<'a>(token: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(delimited(tws0, tag(token), tws0), || {
-        ShExParseError::ExpectedToken(token.to_string())
+        ShExParseError::ExpectedToken(token.to_owned())
     })
 }
 
@@ -115,7 +115,7 @@ pub(crate) fn token_tws<'a>(token: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, 
 /// surrounded by trailing whitespace or comments.
 pub(crate) fn token_tws_no_case<'a>(token: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(delimited(tws0, keyword_no_case(token), tws0), || {
-        ShExParseError::ExpectedToken(token.to_string())
+        ShExParseError::ExpectedToken(token.to_owned())
     })
 }
 
@@ -135,7 +135,7 @@ fn is_name_char(c: char) -> bool {
 /// surrounded by trailing whitespace or comments.
 pub(crate) fn tag_no_case_tws<'a>(token: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(delimited(tws0, keyword_no_case(token), tws0), || {
-        ShExParseError::ExpectedToken(token.to_string())
+        ShExParseError::ExpectedToken(token.to_owned())
     })
 }
 

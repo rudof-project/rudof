@@ -160,7 +160,7 @@ impl<'de> Deserialize<'de> for Exclusion {
             where
                 E: de::Error,
             {
-                Ok(Exclusion::Untyped(s.to_string()))
+                Ok(Exclusion::Untyped(s.to_owned()))
             }
 
             fn visit_map<V>(self, mut map: V) -> Result<Exclusion, V::Error>
@@ -252,7 +252,7 @@ impl ExclusionType {
             "IriStem" => Ok(ExclusionType::IriStem),
             "LanguageStem" => Ok(ExclusionType::LanguageStem),
             "LiteralStem" => Ok(ExclusionType::LiteralStem),
-            _ => Err(ExclusionTypeError { value: s.to_string() }),
+            _ => Err(ExclusionTypeError { value: s.to_owned() }),
         }
     }
 }

@@ -251,9 +251,9 @@ fn edge_failures(
         };
         labels.push(ViolationLabel {
             node: edge_id(s, label, o),
-            shape: edge_type.to_string(),
+            shape: edge_type.to_owned(),
             kind,
-            property: label.to_string(),
+            property: label.to_owned(),
             operator,
             cause,
         });
@@ -304,14 +304,14 @@ fn class_traps(
         });
         if by_class {
             traps.insert(
-                s.as_str().to_string(),
+                s.as_str().to_owned(),
                 ViolationLabel {
-                    node: s.as_str().to_string(),
-                    shape: shape_id.to_string(),
+                    node: s.as_str().to_owned(),
+                    shape: shape_id.to_owned(),
                     kind: "trap",
-                    property: t.predicate.as_str().to_string(),
+                    property: t.predicate.as_str().to_owned(),
                     operator: Some("class-of-failing"),
-                    cause: Some(o.as_str().to_string()),
+                    cause: Some(o.as_str().to_owned()),
                 },
             );
         }
@@ -365,14 +365,14 @@ fn induced_failures(
             // when fewer than its minimum of conforming targets remain.
             if !prop.all_values_match {
                 tolerant.insert(
-                    (s.as_str().to_string(), t.predicate.as_str().to_string()),
+                    (s.as_str().to_owned(), t.predicate.as_str().to_owned()),
                     prop.min_cardinality.unwrap_or(0) as usize,
                 );
             }
             refs.push((
-                s.as_str().to_string(),
-                t.predicate.as_str().to_string(),
-                o.as_str().to_string(),
+                s.as_str().to_owned(),
+                t.predicate.as_str().to_owned(),
+                o.as_str().to_owned(),
             ));
         }
     }
@@ -416,7 +416,7 @@ fn induced_failures(
             if failing.insert(referrer.to_string()) {
                 labels.push(ViolationLabel {
                     node: referrer.to_string(),
-                    shape: shape_of.get(referrer).copied().unwrap_or_default().to_string(),
+                    shape: shape_of.get(referrer).copied().unwrap_or_default().to_owned(),
                     kind: "induced",
                     property: property.to_string(),
                     operator: None,
@@ -441,7 +441,7 @@ impl Indexed {
         let mut by_subject: HashMap<String, Vec<usize>> = HashMap::new();
         for (i, t) in triples.iter().enumerate() {
             if let NamedOrBlankNode::NamedNode(s) = &t.subject {
-                by_subject.entry(s.as_str().to_string()).or_default().push(i);
+                by_subject.entry(s.as_str().to_owned()).or_default().push(i);
             }
         }
         Self {
@@ -479,7 +479,7 @@ impl Indexed {
     fn add(&mut self, triple: Triple) {
         if let NamedOrBlankNode::NamedNode(s) = &triple.subject {
             self.by_subject
-                .entry(s.as_str().to_string())
+                .entry(s.as_str().to_owned())
                 .or_default()
                 .push(self.triples.len());
         }
@@ -518,7 +518,7 @@ fn apply(
             "not allowed by the closed shape",
         ))])
         .apply(triples, node, UNDECLARED_PROPERTY, &[]);
-        return Some(UNDECLARED_PROPERTY.to_string());
+        return Some(UNDECLARED_PROPERTY.to_owned());
     }
     let mut props: Vec<&UnifiedPropertyConstraint> =
         shape.properties.iter().filter(|p| p.property_iri != RDF_TYPE).collect();
@@ -684,7 +684,7 @@ fn tagged(lexical: &str, tag: &str) -> Term {
 /// The first value as (lexical form, tag), if it is a language-tagged literal.
 fn first_tagged(values: &[Term]) -> Option<(String, String)> {
     match values.first()? {
-        Term::Literal(lit) => lit.language().map(|tag| (lit.value().to_string(), tag.to_string())),
+        Term::Literal(lit) => lit.language().map(|tag| (lit.value().to_owned(), tag.to_owned())),
         _ => None,
     }
 }
@@ -1007,7 +1007,7 @@ fn no_data_node(node: &str, suffix: &str) -> Term {
 pub fn summary(labels: &[ViolationLabel]) -> BTreeMap<String, usize> {
     let mut counts = BTreeMap::new();
     for label in labels {
-        let key = label.operator.unwrap_or("induced").to_string();
+        let key = label.operator.unwrap_or("induced").to_owned();
         *counts.entry(key).or_insert(0) += 1;
     }
     counts
