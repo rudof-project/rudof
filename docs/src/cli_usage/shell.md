@@ -1,9 +1,8 @@
-# shell
+# rudof shell
 
 `rudof shell` starts an interactive REPL. Each line is one of the regular `rudof` subcommands, without the leading `rudof`. State loaded by one command (RDF data, a schema, a shapemap, an active endpoint, ...) stays loaded for the next command in the same session.
 
 ## Starting
-
 ```sh
 rudof shell
 ```
@@ -20,7 +19,6 @@ rudof>
 ```
 
 ## Running commands
-
 Same syntax as the CLI, minus the `rudof` prefix:
 
 ```
@@ -33,7 +31,6 @@ For `data`, `shex`, `shacl`, `dctap`, `pgschema` and `service` — the commands 
 A command that hits an internal bug reports it as an ordinary error (`Error: ...`) rather than crashing the session — the shell keeps running afterwards, with whatever was already loaded still intact.
 
 ## Multi-line input
-
 If a line ends with an open quote, the shell doesn't submit it — it keeps reading further lines, shown with a `   ... ` continuation prompt, until the quote closes. This lets a multi-line value (e.g. a SPARQL query passed inline to `-q`) be typed directly at the prompt instead of requiring a separate file:
 
 ```
@@ -47,7 +44,6 @@ If input ends (Ctrl-D) while a quote is still open, the whole pending command is
 Within a line, Ctrl-J inserts a literal newline instead of submitting. This matters when recalling a previous command from history (↑) that already has balanced quoting — pressing Enter would run it immediately, so Ctrl-J lets you keep extending it across more lines first. Alt-Enter does the same in terminals that pass it through, but some intercept it for their own use, so Ctrl-J is the one to rely on.
 
 ## State persists across commands
-
 Load data and a schema in separate lines, then validate without repeating either:
 
 ```
@@ -111,7 +107,6 @@ equivalent: the loaded data and the given graph contain each other, but are not 
 ```
 
 ## Bare resource shorthand
-
 For `shex`, `shacl`, `shapemap`, `pgschema`, `dctap`, `service`, `materialize`, `generate`, `rdf-config`, a single argument with no other flags is shorthand for that command's `-s` flag. `node` works the same way with `-n`, and `sparql` with `-q`. This only applies inside the shell.
 
 ```
@@ -135,7 +130,6 @@ rudof> node -n :a
 ```
 
 ## Redirecting one command's output
-
 `-o`/`--output-file` on a single line writes only that command's output to a file, the rest of the session still prints to the terminal:
 
 ```
@@ -144,7 +138,6 @@ Output saved in out.ttl
 ```
 
 ## Working with a LadybugDB database
-
 [`connect`](./connect.md), [`ddl`](./ddl.md), [`load`](./load.md) and [`query --dialect cypher`](./connect.md#querying-with-cypher) work in the shell exactly as they do on the command line — no special-casing, since they're ordinary subcommands like `data` or `shex`. `ddl` is fully stateless (it just prints DDL derived from data given on the line), so it needs nothing from `connect` first:
 
 ```
@@ -174,7 +167,6 @@ Query result (5 tuples, 1 columns):
 Because the connection lives in that file rather than the session, `reset`/`reset all` has no effect on it — clear it by deleting the file, or point elsewhere with `--connection <FILE>`/`--db <PATH>` on a given line.
 
 ## Selecting a SPARQL endpoint
-
 `endpoint` shows the endpoint activated in the session, if any:
 
 ```
@@ -202,7 +194,7 @@ rudof> query -q "select ?label where { <http://www.wikidata.org/entity/Q80> <htt
 ╰───┴──────────────────────╯
 ```
 
-See the [RDF backend (`--backend`) reference](./backend.md) for how named endpoints are registered.
+See the [RDF backend (`--backend`) reference](../guides/backends.md) for how named endpoints are registered.
 
 ### Registering a new endpoint from a file
 
@@ -219,7 +211,6 @@ This is session-only, like `config set` — it doesn't get written back to `rudo
 The endpoints registered by default (`Wikidata`, `DBpedia`, `UniProt`) are themselves just files of this same shape, bundled into `rudof` at compile time from [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints) — **every** `*.toml` file in that folder is registered automatically, so adding a new one to the defaults (or changing an existing one) is just adding or editing a file there and opening a pull request; no Rust code change needed.
 
 ## Default prefixes
-
 `prefixes` manages a list of default prefix declarations for the session. When `data` (Turtle), `shacl` (Turtle), `shex` (ShExC) or `query` (SPARQL) is loaded, any alias the source text uses but doesn't declare itself is resolved against these defaults instead of failing to parse. A document's own declarations always win — a default only fills in an alias the document doesn't declare. `node` and `shapemap` need no separate lookup: they resolve prefixed selectors against whatever prefixmap `data`/`shex` already ended up with, so they pick up the same resolution for free.
 
 With no argument, `prefixes` shows the current default prefix declarations:
@@ -296,7 +287,6 @@ rudof> shex ents:E10
 A value that's already a URL, an existing file path, `-`, or whose alias isn't registered anywhere is left alone and handled exactly as before. `node`'s identifier argument is deliberately **not** covered by this — it's an RDF term reference resolved by the loaded document's own prefixes, not a resource to fetch.
 
 ## Clearing session state
-
 `reset` (no argument, or `reset all`) clears every piece of session state and starts fresh:
 
 ```
@@ -326,7 +316,6 @@ Data loaded earlier in the same session is untouched by `reset shex`. Give more 
 The narrow `shex`/`shacl`/`pgschema` targets unload only the schema, leaving any loaded ShapeMap/typemap and validation results alone. The `*-validation` targets are broader: they clear validation results *and* unload the associated schema and ShapeMap/typemap together, so a following `shex-validate`/`shacl-validate`/`pgschema-validate` starts from a clean slate.
 
 ## Running system shell commands
-
 A line starting with `!` runs the rest of the line in the system shell:
 
 ```
@@ -336,7 +325,6 @@ rudof> !ls examples
 Note that `!cd DIR` only changes the directory of that one-off subshell — it has no effect on the running `rudof shell` session. Use the built-in `cd` command below to change the shell's own working directory.
 
 ## Changing directory
-
 `cd` with no argument prints the shell's current working directory; `cd DIR` changes it:
 
 ```
@@ -350,7 +338,6 @@ rudof> data user.ttl
 Unlike `!cd DIR`, this changes the actual process working directory, so later relative paths (`data FILE`, `shex FILE`, `!ls`, ...) resolve against the new directory for the rest of the session.
 
 ## Built-in commands
-
 | Command | Effect |
 |---|---|
 | `help`, `?` | List the available subcommands |
@@ -363,7 +350,6 @@ Unlike `!cd DIR`, this changes the actual process working directory, so later re
 | `resolvers [clear]` | List built-in external-shape resolver kinds, or reset the session's resolver chain |
 
 ## History and completion
-
 Lines are saved to `~/.rudof_history` between sessions. Tab completes subcommand names; if several match, they're all listed on the first Tab (e.g. `sh` + Tab lists `shex`, `shacl`, `shapemap`, `shell`, ...) instead of silently filling in one. After the first word, Tab completes the `endpoint` command's argument against the endpoint names registered in the [TOML config](../general/configuration.md) — case-insensitively, so `wiki` + Tab matches `Wikidata` — and the `KEY` argument of `config get`/`config set` against every dotted key path in the effective config (see the [Config reference](../references/config.md)) — e.g. `config get shex_validator.` + Tab lists `shex_validator.check_negation`, `shex_validator.width`, `shex_validator.shapemap`, and so on.
 
 For any other subcommand, Tab also completes flag names — `shex --viz` + Tab fills in `--viz-engine` — and, for a flag that only accepts a fixed set of values, the value itself, both in long and short form:
@@ -378,5 +364,19 @@ rudof> data -r svg
 This covers every subcommand's flags automatically (it's driven by the same flag metadata `--help` is), not just the ones with dedicated completion described above. A flag that takes a free-form value instead — a file path, a string — falls back to filename completion, same as any other argument (e.g. `config set logging.level`'s `VALUE` is the one exception with its own fixed list: `error`, `warn`, `info`, `debug`, `trace`).
 
 ## Exiting
-
 `exit`, `quit`, or Ctrl-D.
+
+## Options
+
+```text
+$ rudof shell --help
+Start an interactive shell (REPL) session
+
+Usage: rudof shell [OPTIONS]
+
+Options:
+  -c, --config-file <FILE>  Config file name
+  -o, --output-file <FILE>  Output file name, default = terminal
+      --force-overwrite     Force overwrite to output file if it already exists
+  -h, --help                Print help
+```

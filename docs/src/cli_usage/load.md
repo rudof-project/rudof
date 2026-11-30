@@ -1,4 +1,4 @@
-# Load data
+# rudof load
 
 `rudof load` copies RDF data into a LadybugDB property graph database: it validates the data with SHACL, derives a property graph schema, and lets the database DDL constrain subsequent mutations. It is the load step of the [full `connect`/`ddl`/`load`/`query` workflow](./connect.md#full-workflow).
 
@@ -30,7 +30,6 @@ Creating schema (1 node table(s), 1 relationship table(s)) and loading data...
 ```
 
 ## What it does
-
 1. **Loads the RDF data** into an in-memory store.
 2. **Validates the data with SHACL** (unless `--skip-validation` is given): either against the shapes graph given with `--shapes`, or against shapes embedded in the data itself. Any validation violation aborts the load, so the database only ever receives conforming data.
 3. **Derives a property graph schema** from the data (classes from `rdf:type`, properties from predicates, relationships from predicates with IRI objects) — the same schema that [`rudof ddl`](./ddl.md) prints.
@@ -38,6 +37,9 @@ Creating schema (1 node table(s), 1 relationship table(s)) and loading data...
 5. **Copies the data**: inserts nodes and relationships through Cypher `CREATE` statements.
 
 Because the node/rel tables act as the schema of the database, subsequent mutations that do not conform to the DDL are rejected by the database itself. This is generally necessary, but not sufficient to guarantee full SHACL conformance — re-run `rudof shacl-validate` on the RDF source (or re-load) to check the data again.
+
+## Querying the loaded data
+Use [`rudof query --dialect cypher`](./connect.md#querying-with-cypher) to run Cypher queries against the loaded database.
 
 ## Options
 
@@ -53,7 +55,3 @@ Because the node/rel tables act as the schema of the database, subsequent mutati
 | `-t, --data-format <FORMAT>` | RDF data format (default: `turtle`) |
 | `--base-data <IRI>` | Base IRI for the data |
 | `--reader-mode <MODE>` | RDF reader mode (default: `strict`) |
-
-## Querying the loaded data
-
-Use [`rudof query --dialect cypher`](./connect.md#querying-with-cypher) to run Cypher queries against the loaded database.

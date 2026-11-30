@@ -1,116 +1,9 @@
-# compare: Compare Shapes and RDF data
+# rudof compare
 
 `rudof` supports comparison between different schemas and shapes, given with `--schema1` and `--schema2`, and between RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options say what to compare; `--mode schema` or `--mode data` can also say it explicitly, and then must agree with the options.
 
-The `compare` has the following structure:
-
-```
-$ rudof compare --help
-Compare two schemas or shapes (--schema1, --schema2), or two RDF graphs (--data1, --data2)
-
-Usage: rudof compare [OPTIONS]
-
-Options:
-      --mode <MODE>
-          What to compare: two schemas, or two RDF graphs [default: schema with --schema1 and --schema2, data with --data1 and --data2]
-
-          Possible values:
-          - schema: Two schemas (ShEx, SHACL, ...), shape by shape
-          - data:   Two RDF graphs, up to blank node renaming
-
-      --mode1 <MODE>
-          Input mode first schema (schema mode)
-
-          [default: shex]
-          [possible values: shacl, shex, dctap, service]
-
-      --mode2 <MODE>
-          Input mode second schema (schema mode)
-
-          [default: shex]
-          [possible values: shacl, shex, dctap, service]
-
-      --schema1 <INPUT>
-          First schema (URI, file or - for stdin)
-
-      --schema2 <INPUT>
-          Second schema (URI, file or - for stdin)
-
-      --data1 <INPUT>
-          First RDF graph (URI, file or - for stdin). If omitted with --data2, the loaded data (in the shell)
-
-      --data2 <INPUT>
-          Second RDF graph (URI, file or - for stdin)
-
-      --format1 <FORMAT>
-          Format of the first input [default: shexc in schema mode, turtle in data mode]
-
-          [possible values: shexc, shexj, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld]
-
-      --format2 <FORMAT>
-          Format of the second input [default: shexc in schema mode, turtle in data mode]
-
-          [possible values: shexc, shexj, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld]
-
-      --base1 <IRI>
-          Base IRI of the first input
-
-      --base2 <IRI>
-          Base IRI of the second input
-
-      --subgraph-mode <MODE>
-          Data mode: how blank nodes may be mapped when checking containment: one-to-one onto blank nodes (injective), onto blank nodes (homomorphic), or onto any term, i.e. simple entailment (entailment)
-
-          [default: injective]
-          [possible values: injective, homomorphic, entailment]
-
-      --show-diff
-          Data mode: also show the triples of each graph that the other one does not have
-
-      --exact-search-limit <STEPS>
-          Data mode, with --show-diff: maximum steps of the search for the best blank node mapping; past it the diff is approximate [default: 100000]
-
-  -r, --result-format <FORMAT>
-          Result format
-
-          [default: internal]
-          [possible values: internal, json]
-
-  -t, --target-folder <FOLDER>
-          Target folder
-
-      --shape1 <LABEL>
-          shape1 (default = START, schema mode)
-
-      --shape2 <LABEL>
-          shape2 (default = START, schema mode)
-
-      --reader-mode <MODE>
-          RDF Reader mode
-
-          [default: strict]
-          [possible values: lax, strict]
-
-      --show-time <SHOW_TIME>
-          Show processing time
-
-          [possible values: true, false]
-
-  -c, --config-file <FILE>
-          Config file name
-
-  -o, --output-file <FILE>
-          Output file name, default = terminal
-
-      --force-overwrite
-          Force overwrite to output file if it already exists
-
-  -h, --help
-          Print help (see a summary with '-h')
-```
 
 ## Example
-
 The following command can be used to compare the shape `http://example.org/Person` in the schemas `examples/shex/compare1.shex` and `examples/shex/compare2.shex`:
 
 ```sh
@@ -210,7 +103,6 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
 
 ## Comparing RDF data
-
 With `--data1` and `--data2`, `compare` checks whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one is contained in the other. RDF 1.2 triple terms are supported: blank nodes inside triple terms are mapped like any other blank node.
 
 The result is one of:
@@ -326,4 +218,111 @@ rudof> data general.ttl
 2 triple(s) loaded
 rudof> compare --data2 specific.ttl --subgraph-mode entailment
 subgraph: the loaded data is contained in the given graph, but not the other way round (mode: entailment)
+```
+
+## Options
+
+```text
+$ rudof compare --help
+Compare two schemas or shapes (--schema1, --schema2), or two RDF graphs (--data1, --data2)
+
+Usage: rudof compare [OPTIONS]
+
+Options:
+      --mode <MODE>
+          What to compare: two schemas, or two RDF graphs [default: schema with --schema1 and --schema2, data with --data1 and --data2]
+
+          Possible values:
+          - schema: Two schemas (ShEx, SHACL, ...), shape by shape
+          - data:   Two RDF graphs, up to blank node renaming
+
+      --mode1 <MODE>
+          Input mode first schema (schema mode)
+
+          [default: shex]
+          [possible values: shacl, shex, dctap, service]
+
+      --mode2 <MODE>
+          Input mode second schema (schema mode)
+
+          [default: shex]
+          [possible values: shacl, shex, dctap, service]
+
+      --schema1 <INPUT>
+          First schema (URI, file or - for stdin)
+
+      --schema2 <INPUT>
+          Second schema (URI, file or - for stdin)
+
+      --data1 <INPUT>
+          First RDF graph (URI, file or - for stdin). If omitted with --data2, the loaded data (in the shell)
+
+      --data2 <INPUT>
+          Second RDF graph (URI, file or - for stdin)
+
+      --format1 <FORMAT>
+          Format of the first input [default: shexc in schema mode, turtle in data mode]
+
+          [possible values: shexc, shexj, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld]
+
+      --format2 <FORMAT>
+          Format of the second input [default: shexc in schema mode, turtle in data mode]
+
+          [possible values: shexc, shexj, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld]
+
+      --base1 <IRI>
+          Base IRI of the first input
+
+      --base2 <IRI>
+          Base IRI of the second input
+
+      --subgraph-mode <MODE>
+          Data mode: how blank nodes may be mapped when checking containment: one-to-one onto blank nodes (injective), onto blank nodes (homomorphic), or onto any term, i.e. simple entailment (entailment)
+
+          [default: injective]
+          [possible values: injective, homomorphic, entailment]
+
+      --show-diff
+          Data mode: also show the triples of each graph that the other one does not have
+
+      --exact-search-limit <STEPS>
+          Data mode, with --show-diff: maximum steps of the search for the best blank node mapping; past it the diff is approximate [default: 100000]
+
+  -r, --result-format <FORMAT>
+          Result format
+
+          [default: internal]
+          [possible values: internal, json]
+
+  -t, --target-folder <FOLDER>
+          Target folder
+
+      --shape1 <LABEL>
+          shape1 (default = START, schema mode)
+
+      --shape2 <LABEL>
+          shape2 (default = START, schema mode)
+
+      --reader-mode <MODE>
+          RDF Reader mode
+
+          [default: strict]
+          [possible values: lax, strict]
+
+      --show-time <SHOW_TIME>
+          Show processing time
+
+          [possible values: true, false]
+
+  -c, --config-file <FILE>
+          Config file name
+
+  -o, --output-file <FILE>
+          Output file name, default = terminal
+
+      --force-overwrite
+          Force overwrite to output file if it already exists
+
+  -h, --help
+          Print help (see a summary with '-h')
 ```

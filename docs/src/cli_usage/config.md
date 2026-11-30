@@ -1,4 +1,4 @@
-# config
+# rudof config
 
 `rudof config` prints the effective configuration as TOML: built-in defaults merged with the user config file and any `rudof.toml` found between the filesystem root and the current directory (or just the file passed via `--config-file`, if given). See [Configuration](../general/configuration.md) for how these sources are merged.
 
@@ -24,14 +24,16 @@ query_url = "https://query.wikidata.org/sparql"
 This dump only has bare values, no explanations — see the [Config reference](../references/config.md) for what every key means, its type, and its default.
 
 ## Inspecting a specific config file
-
 ```sh
 rudof config -c my-rudof.toml
 ```
 
 ## Options
 
-```sh
+```text
+$ rudof config --help
+Dump the effective configuration rudof is using as TOML
+
 Usage: rudof config [OPTIONS]
 
 Options:

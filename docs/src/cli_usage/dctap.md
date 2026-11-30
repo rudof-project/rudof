@@ -1,4 +1,4 @@
-# DCTAP
+# rudof dctap
 
 `rudof` supports [DCTAP (Dublin Core Tabular Application Profiles)](https://www.dublincore.org/specifications/dctap/).
 
@@ -34,7 +34,7 @@ Company,founder, Person,,,false,false
 The following command can process the file and represent the shapes that it contains:
 
 ```sh
-❯ rudof dctap -s user.csv
+$ rudof dctap -s user.csv
 Shape(Person)
  name xsd:string
  birthDate xsd:date ?
@@ -48,31 +48,16 @@ Shape(Company)
 Apart of CSV, `rudof` can also directly process files in spreadsheet formats like `xlsx`, assuming the previous table is stored in a file `user.xlsx`, it can be processed as:
 
 ```sh
-❯ rudof dctap -s user.xlsx -f xlsx
+$ rudof dctap -s user.xlsx -f xlsx
 ```
 
 ## DCTAP command
-
 The general format of the DCTAP subcommand is:
 
-```sh
-❯ rudof dctap --help
-Usage: rudof dctap [OPTIONS]
-
-Options:
-  -s, --source-file <FILE>      DCTap source file. If omitted, shows the currently loaded DCTap
-  -f, --format <FORMAT>         DCTap file format [default: csv] [possible values: csv, xlsx, xlsb, xlsm, xls]
-  -r, --result-format <FORMAT>  Ouput results format [default: internal] [possible values: internal, json]
-  -c, --config-file <FILE>      Config file name
-  -o, --output-file <FILE>      Output file name, default = terminal
-      --force-overwrite         Force overwrite to output file if it already exists
-  -h, --help                    Print help
-```
 
 `--source-file` is optional: a bare `rudof dctap` shows the DCTap already loaded in the current session (relevant inside `rudof shell`).
 
 ## DCTAP Configuration file
-
 The parameter `--config-file` (`-c` in short form) can be used to pass a configuration file in [TOML](https://toml.io/) format.
 
 The fields that it can contain are:
@@ -104,4 +89,22 @@ stem = "pending"
 
 [empty_property_placeholder.Stem]
 stem = "empty"
+```
+
+## Options
+
+```text
+$ rudof dctap --help
+Arguments for the `dctap` command
+
+Usage: rudof dctap [OPTIONS]
+
+Options:
+  -s, --source-file <FILE>      DCTap source file. If omitted, shows the currently loaded DCTap
+  -f, --format <FORMAT>         DCTap file format [default: csv] [possible values: csv, xlsx, xlsb, xlsm, xls]
+  -r, --result-format <FORMAT>  Output results format [default: internal] [possible values: internal, json]
+  -c, --config-file <FILE>      Config file name
+  -o, --output-file <FILE>      Output file name, default = terminal
+      --force-overwrite         Force overwrite to output file if it already exists
+  -h, --help                    Print help
 ```

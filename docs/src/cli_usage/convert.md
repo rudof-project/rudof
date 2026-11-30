@@ -1,31 +1,35 @@
-# convert: RDF Data model conversions
+# rudof convert
 
-`rudof` supports conversion between different RDF Data modeling technologies using the `convert` command.
-At this moment, we have implemented some converters listed in the table below.
+`rudof convert` converts a schema from one data modeling language to another, or to a UML diagram, HTML pages or a SPARQL query.
 
-| From  | To   |
-|-------|------|
-| DCTAP | ShEx |
-| DCTAP | UML  |
-| DCTAP | HTML |
-| SHACL | ShEx |
-| ShEx  | UML  |
-| ShEx  | HTML |
+| From | To | `-m` | `-x` |
+| --- | --- | --- | --- |
+| DCTAP | ShEx | `dctap` | `shex` |
+| DCTAP | UML | `dctap` | `uml` |
+| DCTAP | HTML | `dctap` | `html` |
+| SHACL | ShEx | `shacl` | `shex` |
+| ShEx | UML | `shex` | `uml` |
+| ShEx | HTML | `shex` | `html` |
+| ShEx | SPARQL | `shex` | `sparql` |
 
-The `convert` command requires 7 main arguments; namely:
+DCTAP conversions go through ShEx, so DCTAP to HTML and DCTAP to UML have the same limits as ShEx to HTML and ShEx to UML.
 
-- `--input-mode` (`-m` for short), where the user introduces the input technology.
-- `--export-mode` (`-x` for short), where the user introduces the output technology.
-- `--format` (`-f` for short), where the user defines the input file format (serialization-wise).
-- `--result-format` (`-r` for short), where the user defines the output file format (serialization-wise).
-- `--source-file` (`-s` for short), where the user passes the input file path.
-- `--output-file` (`-o` for short), where the user passes the output file path.
-- `--config-file` (`-c` for short), where the user passes the config file path.
+The main options are:
 
-> Note that there's a difference between **mode** and **format**. While the first allows users to select the RDF technology; namely, DCTAP, SHACL or ShEx, the second allows users to define the actual serialization format employed; e.g. ShEx can be serialized using compact syntax (ShExC) or JSON (ShExJ).
+| Option | Description |
+| --- | --- |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex` or `dctap`. |
+| `-x`, `--export-mode` | The output: `shex`, `uml`, `html` or `sparql`. |
+| `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
+| `-f`, `--format` | The input format, for example `shexc`, `turtle` or `csv`. The default is `shexc`. |
+| `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `plantuml`, `svg` or `png`. |
+| `-o`, `--output-file` | The output file. The default is the terminal. |
+| `-t`, `--target-folder` | The output folder, for HTML. |
+| `-c`, `--config-file` | A configuration file, for example with DCTAP prefixes. |
+
+The mode is the language (DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
 
 ## Prerequisites
-
 Generating `svg` or `png` visualizations — UML diagrams from `convert`/`shex`, or RDF graphs from `data` — needs an external drawing tool. `rudof` supports two, selectable with `--viz-engine`:
 
 | Engine | `--viz-engine` value | Default? | What it needs |
@@ -83,7 +87,6 @@ curl -o simple.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/h
 ```
 
 ## Configuration files
-
 Configuration files can be used to pass additional parameters to the conversion process.
 In the Github repository, an example configuration file is provided.
 Note that those are TOML files.
@@ -108,7 +111,6 @@ ex = "http://example.org/"
 ```
 
 ## From DCTAP
-
 [DCTAP](https://www.dublincore.org/specifications/dctap/) is an RDF data model technology developed at the [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) which aims for providing a way to represent application profiles in the form of tables.
 
 ### From DCTAP to ShEx
@@ -150,10 +152,13 @@ Add `--viz-engine graphviz` to render with Graphviz instead of the PlantUML defa
 
 ### From DCTAP to HTML
 
-TBD
+```sh
+rudof convert -s book.csv -m dctap -f csv -x html -t book_html -c book_converter_config.toml
+```
+
+The HTML pages go to the `book_html` folder. Some ShEx constraints are not supported in HTML and UML output yet, for example value sets in node constraints.
 
 ## From SHACL
-
 ### From SHACL to ShEx
 
 It is possible to convert between a subset of SHACL shapes to ShEx schemas.
@@ -181,7 +186,6 @@ rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex -c e
 ```
 
 ## From ShEx
-
 ### From ShEx to UML
 
 As in the case of DCTap, it is possible to convert from a simple ShEx schema to UML like visualization in `svg` and `png`.
@@ -212,3 +216,30 @@ rudof convert -s simple.shex -m shex -x html -t output-folder -e templates-folde
 Thus, it takes a set of [default templates](https://github.com/rudof-project/rudof/tree/master/shapes_converter/default_templates)
 which define the appearance of the resulting HTML. However, it is possible to use customized templates based on the
 [minininja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
+
+## Options
+
+```text
+$ rudof convert --help
+Arguments for the `convert` command
+
+Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
+
+Options:
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap]
+  -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
+  -f, --format <FORMAT>            Input file format [default: shexc] [possible values: csv, shexc, shexj, turtle, xlsx]
+  -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
+  -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png]
+      --viz-engine <ENGINE>        Visualization engine for image (SVG/PNG) result formats [default: plantuml] [possible values: plantuml, graphviz]
+  -t, --target-folder <FOLDER>     Target folder
+  -e, --templates-folder <FOLDER>  Templates folder
+  -l, --shape-label <LABEL>        shape label (default = START)
+      --reader-mode <MODE>         RDF Reader mode [default: strict] [possible values: lax, strict]
+  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl]
+      --show-time <SHOW_TIME>      Show processing time [possible values: true, false]
+  -c, --config-file <FILE>         Config file name
+  -o, --output-file <FILE>         Output file name, default = terminal
+      --force-overwrite            Force overwrite to output file if it already exists
+  -h, --help                       Print help
+```

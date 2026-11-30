@@ -29,7 +29,7 @@ highest precedence:
 Sources 1–3 are merged **per key** ("deep merge"): a file only overrides the keys it
 actually sets and inherits everything else from the layers below it.
 
-### Explicit `--config` bypasses discovery
+### An explicit --config-file skips the discovery
 
 Passing an explicit file with `--config-file` / `-c` flag makes the tool use only that configuration file.
 There is no discovery when the flag is present.

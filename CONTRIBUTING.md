@@ -154,6 +154,8 @@ The performance benchmarks are in [`benchmarks/`](./benchmarks). They are not pu
 - The user manual is an [mdBook](https://rust-lang.github.io/mdBook/) in [`docs/`](./docs). Run `mdbook serve docs` to preview it. It is for users only.
 - Contributor documentation goes in [`dev-docs/`](./dev-docs).
 - Crate internals go in the README of each crate. crates.io shows that README.
+- `docs/src/references/config.md` is written by hand from the configuration structs (`RudofConfig` and the structs that it contains). If you add, rename or change the default of a configuration key, update that page.
+- The CLI pages in `docs/src/cli_usage/` end with the `--help` output of the command. If you change the options of a command, update its page.
 
 ## The short version of the process
 

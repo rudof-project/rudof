@@ -1,6 +1,6 @@
-# The `--backend` flag
+# RDF backends
 
-The `--backend` flag controls where data is loaded and how it is queried. It is available on all commands that consume RDF data: `data`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate` — and, in the form of a database engine choice, on [`rudof connect`](./connect.md).
+The `--backend` flag controls where data is loaded and how it is queried. It is available on all commands that consume RDF data: `data`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate` — and, in the form of a database engine choice, on [`rudof connect`](../cli_usage/connect.md).
 
 ## Accepted values
 
@@ -8,10 +8,10 @@ The `--backend` flag controls where data is loaded and how it is queried. It is 
 |---|---|
 | `memory` | Default. Parses the input(s) into an in-process `OxigraphInMemory` graph backed by `oxrdf::Graph`. |
 | `qlever` | Launches a local QLever Docker container, builds an on-disk index from the input(s), and serves SPARQL via the container's HTTP endpoint. |
-| `lbug` | Refers to the connected [LadybugDB](https://github.com/LadybugDB/ladybug) property graph database (see [`connect`](./connect.md)). Accepted here, but not yet functional — see [below](#the-lbug-backend-not-yet-implemented-for-rdf-loading). |
+| `lbug` | Refers to the connected [LadybugDB](https://github.com/LadybugDB/ladybug) property graph database (see [`connect`](../cli_usage/connect.md)). Accepted here, but not yet functional — see [below](#the-lbug-backend-not-yet-implemented-for-rdf-loading). |
 | `endpoint=<URL_OR_NAME>` | Queries a remote SPARQL endpoint by URL, or by the name of an endpoint registered in the TOML config. |
 
-This is the same `--backend` flag and type used by [`rudof connect`](./connect.md) to pick a database engine — one flag, one type, shared across the whole CLI.
+This is the same `--backend` flag and type used by [`rudof connect`](../cli_usage/connect.md) to pick a database engine — one flag, one type, shared across the whole CLI.
 
 ## The `memory` backend (default)
 
@@ -45,7 +45,7 @@ rudof node -n :a --endpoint https://my.sparql.server/sparql
 
 `--endpoint` and `--backend` are mutually exclusive, passing both is rejected at the command line.
 
-Inside `rudof shell`, `endpoint <NAME>` activates a registered endpoint once for the rest of the session instead of repeating `-e` on every line (matched case-insensitively, so `wikidata`/`Wikidata`/`WikiData` are all the same endpoint), and `endpoint FILE.toml` registers a brand-new one from a local file — see [shell](./shell.md#registering-a-new-endpoint-from-a-file). `Wikidata`, `DBpedia` and `UniProt` are registered by default, defined in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints) — every file in that folder is registered automatically — see the [Config reference](../references/config.md#rdfendpointsname) for the `[rdf.endpoints.<name>]` shape used to register more of your own in `rudof.toml`.
+Inside `rudof shell`, `endpoint <NAME>` activates a registered endpoint once for the rest of the session instead of repeating `-e` on every line (matched case-insensitively, so `wikidata`/`Wikidata`/`WikiData` are all the same endpoint), and `endpoint FILE.toml` registers a brand-new one from a local file — see [shell](../cli_usage/shell.md#registering-a-new-endpoint-from-a-file). `Wikidata`, `DBpedia` and `UniProt` are registered by default, defined in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints) — every file in that folder is registered automatically — see the [Config reference](../references/config.md#rdfendpointsname) for the `[rdf.endpoints.<name>]` shape used to register more of your own in `rudof.toml`.
 
 ### Request rate: `--min-request-interval`
 
@@ -76,14 +76,14 @@ Trade-offs to keep in mind:
 
 ## The `lbug` backend (not yet implemented for RDF loading)
 
-`rudof` can already derive a property graph from RDF and copy data *into* a LadybugDB database (`rudof connect`/[`load`](./load.md)/[`ddl`](./ddl.md)), but it cannot yet read a property graph back *out* as RDF triples. So while `--backend lbug` is accepted on every RDF-loading command for consistency with the rest of the CLI, using it there fails with a clear error rather than doing nothing silently:
+`rudof` can already derive a property graph from RDF and copy data *into* a LadybugDB database (`rudof connect`/[`load`](../cli_usage/load.md)/[`ddl`](../cli_usage/ddl.md)), but it cannot yet read a property graph back *out* as RDF triples. So while `--backend lbug` is accepted on every RDF-loading command for consistency with the rest of the CLI, using it there fails with a clear error rather than doing nothing silently:
 
 ```sh
 $ rudof data --backend lbug
 Error: Data error: Data source specification error: the 'lbug' backend cannot supply RDF data yet: ...
 ```
 
-Closing this gap — reading a LadybugDB graph back out as RDF so it can be validated with SHACL like any other backend — is planned future work. Until then, work with LadybugDB directly through [`rudof connect`](./connect.md), [`load`](./load.md), and `query --dialect cypher` (see the [full workflow example](./connect.md#full-workflow)).
+Closing this gap — reading a LadybugDB graph back out as RDF so it can be validated with SHACL like any other backend — is planned future work. Until then, work with LadybugDB directly through [`rudof connect`](../cli_usage/connect.md), [`load`](../cli_usage/load.md), and `query --dialect cypher` (see the [full workflow example](../cli_usage/connect.md#full-workflow)).
 
 ## The `qlever` backend
 
@@ -104,22 +104,21 @@ The `qlever` backend routes data loading through a locally-launched QLever Docke
   - **xz (`.xz`)**: `xz`.
   - **gzip (`.gz`)**: install `pigz` (parallel, recommended) or fall back to `gzip` (single-threaded).
 
-### What happens under the hood
+### How it works
 
-A QLever run has two phases, **build the index** (once) and **serve it** (every time). The build phase is idempotent: if the on-disk index already exists, it is skipped and the serve phase starts immediately.
+A QLever run has two phases. It builds the index once, and serves it on each run.
 
-1. **Resolve the index directory.** Either `[rdf.qlever].index_dir` from the TOML config, or a per-input fingerprint under the platform cache dir (typically `~/.cache/rudof/qlever/<fingerprint>/`). The fingerprint is derived from each input's path, format, graph IRI, and compression family, so different inputs get different directories and unrelated runs don't collide.
-2. **Skip if already built.** QLever writes a `<name>.meta-data.json` marker last; if it's there, `rudof` jumps straight to step 6.
-3. **Docker pre-flight.** Connect to the local Docker daemon, ping it, and pull the `adfreiburg/qlever` image if it isn't present locally (~1 GB on first run).
-4. **Probe the image's CLI.** The upstream image has shipped two generations of binaries — v1 (`IndexBuilderMain` / `ServerMain`) and v2 (`qlever-index` / `qlever-server`). `rudof` runs each candidate with `-h` once to pick the one that works for the pinned image tag.
-5. **Build the index.** A one-shot container runs the index builder with the right `-f` / `-F` / `-g` triples. Each input takes one of three paths:
-   - **Native (`.ttl`, `.nt`, `.nq`)**: the file's parent directory is bind-mounted read-only into the container under `/inputs/<n>/`, and the file is passed as `-f /inputs/<n>/file -F <fmt>`. No copying, no parsing on the host.
-   - **Compressed-native (`.nt.bz2`, `.ttl.xz`, …)**: no bind-mount. `rudof` spawns a host-side decompressor (see *Streaming compressed dumps below) and pipes its stdout into the container's stdin via Docker attach, with `-f -` on the QLever side. Nothing decompressed ever hits disk.
-   - **Non-native (`.rdf`, `.jsonld`, `.trig`, `.n3`)**: transparently converted via `oxrdfio` into a shared conversion directory and then bind-mounted as in the native case. Quad-bearing sources (`TriG`, `JSON-LD`) are written as **N-Quads** to preserve graph info; triple-only sources (`RDF/XML`, `N3`) are written as **N-Triples**.
-6. **Serve the index.** A long-running container is started, the QLever HTTP port is mapped to an ephemeral host port (or to `host_port` if configured), and `rudof` polls a SPARQL readiness probe until it succeeds.
-7. **Query.** All subsequent `rudof` operations go over SPARQL-over-HTTP against the running container.
+1. rudof selects the index folder: `[rdf.qlever].index_dir` from the configuration, or a folder in the platform cache (typically `~/.cache/rudof/qlever/<fingerprint>/`). The fingerprint comes from the path, format, graph IRI and compression of each input, so different inputs use different folders.
+2. If the index already exists, rudof skips the build.
+3. rudof connects to Docker and pulls the `adfreiburg/qlever` image if necessary (about 1 GB on the first run).
+4. A one-shot container builds the index:
+   - Turtle, N-Triples and N-Quads files are mounted read-only into the container. rudof does not copy or parse them.
+   - Compressed files (`.nt.bz2`, `.ttl.xz` and so on) are decompressed on the host and streamed to the container. See [Streaming compressed dumps](#streaming-compressed-dumps).
+   - Other formats (RDF/XML, JSON-LD, TriG, N3) are converted first: TriG and JSON-LD to N-Quads, RDF/XML and N3 to N-Triples.
+5. A long-running container serves the index on a host port (ephemeral, or `host_port` from the configuration). rudof waits until the SPARQL endpoint answers.
+6. All rudof operations then use SPARQL over HTTP against the container.
 
-The index is **persisted by default** across `rudof` invocations, so the next run with the same inputs short-circuits at step 2 and goes straight to serving. Set `auto_delete_if_created = true` in the `[rdf.qlever]` config to wipe the index on shutdown when the current run created it.
+The index stays on disk between runs, so the next run with the same inputs starts at step 5. To delete the index at shutdown when the current run created it, set `auto_delete_if_created = true` in `[rdf.qlever]`.
 
 ### Streaming compressed dumps
 
@@ -212,7 +211,8 @@ server_readiness_timeout_secs = 60
 
 All `[rdf.qlever]` fields are optional (an empty `[rdf.qlever]` section is enough to start QLever with sensible defaults).
 
-> **Note:** The `[rdf.qlever]` section in the config is only recognised when `rudof` is built with the `qlever` feature.
+> [!NOTE]
+> The `[rdf.qlever]` section in the config is only recognised when `rudof` is built with the `qlever` feature.
 
 ### Limitations
 

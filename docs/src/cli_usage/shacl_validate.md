@@ -1,4 +1,4 @@
-# shacl-validate: Validating RDF data using SHACL
+# rudof shacl-validate
 
 RDF data validation in SHACL is a key step for ensuring data quality (correctness and completeness) of a dataset.
 We will make use of the [UserShape example in SHACL](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLExample) from the [Validating RDF Data](https://book.validatingrdf.com/) book to demonstrate tha capabilities of the SHACL validator we propose.
@@ -32,7 +32,6 @@ Below you can see the contents of it.
 > For SHACL validation, we can use the generic `validate` command and the specific `shacl-validate` command. The key difference is that the latter is less verbose, as it does not require the `--mode` argument to be specified.
 
 ## Using the generic `validate` command
-
 In case you want to use the generic `validate` command, you need to specify the `--mode` argument and a `--schema`.
 Refer to the [Example in the book](https://book.validatingrdf.com/bookHtml011.html#ch050GoodRDFGraph) for further details on validation.
 
@@ -43,8 +42,7 @@ rudof validate -M shacl -f turtle --schema shapes.ttl data.ttl
 ```
 
 ## Using the specific `shacl-validate` command
-
-In case you want to use the specific `validate-validate` command, you need to specify the `--shapes`.
+In case you want to use the specific `shacl-validate` command, you need to specify the `--shapes`.
 This is because of the naming conventions in the SHACL Recommendation, where schemas (ShEx) are called shapes (SHACL).
 
 > Expect the same result as in the previous case.
@@ -54,7 +52,6 @@ rudof shacl-validate --shapes shapes.ttl data.ttl
 ```
 
 ## Non-conforming datasets
-
 In case you want to try a non-conforming dataset, you can always download the one that is provided in the examples.
 
 ```sh
@@ -94,7 +91,6 @@ rudof shacl-validate --shapes shapes.ttl non-conformant.ttl
 ```
 
 ## Controlling what the report contains
-
 By default, a validation report lists every violation but no explanation of *why* the
 conforming nodes conform. Two flags change that:
 
@@ -129,7 +125,6 @@ It has no effect without `--with-evidences`, and never affects violations.
 These keys can be set persistently in `rudof.toml` — see [`[shacl]`](../references/config.md#shacl--shacl-validation) in the config reference.
 
 ## Show the triples that the validation reads
-
 Use `--statistics` to show these numbers:
 
 - The number of triples that the validation reads. This number includes duplicates.
@@ -151,7 +146,8 @@ No Errors found
 Triples read: 12 (distinct: 11)
 ```
 
-> **Note:** `--validated-graph` and `--validated-graph-format` are the old names of `--visited` and `--visited-format`. You can continue to use the old names.
+> [!NOTE]
+> `--validated-graph` and `--validated-graph-format` are the old names of `--visited` and `--visited-format`. You can continue to use the old names.
 
 ### Extract the valid and invalid subgraphs
 
@@ -182,7 +178,6 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl --valid valid.ttl --invalid 
 ```
 
 ## Which shape caused a violation
-
 Each validation result names, in `sh:sourceShape`, the shape whose constraint failed. That
 is the shape that declares the constraint, not the shape it refers to: if a property shape
 of `:S` says `sh:node :T` and a value doesn't conform to `:T`, the result's source shape is
@@ -227,7 +222,6 @@ chain of `sh:node` references shows one level of causes and the report stays sma
 chains.
 
 ## Recursive shapes
-
 A shape may reference itself, directly or through other shapes — for example, a `Person`
 shape whose `knows` property must itself point to a `Person`. Validating such a shape
 against data that actually contains a cycle (`:alice knows :bob`, `:bob knows :alice`)
@@ -250,7 +244,7 @@ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantic
   even checked:
 
   ```sh
-  ❯ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
+  $ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
   Error: SHACL error: ... Dependency graph has cycles: [_:b0, :Person]
   ```
 
@@ -292,18 +286,7 @@ shapes.ttl -r internal` to see how each shape in a schema is classified — *not
 *positive recursive*, *stratified recursive*, or *non-stratified recursive* — including which
 ones would need this to be resolved.
 
-## Selecting the RDF backend
-
-By default, validation data is loaded into an in-process `memory` graph. Use `--backend` to switch to a QLever Docker container or a remote SPARQL endpoint:
-
-```sh
-rudof shacl-validate --shapes shapes.ttl --backend qlever data.ttl
-rudof shacl-validate --shapes shapes.ttl --endpoint https://my.sparql.server/sparql
-```
-
-See the [RDF backend (`--backend`) reference](./backend.md) for full documentation.
-
-### Validating against a SPARQL endpoint
+## Validating against a SPARQL endpoint
 
 With an endpoint, rudof reads only the data the validation needs, through a cache, so that
 no lookup is sent twice. (Data in memory is first indexed by class, but over an endpoint that
@@ -346,3 +329,151 @@ The targets themselves are still found with one query per target declaration: fo
 or a narrow class. The `[shacl]` keys `fetch_strategy`, `prefetch_batch_size` and
 `prefetch_max_rounds` set the same options in a config file (see the
 [config reference](../references/config.md#shacl--shacl-validation)).
+
+## Options
+
+```text
+$ rudof shacl-validate --help
+Validate RDF data using SHACL shapes
+
+Usage: rudof shacl-validate [OPTIONS] [DATA]...
+
+Arguments:
+  [DATA]...
+
+
+Options:
+  -t, --data-format <FORMAT>
+          RDF Data format
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+
+      --base-data <IRI>
+          Base IRI (used to resolve relative IRIs in RDF data)
+
+      --reader-mode <MODE>
+          RDF Reader mode
+
+          [default: strict]
+          [possible values: lax, strict]
+
+  -s, --shapes <INPUT>
+          Shapes graph: file, URI or -, if not set, it assumes the shapes come from the data
+
+  -f, --shapes-format <FORMAT>
+          Shapes file format
+
+          [default: turtle]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+
+      --base-shapes <IRI>
+          Base IRI (used to resolve relative IRIs in Shapes)
+
+  -m, --mode <MODE>
+          Validation mode. `native` usually used with the in-memory store and `sparql` is intended for remote SPARQL endpoints and Qlever.
+
+          [default: native]
+          [possible values: native, sparql]
+
+  -r, --result-format <FORMAT>
+          Output result format
+
+          [default: details]
+          [possible values: details, turtle, ntriples, rdfxml, trig, n3, nquads, minimal, compact, json, csv]
+
+      --sort_by <SORT_MODE>
+          Sort result by
+
+          [default: severity]
+          [possible values: severity, node, component, value, path, sourceshape, details]
+
+      --no-errors
+          Don't retain violations in the validation report (default: violations are kept)
+
+      --with-evidences
+          Also retain evidence for why (node, shape) pairs conform (default: not kept)
+
+      --evidences-shapes-only
+          With --with-evidences: keep only the per-shape summary (e.g. "conforms to :PersonShape"), dropping the finer per-constraint-component evidence (default: keep everything). No effect without --with-evidences.
+
+      --recursion-semantics <MODE>
+          Whether to accept a shapes graph with a recursive (cyclic) shape reference, and how to resolve it: `lfp` (least fixed point, default) accepts it and assumes a node caught in the cycle does NOT conform unless proven otherwise; `gfp` (greatest fixed point) accepts it and assumes such a node DOES conform as long as that's self-consistent; `none` rejects it outright
+
+          [possible values: none, lfp, gfp]
+
+      --fetch-strategy <STRATEGY>
+          How to fetch the data of a SPARQL endpoint (-e/--endpoint): `on-demand` (default) fetches each focus node's data when the validation needs it; `by-shape` fetches the data shape by shape before validating, many nodes per query (Corman et al., "Validating SHACL constraints over a SPARQL endpoint", ISWC 2019). No effect on data in memory
+
+          [possible values: on-demand, by-shape]
+
+      --statistics
+          Print how many triples the validation read, how many of them are distinct, and how many are valid and invalid
+
+      --visited <FILE>
+          Write all the triples that the validation reads to FILE
+
+      --visited-format <FORMAT>
+          RDF format of the --visited file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+
+      --valid <FILE>
+          Write the valid subgraph to FILE: the triples that the validation reads for the conformant focus node/shape pairs
+
+      --valid-format <FORMAT>
+          RDF format of the --valid file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+
+      --invalid <FILE>
+          Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid
+
+      --invalid-format <FORMAT>
+          RDF format of the --invalid file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+
+  -c, --config-file <FILE>
+          Config file name
+
+  -o, --output-file <FILE>
+          Output file name, default = terminal
+
+      --force-overwrite
+          Force overwrite to output file if it already exists
+
+      --backend <BACKEND>
+          Choose which backend to load the input into.
+
+          - `memory` (default): parse into an in-process oxrdf::Graph. - `qlever`: launch a local QLever Docker container and index the input on disk. Requires the binary to be built with the `qlever` feature. - `lbug`: the connected LadybugDB property graph database (see `rudof connect`). Accepted here but not yet functional: rudof can derive a property graph from RDF (`load`/`ddl`) but cannot yet read one back out as RDF triples. - `endpoint=<URL_OR_NAME>`: query an external SPARQL endpoint by URL or by the name of an endpoint registered in the TOML config. See also the `--endpoint` / `-e` shortcut.
+
+  -e, --endpoint <URL_OR_NAME>
+          Shortcut for `--backend endpoint=<URL_OR_NAME>`.
+
+          Accepts either a full SPARQL endpoint URL or the name of an endpoint registered in the TOML config. Mutually exclusive with `--backend`.
+
+      --min-request-interval <MS>
+          Minimum milliseconds between two requests to the SPARQL endpoint (-e/--endpoint only); default: the endpoint's configured value, else 1100 for remote hosts and 0 for localhost
+
+      --max-concurrent-requests <N>
+          Maximum requests in flight at once to the SPARQL endpoint (-e/--endpoint only); default 1
+
+      --max-nodes-per-query <N>
+          Maximum nodes fetched per SPARQL query when prefetching a shapemap's nodes (-e/--endpoint only); 1 disables batching; default 20
+
+      --qlever-index-dir <DIR>
+          Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
+
+          Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## See also
+
+- [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

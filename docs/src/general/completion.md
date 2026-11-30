@@ -53,7 +53,8 @@ cargo run --release --bin rudof-completions -- <SHELL>
 
 After obtaining the completion script, you need to install it in the appropriate location for your shell. The installation process varies by shell.
 
-> **Note**: For detailed information about completion systems, refer to the official documentation:
+> [!NOTE]
+> For detailed information about completion systems, refer to the official documentation:
 > - [Bash Programmable Completion](https://www.gnu.org/software/bash/manual/html_node/Programmable-Completion.html)
 > - [Zsh Completion System](https://zsh.sourceforge.io/Doc/Release/Completion-System.html)
 > - [Fish Shell Completions](https://fishshell.com/docs/current/completions.html)

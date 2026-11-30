@@ -1,17 +1,6 @@
-# Config reference
+# Configuration file
 
-This page is an exhaustive, field-by-field reference for `rudof.toml` (the file read by
-[`--config`/`-c` and the config discovery process](../general/configuration.md)). For an
-introduction to *how* configuration is loaded and merged, see [Configuration](../general/configuration.md);
-this page only documents *what* can be set.
-
-> **Note on how this page is generated:** this reference is hand-written from the Rust
-> source of `RudofConfig` and the per-subsystem config structs it aggregates (see the
-> "Source" line under each section below). `rudof` doesn't currently have tooling that
-> extracts doc comments from these structs automatically (no `schemars`/`documented`-style
-> derive is used for this purpose — `schemars` is used elsewhere, for the MCP server's tool
-> schemas), so if a field is added, renamed, or its default changes, this page needs a
-> matching manual update rather than being regenerated.
+This page lists every key of `rudof.toml`, the file that [`--config-file`/`-c` and the configuration discovery](../general/configuration.md) read. The [Configuration](../general/configuration.md) page explains how rudof finds and merges configuration files. This page documents what you can set.
 
 `rudof config` prints the *effective* configuration (defaults merged with whatever files
 were discovered) as plain TOML, which is useful as a starting template — but the TOML crate

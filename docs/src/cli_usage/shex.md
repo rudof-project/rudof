@@ -1,8 +1,9 @@
-# ShEx
+# rudof shex
 
 The command `shex` can be used to obtain information about [ShEx](https://shex.io/) schemas.
 
-> For ShEx validation, you can use the `shex-validate` or `validate` commands
+> [!NOTE]
+> To validate RDF data with ShEx, use the [`shex-validate`](./shex_validate.md) or [`validate`](./validate.md) command.
 
 For executing the examples in this page we assume you have a file called `user.shex` in your folder with the following contents:
 
@@ -27,7 +28,6 @@ curl -o user.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/hea
 ```
 
 ## Information about the ShEx schema
-
 You can obtain information about a ShEx schema using the following command:
 
 ```sh
@@ -35,7 +35,6 @@ rudof shex -s examples/user.shex
 ```
 
 ## Checking if the schema is well formed
-
 In ShEx, there are some [requirements](https://shex.io/shex-semantics/index.html#schema-requirements) that the schemas have to meet before validating. For example, for schemas that have recursive shapes and negations, it is required that there are no cycles with negative references, i.e. the schemas should have stratified negation. An example of a non-stratified schema could be:
 
 ```shex
@@ -54,7 +53,6 @@ Error: ShEx error: Failed to compile ShEx schema: Schema contains negative cycle
 ```
 
 ## Obtaining information about a shape
-
 Sometimes, it can be useful to obtain information about a specific shape in a schema:
 
 ```
@@ -62,11 +60,10 @@ $ rudof shex -s examples/shex/figures.shex -l ":ColouredFigure"
 ```
 
 ## Conversion between ShEx formats
-
 It is possible to use `rudof` to convert between different ShEx formats as:
 
 ```sh
-❯ rudof shex -s examples/user.shex -r shexj
+$ rudof shex -s examples/user.shex -r shexj
 ```
 
 the output will be:
@@ -130,7 +127,7 @@ the output will be:
 A ShEx schema can also be serialized as RDF, using the [ShExR](http://shex.io/shex-semantics/#shexr) vocabulary — pass `-r turtle`, `ntriples`, `rdfxml`, `trig`, `n3` or `nquads`:
 
 ```sh
-❯ rudof shex -s examples/person.shex -r turtle
+$ rudof shex -s examples/person.shex -r turtle
 ```
 
 ```turtle
@@ -151,17 +148,15 @@ The `sx:` prefix (for the ShExR vocabulary itself) is always added, and the sche
 This works the same way in the shell — `shex examples/person.shex` to load the schema, then `shex -r turtle` to show it as RDF.
 
 ## Loading a ShEx schema from RDF (ShExR)
-
 The reverse direction also works: `-s`/`--schema` accepts a ShExR-encoded RDF file as input, not just ShExC/ShExJ — pass `-f turtle`, `ntriples`, `rdfxml` or `nquads` (`trig` and `n3` aren't supported as *input* formats yet, only as output):
 
 ```sh
-❯ rudof shex -s examples/person.shexr.ttl -f turtle -r shexc
+$ rudof shex -s examples/person.shexr.ttl -f turtle -r shexc
 ```
 
 This round-trips with the serialization above — saving the RDF from `rudof shex -s examples/person.shex -r turtle` to a file and loading it back with `-f turtle` reproduces the original schema. This is available everywhere a ShEx schema can be loaded: the CLI, the shell (`shex examples/person.shexr.ttl -f turtle`), the MCP server's `show_shex`/`check_shex` tools, and the Python bindings (`read_shex(path, format=ShExFormat.Turtle)`).
 
 ## ShEx visualization (UML diagrams)
-
 `rudof shex -r svg` (or `-r png`, `-r plantuml`) renders the schema as a UML class diagram — the same diagram `rudof convert -m shex -x uml -r svg` produces (see [convert: From ShEx to UML](./convert.md#from-shex-to-uml)), but more direct when the schema is already loaded and you don't need `convert`'s other input formats.
 
 ```sh
@@ -189,7 +184,6 @@ rudof shex -s examples/user.shex -r svg --viz-engine graphviz -o user.svg
 This also works inside the [shell](./shell.md) — `shex examples/user.shex` to load the schema, then `shex -r svg --viz-engine graphviz -o user.svg`.
 
 ## ShEx-based validation
-
 It is also possible to use `rudof` to validate ShEx schemas.
 
 As an example, assuming you have the `user.shex` file as in the previous section and the following `user.ttl` file:
@@ -228,7 +222,6 @@ rudof shex-validate --schema user.shex --node :a --shape-label :User user.ttl
 ```
 
 ## Precompiling the schema to a SchemaIR cache
-
 `binary` is a `ShExFormat` like any other (`shexc`, `shexj`, `turtle`, ...):
 it represents the precompiled `SchemaIR` cache. That means the same
 `-s`/`-f`/`-r`/`-o` flags you already use to load and convert a schema also
@@ -284,15 +277,43 @@ The count comes from the compiled `SchemaIR` and includes `start` if the
 schema declares one (alongside every named shape), which is why it can be
 one higher than the number of shape declarations you wrote by hand.
 
-See the [precompiled ShEx schemas how-to](../using-rudof/precompiled-shex-schemas.md)
+See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)
 for the full compile - validate workflow.
 
 ## ShEx command
-
 The general format of the ShEx subcommand is:
 
-```sh
-❯ rudof shex --help
+
+`--schema` is optional: a bare `rudof shex` shows the schema already loaded in the current session (relevant inside `rudof shell`).
+
+## ShEx configuration file
+The parameter `--config-file`  (`-c` in short form) can be used to pass a configuration file in TOML format.
+
+The fields that it can contain are:
+
+- show_extends (Boolean value): If enabled it shows information about extended shapes
+- show_imports (Boolean value): If enabled it shows information about imported schemas
+- show_shapes (Boolean value): If enabled it shows information about the shapes in the schema
+- show_dependencies (Boolean value): If enabled it shows dependencies between shapes
+- show_ir (Boolean value): If enabled it shows the ShEx schema's internal representation
+- check_well_formed (Boolean value): If enabled it checks the schema meets the ShEx well-formedness requirements
+- shex_format (shexc|shexj|turtle|ntriples|rdfxml|trig|n3|nquads|...): Default ShEx format (it can be overridden with the `--format` option)
+- base_iri (IRI): Default base declaration to resolve relative IRIs
+- rdf (TOML record): Configuration used when the schema format is RDF, following the structure of the `[rdf]` section
+
+The following TOML file can be an example:
+
+```toml
+[shex]
+show_extends = true
+show_imports = true
+shex_format = shexc
+```
+
+## Options
+
+```text
+$ rudof shex --help
 Show information about ShEx schemas
 
 Usage: rudof shex [OPTIONS]
@@ -316,31 +337,4 @@ Options:
   -o, --output-file <FILE>        Output file name, default = terminal
       --force-overwrite           Force overwrite to output file if it already exists
   -h, --help                      Print help
-```
-
-`--schema` is optional: a bare `rudof shex` shows the schema already loaded in the current session (relevant inside `rudof shell`).
-
-## ShEx configuration file
-
-The parameter `--config-file`  (`-c` in short form) can be used to pass a configuration file in TOML format.
-
-The fields that it can contain are:
-
-- show_extends (Boolean value): If enabled it shows information about extended shapes
-- show_imports (Boolean value): If enabled it shows information about imported schemas
-- show_shapes (Boolean value): If enabled it shows information about the shapes in the schema
-- show_dependencies (Boolean value): If enabled it shows dependencies between shapes
-- show_ir (Boolean value): If enabled it shows the ShEx schema's internal representation
-- check_well_formed (Boolean value): If enabled it checks the schema meets the ShEx well-formedness requirements
-- shex_format (shexc|shexj|turtle|ntriples|rdfxml|trig|n3|nquads|...): Default ShEx format (it can be overridden with the `--format` option)
-- base_iri (IRI): Default base declaration to resolve relative IRIs
-- rdf (TOML record): Configuration used when the schema format is RDF, following the structure of the `[rdf]` section
-
-The following TOML file can be an example:
-
-```toml
-[shex]
-show_extends = true
-show_imports = true
-shex_format = shexc
 ```

@@ -1,4 +1,4 @@
-# Exporting rudof as an MCP server
+# rudof mcp
 
 Part of `rudof` can be exported as an [MCP (Model Context Protocol) server](https://modelcontextprotocol.io/docs/getting-started/intro),
 which offers its capabilities to any MCP client: an AI assistant, an IDE extension or your own
@@ -20,7 +20,6 @@ configuration (see [Connecting a client](#connecting-a-client)) or in the enviro
 is started from.
 
 ## What the server offers
-
 | Capability | Feature |
 |---------------|------------------------------------------------------|
 | `tools` | 13 tools for validation, querying, data and session operations |
@@ -116,7 +115,6 @@ One more resource describes a `validate_shex` parameter:
 - `rudof://shex/external-resolvers`, the external-shape resolver kinds the tool accepts.
 
 ## Changing MCP server settings
-
 ### Transport type
 
 `--transport` (or `-t`) takes `stdio` (the default) or `streamable-http`:
@@ -194,7 +192,6 @@ startup. The file is `/app/state/data.json`, so mounting a volume at `/app/state
 `RUDOF_MCP_STATE_PATH` points it somewhere else.
 
 ## Connecting a client
-
 Any [MCP client](https://modelcontextprotocol.io/clients) can talk to the server. The examples
 below use Claude Desktop; the entries go under the MCP servers section of its configuration file.
 
@@ -229,7 +226,6 @@ needs [Node.js](https://nodejs.org/es/download):
 ```
 
 ## Prompt examples
-
 Once connected, you drive `rudof` in natural language. The data can be loaded inline, from a file
 or from a URL:
 
@@ -332,4 +328,47 @@ Check if the following ShEx schema is valid:
 
 prefix : <http://example.org/>
 :Shape { :property . }
+```
+
+## Options
+
+```text
+$ rudof mcp --help
+Export rudof as an MCP server
+
+Usage: rudof mcp [OPTIONS]
+
+Options:
+  -t, --transport <TRANSPORT>
+          Transport type: stdio (for CLI/IDE) or streamable-http (for web clients)
+
+          Possible values:
+          - stdio:           Standard input/output transport (for local CLI usage)
+          - streamable-http: HTTP with Server-Sent Events transport (for network usage)
+
+          [default: stdio]
+
+  -b, --bind <ADDRESS>
+          Bind address for the streamable-http transport. Examples: 127.0.0.1 (localhost IPv4), 0.0.0.0 (all IPv4 interfaces), ::1 (localhost IPv6), :: (all IPv6 interfaces). Default: 127.0.0.1 for security
+
+          [default: 127.0.0.1]
+
+  -p, --port <PORT>
+          Port number (only used with the streamable-http transport)
+
+          [default: 8000]
+
+  -r, --route <PATH>
+          Route path for the MCP endpoint (only used with the streamable-http transport)
+
+          [default: /rudof]
+
+  -o, --allowed-origin [<ORIGIN>...]
+          Browser origin allowed to call the server (only used with the streamable-http transport). Can be comma-separated or specified multiple times. Each entry needs a scheme and should carry an explicit port or ':*'. Examples: http://localhost:*, https://app.example.com:443. If not specified, only loopback origins are allowed
+
+  -H, --allowed-host [<HOST>...]
+          Host authority clients may use to reach the server, on top of loopback (only used with the streamable-http transport). Can be comma-separated or specified multiple times. Required when binding to all interfaces. Examples: example.com, example.com:8080, 10.0.0.5
+
+  -h, --help
+          Print help (see a summary with '-h')
 ```

@@ -34,12 +34,3 @@ For any of these inputs, users must wrap the IRI explicitly: `<urn:isbn:04514505
 ## Strict mode
 
 No normalization is applied. Every IRI must be passed with explicit angle brackets. A bare IRI produces a clear parser error, making the problem visible immediately rather than producing a silent wrong result.
-
-## Planned improvements
-
-The `://` heuristic is a known limitation. Planned future work includes:
-
-- Replace the heuristic with a proper RFC 3987 absolute IRI detector that recognises all registered schemes regardless of whether they use an authority component (and therefore `://`).
-- Deprecate lax mode once the improved detector is in place, and eventually make strict mode the default.
-
-Contributions towards these improvements are welcome. The relevant code lives in `rudof_lib/src/utils/utils.rs` (`normalize_iri_str`) and `rudof_lib/src/formats/node.rs` (`IriNormalizationMode`).

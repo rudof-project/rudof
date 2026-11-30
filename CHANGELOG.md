@@ -10,7 +10,13 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 
 ## [Unreleased]
+### Fixed
+- `pgschema`: the build script generates the parsers into `OUT_DIR` instead of `src/`, so the crate builds from a read-only source tree. This fixes the docs.rs builds of `pgschema` and of the crates that depend on it.
+- `rudof_lib`: docs.rs builds the documentation without the `pg-db` feature, which needs a prebuilt library that docs.rs cannot download.
+- `rudof_cli`: "Ouput" typo in the help of `--result-format`.
 ### Changed
+- `rudof_mcp`: no longer enables the `pg-db` feature of `rudof_lib`, which the server does not use.
+- Documentation: the user manual has a new structure, for users only. Contributor and design documentation moved to `dev-docs/`, and the internals of each crate to its README. Every crate has a README with the same structure.
 - `shape_path`, `shex_ast`, `shex_validation`, `rudof_lib`: ShExPath moved from `shex_ast` to the new `shape_path` crate, with no change in behaviour ([#969](https://github.com/rudof-project/rudof/issues/969)). `shape_path` does not depend on `shex_ast`, and `shex_ast::shexpath` re-exports it, so `shex_ast::shexpath::*` keeps working. `ShExJDocument::new(&Schema)` is now `shex_ast::shexpath::shexj_document(&Schema)`, and `ShExJDocument::from_value` makes a document from any ShExJ value.
 
 ## 0.3.40
@@ -354,7 +360,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Changed
 ### Removed
 
-## 0.3.18 
+## 0.3.18
 ### Fixed
 
 Fix release/artifact builds broken by the lbug dependency
@@ -443,7 +449,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 ## 0.3.10
 ### Added
 - `prefixes` functionality added to shell so one can interatively manage default prefix declarations adding new ones, removing new ones or changing existing ones.
-- Handling multiline input in the shell so it is possible to use the shell to define data, queries or shapes that require multiple lines. 
+- Handling multiline input in the shell so it is possible to use the shell to define data, queries or shapes that require multiple lines.
 
 ### Fixed
 - Fixes issue #730: exponential ShEx validation time on nested/chained shapes. `Engine::prove` now memoizes `(node, shape)` proof results across recursive calls, so each pair is proved at most once instead of once per path. Proofs that assumed a pair still being proved higher up the recursion stack are excluded from the cache, so validation results are unchanged.
@@ -454,7 +460,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 
 ### Removed
 
-## 0.3.9 
+## 0.3.9
 
 ### Added
 - Added `rudof shell`, an interactive REPL that keeps loaded data/schema/etc. across commands, with `endpoint` and `reset` built-in commands.
@@ -493,7 +499,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 - Fixed ShEx validation output (#733, #734)
 - Fixes non-deterministic behavior of SHACL negative cycles detection (#735)
 ### Changed
-- Solves issue #721. Change the behaviour with recursive shapes in SHACL to give an error. 
+- Solves issue #721. Change the behaviour with recursive shapes in SHACL to give an error.
   In the future we should attempt recursive shapes with non-negative cycles and use least-fixpoint semantics as suggested in the paper.
 
 ### Removed
@@ -559,7 +565,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 
 ## v0.2.19
 ### Added
-- #624: Allow prefixes when converting to turtle issue 
+- #624: Allow prefixes when converting to turtle issue
 - #645: Implement ^ inverse in ShEx validator
 - #635: Add IriNormalizationMode with lax/strict parsing
 - #585: Implement the inverval algorithm for optimal RBE checking
@@ -598,7 +604,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 ### Fixed
 - Solves issue #584 by changing `InputSpec` and allowing three different behaviours:
     - Function `InputSpec::str(...)` can be used to create a plain string
-    - Function `parse_from_str` can be used to get an `InputSpec` from a string. It has a new parameter `allow_plain_str` which if `false` will complain if the file doesn't exist, and if `true` allows a plain string. 
+    - Function `parse_from_str` can be used to get an `InputSpec` from a string. It has a new parameter `allow_plain_str` which if `false` will complain if the file doesn't exist, and if `true` allows a plain string.
     - Implements `FromStr` assuming but not allowing plain strings to avoid confusing errors.
 
 ## v0.2.15
@@ -618,7 +624,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 - Problem with MCP panicking, issue #604
 
 ### Changed
-- Unified `shacl_ast`, `shacl_ir`, `shacl_rdf` and `shacl_validation` crates into a single `shacl` crate 
+- Unified `shacl_ast`, `shacl_ir`, `shacl_rdf` and `shacl_validation` crates into a single `shacl` crate
 
 ## v0.2.12
 
@@ -679,10 +685,10 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 - Added support to visualizing more comples Shapes wihch can have references in ShEx and DCTAP
 
 ### Fixed
-- Small error in DCTAP with prefix maps in value shapes 
+- Small error in DCTAP with prefix maps in value shapes
 - Removed 2 unwraps in convert that panicked when the formats to convert to ShEx were wrong
 
-## v0.2.7 
+## v0.2.7
 
 ### Fixed
 - Removed unneeded dependency on `rust_decimal_macros` from `rudof_rdf`
@@ -708,7 +714,7 @@ Also fixed an issue related #516 to remove an openssl dependency.
 
 ## v0.2.5
 
-### Fixed 
+### Fixed
 
 Repaires Jobs for macos publishing
 
@@ -732,7 +738,7 @@ Change in docker publishing artifact so it works. Issue: https://github.com/rudo
 ### Changed
 - Shapemaps allow an optional trailing comma instead, [issue 501](https://github.com/rudof-project/rudof/issues/501)
 
-## v0.2.0 
+## v0.2.0
 
 We created a new minor release 0.2.0 to reset the number (0.1.149) and to reflect that this is the first release contains several contributions from 2 new core developers: @samuel-bustamante and @algarfer
 

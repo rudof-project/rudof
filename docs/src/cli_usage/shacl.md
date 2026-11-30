@@ -1,4 +1,4 @@
-# SHACL
+# rudof shacl
 
 [SHACL](https://www.w3.org/TR/shacl/) is the W3C Recommendation for validating RDF data.
 That's why we have decided to provide some features that would help SHACL developers do some typical workflows.
@@ -52,7 +52,6 @@ rudof shacl -s simple_shacl.ttl
 ```
 
 ## Convert from one format to another
-
 It is also possible to read a SHACL shapes graph and convert it to some format
 
 In the example below, `rudof` will read a SHACL file in Turle and convert it to RDF/XML.
@@ -62,7 +61,6 @@ rudof shacl -s simple_shacl.ttl -r rdfxml -o output.rdf
 ```
 
 ## Checking whether shapes are recursive
-
 `-r internal` shows `rudof`'s internal representation of the shapes graph, including a
 "Recursive shapes" section that classifies every shape that takes part in a cyclic shape
 reference:
@@ -87,13 +85,89 @@ reads "none" if the schema has no recursion at all). See
 [Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation and how
 `--recursion-semantics` picks between `lfp` and `gfp`.
 
-## Selecting the RDF backend
+## Options
 
-By default, SHACL data is loaded into an in-process `memory` graph. Use `--backend` to switch to a QLever Docker container or a remote SPARQL endpoint:
+```text
+$ rudof shacl --help
+Show information about SHACL shapes
 
-```sh
-rudof shacl -s shapes.ttl --backend qlever data.ttl
-rudof shacl -s shapes.ttl --endpoint https://my.sparql.server/sparql
+Usage: rudof shacl [OPTIONS] [DATA]...
+
+Arguments:
+  [DATA]...
+
+
+Options:
+  -t, --data-format <FORMAT>
+          RDF Data format
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+
+      --reader-mode <MODE>
+          RDF Reader mode
+
+          [default: strict]
+          [possible values: lax, strict]
+
+  -s, --shapes <INPUT>
+          Shapes graph: File, URI or - for stdin, if not set, it assumes the shapes come from the data
+
+  -f, --shapes-format <FORMAT>
+          Shapes file format
+
+          [default: turtle]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+
+      --base-data <IRI>
+          Base RDF Data (used to resolve relative IRIs in RDF data)
+
+      --base-shapes <IRI>
+          Base RDF Data (used to resolve relative IRIs in Shapes)
+
+  -r, --result-shapes-format <FORMAT>
+          Result shapes format
+
+          [default: turtle]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+
+  -c, --config-file <FILE>
+          Config file name
+
+  -o, --output-file <FILE>
+          Output file name, default = terminal
+
+      --force-overwrite
+          Force overwrite to output file if it already exists
+
+      --backend <BACKEND>
+          Choose which backend to load the input into.
+
+          - `memory` (default): parse into an in-process oxrdf::Graph. - `qlever`: launch a local QLever Docker container and index the input on disk. Requires the binary to be built with the `qlever` feature. - `lbug`: the connected LadybugDB property graph database (see `rudof connect`). Accepted here but not yet functional: rudof can derive a property graph from RDF (`load`/`ddl`) but cannot yet read one back out as RDF triples. - `endpoint=<URL_OR_NAME>`: query an external SPARQL endpoint by URL or by the name of an endpoint registered in the TOML config. See also the `--endpoint` / `-e` shortcut.
+
+  -e, --endpoint <URL_OR_NAME>
+          Shortcut for `--backend endpoint=<URL_OR_NAME>`.
+
+          Accepts either a full SPARQL endpoint URL or the name of an endpoint registered in the TOML config. Mutually exclusive with `--backend`.
+
+      --min-request-interval <MS>
+          Minimum milliseconds between two requests to the SPARQL endpoint (-e/--endpoint only); default: the endpoint's configured value, else 1100 for remote hosts and 0 for localhost
+
+      --max-concurrent-requests <N>
+          Maximum requests in flight at once to the SPARQL endpoint (-e/--endpoint only); default 1
+
+      --max-nodes-per-query <N>
+          Maximum nodes fetched per SPARQL query when prefetching a shapemap's nodes (-e/--endpoint only); 1 disables batching; default 20
+
+      --qlever-index-dir <DIR>
+          Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
+
+          Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+  -h, --help
+          Print help (see a summary with '-h')
 ```
 
-See the [RDF backend (`--backend`) reference](./backend.md) for full documentation.
+## See also
+
+- [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).
