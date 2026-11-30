@@ -1,10 +1,6 @@
 # Precompiled ShEx schemas
 
-`rudof` can compile a ShEx schema down to its internal representation
-(`SchemaIR`) once and reuse that artefact across many validations
-without paying the parsing and compilation cost every time. This guide
-explains what the precompiled cache is, when it is worth using, and
-how to drive it from the CLI.
+rudof can compile a ShEx schema to its internal representation (`SchemaIR`) once, and reuse the result for many validations. This avoids the cost of parsing and compilation on each run. This guide explains what the precompiled cache is, when to use it, and how to use it from the CLI.
 
 ## Why precompile a schema?
 
@@ -15,11 +11,7 @@ touch a single triple of data:
 2. Compiles the AST into `SchemaIR`, the shape of the schema that the
    validator actually runs against.
 
-For small schemas both steps are essentially free. For larger schemas
-(hundreds of shapes, many imports, deep inheritance) the compilation
-step is expensive, and it is *exactly the same work* every time you validate the same
-schema. The precompiled cache lets you do that work once and skip it
-on every subsequent run.
+For small schemas, both steps take almost no time. For large schemas (hundreds of shapes, many imports, deep inheritance), the compilation takes time. It is the same work each time you validate with the same schema. The precompiled cache does this work once, and later runs skip it.
 
 ## The compile - validate loop
 
@@ -31,13 +23,14 @@ Use the `shex` command with `--compile-to`:
 rudof shex --schema examples/user.shex --compile-to user.ircache
 ```
 
-`rudof` loads the schema exactly as it would for validation
-and writes the resulting `SchemaIR` to `user.ircache`. The file is a pure
-binary artefact: it starts with the magic bytes `RSIR`, followed by an on-disk
-envelope version, a length-prefixed [postcard](https://docs.rs/postcard)
-header (body format, `rudof` version, negation-cycle flag), and the
-postcard-encoded `SchemaIR` body. Because the file is not text, do not open it in
-editors that may rewrite line endings or normalise encoding.
+rudof loads the schema as it does for validation, and writes the `SchemaIR` to `user.ircache`. The file is binary. It contains:
+
+- The magic bytes `RSIR`.
+- The version of the file envelope.
+- A [postcard](https://docs.rs/postcard) header with a length prefix: the body format, the rudof version and the negation-cycle flag.
+- The `SchemaIR` body, in postcard encoding.
+
+The file is not text. Do not open it in editors that can change line endings or encoding.
 
 You can also compile as a side-effect of a validation run:
 
@@ -75,22 +68,11 @@ This loads the `SchemaIR` straight from the cache (skipping parsing,
 imports and AST-to-IR compilation) and prints its internal
 representation, shape statistics, and dependency graph.
 
-**Only `-r internal` (and statistics/dependencies, which read from the
-same `SchemaIR`) work against a compiled schema.** Every other result
-format (`shexc`, `shexj`, `json`, `jsonld`, `turtle`, `plantuml`, …)
-needs the original parsed schema (AST), which the precompiled cache
-does not preserve -- only the compiled `SchemaIR` is. Asking for one of
-those formats fails with an error naming the limitation. To convert a
-schema to one of those formats, load the original source with
-`--schema` instead of `--compiled-schema`.
+With a compiled schema, only `-r internal` works as a result format, together with the statistics and dependencies, which read the same `SchemaIR`. The other result formats (`shexc`, `shexj`, `json`, `jsonld`, `turtle`, `plantuml` and others) need the parsed schema (the AST). The precompiled cache keeps only the `SchemaIR`, so these formats fail with an error that names the limitation. To convert a schema to one of these formats, load the original source with `--schema` instead of `--compiled-schema`.
 
 ### 4. The unified alternative: `binary` as a `ShExFormat`
 
-Everything above also works without the dedicated `--compile-to`/
-`--compiled-schema` flags, since `binary` is a regular `ShExFormat` value
-usable anywhere a ShEx format is accepted -- the same `-s`/`-f`/`-r`/`-o`
-flags used to convert between `shexc`, `shexj`, `turtle`, etc. drive
-compiling and loading the cache too:
+All of this also works without `--compile-to` and `--compiled-schema`. `binary` is a normal `ShExFormat` value, valid wherever rudof accepts a ShEx format. So the usual `-s`, `-f`, `-r` and `-o` options also compile and load the cache:
 
 ```sh
 # Compile: same effect as --compile-to.
@@ -103,34 +85,16 @@ rudof shex -f binary -s user.ircache -r internal --statistics true
 rudof shex-validate -s user.ircache -f binary --shapemap examples/user.sm examples/user.ttl
 ```
 
-Both spellings produce byte-identical caches and behave identically --
-`--compile-to`/`--compiled-schema` are dedicated shortcuts for the same
-underlying `ShExFormat::Binary` handling, kept around because they read
-more explicitly in scripts. Pick whichever fits your command better; the
-"only `internal` is recoverable afterwards" limitation above applies the
-same way regardless of which flags loaded the cache.
+Both forms give the same cache, byte for byte, and behave in the same way. `--compile-to` and `--compiled-schema` are shortcuts for `ShExFormat::Binary`, which are clearer in scripts. Use the form that fits your command. The limitation to `-r internal` applies with both forms.
 
 ## Other Considerations
 
 - **The cache is bound to a version.** Loading a cache produced by an incompatible
   version fails with an error message.
-- **Strict-mode compiles are already verified.** If the schema was
-  compiled under `--reader-mode strict`, the negation-cycle check
-  ran at compile time and its result is recorded in the header, so
-  loading under strict mode does not repeat the check.
-- **No source-schema flags.** `--compiled-schema` conflicts with
-  `--schema`, `--schema-format`, and `--base-schema`. The cache
-  already carries a fully-resolved schema; there is nothing left for
-  those flags to do.
-- **No external-shape resolvers.** `--compiled-schema` conflicts
-  with `--external-resolver`. Some `EXTERNAL` shape declarations are
-  substituted during AST to IR compilation, so a resolver passed at
-  validation time would arrive too late. If your schema uses
-  `EXTERNAL` shapes, register the resolvers at compile time.
-- **Semantic actions.** The cache does not embed semantic-action
-  implementations. If your schema references a `SemAct` IRI, the
-  extension that handles that IRI must be registered in the running
-  `rudof` process when the cache is loaded.
+- Strict-mode compiles are already verified. If you compile the schema with `--reader-mode strict`, rudof runs the negation-cycle check at compile time and records the result in the header. A load in strict mode does not run the check again.
+- No source schema options. `--compiled-schema` conflicts with `--schema`, `--schema-format` and `--base-schema`. The cache already holds a fully resolved schema, so these options have nothing to do.
+- No external-shape resolvers. `--compiled-schema` conflicts with `--external-resolver`. rudof replaces some `EXTERNAL` shape declarations during the compilation from AST to IR, so a resolver at validation time is too late. If your schema uses `EXTERNAL` shapes, give the resolvers at compile time.
+- Semantic actions. The cache does not contain the implementations of semantic actions. If your schema uses a `SemAct` IRI, register the extension for that IRI in the rudof process that loads the cache.
 
 
 ## Full end-to-end example

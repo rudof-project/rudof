@@ -30,7 +30,7 @@ The main options are:
 The mode is the language (DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
 
 ## Prerequisites
-Generating `svg` or `png` visualizations — UML diagrams from `convert`/`shex`, or RDF graphs from `data` — needs an external drawing tool. `rudof` supports two, selectable with `--viz-engine`:
+`svg` and `png` output needs an external drawing tool. This applies to UML diagrams from `convert` and `shex`, and to RDF graphs from `data`. rudof supports two tools. `--viz-engine` selects one:
 
 | Engine | `--viz-engine` value | Default? | What it needs |
 |---|---|---|---|
@@ -53,7 +53,7 @@ java --version
 
 ### Graphviz
 
-Install Graphviz through your system's package manager so that the `dot` command ends up on `PATH` — unlike PlantUML, no environment variable is needed:
+Install Graphviz with the package manager of your system, so that the `dot` command is on the `PATH`. Unlike PlantUML, Graphviz needs no environment variable:
 
 ```sh
 # Debian/Ubuntu
@@ -62,7 +62,7 @@ sudo apt-get install graphviz
 brew install graphviz
 ```
 
-You can check it's installed with:
+To make sure that it is installed, run:
 
 ```sh
 dot -V
@@ -70,13 +70,13 @@ dot -V
 
 ### Choosing a visualization engine
 
-Pass `--viz-engine graphviz` to use Graphviz instead of the PlantUML default, on any command that supports `svg`/`png` output — `data`, `shex`, and `convert`:
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. It works on every command with `svg` or `png` output: `data`, `shex` and `convert`:
 
 ```sh
 rudof convert -s simple.shex -m shex -x uml -r svg --viz-engine graphviz -o simple.svg
 ```
 
-Both engines are driven by the same style settings, so `svg`/`png` output looks the same regardless of which one generated it — see [`[shex2uml].class_skin`](../references/config.md#shex2umlclass_skin) in the config reference to customize UML class-diagram colors.
+Both engines use the same style configuration, so the `svg` or `png` output looks the same with either engine. To change the colors of UML class diagrams, see [`[shex2uml].class_skin`](../references/config.md#shex2umlclass_skin) in the configuration reference.
 
 For sucessfully following the examples provided, download the files from the Github repository.
 
@@ -111,7 +111,7 @@ ex = "http://example.org/"
 ```
 
 ## From DCTAP
-[DCTAP](https://www.dublincore.org/specifications/dctap/) is an RDF data model technology developed at the [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) which aims for providing a way to represent application profiles in the form of tables.
+[DCTAP](https://www.dublincore.org/specifications/dctap/) describes application profiles as tables. The [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) develops it.
 
 ### From DCTAP to ShEx
 
@@ -148,7 +148,7 @@ To generate `png` visualizations it can be done as follows:
 rudof convert -s book.csv -m dctap -x uml -f csv -r png -o simple.png
 ```
 
-Add `--viz-engine graphviz` to render with Graphviz instead of the PlantUML default — see [Choosing a visualization engine](#choosing-a-visualization-engine).
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
 
 ### From DCTAP to HTML
 
@@ -201,7 +201,9 @@ To generate `png` visualizations it can be done as follows:
 rudof convert -s simple.shex -m shex -x uml -r png -o simple.png
 ```
 
-Add `--viz-engine graphviz` to render with Graphviz instead of the PlantUML default — see [Choosing a visualization engine](#choosing-a-visualization-engine). `rudof shex -r svg`/`-r png` (see [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams)) is a more direct route to the same diagram when the schema is already loaded and you don't need `convert`'s DCTAP/SHACL input support.
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
+
+If the schema is already loaded and you do not need DCTAP or SHACL input, `rudof shex -r svg` or `-r png` gives the same diagram more directly. See [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams).
 
 ### From ShEx to HTML
 

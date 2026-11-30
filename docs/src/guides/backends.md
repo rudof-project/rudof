@@ -1,6 +1,6 @@
 # RDF backends
 
-The `--backend` flag controls where data is loaded and how it is queried. It is available on all commands that consume RDF data: `data`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate` — and, in the form of a database engine choice, on [`rudof connect`](../cli_usage/connect.md).
+The `--backend` option sets where rudof loads the data and how it queries it. These commands accept it: `data`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate`. [`rudof connect`](../cli_usage/connect.md) also uses it, to select a database engine.
 
 ## Accepted values
 
@@ -8,10 +8,10 @@ The `--backend` flag controls where data is loaded and how it is queried. It is 
 |---|---|
 | `memory` | Default. Parses the input(s) into an in-process `OxigraphInMemory` graph backed by `oxrdf::Graph`. |
 | `qlever` | Launches a local QLever Docker container, builds an on-disk index from the input(s), and serves SPARQL via the container's HTTP endpoint. |
-| `lbug` | Refers to the connected [LadybugDB](https://github.com/LadybugDB/ladybug) property graph database (see [`connect`](../cli_usage/connect.md)). Accepted here, but not yet functional — see [below](#the-lbug-backend-not-yet-implemented-for-rdf-loading). |
+| `lbug` | The connected [LadybugDB](https://github.com/LadybugDB/ladybug) property graph database (see [`connect`](../cli_usage/connect.md)). Accepted, but not functional yet. See [below](#the-lbug-backend-not-yet-implemented-for-rdf-loading). |
 | `endpoint=<URL_OR_NAME>` | Queries a remote SPARQL endpoint by URL, or by the name of an endpoint registered in the TOML config. |
 
-This is the same `--backend` flag and type used by [`rudof connect`](../cli_usage/connect.md) to pick a database engine — one flag, one type, shared across the whole CLI.
+[`rudof connect`](../cli_usage/connect.md) uses the same `--backend` option and values to select a database engine. All commands share one option and one type.
 
 ## The `memory` backend (default)
 
@@ -45,11 +45,13 @@ rudof node -n :a --endpoint https://my.sparql.server/sparql
 
 `--endpoint` and `--backend` are mutually exclusive, passing both is rejected at the command line.
 
-Inside `rudof shell`, `endpoint <NAME>` activates a registered endpoint once for the rest of the session instead of repeating `-e` on every line (matched case-insensitively, so `wikidata`/`Wikidata`/`WikiData` are all the same endpoint), and `endpoint FILE.toml` registers a brand-new one from a local file — see [shell](../cli_usage/shell.md#registering-a-new-endpoint-from-a-file). `Wikidata`, `DBpedia` and `UniProt` are registered by default, defined in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints) — every file in that folder is registered automatically — see the [Config reference](../references/config.md#rdfendpointsname) for the `[rdf.endpoints.<name>]` shape used to register more of your own in `rudof.toml`.
+In `rudof shell`, `endpoint <NAME>` activates a registered endpoint for the rest of the session, so you do not repeat `-e` on every line. The name is not case sensitive: `wikidata`, `Wikidata` and `WikiData` are the same endpoint. `endpoint FILE.toml` registers a new endpoint from a local file. See [shell](../cli_usage/shell.md#registering-a-new-endpoint-from-a-file).
+
+`Wikidata`, `DBpedia` and `UniProt` are registered by default. They are defined in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints), and rudof registers every file in that folder. To register your own endpoints in `rudof.toml`, use `[rdf.endpoints.<name>]` tables. See the [configuration reference](../references/config.md#rdfendpointsname).
 
 ### Request rate: `--min-request-interval`
 
-To respect the usage policies of public endpoints, rudof waits a minimum interval between two requests to the same endpoint: by default 1100 ms for a remote host and none for `localhost`. The built-in public endpoints keep 1100 ms. For your own endpoint, lower the interval with `--min-request-interval <MS>`, which overrides the configured value for that run. `0` disables the wait, but a `429 Too Many Requests` response still makes rudof back off:
+rudof waits a minimum interval between two requests to the same endpoint, to respect the usage policies of public endpoints. By default, the interval is 1100 ms for a remote host and zero for `localhost`. The built-in public endpoints keep 1100 ms. For your own endpoint, set a shorter interval with `--min-request-interval <MS>`. It overrides the configured value for that run. `0` turns off the wait, but rudof still slows down after a `429 Too Many Requests` response:
 
 ```sh
 rudof shex-validate -s schema.shex -m shapemap.sm -e https://my.sparql.server/sparql --min-request-interval 0
@@ -61,33 +63,35 @@ To make the setting permanent, set `min_request_interval_ms` per endpoint or und
 
 ### Alternative endpoint access: `--strategy` (Wikibase instances)
 
-`rudof shex-validate` accepts an additional `--strategy sparql|dereference` flag (default `sparql`) alongside `--endpoint`/`-e`. `dereference` answers every lookup by fetching the node's own IRI directly over HTTP — `GET`, `Accept: text/turtle`, following redirects — instead of issuing a SPARQL query. This works because Wikibase instances (Wikidata, [MaRDI](https://portal.mardi4nfdi.de/), …) publish every entity as Linked Data: `http://www.wikidata.org/entity/Q80` is itself dereferenceable, and the response for a single entity already includes its full statement/qualifier/reference structure — the same data a handful of SPARQL round-trips would otherwise take separate requests to assemble.
+`rudof shex-validate` has a `--strategy sparql|dereference` option (default `sparql`), next to `--endpoint`/`-e`. With `dereference`, rudof does not send SPARQL queries. It fetches the IRI of each node directly over HTTP (`GET`, `Accept: text/turtle`, following redirects).
+
+This works because Wikibase instances (Wikidata, [MaRDI](https://portal.mardi4nfdi.de/) and others) publish every entity as Linked Data. For example, `http://www.wikidata.org/entity/Q80` returns the data of Q80. The response for one entity already has all its statements, qualifiers and references. With SPARQL, the same data needs several requests.
 
 ```sh
 rudof shex-validate -s es:E371 -n wd:Q80 -e wikidata                        # SPARQL (default)
 rudof shex-validate -s es:E371 -n wd:Q80 -e wikidata --strategy dereference # HTTP dereferencing
 ```
 
-Trade-offs to keep in mind:
+The `dereference` strategy has these trade-offs:
 
-- **Faster and gentler on the SPARQL query service** for validation-shaped access patterns (each node dereferenced costs one request, typically served from the wiki's own cache rather than the separately-throttled SPARQL backend), but only sees a referenced entity's *label*, not its own properties, until that entity is itself dereferenced — so validating a well-connected node can still mean fetching many entities, just via plain HTTP instead of SPARQL.
-- **No inverse (`^predicate`) support beyond what's already been fetched.** Dereferencing a node only ever returns its *outgoing* triples; there is no index to ask "what points at this node". Inverse-shape and closed-shape (`EXTRA`) constraints only see links from entities already dereferenced earlier in the same run, so results can be incomplete for those specifically — `sparql` remains the accurate choice for schemas that rely on them.
-- **No raw SPARQL under this strategy** — a SPARQL-based node selector, or the `query`/`sparql`/`node` commands' own SPARQL paths, error clearly rather than silently falling back to the endpoint's query service.
+- It is faster and puts less load on the SPARQL query service for validation. Each node costs one request, which the cache of the wiki usually serves, instead of the separately limited SPARQL service. But for a referenced entity, rudof sees only its label, not its properties, until it fetches that entity too. Validating a node with many links can still fetch many entities, over plain HTTP.
+- It has no full support for inverse paths (`^predicate`). A fetched node gives only its outgoing triples, and there is no index of the links that point to a node. Inverse shapes and closed shapes (`EXTRA`) see only the links from entities that the run already fetched, so their results can be incomplete. For schemas that use them, `sparql` gives accurate results.
+- It sends no SPARQL. A SPARQL node selector, and the SPARQL parts of `query`, `sparql` and `node`, fail with a clear error. They do not use the query service of the endpoint instead.
 
 ## The `lbug` backend (not yet implemented for RDF loading)
 
-`rudof` can already derive a property graph from RDF and copy data *into* a LadybugDB database (`rudof connect`/[`load`](../cli_usage/load.md)/[`ddl`](../cli_usage/ddl.md)), but it cannot yet read a property graph back *out* as RDF triples. So while `--backend lbug` is accepted on every RDF-loading command for consistency with the rest of the CLI, using it there fails with a clear error rather than doing nothing silently:
+rudof can derive a property graph from RDF and copy data into a LadybugDB database (`rudof connect`, [`load`](../cli_usage/load.md), [`ddl`](../cli_usage/ddl.md)). It cannot yet read a property graph back as RDF triples. All commands that load RDF accept `--backend lbug`, for consistency. But with this value, they fail with a clear error:
 
 ```sh
 $ rudof data --backend lbug
 Error: Data error: Data source specification error: the 'lbug' backend cannot supply RDF data yet: ...
 ```
 
-Closing this gap — reading a LadybugDB graph back out as RDF so it can be validated with SHACL like any other backend — is planned future work. Until then, work with LadybugDB directly through [`rudof connect`](../cli_usage/connect.md), [`load`](../cli_usage/load.md), and `query --dialect cypher` (see the [full workflow example](../cli_usage/connect.md#full-workflow)).
+A future version will read a LadybugDB graph back as RDF, so that SHACL can validate it like any other backend. Until then, use LadybugDB with [`rudof connect`](../cli_usage/connect.md), [`load`](../cli_usage/load.md) and `query --dialect cypher`. See the [full workflow example](../cli_usage/connect.md#full-workflow).
 
 ## The `qlever` backend
 
-The `qlever` backend routes data loading through a locally-launched QLever Docker container. QLever builds a compact on-disk index once and then answers SPARQL queries against it, so memory usage on subsequent runs is bounded by QLever's server cache rather than the dataset size. It is well-suited for large, read-heavy workloads.
+The `qlever` backend loads the data into a local QLever Docker container. QLever builds a compact index on disk once, and then answers SPARQL queries with it. On later runs, the memory use depends on the QLever server cache, not on the size of the dataset. This backend suits large datasets that you query often.
 
 ### Requirements
 
@@ -130,19 +134,19 @@ When you pass a compressed file, `rudof`:
 2. Spawns it on the host with the compressed file as input.
 3. Pipes its stdout straight into the QLever container's stdin, where `IndexBuilderMain` reads it via `-f -`.
 
-Nothing decompressed ever touches disk; the decompressor uses host CPU cores (not the container's), so multi-threaded `lbzip2` / `pigz`-style binaries get full benefit of your machine.
+The decompressed data never goes to disk. The decompressor runs on the CPU cores of the host, not of the container. So multi-threaded tools such as `lbzip2` and `pigz` use the full machine.
 
-**Supported compression families** and the decompressors `rudof` looks for, in priority order:
+rudof supports these compression formats. It looks for the decompressors in this order:
 
 | Extension | Tries (parallel first)           | Fallback (single-threaded) |
 |-----------|----------------------------------|----------------------------|
 | `.bz2`    | `lbzip2 -dc`, `lbzcat -dc`       | `bzip2 -dc`                |
-| `.xz`     | `xz -dc -T0`, `xzcat -T0`        | *(same; `-T0` is harmless when the file isn't parallelisable)* |
+| `.xz`     | `xz -dc -T0`, `xzcat -T0`        | *(the same tools: `-T0` causes no problem for a file that cannot be split)* |
 | `.gz`     | `pigz -dc`                       | `gzip -dc`, `zcat`         |
 
-**Accepted inner formats** are the QLever-native ones — `.nt`, `.ttl`, `.nq` — so the file must look like `dump.nt.bz2`, `data.ttl.xz`, etc. Non-native compressed inputs (e.g. `dump.jsonld.bz2`) are rejected with a clear error; decompress or pre-convert them to a native format first.
+The compressed file must contain a format that QLever reads: `.nt`, `.ttl` or `.nq`. The file name must look like `dump.nt.bz2` or `data.ttl.xz`. rudof rejects other compressed inputs, such as `dump.jsonld.bz2`, with a clear error. Decompress them, or convert them to a supported format, first.
 
-**Usage** is identical to the uncompressed flow, `rudof` notices the suffix automatically:
+The commands are the same as for uncompressed files. rudof detects the suffix:
 
 ```sh
 rudof data latest-truthy.nt.bz2 --backend qlever
@@ -155,11 +159,11 @@ On startup, `rudof` logs which decompressor it picked:
 streaming compressed input (bz2) via /usr/bin/lbzip2 (parallel)
 ```
 
-**Limitations of the compressed-dump path:**
+Limitations of compressed dumps:
 
-- **At most one compressed input per index build.** You can mix one compressed file with any number of uncompressed files in the same invocation, but two compressed inputs in the same build are rejected (the index builder reads at most one stream via stdin).
-- **Native inner format only.** As above: `.jsonld.bz2`, `.trig.xz`, etc. are rejected.
-- **Decompressor must be on `$PATH`.** If no decompressor for the input's family is found, `rudof` errors with the list of binaries it tried so you know what to install.
+- One compressed input per index build at most. You can mix one compressed file with any number of uncompressed files in the same run. rudof rejects two compressed inputs in the same build, because the index builder reads only one stream from stdin.
+- Only Turtle, N-Triples and N-Quads inside the compressed file. rudof rejects files such as `.jsonld.bz2` or `.trig.xz`.
+- The decompressor must be on `$PATH`. If rudof finds no decompressor for the input, the error lists the tools that it tried. Install one of them.
 
 ### Configuring the QLever backend
 
@@ -212,11 +216,11 @@ server_readiness_timeout_secs = 60
 All `[rdf.qlever]` fields are optional (an empty `[rdf.qlever]` section is enough to start QLever with sensible defaults).
 
 > [!NOTE]
-> The `[rdf.qlever]` section in the config is only recognised when `rudof` is built with the `qlever` feature.
+> rudof reads the `[rdf.qlever]` section only if it is built with the `qlever` feature.
 
 ### Limitations
 
-- **Read-only:** `add_triple`, `remove_triple`, `add_triples`, `remove_triples` and `add_bnode` return errors, and so does opening a staging frame over the loaded data (`begin_staging`/`staging`), which needs a graph it can change.
-- **File paths only:** remote URLs and stdin are not accepted as inputs; mixed input sets produce an error.
+- It is read-only. `add_triple`, `remove_triple`, `add_triples`, `remove_triples` and `add_bnode` return errors. A staging frame (`begin_staging`, `staging`) also fails, because it needs a graph that can change.
+- It accepts only file paths. Remote URLs and stdin are not accepted, and a mix of input types is an error.
 - **`--data-format pg` is rejected:** the property-graph format is incompatible with QLever's indexer.
 - **Strict Turtle syntax:** QLever's index builder rejects SPARQL-style prefix declarations (`prefix : <…>` without `@` and without a trailing `.`) even though oxigraph accepts them. Use Turtle-conformant `@prefix : <…> .` declarations (or run files through a normalizer) before passing them to `--backend qlever`.

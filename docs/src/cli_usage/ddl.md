@@ -10,7 +10,7 @@ Also works inside [`rudof shell`](./shell.md#working-with-a-ladybugdb-database),
 
 The schema is discovered from the data:
 
-- Every class used in an `rdf:type` triple becomes a **node table** (one column per predicate, plus an `id` primary key column holding the subject IRI).
+- Each class in an `rdf:type` triple becomes a node table. The table has one column per predicate, and an `id` primary key column with the subject IRI.
 - Every predicate whose object is an IRI referring to a typed node becomes a **relationship table**.
 
 ## Dialects
@@ -41,11 +41,11 @@ CREATE GRAPH TYPE rudof_graph (
 The name of the graph type can be customized with `--graph-type-name <NAME>`.
 
 ## Relationship with `pgschema`
-`rudof` already supports [PGSchema](./pgschema.md) for validating YARS-PG property graph data with `rudof pgschema-validate`. The `ddl` command is the DDL-emitting counterpart of that infrastructure: both operate on property graph schemas (node types with properties, edge types with endpoints) and differ only in serialization target — `pgschema` serializes to the PGSchema-C format, while `ddl` serializes to executable Cypher/GQL DDL.
+rudof also supports [PG-Schema](./pgschema.md), to validate YARS-PG property graph data with `rudof pgschema-validate`. `ddl` is the DDL counterpart of that support. Both work on property graph schemas: node types with properties, and edge types with endpoints. They differ only in the output: `pgschema` writes PG-Schema, and `ddl` writes executable Cypher or GQL DDL.
 
-The internal schema model produced by `ddl` is deliberately dialect-agnostic so that a future bridge can feed a `PGSchema` schema (`.pgs` file) directly into the DDL emitters, e.g. `rudof ddl --schema user.pgs --dialect cypher`, and conversely emit a PGSchema-C schema from RDF data — bridging RDF/SHACL semantics with storage-oriented graph technologies like Cypher and GQL.
+The schema model of `ddl` does not depend on a dialect. A future version can feed a PG-Schema (`.pgs` file) directly to the DDL output, for example `rudof ddl --schema user.pgs --dialect cypher`. It can also write a PG-Schema from RDF data. This connects RDF and SHACL with storage technologies for graphs, such as Cypher and GQL.
 
-The other direction of that bridge is `--backend lbug`, already accepted on RDF-loading commands (`data`, `shacl-validate`, ...) alongside `memory`/`qlever`/`endpoint=...` (see [The `--backend` flag](../guides/backends.md)), but reading a connected LadybugDB graph back out as RDF for SHACL validation isn't implemented yet — selecting it there currently fails with a clear, specific error instead of silently doing nothing.
+The other direction is `--backend lbug`. Commands that load RDF (`data`, `shacl-validate` and others) accept it, next to `memory`, `qlever` and `endpoint=...` (see [RDF backends](../guides/backends.md)). But rudof cannot yet read a LadybugDB graph back as RDF for SHACL validation. So this value fails with a clear error.
 
 ## Options
 

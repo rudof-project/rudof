@@ -35,15 +35,11 @@ below.
 
 ### Via the Nix module
 
-If you use the `programs.rudof` NixOS/home-manager module (see the
-[Nix module options reference](../references/nix-options.md)), completions
-are installed automatically alongside the package — nothing extra to do.
+If you use the `programs.rudof` NixOS or home-manager module (see the [Nix module options reference](../references/nix-options.md)), it installs the completions with the package. Nothing more is necessary.
 
 ### Generating them yourself
 
-The scripts are produced from `rudof`'s real argument parser by a small
-helper binary in the `rudof_cli` crate, `rudof-completions`, rather than by a
-runtime `rudof` subcommand. From a checkout:
+A small helper binary of the `rudof_cli` crate, `rudof-completions`, generates the scripts from the argument parser of rudof. It is not a `rudof` subcommand. From a checkout:
 
 ```bash
 cargo run --release --bin rudof-completions -- <SHELL>
@@ -54,7 +50,7 @@ cargo run --release --bin rudof-completions -- <SHELL>
 After obtaining the completion script, you need to install it in the appropriate location for your shell. The installation process varies by shell.
 
 > [!NOTE]
-> For detailed information about completion systems, refer to the official documentation:
+> The official documentation of each completion system has more information:
 > - [Bash Programmable Completion](https://www.gnu.org/software/bash/manual/html_node/Programmable-Completion.html)
 > - [Zsh Completion System](https://zsh.sourceforge.io/Doc/Release/Completion-System.html)
 > - [Fish Shell Completions](https://fishshell.com/docs/current/completions.html)

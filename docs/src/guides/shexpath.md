@@ -1,10 +1,6 @@
 # ShExPath
 
-[ShExPath](https://shexspec.github.io/spec/ShExPath) is a path language that addresses the
-elements of a ShEx schema: shape expressions, triple constraints, node constraints and their
-value sets, semantic actions and annotations. It addresses a schema, not a graph. What a path
-selects is a list of schema elements, which an application can use to report a validation result
-against one, to attach information to one, or simply to find one in a large schema.
+[ShExPath](https://shexspec.github.io/spec/ShExPath) is a path language for the elements of a ShEx schema. Elements are shape expressions, triple constraints, node constraints and their value sets, semantic actions and annotations. A path addresses a schema, not a graph. It selects a list of schema elements. An application can use them to report a validation result, to attach information, or to find an element in a large schema.
 
 `rudof` implements the language as the specification defines it, from the command line, the Rust
 library, Python and JavaScript.
@@ -14,10 +10,8 @@ library, Python and JavaScript.
 A path is evaluated over the ShExJ form of the schema, the JSON document that ShExJ writes down.
 An *item* is any node of that document:
 
-- an object: the schema, a `ShapeDecl`, a shape expression, a triple expression, a `SemAct`, an
-  `Annotation`, a value set value, ...;
-- an array: `shapes`, `expressions`, `extends`, ... An array is an item in its own right, so
-  `extends` selects the array and `extends/*` its members;
+- An object: the schema, a `ShapeDecl`, a shape expression, a triple expression, a `SemAct`, an `Annotation`, a value set value and others.
+- An array: `shapes`, `expressions`, `extends` and others. An array is an item itself, so `extends` selects the array and `extends/*` selects its members.
 - an atomic value: an IRI, a string, a number or a boolean. A reference to a shape is an IRI, not
   the shape it names.
 
@@ -81,9 +75,7 @@ The parts of a path:
 - **Steps** are separated by `/` and applied left to right, each to every item the previous one
   selected. A child step names a ShExJ property (`shapes`, `expression`, `valueExpr`, ...) or is
   `*`, every property value of an object or member of an array.
-- **Axes**: `self::`, `parent::`, `ancestor::`, `thisShapeExpr::` (the item and the shape
-  expressions a `ShapeAnd`, `ShapeOr` or `ShapeNot` combines) and `thisTripleExpr::` (the item
-  and the triple expressions an `EachOf` or `OneOf` groups, inclusions among them).
+- Axes: `self::`, `parent::`, `ancestor::`, `thisShapeExpr::` and `thisTripleExpr::`. `thisShapeExpr::` selects the item and the shape expressions that a `ShapeAnd`, `ShapeOr` or `ShapeNot` combines. `thisTripleExpr::` selects the item and the triple expressions that an `EachOf` or `OneOf` groups, including inclusions.
 - **Term types** keep the items of a ShExJ type: `Shape`, `TripleConstraint`, `NodeConstraint`, ...
 - **Filters** in brackets: `[N]` (the item at position `N`, from 0), `[index() = N]`,
   `[count() = N]`, `[path]`, `[path = value]` and `[assert ...]`.
@@ -92,8 +84,7 @@ The parts of a path:
 - **Junctions**: `,` (every item of each operand, keeping duplicates), `union` (without
   duplicates) and `intersection`.
 
-The IRIs in a path are written with the prefixes and base of the schema: `:category` and
-`<#IssueShape>` above resolve as they do in the schema.
+A path uses the prefixes and base of the schema for its IRIs. In the example above, `:category` and `<#IssueShape>` resolve as in the schema.
 
 ## Using ShExPath
 
@@ -117,10 +108,7 @@ for m in matches {
 }
 ```
 
-The language itself is in the `shape_path` crate, which `shex_ast::shexpath` re-exports:
-`ShExPathParser` reads a path, and `ShExJDocument` evaluates it over a schema, also from items
-other than the schema, for relative paths. `shex_ast::shexpath::shexj_document` makes the document
-from a parsed schema.
+The `shape_path` crate implements the language, and `shex_ast::shexpath` re-exports it. `ShExPathParser` reads a path. `ShExJDocument` evaluates it over a schema, also from other items, for relative paths. `shex_ast::shexpath::shexj_document` makes the document from a parsed schema.
 
 ### From Python
 
@@ -159,20 +147,16 @@ and, where it is silent, the reference implementation,
 | `<` and `>` | Are parsed, and select nothing. |
 | A parenthesized step, `(path)` | Is parsed, and evaluating it is an error, as in the reference implementation. |
 | `union` and `intersection` | Compare items by value, as the specification says: two identical constraints in different shapes are one item to them. |
-| The members of an object | JSON objects are unordered; `*` over an object gives its members in the order of their keys. |
+| The members of an object | JSON objects have no order. `*` over an object gives its members in the order of their keys. |
 | A blank node label after `@`, `~` or `$` | Is not accepted, as the grammar takes only an IRI. |
 
-The ShExJ document is the schema as `rudof` writes it as ShExJ, without the `prefixmap` and
-`base` keys `rudof` adds, and with the `"type": "SemAct"` of every semantic action.
+The ShExJ document is the ShExJ output of rudof for the schema, with two changes. It has no `prefixmap` and `base` keys, which rudof adds. It has `"type": "SemAct"` on every semantic action.
 
 ShExPath addresses a schema. Evaluating a path against data is not supported.
 
 ## ShExPaths in validation results
 
-When a node does not conform to a shape, the ShEx validation result names the parts of the schema
-that fail with ShExPaths. Each line of the result that names a triple constraint ends with
-`(at PATH)`, and the JSON result gives the paths in the `path` and `paths` fields of each error.
-See [Reading the results](../cli_usage/shex_validate.md#reading-the-results).
+If a node does not conform to a shape, the ShEx validation result uses ShExPaths to name the failing parts of the schema. Each line that names a triple constraint ends with `(at PATH)`. The JSON result has the paths in the `path` and `paths` fields of each error. See [Reading the results](../cli_usage/shex_validate.md#reading-the-results).
 
 The validation writes the paths with the shortcuts, and with the prefixes of the schema:
 
@@ -193,7 +177,4 @@ Each path selects exactly one item when you evaluate it against the schema:
 rudof shex-path -s schema.shex -p "@:Product~:code/self::[1]"
 ```
 
-A shape declared in an imported schema is named by its label too. The `shex-path` command evaluates
-a path against the ShExJ form of one schema only. Thus, you must evaluate the path against the
-imported schema. Validation results do not use paths for the shapes inside a shape that has a
-blank node label, because a ShExPath cannot name such a label.
+A shape in an imported schema is also named by its label. The `shex-path` command evaluates a path against the ShExJ form of one schema only, so evaluate the path against the imported schema. A ShExPath cannot name a blank node label. So validation results use no paths for the shapes inside a shape with a blank node label.

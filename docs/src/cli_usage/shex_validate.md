@@ -53,9 +53,7 @@ result is a tree:
     └── property schema:name: Datatype error: ... (at @:User~schema:name)   <- why the value fails
 ```
 
-To write all the details in the table instead, use `--details-layout table`. The last column is
-then `Details`, each result is written in full in its row and wrapped to the width of the
-terminal, and nothing is written below the table. The default is `--details-layout below`.
+To write all the details in the table, use `--details-layout table`. The last column is then `Details`. Each result is written in full in its row, wrapped to the width of the terminal, and nothing comes after the table. The default is `--details-layout below`.
 
 ```sh
 rudof shex-validate -s examples/user.shex -m examples/user.sm --details-layout table examples/user.ttl
@@ -69,11 +67,7 @@ Each line that names a triple constraint ends with `(at PATH)`. `PATH` is the
 rudof shex-path -s examples/user.shex -p "@:User~schema:name"
 ```
 
-If a shape has more than one triple constraint on the same predicate, the line also says which one
-fails, for example `(2nd :code constraint, at @:Product~:code/self::[1])`. A triple constraint with
-a label is named by its label, for example `$:knowsLabel`. An anonymous shape, such as the shape
-inside a triple constraint or a branch of an `OR`, is named by its path, for example
-`@:Order~:item/valueExpr` or `@:Contact/shapeExprs/*[0]`.
+If a shape has more than one triple constraint on the same predicate, the line also tells which one fails, for example `(2nd :code constraint, at @:Product~:code/self::[1])`. A triple constraint with a label is named by its label, for example `$:knowsLabel`. An anonymous shape is named by its path. For example, the shape inside a triple constraint can be `@:Order~:item/valueExpr`, and a branch of an `OR` can be `@:Contact/shapeExprs/*[0]`.
 
 The `json` result format gives the same text in the `error` of each entry of `appInfo.info`. Each
 entry also has two more fields:
@@ -195,7 +189,7 @@ The file `invalid.nt` contains the two names of Bob:
 <http://example.org/bob> <http://example.org/name> "Robert" .
 ```
 
-These options are also available in the [shell](shell.md). This command uses the data and the schema that the shell has loaded:
+These options also work in the [shell](shell.md). There, this command uses the data and the schema that the shell loaded:
 
 ```sh
 rudof> shex-validate -m map.sm --statistics --valid valid.ttl --invalid invalid.ttl
@@ -218,9 +212,7 @@ rudof shex-validate \
   examples/user.ttl
 ```
 
-Equivalently, `binary` is a regular value of `-f`/`--schema-format`, so
-`-s`/`--schema` also loads a cache when paired with it -- no dedicated flag
-needed:
+`binary` is also a normal value of `-f`/`--schema-format`. So `-s`/`--schema` with it also loads a cache, with no special option:
 
 ```sh
 rudof shex-validate \
@@ -243,7 +235,7 @@ rudof shex-validate \
 ```
 
 ## External-shape resolvers
-A ShEx schema may declare a shape as `EXTERNAL`, meaning the definition lives outside the schema and is resolved by an implementation-defined mechanism. By default `rudof` rejects every `EXTERNAL` shape via the built-in `reject-all` resolver, so validation against an unsubstituted external shape always fails.
+A ShEx schema can declare a shape as `EXTERNAL`. Its definition is outside the schema, and the implementation decides how to resolve it. By default, rudof rejects every `EXTERNAL` shape with the built-in `reject-all` resolver. So the validation against an external shape without a replacement always fails.
 
 Without any resolver, `:alice` already fails because `:Address` is rejected outright:
 
@@ -262,7 +254,7 @@ $ rudof shex-validate -s examples/person.shex -n "http://example.org/alice" -l "
       └── resolver reject-all rejected EXTERNAL shape :Address: no resolver supplied a definition
 ```
 
-Use `--external-resolver` (repeatable) to install resolvers that substitute or judge `EXTERNAL` shapes. Resolvers are applied in the order they appear on the command line (the most recently registered is consulted first, and the default `reject-all` always sits at the tail of the chain).
+Use `--external-resolver` to add resolvers that replace or judge `EXTERNAL` shapes. You can repeat it. rudof asks the most recently added resolver first. The default `reject-all` resolver is always last.
 
 ### Listing the available resolver kinds
 
@@ -279,7 +271,7 @@ When `--list-external-resolvers` is set, the other arguments (including `--schem
 
 ### `schema:<path>`
 
-The `schema` resolver loads a separate ShEx file and, during AST→IR compilation, replaces any `EXTERNAL` shape declaration in the main schema with the matching definition from the file.
+The `schema` resolver loads a separate ShEx file. During the compilation from AST to IR, it replaces each `EXTERNAL` shape declaration of the main schema with the matching definition from that file.
 
 With the externs file plugged in, `:alice` validates and `:bob` still fails because his address is missing `:city`:
 
@@ -329,7 +321,7 @@ rudof shex-validate -s schema.shex -n "http://example.org/a" -l "http://example.
 rudof shex-validate -s schema.shex -n "<http://example.org/a>" -l "<http://example.org/User>" data.ttl
 ```
 
-**Limitations.** The `://` heuristic will fail for IRIs that do not contain `://` (URNs, `mailto:`, `data:` URIs) and may mis-classify a prefixed local name that happens to contain `://`. See [IRI normalization internals](../guides/iri-normalization.md) for details and planned improvements.
+Limitations: the `://` rule does not recognize IRIs without `://`, such as URNs, `mailto:` and `data:` IRIs. It can also take a prefixed name that contains `://` for an IRI. See [IRI normalization](../guides/iri-normalization.md).
 
 ### Strict mode
 
@@ -346,7 +338,7 @@ Use strict mode in automated pipelines or when the data contains non-`http` IRI 
 
 ## Wikibase endpoints
 
-For a Wikibase endpoint (Wikidata, MaRDI, …) `--strategy dereference` is an alternative to SPARQL that fetches each node's own IRI directly over HTTP instead — see [Alternative endpoint access](../guides/backends.md#alternative-endpoint-access---strategy-wikibase-instances) in the RDF backends guide.
+For a Wikibase endpoint (Wikidata, MaRDI and others), `--strategy dereference` is an alternative to SPARQL. It fetches the IRI of each node directly over HTTP. See [Alternative endpoint access](../guides/backends.md#alternative-endpoint-access---strategy-wikibase-instances) in the RDF backends guide.
 
 ## Options
 

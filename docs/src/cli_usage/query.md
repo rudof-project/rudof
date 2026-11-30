@@ -7,7 +7,7 @@ For querying over local files you need both a SPARQL file and a data graph.
 The idea is that we will apply the SPARQL query over the provided graph.
 For us to do so you just need to use the `query` command.
 
-Let's assume you have the following content in a file called `user.sparql`:
+For example, the file `user.sparql` contains this query:
 
 ```sparql
 prefix : <http://example.org/>
@@ -55,8 +55,7 @@ rudof query -q user.sparql user.ttl
 ```
 
 ## Querying over SPARQL endpoints
-It is also possible to run a SPARQL query that obtains its data from a SPARQL endpoint.
-However, the idea is the exact same as in the case above, with the difference that the SPARQL endpoint should be provided by means of the `-e` argument.
+A query can also get its data from a SPARQL endpoint. The command is the same as above, but you give the endpoint with the `-e` argument.
 
 Assuming you have the following content in a file called `wikidata_query.sparql`:
 
@@ -103,10 +102,10 @@ rudof query -q wikidata.sparql -e wikidata
 ```
 
 ## Registered endpoints
-`rudof` registers `Wikidata`, `DBpedia` and `UniProt` by default; `-e <NAME>` looks them up by name instead of a full URL, matched case-insensitively (`wikidata`/`Wikidata`/`WikiData` all work). Run `rudof config` to see the full list, including any endpoints added in your own TOML config. Inside `rudof shell`, `endpoint <NAME>` activates one for the rest of the session, see [shell](./shell.md).
+rudof registers `Wikidata`, `DBpedia` and `UniProt` by default. `-e <NAME>` selects them by name instead of a full URL. The name is not case sensitive: `wikidata`, `Wikidata` and `WikiData` all work. To see the full list, including the endpoints of your own TOML configuration, run `rudof config`. In `rudof shell`, `endpoint <NAME>` activates one for the rest of the session. See [shell](./shell.md).
 
 ## Querying a property graph database with Cypher
-`query` also accepts Cypher queries against a connected LadybugDB database via `--dialect cypher` — see [Querying with Cypher](./connect.md#querying-with-cypher).
+`query` also runs Cypher queries against a connected LadybugDB database, with `--dialect cypher`. See [Querying with Cypher](./connect.md#querying-with-cypher).
 
 ## Options
 

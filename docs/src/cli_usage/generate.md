@@ -188,9 +188,7 @@ coherence = 0.8
 dir = "out"
 ```
 
-`[violations]` breaks a share (`rate`) of the generated entities, one constraint each. The
-`operators` key chooses how; without it, every operator that applies to the schema is
-used:
+`[violations]` breaks a share (`rate`) of the generated entities, one constraint in each. The `operators` key selects how. Without it, rudof uses every operator that applies to the schema:
 
 | Operator | What it does |
 |---|---|
@@ -205,8 +203,8 @@ used:
 `labels.jsonl` then says what a correct validator of the schema's language must report,
 one line per node:
 
-- `direct`: the node was broken, with the `operator` and the `property`;
-- `induced`: the node fails through a reference to a broken node, with its `cause`;
+- `direct`: the node was broken, with the `operator` and the `property`.
+- `induced`: the node fails through a reference to a broken node, with its `cause`.
 - `trap`: the node was changed, but it still conforms. Examples are a language tag in
   another case, or `030` for `30` under a range. A validator that reports a trap is wrong.
 
@@ -236,19 +234,14 @@ dir = "out"
 formats = ["pg", "turtle"]      # out/data.pg, out/data.typemap, out/data.ttl, out/data.shapemap
 ```
 
-`data.pg` is the graph in rudof's property graph format. `data.typemap` gives the type of
-every node and edge, for `rudof pgschema-validate`. With `turtle`, the graph is also written
-as RDF, in an encoding over which a ShEx or SHACL schema can say the same as the
-PG-Schema. With errors, `labels.jsonl` reports for PG-Schema, counting nodes and edges.
-`labels-rdf.jsonl` reports for ShEx and SHACL on the RDF copy, under the defaults that
-`[violations.rdf]` chooses.
+`data.pg` is the graph in the property graph format of rudof. `data.typemap` gives the type of each node and edge, for `rudof pgschema-validate`. With `turtle`, rudof also writes the graph as RDF. In this RDF encoding, a ShEx or SHACL schema can express the same rules as the PG-Schema. With errors, `labels.jsonl` reports the results for PG-Schema, by node and edge. `labels-rdf.jsonl` reports the results for ShEx and SHACL on the RDF copy, with the defaults of `[violations.rdf]`.
 
 ### Validate the output
 
 `--validate` validates the generated data against the schema it came from, and exits with
 an error on violations:
 
-- ShEx: each node against the shape that generated it, through the ShapeMap;
+- ShEx: each node against the shape that generated it, through the ShapeMap.
 - SHACL: through the targets of the shapes.
 
 ```sh

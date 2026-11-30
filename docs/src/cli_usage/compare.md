@@ -1,6 +1,6 @@
 # rudof compare
 
-`rudof` supports comparison between different schemas and shapes, given with `--schema1` and `--schema2`, and between RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options say what to compare; `--mode schema` or `--mode data` can also say it explicitly, and then must agree with the options.
+`rudof compare` compares two schemas or shapes, given with `--schema1` and `--schema2`. It also compares two RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options tell what to compare. `--mode schema` or `--mode data` can also say it. Then it must agree with the options.
 
 
 ## Example
@@ -103,7 +103,7 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
 
 ## Comparing RDF data
-With `--data1` and `--data2`, `compare` checks whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one is contained in the other. RDF 1.2 triple terms are supported: blank nodes inside triple terms are mapped like any other blank node.
+With `--data1` and `--data2`, `compare` tells whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one contains the other. RDF 1.2 triple terms are supported. Blank nodes inside triple terms are mapped like other blank nodes.
 
 The result is one of:
 
@@ -117,7 +117,7 @@ The result is one of:
 
 ### Subgraph modes
 
-`--subgraph-mode` says what the blank nodes of a graph may be mapped to when checking whether it is contained in the other one:
+`--subgraph-mode` sets what the blank nodes of a graph can map to, when rudof tests whether the other graph contains it:
 
 - `injective` (default): one-to-one onto blank nodes, so the first graph is isomorphic to a subgraph of the second.
 - `homomorphic`: onto blank nodes, several possibly onto the same one.
@@ -151,7 +151,7 @@ A graph with redundant blank nodes (`:a :p [], [] .`) and its lean version (`:a 
 
 ### Showing the differences
 
-`--show-diff` also lists the triples of each graph that the other one does not have, and how their blank nodes were matched. The triples are written with the prefixes of the documents (those of the first one, and those of the second one that the first one does not have), preceded by the `PREFIX` declarations used; IRIs with no prefix are written in full. Blank nodes keep the labels of their documents. With `bob.ttl`:
+`--show-diff` also lists the triples of each graph that are not in the other graph. It also shows how their blank nodes were matched. The triples use the prefixes of the documents: those of the first document, and those of the second document that the first one does not have. The `PREFIX` declarations come first. IRIs without a prefix are written in full. Blank nodes keep the labels of their documents. With `bob.ttl`:
 
 ```turtle
 prefix : <http://example.org/>
@@ -179,18 +179,22 @@ Blank nodes of the first graph matched in the second graph:
   _:b = _:c
 ```
 
-With `-r json`, the output has the fields `relation`, `mode`, `exact`, `only_in_first`, `only_in_second` (triples in N-Triples with full IRIs, without the final `.`), `first_to_second` and `second_to_first` (`[blank node, term]` pairs).
+With `-r json`, the output has these fields:
+
+- `relation`, `mode` and `exact`.
+- `only_in_first` and `only_in_second`: triples in N-Triples with full IRIs, without the final `.`.
+- `first_to_second` and `second_to_first`: `[blank node, term]` pairs.
 
 How the blank nodes are matched:
 
 - When one graph is contained in the other, the mapping found by the containment check is used, and the diff is exact.
 - Otherwise, rudof searches for the mapping that leaves the fewest unmatched triples. That problem is NP-hard, so rudof first pairs blank nodes with the same neighbourhood and matches the others greedily. If that result is not provably the best one, an exact search improves it, in at most `--exact-search-limit` steps (100000 by default). Past the limit the heuristic result is kept and rudof says the diff is approximate.
 
-Both lists come from one mapping, from one graph into the other. With `--subgraph-mode homomorphic` or `entailment` several blank nodes can map to the same term, so a diff can be empty although the graphs are not isomorphic: for example, `_:b :p _:b` is contained in `:a :p :a`, and the mapping `_:b = :a` matches every triple of both.
+Both lists come from one mapping, from one graph into the other. With `--subgraph-mode homomorphic` or `entailment`, several blank nodes can map to the same term. So a diff can be empty for graphs that are not isomorphic. For example, `:a :p :a` contains `_:b :p _:b`, and the mapping `_:b = :a` matches every triple of both.
 
 ### Formats and base IRIs
 
-Both graphs are read as Turtle unless `--format1`/`--format2` say otherwise (`turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, `nquads` or `jsonld`); `--base1` and `--base2` set their base IRIs. `--shape1`, `--shape2`, `--mode1`, `--mode2` and `--target-folder` only apply to schemas.
+rudof reads both graphs as Turtle, unless `--format1` or `--format2` gives another format (`turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, `nquads` or `jsonld`). `--base1` and `--base2` set their base IRIs. `--shape1`, `--shape2`, `--mode1`, `--mode2` and `--target-folder` apply only to schemas.
 
 ```sh
 $ rudof compare --data1 data.ttl --data2 data.nt --format2 ntriples

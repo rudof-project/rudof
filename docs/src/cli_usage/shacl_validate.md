@@ -1,8 +1,8 @@
 # rudof shacl-validate
 
-RDF data validation in SHACL is a key step for ensuring data quality (correctness and completeness) of a dataset.
-We will make use of the [UserShape example in SHACL](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLExample) from the [Validating RDF Data](https://book.validatingrdf.com/) book to demonstrate tha capabilities of the SHACL validator we propose.
-For following the examples please download the following [file](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl) from the Github repository.
+`rudof shacl-validate` validates RDF data with SHACL shapes. Validation makes sure that a dataset is correct and complete.
+
+The examples use the [UserShape example](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLExample) of the [Validating RDF Data](https://book.validatingrdf.com/) book. To follow them, download the file [`simple_shacl.ttl`](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl).
 
 ```sh
 curl -o shapes.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/book.ttl
@@ -35,7 +35,8 @@ Below you can see the contents of it.
 In case you want to use the generic `validate` command, you need to specify the `--mode` argument and a `--schema`.
 Refer to the [Example in the book](https://book.validatingrdf.com/bookHtml011.html#ch050GoodRDFGraph) for further details on validation.
 
-> Note that the data graph is conforming against the shapes. And as such, a conforming Validation Report; e.g a Report with no Validation Results, is going to be generated.
+> [!NOTE]
+> The data graph conforms to the shapes, so the validation report has no validation results.
 
 ```sh
 rudof validate -M shacl -f turtle --schema shapes.ttl data.ttl
@@ -106,15 +107,14 @@ rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences
   *does* conform, a record of why. Off by default, since most validation runs only care
   about failures.
 
-The two are independent, so all four combinations are available (default: errors only). In
-the `-r details`/`-r compact` table output, evidence rows are marked **`Conforms`** in green
-(rather than a severity) and sit alongside the violation rows, so a report with
-`--with-evidences` tells the full story — what failed and what didn't — in one table.
+The two options are independent, so all four combinations are available. The default is errors only. In the `-r details` and `-r compact` tables, evidence rows show `Conforms` in green instead of a severity, next to the violation rows. With `--with-evidences`, one table shows what failed and what passed.
 
-With `--with-evidences`, evidence is recorded at two granularities: one entry per constraint
-a node satisfies (`sh:datatype`, `sh:minCount`, ...) *and* one summary entry per shape it
-conforms to as a whole (e.g. "conforms to `:PersonShape`"). That's a lot of rows for a shape
-with several constraints — `--evidences-shapes-only` keeps just the per-shape summaries:
+With `--with-evidences`, rudof records evidence at two levels:
+
+- One entry for each constraint that a node satisfies (`sh:datatype`, `sh:minCount` and others).
+- One summary entry for each shape that the node conforms to, for example "conforms to `:PersonShape`".
+
+A shape with several constraints gives many rows. `--evidences-shapes-only` keeps only the summary entries:
 
 ```sh
 rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences --evidences-shapes-only
@@ -122,7 +122,7 @@ rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences --evidences-s
 
 It has no effect without `--with-evidences`, and never affects violations.
 
-These keys can be set persistently in `rudof.toml` — see [`[shacl]`](../references/config.md#shacl--shacl-validation) in the config reference.
+You can set these keys in `rudof.toml`. See [`[shacl]`](../references/config.md#shacl--shacl-validation) in the configuration reference.
 
 ## Show the triples that the validation reads
 Use `--statistics` to show these numbers:
@@ -159,7 +159,7 @@ The triples that the validation reads can include triples of focus nodes that do
 The valid subgraph contains these triples:
 
 - The triples that the validation reads to check a conformant `(focus node, shape)` pair of a shape with targets.
-- The valid triples of each pair that a conformant pair relies on: its property shapes, and the shapes of its `sh:node`, `sh:and`, `sh:or`, `sh:xone` and `sh:qualifiedValueShape` constraints. This rule applies again to these pairs.
+- The valid triples of each pair that a conformant pair depends on. These are its property shapes, and the shapes of its `sh:node`, `sh:and`, `sh:or`, `sh:xone` and `sh:qualifiedValueShape` constraints. The same rule applies again to these pairs.
 - The triples that select a conformant focus node as a target, for example its `rdf:type` triple for `sh:targetClass`.
 
 The valid subgraph does not contain these triples:
@@ -169,7 +169,7 @@ The valid subgraph does not contain these triples:
 
 The invalid subgraph contains the triples that the validation reads and that are not in the valid subgraph. Thus, each triple that the validation reads is in one of the two subgraphs. If the validation reads a triple for a conformant pair, the triple is valid. This is also true when the validator reads the same triple for a pair that does not conform.
 
-To tell the pairs apart, the validation checks the focus nodes one at a time and the shapes one after the other, instead of in parallel, when it computes the subgraphs (with `--valid`, `--invalid` or `--statistics`). The report is the same.
+To compute the subgraphs (with `--valid`, `--invalid` or `--statistics`), the validation must tell the pairs apart. So it validates the focus nodes one at a time and the shapes one after the other, not in parallel. The report is the same.
 
 Each output has a format option: `--visited-format`, `--valid-format` and `--invalid-format`. The default format is `turtle`. A Turtle output declares the prefixes of the data. The `validate` command with `-M shacl` has the same options.
 
@@ -178,15 +178,9 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl --valid valid.ttl --invalid 
 ```
 
 ## Which shape caused a violation
-Each validation result names, in `sh:sourceShape`, the shape whose constraint failed. That
-is the shape that declares the constraint, not the shape it refers to: if a property shape
-of `:S` says `sh:node :T` and a value doesn't conform to `:T`, the result's source shape is
-that property shape (a blank node, unless you give it an IRI), as the SHACL specification
-requires.
+Each validation result names the shape whose constraint failed, in `sh:sourceShape`. This is the shape that declares the constraint, not the shape that the constraint refers to. For example, a property shape of `:S` has `sh:node :T`, and a value does not conform to `:T`. Then the source shape of the result is that property shape, as the SHACL specification requires. It is a blank node, unless you give it an IRI.
 
-To see *why* the value doesn't conform to `:T`, the results that made it fail are attached
-to the result as `sh:detail`, each with its own focus node and source shape. rudof does this
-for `sh:node`, `sh:and`, `sh:or` and `sh:xone`. For example, with these shapes:
+The result also explains why the value does not conform to `:T`. rudof attaches the results that made it fail as `sh:detail`, each with its own focus node and source shape. rudof does this for `sh:node`, `sh:and`, `sh:or` and `sh:xone`. For example, with these shapes:
 
 ```turtle
 :S a sh:NodeShape ;
@@ -216,17 +210,10 @@ and the data `:a :p :b . :b :p :a .`, the report (`-r turtle`) contains:
 ] .
 ```
 
-In the default `-r details` table, the nested results are listed under "Caused by
-(sh:detail)" in the Details column. Nested results do not have details of their own, so a
-chain of `sh:node` references shows one level of causes and the report stays small for long
-chains.
+In the default `-r details` table, the nested results are in the Details column, under "Caused by (sh:detail)". Nested results have no details of their own. So a chain of `sh:node` references shows one level of causes, and the report stays small for long chains.
 
 ## Recursive shapes
-A shape may reference itself, directly or through other shapes — for example, a `Person`
-shape whose `knows` property must itself point to a `Person`. Validating such a shape
-against data that actually contains a cycle (`:alice knows :bob`, `:bob knows :alice`)
-needs a rule for what happens when validation comes back around to a node it's already in
-the middle of checking. `--recursion-semantics` picks that rule:
+A shape can reference itself, directly or through other shapes. For example, the `knows` property of a `Person` shape must point to a `Person`. If the data has a cycle (`:alice knows :bob`, `:bob knows :alice`), the validation comes back to a node that it is still validating. `--recursion-semantics` sets the rule for this case:
 
 ```sh
 rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics lfp
@@ -234,35 +221,25 @@ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantic
 rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
 ```
 
-- `lfp` (least fixed point, the default) assumes a node caught in a cycle does **not** conform unless
-  that can be shown without relying on the cycle. A cycle with no independent way to
-  ground it — like `:alice`/`:bob` above, if nothing else establishes either of them as a
-  `Person` — ends up **not** conforming.
-- `gfp` (greatest fixed point) assumes a node caught in a cycle **does** conform, as long as that assumption
-  doesn't contradict anything else in the shape. The same cycle then **conforms**.
-- `none` rejects the shapes graph outright, as soon as it's loaded, before any data is
-  even checked:
+- `lfp` (least fixed point, the default): a node in a cycle does not conform, unless rudof can show conformance without the cycle. In the example above, if nothing else makes `:alice` or `:bob` a `Person`, the cycle does not conform.
+- `gfp` (greatest fixed point): a node in a cycle conforms, if that assumption contradicts nothing else in the shape. The same cycle then conforms.
+- `none` rejects the shapes graph when it loads, before any data is validated:
 
   ```sh
   $ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
   Error: SHACL error: ... Dependency graph has cycles: [_:b0, :Person]
   ```
 
-A shape with no cycles in it validates identically under all three, so there's no harm in
-leaving `--recursion-semantics` unset unless you actually have a recursive shape.
+A shape with no cycles gives the same result with all three values. If you have no recursive shapes, you can leave `--recursion-semantics` unset.
 
 `cautious` and `brave`, the names these modes had up to 0.3.26, are still accepted as
 aliases of `lfp` and `gfp`.
 
 ### Recursion and negation
 
-A cycle built only from monotonic constraints (`sh:and`, `sh:or`, `sh:node`, `sh:property`,
-`sh:minCount`, `sh:closed`, and similar) is always safe under `lfp`/`gfp`. A cycle
-that also carries a negating constraint (`sh:not`, `sh:xone`, `sh:qualifiedMaxCount`,
-`sh:qualifiedValueShapesDisjoint`) needs one more condition, *stratification*: every negating
-constraint in the cycle must target a shape that doesn't itself depend on any recursion —
-directly or transitively. Such a shape can always be resolved on its own, independently of
-the cycle it's negated from, so there's no ordering problem. A schema like this:
+A cycle of monotonic constraints only (`sh:and`, `sh:or`, `sh:node`, `sh:property`, `sh:minCount`, `sh:closed` and similar) is always safe with `lfp` and `gfp`.
+
+A cycle with a negating constraint (`sh:not`, `sh:xone`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint`) needs one more condition, stratification. Every negating constraint in the cycle must point to a shape that does not depend on recursion, directly or through other shapes. rudof can resolve such a shape on its own, apart from the cycle, so the order is not a problem. A schema like this one:
 
 ```turtle
 :PersonShape a sh:NodeShape ;
@@ -274,34 +251,19 @@ the cycle it's negated from, so there's no ordering problem. A schema like this:
     sh:property [ sh:path :isRobot ; sh:hasValue true ] .
 ```
 
-compiles and validates normally under both `lfp` and `gfp`: `sh:not :RobotShape` is
-checked exactly as it would be outside any cycle, and the recursive `:knows` property is
-still resolved per the chosen semantics.
+compiles and validates normally with `lfp` and `gfp`. rudof evaluates `sh:not :RobotShape` as it does outside a cycle, and resolves the recursive `:knows` property with the selected semantics.
 
-What's still rejected, under every `--recursion-semantics` value including `gfp`, is a
-negating constraint that reaches back into a cycle — its own, or a different recursive
-shape's. There's no order left to evaluate it in: whichever fixpoint gets picked for the
-negated shape, the negation's own meaning stops being simple to define. Use `rudof shacl -s
-shapes.ttl -r internal` to see how each shape in a schema is classified — *not recursive*,
-*positive recursive*, *stratified recursive*, or *non-stratified recursive* — including which
-ones would need this to be resolved.
+rudof still rejects a negating constraint that points back into a cycle, with every `--recursion-semantics` value. The cycle can be its own or the cycle of another recursive shape. There is no safe order to evaluate it, because the meaning of the negation depends on the result of the cycle.
+
+To see how rudof classifies each shape of a schema, run `rudof shacl -s shapes.ttl -r internal`. The classes are: not recursive, positive recursive, stratified recursive and non-stratified recursive.
 
 ## Validating against a SPARQL endpoint
 
-With an endpoint, rudof reads only the data the validation needs, through a cache, so that
-no lookup is sent twice. (Data in memory is first indexed by class, but over an endpoint that
-would ask for every triple, so it is skipped.) `--fetch-strategy` selects how the data is
-fetched:
+With an endpoint, rudof reads only the data that the validation needs, through a cache, so that it sends no lookup twice. For data in memory, rudof first builds an index by class. Over an endpoint, that index needs every triple, so rudof skips it. `--fetch-strategy` selects how rudof fetches the data:
 
 - `on-demand` (the default) fetches the data of each focus node when the validation needs
   it: about one request per focus node and path. Use it to validate a few nodes.
-- `by-shape` fetches the data shape by shape before the validation starts, following the
-  approach of Corman, Florenzano, Reutter and Savković, [*Validating SHACL constraints over a
-  SPARQL endpoint*](https://jreutter.ing.uc.cl/SHACL_19.pdf) (ISWC 2019).
-  rudof starts from the shapes with targets and moves to the shapes they reference, breadth
-  first. For each shape, one query fetches the data of up to 50 nodes, so the number of
-  queries depends on the shapes and not on the number of nodes. Use it to validate many
-  nodes.
+- `by-shape` fetches the data shape by shape before the validation starts. It follows the approach of Corman, Florenzano, Reutter and Savković, [*Validating SHACL constraints over a SPARQL endpoint*](https://jreutter.ing.uc.cl/SHACL_19.pdf) (ISWC 2019). rudof starts from the shapes with targets, and continues with the shapes that they reference, breadth first. For each shape, one query fetches the data of up to 50 nodes. So the number of queries depends on the shapes, not on the number of nodes. Use it to validate many nodes.
 
 ```sh
 rudof shacl-validate -s shapes.ttl -e wikidata --fetch-strategy by-shape
@@ -318,11 +280,7 @@ In a test with 40 focus nodes and a recursive shape, `on-demand` sent 124 querie
 - Each query is restricted, with `VALUES`, to the nodes the validation can reach: the
   targets, then the values of their paths, and so on. The paper's queries range over the whole
   graph, which is impractical on an endpoint the size of Wikidata.
-- rudof's own engine validates the fetched data in memory, instead of the paper's rule
-  saturation. It applies the same semantics for recursive shapes (see `--recursion-semantics`),
-  supports every constraint component, and gives the full report. Data the prefetch did not
-  anticipate (for example deeper than `prefetch_max_rounds` shape references, or read by a
-  SPARQL-based constraint) is fetched on demand, so the result does not change.
+- rudof validates the fetched data in memory with its own engine, instead of the rule saturation of the paper. It uses the same semantics for recursive shapes (see `--recursion-semantics`), supports every constraint component, and gives the full report. If the validation needs data that the prefetch did not get, rudof fetches it on demand, so the result does not change. For example, data deeper than `prefetch_max_rounds` shape references, or data that a SPARQL-based constraint reads.
 
 The targets themselves are still found with one query per target declaration: for
 `sh:targetClass`, all the instances of the class. On a large endpoint, prefer `sh:targetNode`

@@ -25,13 +25,13 @@ rudof data simple.ttl
 ```
 
 ## Converting between different RDF data syntaxes
-It is possible to specify the output format to serialize the RDF data using the `-r` option. Possible values are: rdfxml, ntriples, trig, etc.:
+The `-r` option sets the output format, for example `rdfxml`, `ntriples` or `trig`:
 
 ```sh
 rudof data -r rdfxml simple.ttl
 ```
 
-The output would be something like:
+The output is similar to this:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -61,7 +61,7 @@ rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/mast
 ```
 
 ## Merging RDF data
-The `data` command can also be used to parse more than one RDF data files, merge them and serialize them to any of the RDF formats supported.
+`data` can also read several RDF files, merge them, and write the result in any supported RDF format.
 
 We carse several files, merge and serialize them in any of the RDF supported formats.
 
@@ -69,9 +69,9 @@ We carse several files, merge and serialize them in any of the RDF supported for
 rudof data user.ttl simple.ttl -r rdfxml -o output.rdf
 ```
 
-> It is possible to serialize the files using a different format, like `ntriples`, `rdfxml`, etc.
+> You can also write the merged data in another format, such as `ntriples` or `rdfxml`.
 
-This merges multiple files given to the *same* `data` call. Inside `rudof shell`, where separate `data` calls can chain across a session, a second `data FILE` instead *replaces* the currently loaded data by default — add `--merge` to merge instead. See [shell](./shell.md#loading-data-again-replace-or-merge).
+This merges several files in the same `data` command. In `rudof shell`, you can run several `data` commands in a session. There, a second `data FILE` replaces the loaded data by default. Add `--merge` to merge. See [shell](./shell.md#loading-data-again-replace-or-merge).
 
 ## Reader mode
 `--reader-mode` says how much the parser checks what it reads. It applies to every command that
@@ -90,18 +90,16 @@ $ rudof data langstring.ttl
 Error: ... Parser error at line 3 between columns 16 and 30: The datatype of a literal without a language tag must not be rdf:langString
 ```
 
-In `lax` mode the document is assumed to be valid, which skips those checks and makes parsing
-faster, and what cannot be read at all is skipped instead of stopping the document. It is best
-effort.
+In `lax` mode, rudof assumes that the document is valid. It skips those checks, so parsing is faster. Parts that it cannot read at all are skipped, and the rest of the document is read.
 
 ```sh
 rudof data --reader-mode lax langstring.ttl
 ```
 
 ## RDF visualization
-It is possible to generate a visual representation of simple RDF graphs by using the `--result-format` option and selecting a visual format like `svg` or `png`.
+`data` can draw simple RDF graphs. Set `--result-format` to a visual format, such as `svg` or `png`.
 
-By default this is rendered with PlantUML, so it is necessary to have the PlantUML binary downloaded and available through the `PLANTUML` variable — see [convert: Prerequisites](./convert.md#prerequisites) for how to set it up, and for the `--viz-engine graphviz` alternative (which needs Graphviz's `dot` on `PATH` instead, no environment variable required).
+The default engine is PlantUML. It needs the PlantUML binary, with its path in the `PLANTUML` variable. See [convert: Prerequisites](./convert.md#prerequisites) for the setup. That page also describes the `--viz-engine graphviz` alternative, which needs the Graphviz `dot` command on the `PATH` and no environment variable.
 
 Another alternative is to use the `plantuml` result format to generate an intermediate file and pass that file to some PlantUML processor.
 

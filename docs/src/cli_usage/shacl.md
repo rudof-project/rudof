@@ -1,7 +1,6 @@
 # rudof shacl
 
-[SHACL](https://www.w3.org/TR/shacl/) is the W3C Recommendation for validating RDF data.
-That's why we have decided to provide some features that would help SHACL developers do some typical workflows.
+`rudof shacl` reads SHACL shapes and shows them, converts them to other formats, and shows how rudof classifies recursive shapes. [SHACL](https://www.w3.org/TR/shacl/) is the W3C Recommendation for the validation of RDF data.
 
 The SHACL command can be used to obtain information about a SHACL shapes graph.
 
@@ -61,9 +60,7 @@ rudof shacl -s simple_shacl.ttl -r rdfxml -o output.rdf
 ```
 
 ## Checking whether shapes are recursive
-`-r internal` shows `rudof`'s internal representation of the shapes graph, including a
-"Recursive shapes" section that classifies every shape that takes part in a cyclic shape
-reference:
+`-r internal` shows the internal representation of the shapes graph. It includes a "Recursive shapes" section, which classifies each shape in a cyclic shape reference:
 
 ```sh
 rudof shacl -s recursive_shapes.ttl -r internal
@@ -71,19 +68,11 @@ rudof shacl -s recursive_shapes.ttl -r internal
 
 Each recursive shape is reported as one of:
 
-- **positive recursive** — the cycle uses only monotonic constraints (`sh:and`, `sh:or`,
-  `sh:node`, `sh:property`, ...); supported under both `lfp` and `gfp`.
-- **stratified recursive** — the cycle also carries a negating constraint (`sh:not`,
-  `sh:xone`, ...), but it targets a shape outside of any recursion, so it can be resolved
-  independently; supported under both `lfp` and `gfp`.
-- **non-stratified recursive** — a negating constraint in the cycle reaches back into a
-  recursive shape (its own, or a different one's); no safe order exists to resolve it, so a
-  schema like this is always rejected, at `-s`/`--shapes` load time.
+- Positive recursive: the cycle uses only monotonic constraints (`sh:and`, `sh:or`, `sh:node`, `sh:property` and others). It works with `lfp` and `gfp`.
+- Stratified recursive: the cycle also has a negating constraint (`sh:not`, `sh:xone` and others), but it points to a shape outside any recursion. rudof can resolve that shape on its own. It works with `lfp` and `gfp`.
+- Non-stratified recursive: a negating constraint in the cycle points back into a recursive shape, its own or another. There is no safe order to resolve it. rudof always rejects such a schema when it loads `-s`/`--shapes`.
 
-Shapes that aren't part of any cycle are omitted from this section (or the whole section
-reads "none" if the schema has no recursion at all). See
-[Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation and how
-`--recursion-semantics` picks between `lfp` and `gfp`.
+The section does not list shapes outside cycles. If the schema has no recursion, the section shows "none". See [Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation, and for the choice between `lfp` and `gfp` with `--recursion-semantics`.
 
 ## Options
 

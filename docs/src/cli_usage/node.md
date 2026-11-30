@@ -30,7 +30,7 @@ We can obtain information about the node `:a` (or any other node) by running the
 rudof node --node "<http://example.org/a>" simple.ttl
 ```
 
-You can simplify the previous command using '-n' instead of '--node' and using the prefixed version of the URL, i.e. ':a' instead of the full URL as:
+You can write the previous command in a shorter form: `-n` instead of `--node`, and the prefixed name `:a` instead of the full IRI:
 
 ```sh
 rudof node -n :a simple.ttl
@@ -39,7 +39,7 @@ rudof node -n :a simple.ttl
 ## Obtaining information from URLs
 Most of the commands that require a filename can also be used with dereferentiable URLs. In case the filename starts by `http://` or `https://`, `rudof` will try to get the contents of those URLs and process them.
 
-In this way, the previous example could also be run as:
+So you can also run the previous example as:
 
 ```
 rudof node -n :a https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
@@ -71,13 +71,13 @@ rudof node -n "<http://example.org/a>" simple.ttl
 **Limitations.** The `://` heuristic is intentionally simple and will fail in some cases:
 
 - **URNs** (`urn:isbn:0451450523`), **`mailto:`**, and **`data:`** URIs do not contain `://` and will *not* be auto-wrapped, causing a parse error. Use angle brackets explicitly for these schemes.
-- A prefixed local name that happens to contain `://` (e.g. `ex:path//resource`) would be incorrectly treated as a full IRI.
+- A prefixed name that contains `://` (for example `ex:path//resource`) is treated as a full IRI by mistake.
 
 See [IRI normalization internals](../guides/iri-normalization.md) for details and planned improvements.
 
 ### Strict mode
 
-Pass `--strict-iris` to disable normalization entirely. Bare IRIs produce a clear parse error; angle brackets are always required. Use this in production pipelines or whenever non-`http` IRI schemes appear.
+Use `--strict-iris` to turn off normalization. Then angle brackets are always required, and a bare IRI gives a clear parse error. Use it in production pipelines, or if IRIs with schemes other than `http` appear.
 
 ```sh
 rudof node -n "<http://example.org/a>" simple.ttl --strict-iris
