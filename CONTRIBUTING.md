@@ -15,6 +15,7 @@ This page gets you started. The policies it links to explain how the project is 
 | Who decides what | [GOVERNANCE.md](./GOVERNANCE.md) |
 | How to behave | [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) |
 | How to report a vulnerability | [SECURITY.md](./SECURITY.md) |
+| What AI coding agents must follow in this repository | [AGENTS.md](./AGENTS.md) |
 
 Contributor documentation, including the [architecture overview](./dev-docs/architecture.md), lives in [`dev-docs/`](./dev-docs/). The [user manual](https://rudof-project.github.io/rudof/) is a separate site.
 

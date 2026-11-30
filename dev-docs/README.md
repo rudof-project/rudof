@@ -20,3 +20,7 @@ Start with [CONTRIBUTING.md](../CONTRIBUTING.md). It explains how to set up a de
 ## Crate internals
 
 Each crate documents its own internals in its README. crates.io shows that README as the crate home page. The [architecture page](./architecture.md#crates) links to every crate.
+
+## AI coding agents
+
+[`AGENTS.md`](../AGENTS.md) has the commands and conventions for AI coding agents. Claude Code reads it through [`.claude/CLAUDE.md`](../.claude/CLAUDE.md). The `.claude/` folder also has the shared skills (`pr` and `issue`), rules, hooks and settings. Personal Claude Code files stay out of git: `.gitignore` lists the shared files one by one.

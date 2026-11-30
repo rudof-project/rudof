@@ -1,5 +1,12 @@
-# Avoid .claude files to go to control version adding extra noise
-.claude/
+# Claude Code: everything under .claude/ is personal unless it is listed below.
+# The shared configuration (instructions, rules, skills, hooks, settings) is versioned.
+# Personal files (settings.local.json, CLAUDE.local.md, agent memory) stay out.
+.claude/*
+!.claude/CLAUDE.md
+!.claude/settings.json
+!.claude/rules/
+!.claude/skills/
+!.claude/hooks/
 
 # Cargo compiled files and executables
 /target/
@@ -37,7 +44,8 @@ bindings/python/python/pyrudof/_pyrudof.*.dylib
 
 **/proptest-regressions
 
-**/CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.local.md
 
 # Nix flake build result
 result
