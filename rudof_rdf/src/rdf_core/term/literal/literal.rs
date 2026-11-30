@@ -968,6 +968,28 @@ impl ConcreteLiteral {
     pub fn parse_datetime(s: &str) -> Result<XsdDateTime, String> {
         XsdDateTime::new(s).map_err(|e| e.to_string())
     }
+
+    /// Parses a signed int (-2147483648 to 2147483647) from its string representation.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the string cannot be parsed as an `i32`.
+    pub fn parse_int(s: &str) -> Result<i32, String> {
+        s.parse::<i32>().map_err(|e| format!("Cannot convert {s} to int: {e}"))
+    }
+
+    /// Checks the lexical form of an `xsd:date` (a valid calendar date, with an optional
+    /// timezone).
+    pub fn parse_date(s: &str) -> Result<oxsdatatypes::Date, String> {
+        s.parse::<oxsdatatypes::Date>()
+            .map_err(|e| format!("Cannot convert {s} to date: {e}"))
+    }
+
+    /// Checks the lexical form of an `xsd:time`.
+    pub fn parse_time(s: &str) -> Result<oxsdatatypes::Time, String> {
+        s.parse::<oxsdatatypes::Time>()
+            .map_err(|e| format!("Cannot convert {s} to time: {e}"))
+    }
 }
 
 // ============================================================================
@@ -1340,6 +1362,24 @@ fn check_literal_datatype(lexical_form: &str, datatype: &IriRef) -> Result<Concr
         XsdVocab::XSD_DATE_TIME,
         ConcreteLiteral::parse_datetime,
         ConcreteLiteral::datetime
+    );
+
+    // Checked, but kept as a DatatypeLiteral with its lexical form: there is no variant for
+    // their values, and ShEx and SHACL compare literals as RDF terms (issue #980)
+    let kept = || ConcreteLiteral::DatatypeLiteral {
+        lexical_form: lexical_form.to_string(),
+        datatype: datatype.clone(),
+    };
+    check_xsd_type!(XsdVocab::XSD_INT, ConcreteLiteral::parse_int, |_: i32| kept());
+    check_xsd_type!(
+        XsdVocab::XSD_DATE,
+        ConcreteLiteral::parse_date,
+        |_: oxsdatatypes::Date| kept()
+    );
+    check_xsd_type!(
+        XsdVocab::XSD_TIME,
+        ConcreteLiteral::parse_time,
+        |_: oxsdatatypes::Time| kept()
     );
 
     // Unknown or custom datatype: do not validate lexical form
