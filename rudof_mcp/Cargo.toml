@@ -2,7 +2,7 @@
 name = "rudof_mcp"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Model Context Protocol (MCP) server for rudof"
 documentation = "https://docs.rs/rudof_mcp"
 edition.workspace = true
 license.workspace = true

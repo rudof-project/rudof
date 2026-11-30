@@ -1,113 +1,14 @@
 # rudof_wasm
 
-WebAssembly bindings for [rudof](https://github.com/rudof-project/rudof):
-validate RDF data with **ShEx** or **SHACL**, and query it with **SPARQL**,
-from JavaScript, in the browser or in Node.js.
+[![npm](https://img.shields.io/npm/v/@rudof/rudof)](https://www.npmjs.com/package/@rudof/rudof)
 
-They are published to npm as [`@rudof/rudof`](https://www.npmjs.com/package/@rudof/rudof)
-(`npm install @rudof/rudof`); [npm/README.md](npm/README.md) is the package's README,
-with its usage. This file is about developing the bindings.
+WebAssembly bindings for [rudof](https://github.com/rudof-project/rudof). Use them from JavaScript, in the browser or in Node.js, to validate RDF data with ShEx, SHACL or PG-Schema, query it with SPARQL, convert schemas and generate synthetic data.
 
-All inputs are passed as strings, so anything that needs the filesystem, the
-network or native tools is not supported: reading files, dereferencing IRIs,
-ShEx `IMPORT`s (except with `readShexAsync` in builds with the `endpoints`
-feature) and rendering images. SPARQL queries over the data itself
-(SPARQL queries, SHACL-SPARQL constraints, the SPARQL SHACL engine, ShapeMap
-query selectors) run on Oxigraph's embedded store. Remote SPARQL endpoints are
-available in builds with the `endpoints` feature, which relies on JSPI, and
-which the npm package ships as `@rudof/rudof/endpoints` (see
-[Remote SPARQL endpoints](#remote-sparql-endpoints)).
+The bindings are published to npm as [`@rudof/rudof`](https://www.npmjs.com/package/@rudof/rudof). The package README, [npm/README.md](npm/README.md), describes its installation and use. This file describes the full API and the development of the bindings.
 
-## Building
+All inputs are strings. Features that need the file system, the network or native tools are not available: file reads, IRI dereference, ShEx `IMPORT` and image rendering. The exception is `readShexAsync` with the `endpoints` feature, which can follow `IMPORT`. SPARQL over the loaded data runs on the embedded Oxigraph store: SPARQL queries, SHACL-SPARQL constraints, the SPARQL SHACL engine and ShapeMap query selectors. Remote SPARQL endpoints need the `endpoints` feature, which uses JSPI. The npm package ships it as `@rudof/rudof/endpoints`. See [Remote SPARQL endpoints](#remote-sparql-endpoints).
 
-You need the `wasm32-unknown-unknown` target and a `wasm-bindgen-cli` whose
-version matches the `wasm-bindgen` crate in `Cargo.lock`:
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --locked --version <version of wasm-bindgen in Cargo.lock>
-./build.sh
-```
-
-`build.sh` assembles the npm package in `pkg/`:
-
-- `pkg/package.json`: [npm/package.json](npm/package.json), with the version of
-  the workspace
-- `pkg/web/`: an ES module for browsers and bundlers (`wasm-bindgen --target web`)
-- `pkg/node/`: a CommonJS module for Node.js (`wasm-bindgen --target nodejs`),
-  which loads the same `.wasm` file as `pkg/web/`
-- `pkg/endpoints/`: the same two modules (`web/` and `node/`), built with every
-  feature and the `endpoints` feature (see
-  [Remote SPARQL endpoints](#remote-sparql-endpoints))
-
-`import "@rudof/rudof"` and `require("@rudof/rudof")` pick `node/` in Node.js and `web/`
-everywhere else (`exports` in `package.json`); `@rudof/rudof/web` and `@rudof/rudof/node`
-select one explicitly. `@rudof/rudof/endpoints`, `@rudof/rudof/endpoints/web` and
-`@rudof/rudof/endpoints/node` do the same with `endpoints/`.
-
-`build.sh` builds with the `wasm-release` profile of the workspace, which
-optimizes for size (`opt-level = "z"`, LTO, one codegen unit). If `wasm-opt`
-(from [binaryen](https://github.com/WebAssembly/binaryen), e.g.
-`npm install -g binaryen`) is installed, it also uses it to shrink the `.wasm`
-by about 40%; releases require it (`RUDOF_WASM_OPT=required`).
-
-`npm/smoke-test.sh` packs `pkg/` with `npm pack`, installs the tarball in an
-empty project and uses it with `require`, `import` and the web build, as CI
-does. `examples/node.cjs` (`node examples/node.cjs`) uses `pkg/` directly, and
-`examples/index.html` uses it in a browser (serve this directory over HTTP,
-e.g. with `python3 -m http.server`, and open `/examples/index.html`).
-
-## Publishing
-
-The [npm workflow](../../.github/workflows/npm.yml) publishes the package when
-a GitHub release is published (see `release.yml`), with the version of the
-workspace; release candidates (`X.Y.Z-rc.N`) get the `next` tag instead of
-`latest`. It can also be run by hand, as a dry run by default.
-
-### Smaller builds
-
-RDF data, ShEx, SHACL and SPARQL are always included. Other parts of the API
-are Cargo features, all enabled by default, which can be left out to get a
-smaller `.wasm`:
-
-| Feature | Methods |
-|---------|---------|
-| `conversion` | `convertSchemas`, and UML output in `serializeCurrentShex` |
-| `comparison` | `compareSchemas` |
-| `dctap` | `readDctap`, `serializeDctap`, `resetDctap` |
-| `pgschema` | `readPgschema`, `serializePgschema`, `readTypemap`, `validatePgschema`, `serializePgschemaValidationResults` and their resets, and property graph data (`readData(data, "pg")`) |
-| `rdf-config` | `readRdfConfig`, `serializeRdfConfig`, `resetRdfConfig` |
-
-`endpoints` is a further feature, off by default because the `.wasm` it
-produces only loads in runtimes with JSPI: see
-[Remote SPARQL endpoints](#remote-sparql-endpoints).
-
-`RUDOF_WASM_FEATURES` selects the features that `build.sh` builds `pkg/web/`
-and `pkg/node/` with (`pkg/endpoints/` always has every feature):
-
-```sh
-RUDOF_WASM_FEATURES="" ./build.sh                 # none: data, ShEx, SHACL, SPARQL
-RUDOF_WASM_FEATURES="conversion,dctap" ./build.sh # only these
-```
-
-Methods of features that are left out are not generated, so they are missing
-from the `.d.ts` files too.
-
-Sizes of the `.wasm` built by `build.sh` before `wasm-opt`, which shrinks it
-by about 40% more (to 6.0 MB, 2.2 MB gzipped, with every feature):
-
-| Features | Size | Gzipped |
-|----------|------|---------|
-| all (default) | 9.5 MB | 2.7 MB |
-| none | 7.4 MB | 2.1 MB |
-| only `conversion` | 8.5 MB | 2.4 MB |
-| only `pgschema` | 8.1 MB | 2.3 MB |
-| only `dctap`, `rdf-config` or `comparison` | 7.5 MB | 2.1 MB |
-
-The features are those of `rudof_lib`, which can be used in the same way by
-other crates.
-
-## API
+## Usage
 
 The bindings are built on `rudof_lib` and mirror the
 [Python bindings](../python): a `Rudof` class keeps a session (loaded data,
@@ -158,8 +59,8 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 Everything in the Python bindings is available, except what needs files or
 native libraries: `read_map_state`, `compile_shex_to_file` and
 `read_shex_precompiled` (which take file paths), property graph databases
-(`connect_pg_db`, `pg_db_ddl`, `load_pg_db`, `query_cypher`) and data
-generation. `dereference` is there for completeness, but throws a `DataError`:
+(`connect_pg_db`, `pg_db_ddl`, `load_pg_db`, `query_cypher`). Data generation
+is the free function `generate` (see [One-shot functions](#one-shot-functions)). `dereference` is there for completeness, but throws a `DataError`:
 it needs blocking network access. `listEndpoints` returns `[]` unless the
 module is built with the `endpoints` feature (see
 [Remote SPARQL endpoints](#remote-sparql-endpoints)). Conversions that render
@@ -177,7 +78,7 @@ no current directory to derive a base IRI from, so the default configuration
 enables `auto_base`: relative IRIs are resolved against `http://base` unless a
 base is given, either as an argument or with `base_iri` in the configuration.
 
-### One-shot validation
+### One-shot functions
 
 ```ts
 validateShex(data: string, schema: string, shapemap: string,
@@ -185,7 +86,13 @@ validateShex(data: string, schema: string, shapemap: string,
 validateShacl(data: string, shapes: string, dataFormat?: string,
               shapesFormat?: string, base?: string,
               mode?: "native" | "sparql"): ShaclValidationReport
+generate(schema: string, schemaFormat: string, config?: string,
+         entities?: number, seed?: number): GeneratedData
 ```
+
+`generate` returns the generated RDF (Turtle) and a ShapeMap for the generated
+nodes. From a PG-Schema, it also returns the property graph and its type map.
+The npm [README](npm/README.md#data-generation) has an example.
 
 ### Results
 
@@ -289,7 +196,99 @@ Things to know:
 - Browser: serve this directory over HTTP (e.g. `python3 -m http.server`) and
   open `examples/index.html`.
 
-## Testing
+## Development
+
+### Building
+
+You need the `wasm32-unknown-unknown` target and a `wasm-bindgen-cli` whose
+version matches the `wasm-bindgen` crate in `Cargo.lock`:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --locked --version <version of wasm-bindgen in Cargo.lock>
+./build.sh
+```
+
+`build.sh` assembles the npm package in `pkg/`:
+
+- `pkg/package.json`: [npm/package.json](npm/package.json), with the version of
+  the workspace
+- `pkg/web/`: an ES module for browsers and bundlers (`wasm-bindgen --target web`)
+- `pkg/node/`: a CommonJS module for Node.js (`wasm-bindgen --target nodejs`),
+  which loads the same `.wasm` file as `pkg/web/`
+- `pkg/endpoints/`: the same two modules (`web/` and `node/`), built with every
+  feature and the `endpoints` feature (see
+  [Remote SPARQL endpoints](#remote-sparql-endpoints))
+
+`import "@rudof/rudof"` and `require("@rudof/rudof")` pick `node/` in Node.js and `web/`
+everywhere else (`exports` in `package.json`); `@rudof/rudof/web` and `@rudof/rudof/node`
+select one explicitly. `@rudof/rudof/endpoints`, `@rudof/rudof/endpoints/web` and
+`@rudof/rudof/endpoints/node` do the same with `endpoints/`.
+
+`build.sh` builds with the `wasm-release` profile of the workspace, which
+optimizes for size (`opt-level = "z"`, LTO, one codegen unit). If `wasm-opt`
+(from [binaryen](https://github.com/WebAssembly/binaryen), e.g.
+`npm install -g binaryen`) is installed, it also uses it to shrink the `.wasm`
+by about 40%; releases require it (`RUDOF_WASM_OPT=required`).
+
+`npm/smoke-test.sh` packs `pkg/` with `npm pack`, installs the tarball in an
+empty project and uses it with `require`, `import` and the web build, as CI
+does. `examples/node.cjs` (`node examples/node.cjs`) uses `pkg/` directly, and
+`examples/index.html` uses it in a browser (serve this directory over HTTP,
+e.g. with `python3 -m http.server`, and open `/examples/index.html`).
+
+### Publishing
+
+The [npm workflow](../../.github/workflows/npm.yml) publishes the package when
+a GitHub release is published (see `release.yml`), with the version of the
+workspace; release candidates (`X.Y.Z-rc.N`) get the `next` tag instead of
+`latest`. It can also be run by hand, as a dry run by default.
+
+### Smaller builds
+
+RDF data, ShEx, SHACL and SPARQL are always included. Other parts of the API
+are Cargo features, all enabled by default, which can be left out to get a
+smaller `.wasm`:
+
+| Feature | Methods |
+|---------|---------|
+| `conversion` | `convertSchemas`, and UML output in `serializeCurrentShex` |
+| `comparison` | `compareSchemas` |
+| `dctap` | `readDctap`, `serializeDctap`, `resetDctap` |
+| `pgschema` | `readPgschema`, `serializePgschema`, `readTypemap`, `validatePgschema`, `serializePgschemaValidationResults` and their resets, and property graph data (`readData(data, "pg")`) |
+| `rdf-config` | `readRdfConfig`, `serializeRdfConfig`, `resetRdfConfig` |
+| `generate` | `generate`: synthetic data from ShEx, SHACL or PG-Schema schemas |
+
+`endpoints` is a further feature, off by default because the `.wasm` it
+produces only loads in runtimes with JSPI: see
+[Remote SPARQL endpoints](#remote-sparql-endpoints).
+
+`RUDOF_WASM_FEATURES` selects the features that `build.sh` builds `pkg/web/`
+and `pkg/node/` with (`pkg/endpoints/` always has every feature):
+
+```sh
+RUDOF_WASM_FEATURES="" ./build.sh                 # none: data, ShEx, SHACL, SPARQL
+RUDOF_WASM_FEATURES="conversion,dctap" ./build.sh # only these
+```
+
+Methods of features that are left out are not generated, so they are missing
+from the `.d.ts` files too.
+
+Sizes of the `.wasm` built by `build.sh` before `wasm-opt`, which shrinks it
+by about 40% more (to 6.0 MB, 2.2 MB gzipped, with every feature):
+
+| Features | Size | Gzipped |
+|----------|------|---------|
+| all (default) | 9.5 MB | 2.7 MB |
+| none | 7.4 MB | 2.1 MB |
+| only `conversion` | 8.5 MB | 2.4 MB |
+| only `pgschema` | 8.1 MB | 2.3 MB |
+| only `dctap`, `rdf-config` or `comparison` | 7.5 MB | 2.1 MB |
+
+The features are those of `rudof_lib`, which can be used in the same way by
+other crates.
+
+### Testing
 
 The tests in `tests/` run natively and on `wasm` (`tests/js_api.rs`, which
 checks the values and errors seen by JavaScript, only on `wasm`):
@@ -299,3 +298,7 @@ cargo test -p rudof_wasm
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
   cargo test -p rudof_wasm --target wasm32-unknown-unknown
 ```
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

@@ -1,12 +1,56 @@
-# ShEx testsuite
+# shex_testsuite
 
-This module contains the code that runs the ShEx testsuite for the ShEx implementation written in Rust.
+A runner for the [ShEx test suite](https://github.com/shexSpec/shexTest). It runs the validation, schema and negative syntax tests against the rudof ShEx implementation, and reports the results.
 
-It has a command line interface that can be used to run some specific tests.
+This crate is part of [rudof](https://github.com/rudof-project/rudof). It is not published to crates.io.
 
-# Usage
+## Setup
 
+The test suite is a git submodule in `shex_testsuite/shexTest`. Run this command in the repository root:
+
+```sh
+git submodule update --init --recursive
 ```
+
+## Usage
+
+Run the validation tests. With no options, the runner uses `shex_testsuite/shexTest/validation/manifest.jsonld` and prints a summary:
+
+```sh
+cargo run -p shex_testsuite
+```
+
+```text
+Passed: 1195, Failed: 0, Skipped: 0, Not implemented: 0
+```
+
+Make sure that the well-formed schemas are read, and show the failed tests:
+
+```sh
+cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/schemas/manifest.jsonld -f schemas -p failed
+```
+
+Run one test by name:
+
+```sh
+cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -e nPlus1
+```
+
+Run the tests that have a trait:
+
+```sh
+cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -t sht:TriplePattern
+```
+
+Run the tests with the ShExC schemas (`shexc`) or the ShExJ schemas (`shexj`):
+
+```sh
+cargo run -p shex_testsuite -- -p failed-simple --shex_syntax shexc
+```
+
+## Options
+
+```text
 Usage: shex_testsuite [OPTIONS]
 
 Options:
@@ -18,8 +62,10 @@ Options:
           [default: collect-errors] [possible values: collect-errors, fail-first-error]
   -f, --manifest_mode <MANIFEST_MODE>
           [possible values: schemas, validation, negative-syntax, negative-structure]
+  -s, --shex_syntax <SHEX_SYNTAX>
+          [possible values: shexj, shexc]
   -p, --print_result_mode <PRINT_RESULT_MODE>
-          [default: basic] [possible values: basic, failed, passed, not-implemented, all]
+          [default: basic] [possible values: basic, failed-simple, failed, passed, not-implemented, all, traits-failed, traits-failed-names, traits-failed-skipped-names, traits-passed-and-failed]
   -e, --entry <Entry names>
 
   -t, --trait <Trait names>
@@ -30,54 +76,8 @@ Options:
           Print version
 ```
 
-### Validation tests
+The `config.toml` file sets the default manifest mode and ShEx syntax, and lists the tests that the runner excludes.
 
-By default it runs the validation tests and shows some statistics
+## License
 
-```sh
-cargo run -p shex_testsuite
-Passed: 1062, Failed: 82, Skipped: 22, Not implemented: 0
-```
-
-### Check that the well-formed schemas are read
-
-```sh
-cargo run -p shex_testsuite -- -p failed -m shex_testsuite/shexTest/schemas/manifest.jsonld -f schemas
-```
-
-### Run a concrete test by name
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -e nPlus1
-```
-
-
-### Run tests of some specific trait
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -t sht:TriplePattern
-```
-
-### To choose between running the tests with JSON-LD or Compact syntax
-
-ShExC syntax
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -p failed-simple --shex_syntax shexc
-. . .
-Passed: 1063, Failed: 81, Skipped: 22, Not implemented: 0
-```
-
-JSON-LD syntax
-
-```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -p failed-simple --shex_syntax shexj
-. . .
-Passed: 1062, Failed: 82, Skipped: 22, Not implemented: 0
-```
-
-At this moment the main difference between both is:
-
-```
-nPlus1
-```
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

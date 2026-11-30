@@ -2,7 +2,7 @@
 name = "rudof_rdf_sink"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Destinations (sinks) for the RDF triples that rudof produces"
 documentation = "https://docs.rs/rudof_rdf_sink"
 edition.workspace = true
 license.workspace = true

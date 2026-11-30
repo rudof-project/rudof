@@ -1,80 +1,110 @@
-# `rudof_lib`
+# rudof_lib
 
-  `rudof_lib` centralizes Rudof functionality for programmatic use. At a high level it supports:
+[![crates.io](https://img.shields.io/crates/v/rudof_lib.svg)](https://crates.io/crates/rudof_lib)
+[![docs.rs](https://img.shields.io/docsrs/rudof_lib)](https://docs.rs/rudof_lib)
 
-  - Loading and serializing RDF and PG data.
-  - Loading, checking, serializing and validating ShEx schemas.
-  - Loading, serializing and validating SHACL shapes.
-  - Loading, serializing and validating PGSchemas.
-  - Loading, running and serializing SPARQL queries and query results.
-  - Converting and comparing schemas between supported formats.
-  - Loading and serializing DCTAP and Service Descriptions.
-  - Generating synthetic data from schemas.
+The main rudof library. It gives one entry point, the `Rudof` struct, to all the rudof features:
 
-  **Primary goals**:
-  - Provide a stable, ergonomic entry point (`Rudof`) that acts as a facade
-    over specialized crates.
-  - Expose operations via builder-style (fluent) interfaces so integrations
-    can compose and reuse behavior safely.
-  - Keep a clear separation between the public API, concrete implementations, and shared types/formats/errors.
+- Load and serialize RDF data and property graph data.
+- Load, check, serialize and validate ShEx schemas.
+- Load, serialize and validate SHACL shapes.
+- Load, serialize and validate PG-Schemas.
+- Load, run and serialize SPARQL queries and their results.
+- Convert and compare schemas.
+- Load and serialize DCTAP profiles, rdf-config documents and SPARQL service descriptions.
+- Generate synthetic data from schemas.
 
-  ## Architecture and Package Structure
+This crate is part of [rudof](https://github.com/rudof-project/rudof). The `rudof` command line tool, the Python package and the WebAssembly package all use it.
 
-  The package structure is organized to make the public API small and stable
-  while keeping implementations modular and testable. Below is a more detailed description of the main files and folders, what to expect inside them and the conventions used by the crate.
+## Installation
 
-  - **src/lib.rs**: crate root and public re-exports (`Rudof`, `RudofConfig`, errors and formats).
+```sh
+cargo add rudof_lib
+```
 
-  - **src/rudof.rs**: the `Rudof` struct and the builder-returning API.
-    This is the façade object: it holds the runtime state (loaded data, current schemas, etc.) and exposes domain-specific methods that return builders (e.g.`load_shex_schema()`, `validate_shacl()`, `run_query()`). The builders delegate to implementation functions located under `src/api/*/implementations`.
+RDF data, ShEx, SHACL and SPARQL are always available. The other subsystems are optional, so that you can make smaller builds, for example for WebAssembly.
 
-  - **src/rudof_config.rs**: configuration handling and defaults (`RudofConfig`).
+| Feature | Default | Description |
+| --- | --- | --- |
+| `sparql` | yes | SPARQL queries and endpoints. |
+| `comparison` | yes | Schema comparison. |
+| `conversion` | yes | Schema conversion (for example ShEx to UML and SHACL to ShEx), and UML and image output of ShEx schemas. |
+| `dctap` | yes | DCTAP profiles. |
+| `pg-db` | yes | The embedded property graph database (`lbug`, a C++ library). Native targets only. |
+| `pgschema` | yes | PG-Schemas and property graph data. |
+| `rdf-config` | yes | rdf-config documents. |
+| `qlever` | no | The QLever backend, which runs in Docker. |
+| `jspi` | no | Remote SPARQL endpoints on WebAssembly, through the JavaScript `fetch` function and JSPI. |
+| `http-client` | no | Lets a `SERVICE` clause in a query or a SHACL-SPARQL constraint on in-memory data reach remote endpoints. Native targets only. |
 
-  - **src/api/**: domain contracts (traits), builders and the bridge to
-    implementations. Each domain (for example `data`, `shex`, `shacl`,
-    `query`, `conversion`, etc.) contains three subparts:
-    - **builders/**: the public builder types (`*Builder`) that callers
-      instantiate via `Rudof` methods. Builders configure the operation
-      and finally call an implementation function when executed.
-    - **implementations/**: concrete operation code that performs the
-      logic using `Rudof` and the configured inputs.
-    - **trait definition** (in the domain module): describe the
-      operations offered.
+## Usage
 
-  - **src/errors/**: domain-specific error types and the unified
-    `RudofError`. Errors are defined per-domain and composed into a top-level
-    error to provide predictable error handling for callers.
+Each operation starts with a method call on a `Rudof` instance. The method returns a builder for the operation. You chain options on the builder, and then call `.execute()`.
 
-  - **src/formats/**: enums for input/serialization formats.
+```rust
+use rudof_lib::{Rudof, RudofConfig};
+use rudof_lib::formats::{InputSpec, ShExFormat, ResultShExValidationFormat};
+use std::str::FromStr;
 
-  - **src/types/**: shared domain types (for example `Data`,
-    `QueryResult`, `shex_statistics`, and other cross-cutting structs).
+let mut rudof = Rudof::new(RudofConfig::default());
 
-  - **src/utils/**: internal utility helpers.
+let data = vec![InputSpec::from_str(r#"
+    prefix : <http://example.org/>
+    :alice :name "Alice" .
+"#)?];
+rudof.load_data().with_data(&data).execute()?;
 
-  - **src/default_config.toml**: embedded TOML configuration used by
-    `RudofConfig::new()`.
+let schema = InputSpec::from_str(r#"
+    prefix : <http://example.org/>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+    :Person { :name xsd:string }
+"#)?;
+rudof.load_shex_schema(&schema).with_shex_schema_format(&ShExFormat::ShExC).execute()?;
 
-  - **Tests**: unit tests are located in the implementations submodules
-    (`.../implementations/tests`).
+let shapemap = InputSpec::from_str("<http://example.org/alice>@<http://example.org/Person>")?;
+rudof.load_shapemap(&shapemap).execute()?;
+rudof.validate_shex().execute()?;
 
-  ## Main dependencies
+rudof.serialize_shex_validation_results(&mut std::io::stdout())
+    .with_result_shex_validation_format(&ResultShExValidationFormat::Compact)
+    .execute()?;
+```
 
-  The following dependencies provide the foundational building blocks that rudof_lib composes to deliver its functionality. By delegating specialized tasks to these well-defined components, the library maintains a clean architecture, promotes reuse, and ensures that each concern remains independently extensible.
+The [Rust library section](https://rudof-project.github.io/rudof/library/rust.html) of the user manual has examples for every domain: data, ShEx, SHACL, property graphs, SPARQL, conversion and data generation.
 
-  - `dctap`
-  - `rudof_iri`
-  - `prefixmap`
-  - `pgschema`
-  - `rdf_config`
-  - `rudof_generate`
-  - `rudof_rdf`
-  - `shacl_ast`
-  - `shacl_ir`
-  - `shacl_rdf`
-  - `shacl_validation`
-  - `shapes_comparator`
-  - `shapes_converter`
-  - `shex_ast`
-  - `shex_validation`
-  - `sparql_service`
+## Documentation
+
+- See the [API reference](https://docs.rs/rudof_lib) for all public types and functions.
+- The [user manual](https://rudof-project.github.io/rudof/) describes the same operations through the `rudof` command line tool.
+
+## Internals
+
+The package structure keeps the public API small and stable, and the implementations modular and testable.
+
+| Path | Content |
+| --- | --- |
+| `src/lib.rs` | The crate root. It re-exports `Rudof`, `RudofConfig`, the errors and the formats. |
+| `src/rudof.rs` | The `Rudof` struct, which holds the state (loaded data, schemas, results). Its methods return builders, grouped by domain. |
+| `src/config/` | `RudofConfig`: the configuration, its layered discovery and the logging configuration. |
+| `src/api/` | One folder per domain (`data`, `shex`, `shacl` and more). Each folder has a trait that describes the operations, `builders/` with the public builder types, and `implementations/` with the code that runs each operation. |
+| `src/formats/` | Enums for input and output formats, for example `ShExFormat`, `InputSpec` and `ConversionFormat`. |
+| `src/types/` | Shared domain types, for example `Data` and `QueryResult`. |
+| `src/errors/` | One error type per domain, and the top-level `RudofError` that combines them. |
+| `src/display/` | Text rendering of results. |
+| `src/utils/` | Internal helpers. |
+
+### Staging internals
+
+- A rollback costs the size of the staged changes, not the size of the graph. Each triple-level change is journaled with its exact inverse. A change that the graph did not make journals nothing.
+- `load_data`, `dereference` and `reset_data` cannot be inverted triple by triple. Before they run, the frame takes a copy-on-write snapshot of the session data.
+- The snapshot is cheap to take but not cheap to keep. The in-memory backend holds its graph behind an `Arc`, so `journal_snapshot` clones a handle. The first write that finds the handle shared copies the graph through `Arc::make_mut`. The cost is one copy of the graph per frame that takes a snapshot. A second `load_data` in the same frame finds the snapshot (`StagingFrame::has_snapshot`) and copies nothing. `reset_data` replaces the data, so it copies nothing and only keeps the old graph.
+- Each nested frame takes its own snapshot. Two nested frames that both load data hold three versions of the graph at the same time.
+- Every write to the data must be journaled. The journal helpers are in `api::data::staging`. If no frame is open, they do nothing. Call `journal_added` or `journal_removed` after a triple-level write, and `journal_snapshot` before a write that cannot be inverted. The raw accessor `utils::rdf_data_mut_unjournaled` has this name as a warning: a write through it without a journal call cannot be rolled back. `reset_all` is the only exception: it drops the open frames.
+
+### Dependencies
+
+The main internal dependencies are `rudof_rdf`, `rudof_rdf_sink`, `rudof_viz`, `rudof_config`, `shex_ast`, `shex_validation`, `shacl`, `sparql_service` and `rudof_generate`. The optional features add `dctap`, `pgschema`, `rdf_config`, `shapes_converter`, `shapes_comparator` and `lbug`.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

@@ -1,69 +1,143 @@
-# `rudof_cli`
+# rudof_cli
 
-The command-line interface for the Rudof toolkit, that provides a comprehensive suite of tools for working with RDF data and schema languages. It enables users to inspect and validate RDF data using ShEx or SHACL, as well as convert between different RDF modeling languages such as ShEx, SHACL, and DCTAP.
+[![crates.io](https://img.shields.io/crates/v/rudof_cli.svg)](https://crates.io/crates/rudof_cli)
+[![docs.rs](https://img.shields.io/docsrs/rudof_cli)](https://docs.rs/rudof_cli)
 
-## Architecture and Package Structure
+The `rudof` command line tool. It inspects RDF data and validates it with ShEx, SHACL or PG-Schema. It also runs SPARQL queries and converts between data modeling languages such as ShEx, SHACL and DCTAP. Other commands generate synthetic data, and start an interactive shell or an MCP server.
 
-The `rudof_cli` crate is organized around a **command pattern** with the following layers:
+This crate is part of [rudof](https://github.com/rudof-project/rudof).
 
-### 1. CLI Layer (`cli/`)
+## Installation
 
-Handles command-line argument parsing using Clap, defining the user interface and available commands.
+```sh
+cargo install rudof_cli
+```
 
-- **`parser.rs`**: Defines the complete CLI structure using Clap's derive macros, including all commands, subcommands, and their arguments.
+The crate installs two binaries:
 
-- **`wrappers.rs`**: Provides CLI-friendly wrappers for core library types using a macro-based approach. This abstraction layer keeps the CLI parsing separate from the core library, allowing independent evolution of both.
+| Binary | Purpose |
+| --- | --- |
+| `rudof` | The command line tool. |
+| `rudof-completions` | Generates shell completion scripts. |
 
-### 2. Command Layer (`commands/`)
+The [installation page](https://rudof-project.github.io/rudof/general/installation.html) of the user manual describes the other ways to install rudof: release binaries, Debian packages, Nix and Docker.
 
-Implements each command using a unified trait-based approach defined in `commands/base.rs`:
+## Usage
 
-- **`base.rs`**: The foundation of the command system, containing three key components:
-  
-  - **`Command` trait**: The core interface that all commands must implement.
-  
-  - **`CommandContext`**: The shared execution environment.
-  
-  - **`CommandFactory`**: A **factory pattern** implementation that maps CLI command variants to their corresponding `Command` trait objects, centralizing command instantiation logic.
+```sh
+rudof validate examples/user.ttl --schema examples/user.shex --shapemap examples/user.sm
+```
 
-- **Individual command modules** (`shex.rs`, `shacl.rs`, `validate.rs`, etc.): Each implements the `Command` trait to provide specific functionality.
+Run `rudof --help` for the list of commands, and `rudof <command> --help` for the options of one command. The [CLI reference](https://rudof-project.github.io/rudof/cli_usage/index.html) of the user manual documents every command.
 
-### 3. Output Layer (`output/`)
+## Documentation
 
-Manages output formatting with automatic color support detection and configurable writers.
+- The [user manual](https://rudof-project.github.io/rudof/).
+- The [API reference](https://docs.rs/rudof_cli). The library part of the crate is for internal use.
 
-- **`color.rs`**: Detects terminal color capabilities
-- **`writer.rs`**: Creates appropriate output writers (stdout, files, etc.)
+## Internals
 
-### Command Lifecycle
+The crate uses the command pattern, in three layers.
 
-The `main.rs` orchestrates the complete command lifecycle:
+### CLI layer: cli/
 
-1. **Setup**: Initialize logging with tracing, load environment variables, configure signal handling
-2. **Parsing**: Parse CLI arguments using Clap into structured `Command` enum
-3. **Factory**: Use `CommandFactory::create()` to instantiate the appropriate command
-4. **Context**: Build `CommandContext` with configuration, output writers, and color support
-5. **Execution**: Call `command.execute(&mut ctx)` to run the command logic
+- `parser/` defines the command line with the Clap derive macros. It has one file per command (`data.rs`, `shex.rs`, `query.rs` and more) and a shared `base.rs` with the `Command` enum. Shared arguments are in `CommonArgsAll`, `CommonArgsNoBackend` and `CommonArgsOutputForceOverWrite`.
+- `wrappers/` holds CLI versions of the library enums, one file per domain. The `cli_wrapper!` macro generates each wrapper: a Clap `ValueEnum`, the conversions to and from the library type, and the help text. The parser uses only these wrapper types, so the command line and the library can change independently.
+- `prefix_expand.rs` expands prefixed names in arguments, for example `es:E10`.
 
-## Dependencies
+### Command layer: commands/
 
-### Main Dependencies
+- `base.rs` defines the core of the command system:
+  - The `Command` trait, with `execute(&self, ctx: &mut CommandContext)` and `name(&self)`.
+  - `CommandContext`, the shared environment of a command: the output writer, a configured `Rudof` instance, the debug level and the color support. `CommandContext::from_cli` loads the configuration, creates the `Rudof` instance and the writer, and detects the terminal capabilities.
+  - `CommandFactory::create`, which maps each `Command` enum variant to a boxed `Command` object.
+  - `extract_common`, which gets the shared arguments of each command.
+- One module per command (`shex.rs`, `shacl_validate.rs`, `query.rs` and more). Each command converts the wrapper types to library types, calls `rudof_lib`, and writes the result to the context writer.
 
-The CLI relies on the following external crates:
+### Output layer: output/
 
-- **`clap`**: Command-line argument parsing with derive macros
-- **`clap_complete`** / **`clap_complete_nushell`**: Shell completion generation
-- **`tokio`**: Async runtime for concurrent operations
-- **`anyhow`** / **`thiserror`**: Error handling
-- **`tracing`** / **`tracing-subscriber`**: Structured logging
-- **`tabled`**: Table formatting for output
-- **`supports-color`**: Terminal color capability detection
-- **`clientele`**: CLI utility helpers
+- `color.rs` decides whether to use color (always, never or auto). It reads `FORCE_COLOR` and `NO_COLOR`, detects the terminal with `supports-color`, and caches the result.
+- `writer.rs` creates the writer: stdout with color detection, or a file without color. It refuses to overwrite a file unless the user passes `--force-overwrite`.
+- `error_display.rs` formats errors for the user.
 
-## MCP Registry
+### Other modules
 
-The `rudof` binary embeds an MCP (Model Context Protocol) server, invoked as `rudof mcp`, that exposes Rudof's RDF, ShEx, SHACL, and SPARQL capabilities to MCP-compatible clients. See the [`rudof_mcp` crate](https://crates.io/crates/rudof_mcp) for the full feature list.
+| Module | Purpose |
+| --- | --- |
+| `shell/` | The interactive shell (`rudof shell`), built on `rustyline`: the read-eval-print loop and the completer. |
+| `generator/completions.rs` | The `rudof-completions` binary. |
+| `logging.rs` | The `tracing` setup and the `RUST_LOG` handling. |
+| `signals.rs` | Ctrl+C handling inside the interactive shell. |
 
-The line below is a verification token used by the [Official MCP Registry](https://registry.modelcontextprotocol.io) to prove that this crate is the package that backs the published server metadata. The registry parses the rendered crates.io README looking for a `mcp-name: <server-name>` token, and the value must exactly match the `name` field in the published `server.json`. Do not remove or modify it without coordinating a registry re-publish.
+### Command lifecycle
 
-- MCP Registry name: `mcp-name: io.github.rudof-project/rudof_mcp`
+`main.rs` runs each command in five steps:
+
+1. Setup: load `.env` files, configure logging to stderr, and set the environment for dependent libraries.
+2. Parsing: read the arguments with `clientele::args_os()` and `Cli::parse_from()`. This also accepts paths that are not valid UTF-8.
+3. Factory: create the command object with `CommandFactory::create()`.
+4. Context: build the `CommandContext` with `CommandContext::from_cli()`.
+5. Execution: call `command.execute(&mut ctx)`. Errors go up with `?` and `main` reports them.
+
+### Add a command
+
+1. Create `cli/parser/my_command.rs` with the arguments structure. Flatten the matching shared arguments (`CommonArgsAll`, `CommonArgsNoBackend` or `CommonArgsOutputForceOverWrite`). Use wrapper types for enums.
+
+   ```rust
+   #[derive(Args, Debug, Clone)]
+   pub struct MyCommandArgs {
+       #[command(flatten)]
+       pub common: CommonArgsNoBackend,
+
+       /// Input data file
+       #[arg(short, long)]
+       pub input: String,
+
+       /// Data format
+       #[arg(short, long, value_enum)]
+       pub format: DataFormatCli,
+   }
+   ```
+
+2. Add a variant to the `Command` enum in `cli/parser/base.rs`. The doc comment of the variant is the help text.
+3. Add a match arm to `extract_common` in `commands/base.rs`.
+4. Create `commands/my_command.rs` with a type that implements `Command`:
+
+   ```rust
+   pub struct MyCommand {
+       args: MyCommandArgs,
+   }
+
+   impl Command for MyCommand {
+       fn name(&self) -> &'static str {
+           "my-command"
+       }
+
+       fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
+           let format = (&self.args.format).into();
+           // Call rudof_lib through ctx.rudof
+           writeln!(ctx.writer, "Done")?;
+           Ok(())
+       }
+   }
+   ```
+
+5. Register the module in `commands/mod.rs`, and add a match arm to `CommandFactory::create`.
+6. Document the command in a new page in `docs/src/cli_usage/`, and add it to `docs/src/SUMMARY.md`.
+
+### Dependencies
+
+| Crate | Use |
+| --- | --- |
+| `clap`, `clap_complete`, `clap_complete_nushell` | Arguments and shell completions. |
+| `rustyline` | The interactive shell. |
+| `tokio` | The async runtime. |
+| `anyhow`, `thiserror` | Errors. |
+| `tracing`, `tracing-subscriber` | Logging. |
+| `tabled` | Tables in the output. |
+| `supports-color` | Color detection. |
+| `clientele` | Argument helpers. |
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

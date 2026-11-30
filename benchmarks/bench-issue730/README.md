@@ -14,7 +14,7 @@ For each case, schema, data and shapemap are loaded once through the public `rud
 cargo run --release -p bench-issue730
 ```
 
-The bundled `corpus/shex_shapes.zip` is auto-extracted on first run under `target/bench-issue730-corpus/`.
+On the first run, the bundled `corpus/shex_shapes.zip` is extracted to `target/bench-issue730-corpus/`. If `CARGO_TARGET_TMPDIR` or `CARGO_TARGET_DIR` is set, the corpus goes to `bench-issue730-corpus/` in that folder.
 
 ## Output
 

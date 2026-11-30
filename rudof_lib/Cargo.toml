@@ -2,7 +2,7 @@
 name = "rudof_lib"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Main rudof library: RDF data, ShEx, SHACL, PG-Schema, SPARQL, schema conversion and data generation"
 documentation = "https://docs.rs/rudof_lib"
 edition.workspace = true
 license.workspace = true

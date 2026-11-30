@@ -2,7 +2,7 @@
 name = "prefixmap"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "RDF prefix maps: resolve and qualify IRIs with prefix aliases"
 documentation = "https://docs.rs/prefixmap"
 edition.workspace = true
 license.workspace = true

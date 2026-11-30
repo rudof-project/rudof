@@ -39,4 +39,4 @@ cargo bench -p bench-shex --bench compile -- compile_small
 cargo bench -p bench-shex --bench validate -- 'large/fhir-r5'
 ```
 
-HTML reports are written to `target/criterion/`; open `target/criterion/report/index.html` for the ov
+HTML reports are written to `target/criterion/`; open `target/criterion/report/index.html` for the overview.

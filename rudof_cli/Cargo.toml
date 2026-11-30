@@ -2,7 +2,7 @@
 name = "rudof_cli"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "rudof command line tool: validate RDF with ShEx, SHACL and PG-Schema, query with SPARQL, convert schemas"
 documentation = "https://rudof-project.github.io/rudof"
 edition.workspace = true
 license.workspace = true
