@@ -1758,4 +1758,40 @@ prefix : <http://example.org/>
             assert!(result.is_err(), "{mode:?}: {result:?}");
         }
     }
+
+    // Ill-typed literals do not conform to sh:datatype (SHACL 4.1.2), for xsd:date, xsd:time
+    // and xsd:int as for the numeric types (issue #980)
+    #[test]
+    fn sh_datatype_rejects_ill_typed_dates_times_and_ints() {
+        let graph = format!(
+            "{PREFIXES}{}",
+            r#"prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+:S sh:targetNode :ok, :date, :time, :int, :int_range ;
+  sh:property [ sh:path :d ; sh:datatype xsd:date ] ;
+  sh:property [ sh:path :t ; sh:datatype xsd:time ] ;
+  sh:property [ sh:path :i ; sh:datatype xsd:int ] .
+:ok :d "2024-02-29"^^xsd:date ; :t "13:20:00"^^xsd:time ; :i "42"^^xsd:int .
+:date :d "2024-13-45"^^xsd:date .
+:time :t "25:61:00"^^xsd:time .
+:int :i "not-a-number"^^xsd:int .
+:int_range :i "2147483648"^^xsd:int .
+"#
+        );
+        let report = try_validate(&graph).unwrap();
+        let mut failing: Vec<String> = report
+            .results()
+            .iter()
+            .map(|r| {
+                let node = r.focus_node().to_string();
+                node.rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .trim_end_matches('>')
+                    .to_string()
+            })
+            .collect();
+        failing.sort();
+        failing.dedup();
+        assert_eq!(failing, ["date", "int", "int_range", "time"]);
+    }
 }
