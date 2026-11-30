@@ -243,7 +243,7 @@ used:
 |---|---|
 | `drop-required` | removes a required property |
 | `exceed-max` | adds a value beyond the maximum cardinality |
-| `wrong-datatype`, `ill-typed-literal` | a value of another datatype, or an invalid lexical form of the declared one |
+| `wrong-datatype`, `ill-typed-literal` | a value of another datatype, or an invalid lexical form of the declared one (only for the datatypes whose lexical form SHACL and ShEx require to be checked: numbers, `xsd:boolean`, `xsd:dateTime`) |
 | `out-of-range`, `pattern-break`, `not-in-value-set` | a value outside a range, a pattern or a value set |
 | `dangling-reference` | a reference to a node that does not conform to the referenced shape |
 | `closed-extra` | a property that a closed shape does not allow |

@@ -648,14 +648,15 @@ fn other_datatype_value(datatype: &str) -> Term {
     }
 }
 
-/// A lexical form that is not valid for `datatype`, for the XSD datatypes that
-/// have a lexical space to violate (strings accept every lexical form).
+/// A lexical form that is not valid for `datatype`, for the XSD datatypes whose
+/// lexical form a validator must check: the SPARQL 1.1 operand datatypes, as
+/// SHACL (4.1.2) and ShEx (5.4.3) require (strings accept every lexical form).
+/// An ill-typed `xsd:date` or `xsd:time` may conform, so they are not broken.
 fn invalid_lexical_form(datatype: &str) -> Option<&'static str> {
     match datatype.strip_prefix(XSD)? {
         "integer" | "int" | "long" | "short" | "byte" | "nonNegativeInteger" | "positiveInteger" | "decimal"
         | "double" | "float" => Some("not-a-number"),
         "boolean" => Some("maybe"),
-        "date" => Some("2024-13-45"),
         "dateTime" => Some("yesterday at noon"),
         _ => None,
     }

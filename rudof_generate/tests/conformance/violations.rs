@@ -774,7 +774,7 @@ async fn an_inline_class_qualified_shape_counts_members_by_type() {
 /// Every XSD datatype the generator writes values of and `ill-typed-literal` has an invalid
 /// lexical form for, one property each (rudof-project/rudof#980: the validators missed the
 /// ill-typed xsd:date, "2024-13-45"; xsd:int, also fixed there, has no value generator).
-const ILL_TYPED_DATATYPES: [&str; 5] = ["integer", "decimal", "boolean", "date", "dateTime"];
+const ILL_TYPED_DATATYPES: [&str; 4] = ["integer", "decimal", "boolean", "dateTime"];
 
 #[tokio::test]
 async fn ill_typed_literals_of_every_datatype_are_reported_by_shex_and_shacl() {
@@ -812,4 +812,39 @@ async fn ill_typed_literals_of_every_datatype_are_reported_by_shex_and_shacl() {
     let r = run(Fixture::shacl(&shacl), toml, 80).await;
     let v = validate_shacl(&r.data, &shacl);
     assert_eq!(v.failing, r.expected_failing(), "SHACL\n{}\n{}", v.report, r.data);
+}
+
+// SHACL (4.1.2) and ShEx (5.4.3) require a valid lexical form only for the SPARQL 1.1 operand
+// datatypes. An ill-typed xsd:date may conform, so the operator must not break one: its label
+// would say the node must fail, which a correct validator need not report.
+#[tokio::test]
+async fn ill_typed_literal_never_breaks_a_datatype_whose_lexical_form_is_not_required() {
+    let shex = format!(
+        "PREFIX ex: <{EX}>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+         ex:DatedShape {{
+  a [ex:Dated] ;
+  ex:day xsd:date ;
+  ex:count xsd:integer
+}}"
+    );
+    let toml = "rate = 1.0
+operators = [\"ill-typed-literal\"]";
+    let r = run(Fixture::shex(&shex), toml, 40).await;
+    let broken: BTreeSet<String> = r
+        .direct()
+        .iter()
+        .map(|l| l["property"].as_str().unwrap().trim_start_matches(EX).to_string())
+        .collect();
+    assert_eq!(broken, BTreeSet::from(["count".to_string()]), "{:?}", r.labels);
+    let v = validate_shex(&r.data, &shex, &r.shapemap);
+    assert_eq!(
+        v.failing,
+        r.expected_failing(),
+        "ShEx
+{}
+{}",
+        v.report,
+        r.data
+    );
 }
