@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrudof"
-description = "Python bindings for rudof: RDF data validation with ShEx, SHACL and PG-Schema, SPARQL, and schema conversion"
+description = "Semantic-less tool for the Semantic Web: Python bindings for rudof"
 readme = "README.md"
 license = { text = "MIT OR Apache-2.0" }
 requires-python = ">=3.10"

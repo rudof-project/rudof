@@ -3,7 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/pyrudof)](https://pypi.org/project/pyrudof/)
 [![Documentation](https://readthedocs.org/projects/pyrudof/badge/?version=latest)](https://pyrudof.readthedocs.io)
 
-Python bindings for [rudof](https://github.com/rudof-project/rudof), a toolkit for RDF and knowledge graphs. With `pyrudof`, you can load RDF and property graph data and validate it with ShEx, SHACL or PG-Schema. You can also run SPARQL queries, convert and compare schemas, read DCTAP profiles and service descriptions, and generate synthetic data.
+Python bindings for [rudof](https://github.com/rudof-project/rudof), a semantic-less tool for the Semantic Web. With `pyrudof`, you can load RDF and property graph data and validate it with ShEx, SHACL or PG-Schema. You can also run SPARQL queries, convert and compare schemas, read DCTAP profiles and service descriptions, and generate synthetic data.
 
 The package is a thin binding. The logic is in the Rust crates `rudof_lib` and `rudof_generate`. The package converts values between the two languages, turns Rust errors into Python exceptions, and gives a Python API.
 

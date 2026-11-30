@@ -2,7 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/@rudof/rudof)](https://www.npmjs.com/package/@rudof/rudof)
 
-WebAssembly bindings for [rudof](https://github.com/rudof-project/rudof). Use them from JavaScript, in the browser or in Node.js, to validate RDF data with ShEx, SHACL or PG-Schema, query it with SPARQL, convert schemas and generate synthetic data.
+WebAssembly bindings for [rudof](https://github.com/rudof-project/rudof), a semantic-less tool for the Semantic Web. Use them from JavaScript, in the browser or in Node.js, to validate RDF data with ShEx, SHACL or PG-Schema, query it with SPARQL, convert schemas and generate synthetic data.
 
 The bindings are published to npm as [`@rudof/rudof`](https://www.npmjs.com/package/@rudof/rudof). The package README, [npm/README.md](npm/README.md), describes its installation and use. This file describes the full API and the development of the bindings.
 

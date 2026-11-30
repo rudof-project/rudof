@@ -26,7 +26,7 @@ cargo add shape_path
 
 To evaluate a path against a parsed ShEx schema, use `shex_ast::shexpath`. It re-exports this crate and adds `shexj_document`, which makes a `ShExJDocument` from a schema.
 
-The [ShExPath guide](https://rudof-project.github.io/rudof/using-rudof/shexpath.html) in the user manual describes the language, the `rudof shex-path` command, and the points that the specification leaves open.
+The [ShExPath guide](https://rudof-project.github.io/rudof/guides/shexpath.html) in the user manual describes the language, the `rudof shex-path` command, and the points that the specification leaves open.
 
 ## Documentation
 

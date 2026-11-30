@@ -3,7 +3,7 @@
 Validate RDF data with **ShEx** and **SHACL**, and query it with **SPARQL**,
 in the browser and in Node.js.
 
-This is the JavaScript package of [rudof](https://github.com/rudof-project/rudof),
+This is the JavaScript package of [rudof](https://github.com/rudof-project/rudof), a semantic-less tool for the Semantic Web,
 compiled to WebAssembly. Its API mirrors rudof's
 [Python bindings](https://pypi.org/project/pyrudof/), and it ships TypeScript
 declarations.

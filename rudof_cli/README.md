@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/rudof_cli.svg)](https://crates.io/crates/rudof_cli)
 [![docs.rs](https://img.shields.io/docsrs/rudof_cli)](https://docs.rs/rudof_cli)
 
-The `rudof` command line tool. It inspects RDF data and validates it with ShEx, SHACL or PG-Schema. It also runs SPARQL queries and converts between data modeling languages such as ShEx, SHACL and DCTAP. Other commands generate synthetic data, and start an interactive shell or an MCP server.
+The command line tool of rudof, a semantic-less tool for the Semantic Web. It inspects RDF data and validates it with ShEx, SHACL or PG-Schema. It also runs SPARQL queries and converts between data modeling languages such as ShEx, SHACL and DCTAP. Other commands generate synthetic data, and start an interactive shell or an MCP server.
 
 This crate is part of [rudof](https://github.com/rudof-project/rudof).
 

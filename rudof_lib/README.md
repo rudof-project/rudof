@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/rudof_lib.svg)](https://crates.io/crates/rudof_lib)
 [![docs.rs](https://img.shields.io/docsrs/rudof_lib)](https://docs.rs/rudof_lib)
 
-The main rudof library. It gives one entry point, the `Rudof` struct, to all the rudof features:
+The main library of rudof, a semantic-less tool for the Semantic Web. It gives one entry point, the `Rudof` struct, to all the rudof features:
 
 - Load and serialize RDF data and property graph data.
 - Load, check, serialize and validate ShEx schemas.
