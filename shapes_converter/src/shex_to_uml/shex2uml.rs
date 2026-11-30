@@ -148,25 +148,18 @@ impl ShEx2Uml {
         if let Some(te) = &shape.expression {
             match &te.te {
                 TripleExpr::EachOf {
-                    id: _,
                     expressions,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
+                    ..
                 } => {
                     for e in expressions {
                         match &e.te {
                             TripleExpr::TripleConstraint {
-                                id: _,
-                                negated: _,
-                                inverse: _,
                                 predicate,
                                 value_expr,
                                 min,
                                 max,
-                                sem_acts: _,
                                 annotations,
+                                ..
                             } => {
                                 let pred_name = mk_name(predicate, annotations, &self.config, &self.current_prefixmap)?;
                                 let card = mk_card(min, max)?;
@@ -195,26 +188,16 @@ impl ShEx2Uml {
                         }
                     }
                 },
-                TripleExpr::OneOf {
-                    id: _,
-                    expressions: _,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
-                } => {
+                TripleExpr::OneOf { .. } => {
                     todo!()
                 },
                 TripleExpr::TripleConstraint {
-                    id: _,
-                    negated: _,
-                    inverse: _,
                     predicate,
                     value_expr,
                     min,
                     max,
-                    sem_acts: _,
                     annotations,
+                    ..
                 } => {
                     let pred_name = mk_name(predicate, annotations, &self.config, &self.current_prefixmap)?;
                     let card = mk_card(min, max)?;

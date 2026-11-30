@@ -106,7 +106,7 @@ impl ValueSetValue {
                         Object::Iri(iri_s) => iri_s.as_str().starts_with(iri.as_str()),
                         _ => false,
                     },
-                    IriOrWildcard::Wildcard { type_: _ } => true, // Matches everything for now
+                    IriOrWildcard::Wildcard { .. } => true, // Matches everything for now
                 };
                 if !matches_stem {
                     return false;
@@ -149,7 +149,7 @@ impl ValueSetValue {
                         },
                         _ => false,
                     },
-                    StringOrWildcard::Wildcard { type_: _ } => true, // Matches everything for now
+                    StringOrWildcard::Wildcard { .. } => true, // Matches everything for now
                 };
                 if !matches_stem {
                     return false;
@@ -194,7 +194,7 @@ impl ValueSetValue {
                         },
                         _ => false,
                     },
-                    LangOrWildcard::Wildcard { type_: _ } => true, // Matches everything for now
+                    LangOrWildcard::Wildcard { .. } => true, // Matches everything for now
                 };
                 if !matches_stem {
                     return false;
@@ -231,7 +231,7 @@ impl ValueSetValue {
             ValueSetValue::IriStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     IriOrWildcard::Iri(iri) => prefixmap.qualify(iri),
-                    IriOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
+                    IriOrWildcard::Wildcard { .. } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {
@@ -253,7 +253,7 @@ impl ValueSetValue {
             ValueSetValue::LiteralStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     StringOrWildcard::String(s) => s.clone(),
-                    StringOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
+                    StringOrWildcard::Wildcard { .. } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {
@@ -278,7 +278,7 @@ impl ValueSetValue {
             ValueSetValue::LanguageStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     LangOrWildcard::Lang(lang) => lang.to_string(),
-                    LangOrWildcard::Wildcard { type_: _ } => "*".to_owned(),
+                    LangOrWildcard::Wildcard { .. } => "*".to_owned(),
                 };
                 s.push('~');
                 if let Some(exclusions) = exclusions {

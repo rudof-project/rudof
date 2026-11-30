@@ -60,7 +60,7 @@ impl IriOrStr {
                     None => Ok(iri_s.clone()),
                     Some(base_iri) => base_iri.resolve_str(iri_s.as_str()),
                 },
-                IriRef::Prefixed { prefix: _, local: _ } => todo!(),
+                IriRef::Prefixed { .. } => todo!(),
             },
         }
     }

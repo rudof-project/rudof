@@ -234,15 +234,8 @@ where
         match literal {
             // A base direction is dropped: the compact shapemap syntax has no room for one.
             ConcreteLiteral::StringLiteral { lexical_form, lang, .. } => self.pp_string_literal(lexical_form, lang),
-            ConcreteLiteral::DatatypeLiteral {
-                lexical_form: _,
-                datatype: _,
-            } => todo!(),
-            ConcreteLiteral::WrongDatatypeLiteral {
-                lexical_form: _,
-                datatype: _,
-                error: _,
-            } => todo!(),
+            ConcreteLiteral::DatatypeLiteral { .. } => todo!(),
+            ConcreteLiteral::WrongDatatypeLiteral { .. } => todo!(),
             ConcreteLiteral::NumericLiteral(lit) => self.pp_numeric_literal(lit),
             ConcreteLiteral::BooleanLiteral(_) => todo!(),
             ConcreteLiteral::DatetimeLiteral(_xsd_date_time) => todo!(),

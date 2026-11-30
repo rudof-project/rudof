@@ -225,7 +225,7 @@ impl Display for NodeSelector {
                 write!(f, "SPARQL \"\"\"{query}\"\"\"")?;
                 Ok(())
             },
-            NodeSelector::Generic { iri: _, param: _ } => todo!(),
+            NodeSelector::Generic { .. } => todo!(),
         }
     }
 }

@@ -89,12 +89,8 @@ impl CoShaMoConverter {
     fn triple_expr2coshamo(&mut self, triple_expr: &TripleExpr, coshamo: &mut CoShaMo) -> Result<(), ComparatorError> {
         match triple_expr {
             TripleExpr::EachOf {
-                id: _,
                 expressions,
-                min: _,
-                max: _,
-                sem_acts: _,
-                annotations: _,
+                ..
             } => {
                 for e in expressions {
                     let (iri, tc) = self.triple_expr_as_constraint2coshamo(&e.te, coshamo)?;
@@ -103,26 +99,14 @@ impl CoShaMoConverter {
                 }
                 Ok(())
             },
-            TripleExpr::OneOf {
-                id: _,
-                expressions: _,
-                min: _,
-                max: _,
-                sem_acts: _,
-                annotations: _,
-            } => Err(ComparatorError::NotImplemented {
+            TripleExpr::OneOf { .. } => Err(ComparatorError::NotImplemented {
                 feature: "OneOf".to_owned(),
             }),
             TripleExpr::TripleConstraint {
-                id: _,
-                negated: _,
-                inverse: _,
                 predicate,
                 value_expr,
-                min: _,
-                max: _,
-                sem_acts: _,
                 annotations,
+                ..
             } => {
                 self.triple_constraint2coshamo(predicate, value_expr, annotations)?;
                 let iri_s = self.get_iri(predicate)?;
@@ -227,13 +211,13 @@ impl CoShaMoConverter {
 
         // convert the shape to CoShaMo
         match shape {
-            ShapeExpr::ShapeOr { shape_exprs: _ } => Err(ComparatorError::NotImplemented {
+            ShapeExpr::ShapeOr { .. } => Err(ComparatorError::NotImplemented {
                 feature: "ShapeOr".to_owned(),
             }),
-            ShapeExpr::ShapeAnd { shape_exprs: _ } => Err(ComparatorError::NotImplemented {
+            ShapeExpr::ShapeAnd { .. } => Err(ComparatorError::NotImplemented {
                 feature: "ShapeAnd".to_owned(),
             }),
-            ShapeExpr::ShapeNot { shape_expr: _ } => Err(ComparatorError::NotImplemented {
+            ShapeExpr::ShapeNot { .. } => Err(ComparatorError::NotImplemented {
                 feature: "ShapeNot".to_owned(),
             }),
             ShapeExpr::NodeConstraint(_) => Err(ComparatorError::NotImplemented {

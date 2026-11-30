@@ -275,9 +275,9 @@ fn component_to_diagram_box(node_id: &NodeId, component: &UmlComponent, config: 
                 .collect();
             b.with_compartments(compartments)
         },
-        UmlComponent::Or { exprs: _ } => DiagramBox::new(id, Shape::Class, "OR"),
-        UmlComponent::Not { expr: _ } => DiagramBox::new(id, Shape::Class, "NOT"),
-        UmlComponent::And { exprs: _ } => DiagramBox::new(id, Shape::Class, "AND"),
+        UmlComponent::Or { .. } => DiagramBox::new(id, Shape::Class, "OR"),
+        UmlComponent::Not { .. } => DiagramBox::new(id, Shape::Class, "NOT"),
+        UmlComponent::And { .. } => DiagramBox::new(id, Shape::Class, "AND"),
     }
 }
 

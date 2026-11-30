@@ -70,9 +70,9 @@ fn shape_expr2patterns(
 ) -> Result<Vec<TriplePattern>, ShEx2SparqlError> {
     let mut ps = Vec::new();
     match se {
-        ShapeExpr::ShapeOr { shape_exprs: _ } => Err(ShEx2SparqlError::not_implemented("ShapeOr")),
-        ShapeExpr::ShapeAnd { shape_exprs: _ } => Err(ShEx2SparqlError::not_implemented("ShapeAND")),
-        ShapeExpr::ShapeNot { shape_expr: _ } => Err(ShEx2SparqlError::not_implemented("ShapeNot")),
+        ShapeExpr::ShapeOr { .. } => Err(ShEx2SparqlError::not_implemented("ShapeOr")),
+        ShapeExpr::ShapeAnd { .. } => Err(ShEx2SparqlError::not_implemented("ShapeAND")),
+        ShapeExpr::ShapeNot { .. } => Err(ShEx2SparqlError::not_implemented("ShapeNot")),
         ShapeExpr::NodeConstraint(nc) => {
             let msg = format!("Node constraint: {nc:?}");
             Err(ShEx2SparqlError::not_implemented(msg.as_str()))
@@ -155,7 +155,7 @@ fn var_from_predicate(predicate: &IriRef, schema: &Schema, var_builder: &mut Var
                 }
             },
         },
-        IriRef::Prefixed { prefix: _, local } => Var::new(local),
+        IriRef::Prefixed { local, .. } => Var::new(local),
     }
 }
 

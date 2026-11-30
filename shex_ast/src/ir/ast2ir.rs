@@ -518,12 +518,11 @@ impl AST2IR {
     ) -> CResult<RbeStruct<Component>> {
         match triple_expr {
             ast::TripleExpr::EachOf {
-                id: _,
                 expressions,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let mut cs = Vec::new();
                 for e in expressions {
@@ -548,12 +547,11 @@ impl AST2IR {
                 Ok(Self::mk_card_group(RbeStruct::and(cs), card))
             },
             ast::TripleExpr::OneOf {
-                id: _,
                 expressions,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let mut cs = Vec::new();
                 for e in expressions {
@@ -575,14 +573,13 @@ impl AST2IR {
             },
             ast::TripleExpr::TripleConstraint {
                 id,
-                negated: _,
                 inverse,
                 predicate,
                 value_expr,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let min = self.cnv_min(min)?;
                 let max = self.cnv_max(max)?;

@@ -106,7 +106,7 @@ where
     pub fn interval(&self, bag: &Bag<A>) -> Interval {
         // trace!("Computing interval of RBE {self} with bag {bag}");
         match self {
-            Rbe::Fail { error: _ } => Interval::fail(),
+            Rbe::Fail { .. } => Interval::fail(),
             Rbe::Empty => Interval::zero_any(),
             Rbe::Symbol { value, card } => {
                 let wa = bag.contains(value);
@@ -228,7 +228,7 @@ where
         match &self {
             Rbe::Fail { .. } => (),
             Rbe::Empty => (),
-            Rbe::Symbol { value, card: _ } => {
+            Rbe::Symbol { value, .. } => {
                 set.insert(value.clone());
             },
             Rbe::And { values } => {
@@ -243,7 +243,7 @@ where
             Rbe::Star { value } => {
                 value.symbols_aux(set);
             },
-            Rbe::Repeat { value, card: _ } => {
+            Rbe::Repeat { value, .. } => {
                 value.symbols_aux(set);
             },
         }
@@ -335,8 +335,8 @@ where
             },
             Rbe::Star { .. } => Either::Right(Vec::new()),
             Rbe::Plus { value } => value.mandatory_values(),
-            Rbe::Repeat { value: _, card } if card.min.is_0() => Either::Right(Vec::new()),
-            Rbe::Repeat { value, card: _ } => value.mandatory_values(),
+            Rbe::Repeat { card, .. } if card.min.is_0() => Either::Right(Vec::new()),
+            Rbe::Repeat { value, .. } => value.mandatory_values(),
         }
     }
 

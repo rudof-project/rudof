@@ -179,7 +179,7 @@ where
             RbeCond::Star { expr } => {
                 expr.symbols_aux(set);
             },
-            RbeCond::Repeat { expr, card: _ } => {
+            RbeCond::Repeat { expr, .. } => {
                 expr.symbols_aux(set);
             },
         }
@@ -195,8 +195,8 @@ where
             RbeCond::Or { exprs } => exprs.iter().any(|v| v.nullable()),
             RbeCond::Star { .. } => true,
             RbeCond::Plus { expr } => expr.nullable(),
-            RbeCond::Repeat { expr: _, card } if card.min.is_0() => true,
-            RbeCond::Repeat { expr, card: _ } => expr.nullable(),
+            RbeCond::Repeat { card, .. } if card.min.is_0() => true,
+            RbeCond::Repeat { expr, .. } => expr.nullable(),
         }
     }
 
@@ -247,8 +247,8 @@ where
             },
             RbeCond::Star { .. } => Either::Right(Vec::new()),
             RbeCond::Plus { expr } => expr.mandatory_values(),
-            RbeCond::Repeat { expr: _, card } if card.min.is_0() => Either::Right(Vec::new()),
-            RbeCond::Repeat { expr, card: _ } => expr.mandatory_values(),
+            RbeCond::Repeat { card, .. } if card.min.is_0() => Either::Right(Vec::new()),
+            RbeCond::Repeat { expr, .. } => expr.mandatory_values(),
         }
     }
 

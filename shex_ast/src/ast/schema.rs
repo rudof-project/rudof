@@ -273,7 +273,7 @@ impl Schema {
         };
         match label {
             ShapeExprLabel::IriRef { value } => self.find_shape_by_iri_ref(&value),
-            ShapeExprLabel::BNode { value: _ } => todo!(),
+            ShapeExprLabel::BNode { .. } => todo!(),
             ShapeExprLabel::Start => todo!(),
         }
     }
@@ -281,7 +281,7 @@ impl Schema {
     pub fn find_shape_by_label(&self, label: &ShapeExprLabel) -> Result<Option<ShapeExpr>, SchemaJsonError> {
         match label {
             ShapeExprLabel::IriRef { value } => self.find_shape_by_iri_ref(value),
-            ShapeExprLabel::BNode { value: _ } => todo!(),
+            ShapeExprLabel::BNode { .. } => todo!(),
             ShapeExprLabel::Start => todo!(),
         }
     }

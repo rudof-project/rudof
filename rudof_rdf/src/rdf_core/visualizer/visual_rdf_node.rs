@@ -129,7 +129,7 @@ impl VisualRDFNode {
                     .with_href(url.clone())
                     .with_stereotype("uri"),
             ),
-            VisualRDFNode::BlankNode { label: _ } => {
+            VisualRDFNode::BlankNode { .. } => {
                 Some(DiagramBox::new(id, Shape::Rectangle, " ").with_stereotype("bnode"))
             },
             VisualRDFNode::Literal { value } => {
