@@ -527,3 +527,32 @@ fn session_converts_between_rdf_formats() {
         assert_eq!(again.lines().count(), 4, "{format}:\n{serialized}\n{again}");
     }
 }
+
+// HTML data: rudof validates the RDF of the microdata in the page.
+
+const HTML: &str = r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+  <span itemprop="name">Alice</span> <data itemprop="age" value="23">23</data>
+</div>
+<div itemscope itemid="#bob" itemtype="http://schema.org/Person">
+  <span itemprop="name">Bob</span> <span itemprop="age">unknown</span>
+</div>"##;
+
+const HTML_SCHEMA: &str = r#"
+prefix schema: <http://schema.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+<Person> { schema:name xsd:string ; schema:age xsd:integer }
+"#;
+
+#[test]
+fn shex_validation_of_html_data() {
+    let report = validate_shex(
+        HTML,
+        HTML_SCHEMA,
+        "<#alice>@<Person>, <#bob>@<Person>",
+        Some("html"),
+        Some("http://example.org/people"),
+    )
+    .unwrap();
+    assert_eq!(status_of(&report, "http://example.org/people#alice"), "conformant");
+    assert_eq!(status_of(&report, "http://example.org/people#bob"), "nonconformant");
+}
