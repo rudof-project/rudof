@@ -10,7 +10,7 @@ use rudof_lib::{DataStats, RudofConfig, TomlConfig};
 use rustyline::error::ReadlineError;
 use rustyline::history::DefaultHistory;
 use rustyline::{Cmd, CompletionType, Config, Editor, EventHandler, KeyEvent};
-use shex_ast::ir::schema::Schema;
+use shex_ast::ast::schema::Schema;
 use std::io;
 use std::io::Write as _;
 use std::process::Command;

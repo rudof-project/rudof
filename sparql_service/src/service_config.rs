@@ -49,6 +49,7 @@ impl TomlConfig for ServiceConfig {}
 mod tests {
     use super::ServiceConfig;
     use rudof_config::TomlConfig;
+    use rudof_iri::IriS;
 
     #[test]
     fn defaults() {
