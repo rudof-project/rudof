@@ -4,6 +4,7 @@ mod begin_staging;
 mod commit_staging;
 mod compare_data;
 mod dereference;
+mod html;
 mod list_endpoints;
 mod load_data;
 mod load_service_description;
@@ -27,6 +28,7 @@ pub use begin_staging::begin_staging;
 pub use commit_staging::commit_staging;
 pub use compare_data::{compare_data, diff_data};
 pub use dereference::dereference;
+pub(crate) use html::merge_html;
 pub use list_endpoints::list_endpoints;
 pub use load_data::load_data;
 #[cfg(feature = "qlever")]

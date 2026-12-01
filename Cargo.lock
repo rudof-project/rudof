@@ -4559,6 +4559,7 @@ dependencies = [
  "rudof_config",
  "rudof_generate",
  "rudof_iri",
+ "rudof_microdata",
  "rudof_rdf",
  "rudof_rdf_sink",
  "rudof_viz",
