@@ -1,5 +1,6 @@
 #[cfg(all(not(target_family = "wasm"), test))]
 mod tests {
+    use crate::error::ValidationError;
     use crate::ir::IRSchema;
     use crate::rdf::ShaclParser;
     use crate::validator::RecursionSemantics;
@@ -7,6 +8,7 @@ mod tests {
     use crate::validator::ShaclValidationMode;
     use crate::validator::processor::{DataValidation, ShaclProcessor};
     use crate::validator::report::Evidence;
+    use crate::validator::report::ValidationReport;
     use rudof_rdf::rdf_core::RDFFormat;
     use rudof_rdf::rdf_impl::ReaderMode;
     use sparql_service::RdfData;
@@ -45,7 +47,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert_eq!(report.results().len(), 5);
     }
 
-    fn validate_with_config(graph: &str, config: &ShaclConfig) -> crate::validator::report::ValidationReport {
+    fn validate_with_config(graph: &str, config: &ShaclConfig) -> ValidationReport {
         let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().unwrap();
@@ -245,7 +247,7 @@ prefix : <http://example.org/>
             assert!(report.conforms() && report.evidences().is_empty());
             let result = validator.validate(&schema_ir, &mode, &config.clone().with_store_evidences(true));
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(_, 5))),
+                matches!(result, Err(ValidationError::TooManyResults(_, 5))),
                 "{mode:?}: {result:?}"
             );
         }
@@ -586,7 +588,7 @@ prefix : <http://example.org/>
 :bob a :Person ; :name "Bob"@en ; :age 12 .
 "#;
 
-    fn sparql_message_report(mode: ShaclValidationMode) -> crate::validator::report::ValidationReport {
+    fn sparql_message_report(mode: ShaclValidationMode) -> ValidationReport {
         let rdf = RdfData::from_str(SPARQL_MESSAGE_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().unwrap();
@@ -972,7 +974,7 @@ prefix : <http://example.org/>
             let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
             let result = validator.validate(&schema_ir, &ShaclValidationMode::Native, &config);
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(..))),
+                matches!(result, Err(ValidationError::TooManyResults(..))),
                 "{component}: {result:?}"
             );
         }
@@ -1015,7 +1017,7 @@ prefix : <http://example.org/>
             );
             let mut rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
             let report_node = rudof_rdf::rdf_core::term::Object::iri(rudof_iri::iri!("http://example.org/r"));
-            let report = crate::validator::report::ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
+            let report = ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
 
             let [result] = report.results().as_slice() else {
                 panic!("expected one result: {:?}", report.results());
@@ -1030,7 +1032,7 @@ prefix : <http://example.org/>
     const SHNEX: &str = "prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>\n";
 
     /// Parses, compiles and validates `graph`, returning the first error as a string.
-    fn try_validate(graph: &str) -> Result<crate::validator::report::ValidationReport, String> {
+    fn try_validate(graph: &str) -> Result<ValidationReport, String> {
         let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().map_err(|e| e.to_string())?;
@@ -1596,7 +1598,7 @@ prefix : <http://example.org/>
             let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
             let result = validator.validate(&schema_ir, &ShaclValidationMode::Native, &config);
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(_, 1000))),
+                matches!(result, Err(ValidationError::TooManyResults(_, 1000))),
                 "{name}: {result:?}"
             );
         }
@@ -1621,7 +1623,7 @@ prefix : <http://example.org/>
                 );
                 let mut rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
                 let report_node = rudof_rdf::rdf_core::term::Object::iri(rudof_iri::iri!("http://example.org/r"));
-                let report = crate::validator::report::ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
+                let report = ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
 
                 assert!(report.results()[0].path().is_some());
             });

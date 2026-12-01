@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn toml_round_trip() {
-        let c = ServiceConfig::new().with_base(Some(rudof_iri::IriS::new_unchecked("http://ex/")));
+        let c = ServiceConfig::new().with_base(Some(IriS::new_unchecked("http://ex/")));
         let s = c.to_toml_string().unwrap();
         let d = ServiceConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

@@ -2,6 +2,10 @@ use crate::cli::parser::ConnectArgs;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::{Context, Result, anyhow};
 use std::path::{Path, PathBuf};
+use toml::Value;
+use toml::map::Map;
+use rudof_lib::formats::BackendSpec;
+use std::fs;
 
 /// File where `rudof connect` stores connection details by default.
 pub const DEFAULT_CONNECTION_FILE: &str = ".rudof-connection.toml";
@@ -17,7 +21,7 @@ pub const DEFAULT_CONNECTION_FILE: &str = ".rudof-connection.toml";
 #[derive(Debug, Clone)]
 pub struct ConnectionDetails {
     /// Backend. Only `lbug` (LadybugDB) is currently connectable; see
-    /// `rudof_lib::formats::BackendSpec`.
+    /// `BackendSpec`.
     pub backend: String,
     /// Path to the database directory.
     pub path: PathBuf,
@@ -27,15 +31,15 @@ pub struct ConnectionDetails {
 
 impl ConnectionDetails {
     pub fn to_toml_string(&self) -> Result<String> {
-        let mut map = toml::map::Map::new();
-        map.insert("backend".to_owned(), toml::Value::String(self.backend.clone()));
-        map.insert("path".to_owned(), toml::Value::String(self.path.display().to_string()));
-        map.insert("read_only".to_owned(), toml::Value::Boolean(self.read_only));
-        toml::to_string_pretty(&toml::Value::Table(map)).context("Failed to serialize connection details")
+        let mut map = Map::new();
+        map.insert("backend".to_owned(), Value::String(self.backend.clone()));
+        map.insert("path".to_owned(), Value::String(self.path.display().to_string()));
+        map.insert("read_only".to_owned(), Value::Boolean(self.read_only));
+        toml::to_string_pretty(&Value::Table(map)).context("Failed to serialize connection details")
     }
 
     pub fn from_toml_str(s: &str) -> Result<Self> {
-        let value: toml::Value = toml::from_str(s).context("Failed to parse connection details file")?;
+        let value: Value = toml::from_str(s).context("Failed to parse connection details file")?;
         let backend = value
             .get("backend")
             .and_then(|v| v.as_str())
@@ -50,7 +54,7 @@ impl ConnectionDetails {
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| anyhow!("Connection details file is missing 'path'"))?,
         );
-        let read_only = value.get("read_only").and_then(toml::Value::as_bool).unwrap_or(false);
+        let read_only = value.get("read_only").and_then(Value::as_bool).unwrap_or(false);
         Ok(Self {
             backend,
             path,
@@ -59,7 +63,7 @@ impl ConnectionDetails {
     }
 
     pub fn write_to_file(&self, file: &Path) -> Result<()> {
-        std::fs::write(file, self.to_toml_string()?)
+        fs::write(file, self.to_toml_string()?)
             .with_context(|| format!("Failed to write connection details to '{}'", file.display()))?;
         Ok(())
     }
@@ -76,7 +80,7 @@ impl ConnectionDetails {
         if !path.exists() {
             return Ok(None);
         }
-        let contents = std::fs::read_to_string(&path)
+        let contents = fs::read_to_string(&path)
             .with_context(|| format!("Failed to read connection details from '{}'", path.display()))?;
         Self::from_toml_str(&contents)
             .map(Some)
@@ -121,7 +125,7 @@ impl Command for ConnectCommand {
 
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         let args = &self.args;
-        let backend: rudof_lib::formats::BackendSpec = args.backend.clone().into();
+        let backend: BackendSpec = args.backend.clone().into();
 
         let info = ctx
             .rudof

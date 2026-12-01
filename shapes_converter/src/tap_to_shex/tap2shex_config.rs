@@ -143,6 +143,7 @@ impl TomlConfig for Tap2ShExConfig {}
 mod tests {
     use super::Tap2ShExConfig;
     use rudof_config::TomlConfig;
+    use rudof_iri::IriS;
 
     #[test]
     fn defaults() {
@@ -159,7 +160,7 @@ mod tests {
 
     #[test]
     fn toml_round_trip() {
-        let c = Tap2ShExConfig::default().with_base_iri(Some(rudof_iri::IriS::new_unchecked("http://ex/")));
+        let c = Tap2ShExConfig::default().with_base_iri(Some(IriS::new_unchecked("http://ex/")));
         let s = c.to_toml_string().unwrap();
         let d = Tap2ShExConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

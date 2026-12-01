@@ -6,6 +6,7 @@ use shex_ast::{
     shapemap::{QueryShapeMap, ShapeSelector},
 };
 use shex_validation::Validator;
+use crate::utils;
 
 pub fn add_node_shape_to_shapemap(
     rudof: &mut Rudof,
@@ -18,7 +19,7 @@ pub fn add_node_shape_to_shapemap(
     let base_nodes_iri = get_base_iri(rudof, base_nodes)?;
     let base_shapes_iri = get_base_iri(rudof, base_shapes)?;
 
-    let normalized_node = crate::utils::normalize_iri_str(node, iri_mode);
+    let normalized_node = utils::normalize_iri_str(node, iri_mode);
     let node_selector =
         ShapeMapParser::parse_node_selector(&normalized_node).map_err(|e| ShExError::NodeSelectorParseError {
             node_selector: node.to_owned(),
@@ -27,7 +28,7 @@ pub fn add_node_shape_to_shapemap(
 
     let shape_selector: ShapeSelector = match shape {
         Some(s) => {
-            let normalized_shape = crate::utils::normalize_iri_str(s, iri_mode);
+            let normalized_shape = utils::normalize_iri_str(s, iri_mode);
             ShapeMapParser::parse_shape_selector(&normalized_shape).map_err(|e| ShExError::ShapeSelectorParseError {
                 shape_selector: s.to_owned(),
                 error: e.to_string(),
