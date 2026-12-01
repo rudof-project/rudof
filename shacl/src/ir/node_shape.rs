@@ -326,7 +326,7 @@ impl Display for IRNodeShape {
             writeln!(
                 f,
                 " Property Shapes: [{}]",
-                property_shapes.map(|ps| ps.to_string()).collect::<Vec<_>>().join(", ")
+                property_shapes.map(ToString::to_string).collect::<Vec<_>>().join(", ")
             )?;
         }
         Ok(())

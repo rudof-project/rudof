@@ -10,7 +10,7 @@ impl Name {
     pub fn new(str: &str, href: Option<&str>) -> Name {
         Name {
             str: str.to_owned(),
-            href: href.map(|c| c.to_owned()),
+            href: href.map(ToOwned::to_owned),
             local_href: None,
             label: None,
         }

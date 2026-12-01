@@ -88,6 +88,8 @@ use std::io;
 #[cfg(all(feature = "pg-db", not(target_family = "wasm")))]
 use std::path::Path;
 use std::path::PathBuf;
+use rudof_rdf::rdf_impl::OxigraphEndpoint;
+
 
 /// Typedef for `Result` returned by Rudof operations, where errors are boxed into `RudofError`.
 /// Allows easier error handling across library-specific subsystems.
@@ -505,7 +507,7 @@ impl Rudof {
     pub fn endpoint_request_count(&self) -> u64 {
         #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
         if let Some(Data::RDFData(rdf_data)) = self.data.as_ref() {
-            return rdf_data.use_endpoints().values().map(|e| e.request_count()).sum();
+            return rdf_data.use_endpoints().values().map(OxigraphEndpoint::request_count).sum();
         }
         0
     }

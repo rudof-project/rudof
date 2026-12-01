@@ -47,14 +47,14 @@ impl Display for NamedGraphDescription {
         writeln!(
             f,
             " NamedGraph {}",
-            self.id.as_ref().map(|n| n.to_string()).unwrap_or_default()
+            self.id.as_ref().map(ToString::to_string).unwrap_or_default()
         )?;
         writeln!(f, " name: {}", self.name)?;
         if !self.graphs.is_empty() {
             writeln!(
                 f,
                 " graphs: {}",
-                self.graphs.iter().map(|g| g.to_string()).collect::<Vec<_>>().join("\n")
+                self.graphs.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
             )?;
         }
         Ok(())

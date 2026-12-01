@@ -144,7 +144,7 @@ impl Mie {
     }
 
     pub fn add_endpoint(&mut self, endpoint: Option<&str>) {
-        self.schema_info.endpoint = endpoint.map(|e| e.to_owned());
+        self.schema_info.endpoint = endpoint.map(str::to_owned);
     }
 
     pub fn add_title(&mut self, title: &str) {

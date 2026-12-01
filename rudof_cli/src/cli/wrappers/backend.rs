@@ -217,7 +217,7 @@ mod tests {
             output: None,
             force_overwrite: false,
             backend,
-            endpoint: endpoint.map(|s| s.to_owned()),
+            endpoint: endpoint.map(ToOwned::to_owned),
             min_request_interval: None,
             max_concurrent_requests: None,
             max_nodes_per_query: None,

@@ -460,7 +460,7 @@ impl Indexed {
             .filter(|t| t.predicate.as_str() == property)
             .map(|t| t.object.clone())
             .collect();
-        values.sort_by_key(|v| v.to_string());
+        values.sort_by_key(ToString::to_string);
         values
     }
 
@@ -543,7 +543,7 @@ fn apply(
             ViolationOperator::ClosedExtra => None,
             ViolationOperator::WrongLanguage => wrong_language(prop, &values),
             ViolationOperator::DuplicateLanguage => duplicate_language(prop, &values),
-            ViolationOperator::TrapLanguageCase => relabel_language(prop, &values, |t| t.to_ascii_uppercase(), false),
+            ViolationOperator::TrapLanguageCase => relabel_language(prop, &values, str::to_ascii_uppercase, false),
             ViolationOperator::TrapLanguageSubtag => relabel_language(prop, &values, |t| format!("{t}-zz"), true),
             ViolationOperator::TrapNumericLexical => numeric_lexical_variant(prop, &values),
             ViolationOperator::LangStringForString => lang_string_for_string(prop, &values),

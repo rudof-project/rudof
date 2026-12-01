@@ -171,7 +171,7 @@ impl QleverGraphContainer {
     pub async fn query_select_async(&self, query: &str) -> Result<QuerySolutions<Self>, QleverError> {
         let sols = self.sparql.query_select_async(query).await?;
         let pm = self.sparql.prefixmap().clone();
-        let converted: Vec<QuerySolution<Self>> = sols.iter().map(|s| s.convert(|t| t.clone())).collect();
+        let converted: Vec<QuerySolution<Self>> = sols.iter().map(|s| s.convert(Clone::clone)).collect();
         Ok(QuerySolutions::new(converted, pm))
     }
 
@@ -309,7 +309,7 @@ impl QueryRDF for QleverGraphContainer {
     fn query_select(&self, query: &str) -> Result<QuerySolutions<Self>, QleverError> {
         let sols = self.sparql.query_select(query)?;
         let pm = self.sparql.prefixmap().clone();
-        let converted: Vec<QuerySolution<Self>> = sols.iter().map(|s| s.convert(|t| t.clone())).collect();
+        let converted: Vec<QuerySolution<Self>> = sols.iter().map(|s| s.convert(Clone::clone)).collect();
         Ok(QuerySolutions::new(converted, pm))
     }
 

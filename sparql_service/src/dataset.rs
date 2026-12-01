@@ -44,7 +44,7 @@ impl Display for Dataset {
         writeln!(
             f,
             "Dataset: {}",
-            self.id.as_ref().map(|v| v.to_string()).unwrap_or("No Id".to_owned())
+            self.id.as_ref().map(ToString::to_string).unwrap_or("No Id".to_owned())
         )?;
         if let Some(default_graph) = &self.default_graph {
             writeln!(f, " default_graph: {default_graph}")?;
@@ -54,7 +54,7 @@ impl Display for Dataset {
         } else {
             format!(
                 " named graphs: {}",
-                self.named_graphs.iter().map(|ng| ng.to_string()).join("\n")
+                self.named_graphs.iter().map(ToString::to_string).join("\n")
             )
         };
         writeln!(f, " named_graphs: {named_graphs_str}")?;

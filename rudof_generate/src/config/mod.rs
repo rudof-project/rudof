@@ -1,6 +1,7 @@
 use crate::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::num::NonZero;
 use std::path::{Path, PathBuf};
 
 pub mod v2;
@@ -557,7 +558,7 @@ impl OutputConfig {
         }
 
         // Detect CPU cores (with fallback to 4)
-        let cpu_count = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+        let cpu_count = std::thread::available_parallelism().map(NonZero::get).unwrap_or(4);
 
         // Calculate optimal file count based on dataset size
         let optimal_count = match total_triples {

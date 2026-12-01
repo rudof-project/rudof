@@ -762,7 +762,7 @@ impl AST2IR {
                     locate_operands(compiled_schema, &idx_and, &ands);
                     let display = format!(
                         "AND({})",
-                        ands.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+                        ands.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     );
                     Ok((mk_cond_ref(idx_and), display))
                 },
@@ -777,7 +777,7 @@ impl AST2IR {
                     let or_se = ShapeExpr::ShapeOr { exprs: ors.clone() };
                     let display = format!(
                         "OR({})",
-                        ors.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+                        ors.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     );
                     let idx_or = compiled_schema.new_index(source_iri);
                     compiled_schema.replace_shape(&idx_or, or_se);
@@ -1161,7 +1161,7 @@ fn mk_cond_pattern(regex: &str, flags: Option<&str>, base: &Option<IriS>) -> Con
     let name = format!("/{regex}/{}", flags.unwrap_or(""));
     MatchCond::single(SingleCond::new().with_name(name.as_str()).with_kind(CondKind::Pattern {
         regex: regex.to_owned(),
-        flags: flags.map(|f| f.to_owned()),
+        flags: flags.map(ToOwned::to_owned),
         base: base.clone(),
     }))
 }

@@ -28,7 +28,7 @@ impl PropertyValueSpec {
         let content_semantics = match self {
             PropertyValueSpec::Closed(pv) => pv.semantics(),
             PropertyValueSpec::Open(pv) => {
-                let open_semantics: HashSet<_> = pv.semantics().into_iter().map(|v| v.with_open()).collect();
+                let open_semantics: HashSet<_> = pv.semantics().into_iter().map(RecordType::with_open).collect();
                 open_semantics
             },
         };

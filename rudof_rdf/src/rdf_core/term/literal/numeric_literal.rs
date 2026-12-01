@@ -312,7 +312,7 @@ impl NumericLiteral {
             // For decimals, normalize and count only digits
             NumericLiteral::Decimal(d) => {
                 let normalized = d.normalize();
-                normalized.to_string().chars().filter(|c| c.is_ascii_digit()).count()
+                normalized.to_string().chars().filter(char::is_ascii_digit).count()
             },
             // Float/double don't have meaningful total digits
             NumericLiteral::Double(_) | NumericLiteral::Float(_) => return None,

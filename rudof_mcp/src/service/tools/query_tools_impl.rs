@@ -59,6 +59,7 @@ pub struct QueryExecutionResponse {
 
 /// The typed half of a query result: the bindings of a SELECT, or the answer of an ASK.
 /// A CONSTRUCT has neither, and reaches the caller as the rendered graph.
+#[allow(clippy::redundant_closure_for_method_calls)]
 fn query_outcome(results: &QueryResult) -> Result<(Option<Bindings>, Option<bool>), String> {
     match results {
         QueryResult::Select(solutions) => {
@@ -360,7 +361,7 @@ mod tests {
         let alice = bindings
             .rows()
             .iter()
-            .find(|row| row.get("person").map(|term| term.to_string()) == Some("http://example.org/alice".to_owned()))
+            .find(|row| row.get("person").map(ToString::to_string) == Some("http://example.org/alice".to_owned()))
             .expect("one row binds ?person to :alice");
         match alice.get("name") {
             Some(Object::Literal(literal)) => {

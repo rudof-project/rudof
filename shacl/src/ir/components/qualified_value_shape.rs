@@ -72,7 +72,7 @@ impl Display for QualifiedValueShape {
                     ", siblings: [{}]",
                     self.siblings()
                         .iter()
-                        .map(|s| s.to_string())
+                        .map(ToString::to_string)
                         .collect::<Vec<_>>()
                         .join(", ")
                 )

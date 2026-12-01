@@ -2,6 +2,7 @@ use crate::Result;
 use crate::values::{FieldGenerator, GenerationContext};
 use rand::Rng;
 use rand::seq::SliceRandom;
+use serde_json::Value;
 
 // XSD datatypes constants
 pub const XSD_STRING: &str = "http://www.w3.org/2001/XMLSchema#string";
@@ -52,9 +53,9 @@ impl FieldGenerator for IntegerGenerator {
         let mut rng = context.rng();
 
         // Get range from parameters or use defaults
-        let min = context.parameters.get("min").and_then(|v| v.as_i64()).unwrap_or(-1000) as i32;
+        let min = context.parameters.get("min").and_then(Value::as_i64).unwrap_or(-1000) as i32;
 
-        let max = context.parameters.get("max").and_then(|v| v.as_i64()).unwrap_or(10000) as i32;
+        let max = context.parameters.get("max").and_then(Value::as_i64).unwrap_or(10000) as i32;
 
         let value = rng.gen_range(min..=max);
         Ok(value.to_string())
@@ -76,14 +77,14 @@ impl FieldGenerator for DecimalGenerator {
     fn generate(&self, context: &GenerationContext) -> Result<String> {
         let mut rng = context.rng();
 
-        let min = context.parameters.get("min").and_then(|v| v.as_f64()).unwrap_or(-500.0);
+        let min = context.parameters.get("min").and_then(Value::as_f64).unwrap_or(-500.0);
 
-        let max = context.parameters.get("max").and_then(|v| v.as_f64()).unwrap_or(500.0);
+        let max = context.parameters.get("max").and_then(Value::as_f64).unwrap_or(500.0);
 
         let precision = context
             .parameters
             .get("precision")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(2) as usize;
 
         let value = rng.gen_range(min..=max);
@@ -109,7 +110,7 @@ impl FieldGenerator for BooleanGenerator {
         let true_probability = context
             .parameters
             .get("true_probability")
-            .and_then(|v| v.as_f64())
+            .and_then(Value::as_f64)
             .unwrap_or(0.5);
 
         let value = rng.gen_bool(true_probability);
@@ -135,13 +136,13 @@ impl FieldGenerator for DateGenerator {
         let start_year = context
             .parameters
             .get("start_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(1950) as i32;
 
         let end_year = context
             .parameters
             .get("end_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(2024) as i32;
 
         let year = rng.gen_range(start_year..=end_year);
@@ -170,13 +171,13 @@ impl FieldGenerator for DateTimeGenerator {
         let start_year = context
             .parameters
             .get("start_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(1950) as i32;
 
         let end_year = context
             .parameters
             .get("end_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(2024) as i32;
 
         let year = rng.gen_range(start_year..=end_year);

@@ -102,12 +102,12 @@ impl Display for EqualProperty {
         writeln!(
             f,
             "\n  - descr1: {}",
-            self.description1.as_ref().map(|d| d.to_string()).unwrap_or_default()
+            self.description1.as_ref().map(ToString::to_string).unwrap_or_default()
         )?;
         writeln!(
             f,
             "  - descr2: {}",
-            self.description2.as_ref().map(|d| d.to_string()).unwrap_or_default()
+            self.description2.as_ref().map(ToString::to_string).unwrap_or_default()
         )?;
         Ok(())
     }
@@ -118,7 +118,7 @@ impl Display for DiffProperty {
         writeln!(
             f,
             "\n  - descr: {}",
-            self.description.as_ref().map(|d| d.to_string()).unwrap_or_default()
+            self.description.as_ref().map(ToString::to_string).unwrap_or_default()
         )?;
         Ok(())
     }

@@ -46,7 +46,7 @@ impl<S: NeighsRDF + Debug> Validator<S> for LanguageIn {
                 "LanguageIn constraint not satisfied. Expected one of {}",
                 self.langs()
                     .iter()
-                    .map(|l| l.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             ),

@@ -69,7 +69,7 @@ pub enum SchemaIRError {
         lexical_form: String,
     },
 
-    #[error("Finding content from iris. Errors: [{}]", errors.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(", "))]
+    #[error("Finding content from iris. Errors: [{}]", errors.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))]
     FindingContentFromIrisError { errors: Vec<SchemaIRError> },
 
     #[error("Generating candidates from iri {iri}: {error}")]
@@ -85,6 +85,7 @@ pub enum SchemaIRError {
         expected: IriS,
     },
 
+    #[allow(clippy::redundant_closure_for_method_calls)]
     #[error("Datatype expected {expected} but found literal {node} which has datatype: {}", (*node).datatype().map(|d| d.to_string()).unwrap_or("None".to_owned()))]
     DatatypeNoLiteral { expected: Box<IriS>, node: Box<Node> },
 

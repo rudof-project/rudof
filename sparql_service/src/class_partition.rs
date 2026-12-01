@@ -49,7 +49,7 @@ impl Display for ClassPartition {
             self.class,
             self.property_partition
                 .iter()
-                .map(|pp| pp.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n"),
             self.class

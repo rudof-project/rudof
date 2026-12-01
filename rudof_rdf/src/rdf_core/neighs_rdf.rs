@@ -310,7 +310,7 @@ pub trait NeighsRDF: Rdf {
         let triple_term = Self::triple_as_term(triple);
         let rdf_reifies: Self::IRI = RdfVocab::rdf_reifies().into();
         let reifiers = Self::triples_with_predicate_object(self, &rdf_reifies, &triple_term)?
-            .map(|t| t.into_subject())
+            .map(Triple::into_subject)
             .collect::<HashSet<_>>();
         // Find x such that: x rdf:reifies <<( s p o )>>
         Ok(reifiers.into_iter())

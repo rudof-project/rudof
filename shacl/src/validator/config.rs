@@ -247,6 +247,7 @@ impl TomlConfig for ShaclConfig {}
 mod tests {
     use super::ShaclConfig;
     use rudof_config::TomlConfig;
+    use rudof_iri::IriS;
 
     #[test]
     fn defaults() {
@@ -341,7 +342,7 @@ mod tests {
         "#,
         )
         .unwrap();
-        assert_eq!(c.rdf_data().base().map(|i| i.as_str()), Some("http://ex/"));
+        assert_eq!(c.rdf_data().base().map(IriS::as_str), Some("http://ex/"));
     }
 
     #[test]

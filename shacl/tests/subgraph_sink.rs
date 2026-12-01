@@ -56,7 +56,7 @@ fn kept(sink: &Sink) -> BTreeSet<String> {
 }
 
 fn set(triples: &[&str]) -> BTreeSet<String> {
-    triples.iter().map(|t| t.to_string()).collect()
+    triples.iter().map(ToString::to_string).collect()
 }
 
 /// Validates `DATA` against `schema`, returning whether it conforms and the

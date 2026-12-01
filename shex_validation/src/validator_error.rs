@@ -125,7 +125,7 @@ pub enum ValidatorError {
     #[error("Serialization of error failed: {source_error} with error: {error}")]
     ErrorSerializationError { source_error: String, error: String },
 
-    #[error("References failed: Shape pattern matches, but references failed: {}", failed_pending.iter().map(|(n, s, ks, _errs)| format!("({n}, {s}, preds: [{}])", ks.iter().map(|k| k.to_string()).collect::<Vec<_>>().join(", "))).collect::<Vec<_>>().join(", "))]
+    #[error("References failed: Shape pattern matches, but references failed: {}", failed_pending.iter().map(|(n, s, ks, _errs)| format!("({n}, {s}, preds: [{}])", ks.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))).collect::<Vec<_>>().join(", "))]
     FailedPending {
         failed_pending: Vec<(Node, ShapeLabelIdx, Vec<Pred>, Vec<ValidatorError>)>,
     },
@@ -215,7 +215,7 @@ pub enum ValidatorError {
     #[error("Shape not found for index {idx}")]
     ShapeExprNotFound { idx: ShapeLabelIdx },
 
-    #[error("Shape {idx} failed for node {node} with errors {}", errors.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(", "))]
+    #[error("Shape {idx} failed for node {node} with errors {}", errors.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))]
     ShapeFailed {
         node: Box<Node>,
         shape: Box<Shape>,
@@ -377,7 +377,7 @@ impl ValidatorError {
                 }
             },
             ValidatorError::ShapeFailed { errors, .. } => {
-                *errors = errors.iter().map(|e| e.without_nested_references()).collect();
+                *errors = errors.iter().map(ValidatorError::without_nested_references).collect();
             },
             _ => {},
         }

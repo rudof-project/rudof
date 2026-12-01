@@ -32,7 +32,7 @@ impl Shape {
         Shape {
             closed,
             extra,
-            expression: expression.map(|e| e.into()),
+            expression: expression.map(Into::into),
             sem_acts: None,
             annotations: None,
             extends: None,

@@ -33,7 +33,7 @@ use oxrdf::Triple as OxTriple;
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf_sink::TriplesSink;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// A `(focus node, shape)` pair.
 pub type Pair = (Object, ShapeLabelIdx);
@@ -86,7 +86,7 @@ impl SubgraphTracker {
 
     fn state(&self) -> MutexGuard<'_, TrackerState> {
         // A poisoned lock only means another thread panicked: the state is still usable
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Records that the validator read `triples`.

@@ -9,6 +9,7 @@ use shex_ast::ir::external_resolver::ExternalShapeResolverRegistry;
 use shex_ast::ir::schema_ir::SchemaIR;
 use shex_ast::ir::semantic_actions_registry::SemanticActionsRegistry;
 use shex_ast::ir::shape_expr::ShapeExpr;
+use shex_ast::ir::shape_expr_info::ShapeExprInfo;
 use shex_ast::ir::shape_label::ShapeLabel;
 use shex_ast::shexpath::shexj_document;
 use shex_ast::{ResolveMethod, ShExParser};
@@ -48,7 +49,7 @@ fn indexes(ir: &SchemaIR) -> Vec<ShapeLabelIdx> {
 
 /// The components of the shape at `idx`, if it is a shape.
 fn components(ir: &SchemaIR, idx: &ShapeLabelIdx) -> Vec<Component> {
-    match ir.find_shape_idx(idx).map(|info| info.expr()) {
+    match ir.find_shape_idx(idx).map(ShapeExprInfo::expr) {
         Some(ShapeExpr::Shape(shape)) => shape.triple_expr().components().map(|(c, _, _)| c).collect(),
         _ => Vec::new(),
     }

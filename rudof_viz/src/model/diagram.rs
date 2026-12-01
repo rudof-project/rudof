@@ -339,7 +339,7 @@ impl Diagram {
         let DiagramScope::Neighs(title) = scope else {
             return self.clone();
         };
-        match self.boxes.iter().find(|b| b.title() == title).map(|b| b.id()) {
+        match self.boxes.iter().find(|b| b.title() == title).map(DiagramBox::id) {
             Some(target_id) => self.scoped_by_id(target_id),
             None => Diagram {
                 boxes: Vec::new(),
@@ -420,7 +420,7 @@ mod tests {
     fn scope_neighs_keeps_only_target_and_neighbours() {
         let d = sample_diagram();
         let scoped = d.scoped(&DiagramScope::neighs("A"));
-        let titles: std::collections::HashSet<_> = scoped.boxes().map(|b| b.title()).collect();
+        let titles: std::collections::HashSet<_> = scoped.boxes().map(DiagramBox::title).collect();
         assert_eq!(titles, std::collections::HashSet::from(["A", "B"]));
         assert_eq!(scoped.connectors().count(), 1);
     }
@@ -450,7 +450,7 @@ mod tests {
         d.add_connector(Connector::new(BoxId::new(1), BoxId::new(2), ConnectorKind::Association));
 
         let scoped = d.scoped_by_id(BoxId::new(1));
-        let ids: std::collections::HashSet<_> = scoped.boxes().map(|b| b.id()).collect();
+        let ids: std::collections::HashSet<_> = scoped.boxes().map(DiagramBox::id).collect();
         assert_eq!(ids, std::collections::HashSet::from([BoxId::new(1), BoxId::new(2)]));
     }
 

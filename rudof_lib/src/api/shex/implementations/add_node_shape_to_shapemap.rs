@@ -5,6 +5,7 @@ use shex_ast::{
     ShapeMapParser,
     shapemap::{QueryShapeMap, ShapeSelector},
 };
+use shex_validation::Validator;
 
 pub fn add_node_shape_to_shapemap(
     rudof: &mut Rudof,
@@ -44,7 +45,8 @@ pub fn add_node_shape_to_shapemap(
         .as_mut()
         .filter(|data| data.is_rdf())
         .and_then(|data| data.unwrap_rdf_mut().prefixmap());
-    let shapes_prefixmap: Option<PrefixMap> = rudof.shex_validator.as_ref().map(|v| v.shapes_prefixmap());
+    let shapes_prefixmap: Option<PrefixMap> =
+        rudof.shex_validator.as_ref().map(Validator::shapes_prefixmap);
 
     let shapemap = rudof.shapemap.get_or_insert_with(QueryShapeMap::new);
     if let Some(pm) = &nodes_prefixmap {

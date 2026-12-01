@@ -486,7 +486,7 @@ fn validate_reifiers<RDF: NeighsRDF + Debug>(
                         "Reification required but no reifier found for triple {triple} with predicate {pred}",
                     ))
                     .with_path(Some(SHACLPath::iri(pred.clone())))
-                    .with_source(source_shape.map(|s| s.id()).cloned());
+                    .with_source(source_shape.map(IRShape::id).cloned());
                     outcome.push_violation(vr_single);
                     continue;
                 }

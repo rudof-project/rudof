@@ -451,7 +451,7 @@ impl OxigraphEndpoint {
     /// subject. See `outgoing_arcs_from_list` for why the query is a UNION of
     /// fully bound patterns; `VALUES` binds `?s` to each subject in turn.
     async fn fetch_outgoing_batch(&self, subjects: &[OxNamedNode], preds: &[OxNamedNode]) -> Result<()> {
-        let values = subjects.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(" ");
+        let values = subjects.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
         let union_clauses = preds
             .iter()
             .map(|p| format!("{{ ?s {p} ?o BIND({p} AS ?p) }}"))
@@ -1226,15 +1226,15 @@ impl NeighsRDF for OxigraphEndpoint {
         // Build SPARQL query from matchers, only projecting wildcard positions
         let s_str = subject
             .value()
-            .map(|s| s.to_string())
+            .map(ToString::to_string)
             .unwrap_or_else(|| "?s".to_owned());
         let p_str = predicate
             .value()
-            .map(|p| p.to_string())
+            .map(ToString::to_string)
             .unwrap_or_else(|| "?p".to_owned());
         let o_str = object
             .value()
-            .map(|o| o.to_string())
+            .map(ToString::to_string)
             .unwrap_or_else(|| "?o".to_owned());
 
         let mut select_vars = Vec::new();
@@ -1556,6 +1556,7 @@ const STUB_ONLY_PREDICATES: &[&str] = &[
 /// document. Appropriate for [`EndpointStrategy::Dereference`]: `body` is a
 /// page we don't control, and getting the triples that *do* parse is more
 /// useful than discarding all of them over one bad one.
+#[allow(clippy::redundant_closure_for_method_calls)]
 fn parse_turtle_lenient(body: &str, base: &str) -> std::result::Result<Vec<OxTriple>, String> {
     let parser = oxttl::TurtleParser::new()
         .lenient()

@@ -13,6 +13,7 @@ use crate::shell::ShellCommand;
 use anyhow::Result;
 use rudof_lib::{Rudof, RudofConfig};
 use std::io::Write;
+use std::path::PathBuf;
 
 // ============================================================================
 // Command Trait
@@ -76,7 +77,7 @@ impl CommandContext {
 
         // Load config
         #[allow(unused_mut)]
-        let mut config = RudofConfig::discover(common.config().map(|p| p.as_path()))?;
+        let mut config = RudofConfig::discover(common.config().map(PathBuf::as_path))?;
 
         // `--qlever-index-dir` overrides `[rdf.qlever] index_dir` from the
         // loaded config, so the index location can be pinned/shared without

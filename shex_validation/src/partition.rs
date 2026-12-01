@@ -133,7 +133,7 @@ impl Display for PartitionDisplay {
         let rbe_str = self
             .rbes
             .iter()
-            .map(|rbe| rbe.to_string())
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(", ");
         result.push_str(&format!(" Expressions [{rbe_str}]\n"));

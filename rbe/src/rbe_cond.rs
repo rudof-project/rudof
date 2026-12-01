@@ -183,8 +183,8 @@ where
             RbeCond::Symbol { card, .. } if card.nullable() => true,
             RbeCond::Fail { .. } | RbeCond::Symbol { .. } => false,
             RbeCond::Empty | RbeCond::Star { .. } => true,
-            RbeCond::And { exprs } => exprs.iter().all(|v| v.nullable()),
-            RbeCond::Or { exprs } => exprs.iter().any(|v| v.nullable()),
+            RbeCond::And { exprs } => exprs.iter().all(Self::nullable),
+            RbeCond::Or { exprs } => exprs.iter().any(Self::nullable),
             RbeCond::Repeat { card, .. } if card.min.is_0() => true,
             RbeCond::Plus { expr } | RbeCond::Repeat { expr, .. } => expr.nullable(),
         }
@@ -216,7 +216,7 @@ where
                 }
             },
             RbeCond::Or { exprs } => {
-                let results: Vec<_> = exprs.iter().map(|v| v.mandatory_values()).collect();
+                let results: Vec<_> = exprs.iter().map(Self::mandatory_values).collect();
                 if results.iter().any(|r| matches!(r, Either::Right(vs) if vs.is_empty())) {
                     Either::Right(Vec::new())
                 } else {

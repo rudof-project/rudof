@@ -628,7 +628,7 @@ where
             ", Keys: [{}]",
             self.key_components
                 .iter()
-                .map(|(k, c)| format!("{k} -> {{{}}}", c.iter().map(|c| c.to_string()).join(" ")))
+                .map(|(k, c)| format!("{k} -> {{{}}}", c.iter().map(ToString::to_string).join(" ")))
                 .join(", ")
         )?;
         write!(

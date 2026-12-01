@@ -80,7 +80,7 @@ impl<RDF: Rdf> Display for FocusNodes<RDF> {
             "FocusNodes[{}]",
             self.set
                 .iter()
-                .map(|node| node.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(", ")
         )

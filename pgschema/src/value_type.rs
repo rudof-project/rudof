@@ -47,7 +47,7 @@ impl ValueType {
                         count: values.len(),
                     }]);
                 }
-                check_all(values, |v| v.is_string(), "is_string")
+                check_all(values, Value::is_string, "is_string")
             },
             ValueType::IntegerType(card) => {
                 if !card.contains(values.len()) {
@@ -56,7 +56,7 @@ impl ValueType {
                         count: values.len(),
                     }]);
                 }
-                check_all(values, |v| v.is_integer(), "is_integer")
+                check_all(values, Value::is_integer, "is_integer")
             },
             ValueType::DateType(card) => {
                 if !card.contains(values.len()) {
@@ -65,7 +65,7 @@ impl ValueType {
                         count: values.len(),
                     }]);
                 }
-                check_all(values, |v| v.is_date(), "is_date")
+                check_all(values, Value::is_date, "is_date")
             },
             ValueType::Intersection(a, b) => {
                 let a_evidence = a.conforms(values);
@@ -121,7 +121,7 @@ impl ValueType {
                         count: values.len(),
                     }]);
                 }
-                check_all(values, |v| v.is_bool(), "is_bool")
+                check_all(values, Value::is_bool, "is_bool")
             },
         }
     }

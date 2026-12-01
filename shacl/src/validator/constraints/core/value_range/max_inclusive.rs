@@ -7,6 +7,7 @@ use crate::validator::iteration::ValueNodeIteration;
 use crate::validator::nodes::ValueNodes;
 use crate::validator::report::ValidationOutcome;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
+use std::cmp::Ordering;
 use std::fmt::Debug;
 
 #[cfg(feature = "sparql")]
@@ -36,7 +37,7 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for MaxInclusive {
             value_nodes,
             ValueNodeIteration,
             |n| match S::term_as_sliteral(n) {
-                Ok(lit) => lit.partial_cmp(self.max_inclusive()).map(|o| o.is_gt()).unwrap_or(true),
+                Ok(lit) => lit.partial_cmp(self.max_inclusive()).map(Ordering::is_gt).unwrap_or(true),
                 Err(_) => true,
             },
             &format!("MaxInclusive({}) not satisfied", self.max_inclusive()),

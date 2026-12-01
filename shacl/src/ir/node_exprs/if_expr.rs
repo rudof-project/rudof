@@ -77,8 +77,8 @@ impl IfExpression {
 
 impl Display for IfExpression {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let then = self.then().map(|t| t.to_string()).unwrap_or_default();
-        let else_expr = self.else_expression().map(|e| e.to_string()).unwrap_or_default();
+        let then = self.then().map(ToString::to_string).unwrap_or_default();
+        let else_expr = self.else_expression().map(ToString::to_string).unwrap_or_default();
         write!(f, "If({}, then {}, else {})", self.if_condition(), then, else_expr)
     }
 }

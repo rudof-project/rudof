@@ -340,7 +340,7 @@ mod tests {
         "#,
         )
         .unwrap();
-        assert_eq!(c.base().map(|i| i.as_str()), Some("http://ex/"));
+        assert_eq!(c.base().map(IriS::as_str), Some("http://ex/"));
         assert!(!c.automatic_base());
         assert_eq!(c.endpoints(), RdfDataConfig::default().endpoints());
     }

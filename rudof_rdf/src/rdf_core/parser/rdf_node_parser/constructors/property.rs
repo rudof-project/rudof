@@ -121,7 +121,7 @@ where
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let focus_str = rdf
             .get_focus()
-            .map(|f| f.to_string())
+            .map(ToString::to_string)
             .unwrap_or_else(|| "No focus node".to_owned());
 
         let vals: HashSet<_> = ValuesPropertyParser {

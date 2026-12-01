@@ -165,7 +165,7 @@ pub async fn node_info_impl(
     }
     let arcs = match walking_neighborhood
         .execute()
-        .and_then(|arcs| arcs.collect::<Result<Vec<_>, _>>())
+        .and_then(Iterator::collect::<Result<Vec<_>, _>>)
     {
         Ok(arcs) => arcs,
         Err(e) => {

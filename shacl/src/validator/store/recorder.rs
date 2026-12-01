@@ -199,7 +199,7 @@ impl<S: QueryRDF> QueryRDF for ReadRecorder<S> {
         let solutions = self.inner.query_select(query).map_err(ReadRecorderError::Store)?;
         let pm = self.inner.prefixmap().unwrap_or_default();
         let mut converted = QuerySolutions::empty();
-        converted.extend(solutions.iter().map(|s| s.convert(|t| t.clone())).collect(), pm);
+        converted.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
         Ok(converted)
     }
 

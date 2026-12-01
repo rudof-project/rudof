@@ -432,7 +432,7 @@ mod properties {
     use crate::rdf_impl::tests::graph_comparison_tests::properties::{
         EX, IDENTITY, RawTriple, build, permutation, raw_triples,
     };
-    use oxrdf::{Graph, NamedNode, NamedOrBlankNode};
+    use oxrdf::{Graph, NamedNode, NamedOrBlankNode, TripleRef};
     use proptest::prelude::*;
     use std::collections::{HashMap, HashSet};
 
@@ -467,7 +467,7 @@ mod properties {
     }
 
     fn owned(g: &Graph) -> Vec<Triple> {
-        g.iter().map(|t| t.into_owned()).collect()
+        g.iter().map(TripleRef::into_owned).collect()
     }
 
     /// Checks that `m`, from `source` into `target`, gives the lists: the triples of

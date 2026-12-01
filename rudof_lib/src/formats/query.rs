@@ -112,7 +112,7 @@ impl FromStr for ResultQueryFormat {
                 formats: Self::FORMATS
                     .iter()
                     .flat_map(|(aliases, _)| aliases.iter())
-                    .map(|a| a.to_string())
+                    .map(ToString::to_string)
                     .collect(),
             })
     }

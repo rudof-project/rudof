@@ -145,7 +145,7 @@ impl Display for FailedAssociation {
 fn show_evidences(evidences: &[Evidence]) -> String {
     evidences
         .iter()
-        .map(|e| e.to_string())
+        .map(ToString::to_string)
         .collect::<Vec<String>>()
         .join("\n ")
 }
@@ -153,7 +153,7 @@ fn show_evidences(evidences: &[Evidence]) -> String {
 fn show_errors(errors: &[PgsError]) -> String {
     errors
         .iter()
-        .map(|e| e.to_string())
+        .map(ToString::to_string)
         .collect::<Vec<String>>()
         .join("\n ")
 }

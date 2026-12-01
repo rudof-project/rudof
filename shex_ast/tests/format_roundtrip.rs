@@ -117,7 +117,7 @@ fn sort_extra(value: &mut Value) {
     match value {
         Value::Object(map) => {
             if let Some(Value::Array(extra)) = map.get_mut("extra") {
-                extra.sort_by_key(|v| v.to_string());
+                extra.sort_by_key(ToString::to_string);
             }
             map.values_mut().for_each(sort_extra);
         },

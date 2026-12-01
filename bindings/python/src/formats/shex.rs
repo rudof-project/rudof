@@ -245,7 +245,7 @@ impl PyShExValidationReport {
     /// ``None`` unless :meth:`Rudof.validate_shex` was called with ``subgraphs=True``.
     #[getter]
     fn valid_triples(&self) -> Option<usize> {
-        self.recorded.valid.as_ref().map(|g| g.len())
+        self.recorded.valid.as_ref().map(OxigraphInMemory::len)
     }
 
     /// How many triples are in the invalid subgraph, that is, the triples read that are not valid.
@@ -253,7 +253,7 @@ impl PyShExValidationReport {
     /// ``None`` unless :meth:`Rudof.validate_shex` was called with ``subgraphs=True``.
     #[getter]
     fn invalid_triples(&self) -> Option<usize> {
-        self.recorded.invalid.as_ref().map(|g| g.len())
+        self.recorded.invalid.as_ref().map(OxigraphInMemory::len)
     }
 
     /// Serializes the distinct triples the validation read.

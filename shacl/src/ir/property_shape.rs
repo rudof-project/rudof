@@ -332,7 +332,7 @@ impl Display for IRPropertyShape {
                 reifier_info
                     .reifier_shape()
                     .iter()
-                    .map(|s| s.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             )?;
@@ -378,7 +378,7 @@ impl Display for IRPropertyShape {
             writeln!(
                 f,
                 " Property Shapes: [{}]",
-                property_shapes.map(|ps| ps.to_string()).collect::<Vec<_>>().join(", ")
+                property_shapes.map(ToString::to_string).collect::<Vec<_>>().join(", ")
             )?;
         }
         Ok(())

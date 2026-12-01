@@ -117,11 +117,11 @@ impl Display for SHACLPathRef {
         match self {
             SHACLPathRef::Predicate { pred } => write!(f, "{pred}"),
             SHACLPathRef::Alternative { paths } => {
-                let path_strs: Vec<String> = paths.iter().map(|p| p.to_string()).collect();
+                let path_strs: Vec<String> = paths.iter().map(ToString::to_string).collect();
                 write!(f, "({})", path_strs.join(" | "))
             },
             SHACLPathRef::Sequence { paths } => {
-                let path_strs: Vec<String> = paths.iter().map(|p| p.to_string()).collect();
+                let path_strs: Vec<String> = paths.iter().map(ToString::to_string).collect();
                 write!(f, "({})", path_strs.join(" / "))
             },
             SHACLPathRef::Inverse { path } => write!(f, "^{path}"),

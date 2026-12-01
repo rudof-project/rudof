@@ -160,7 +160,7 @@ impl Display for Shape {
         let extends = if self.extends.is_empty() {
             "".to_owned()
         } else {
-            format!("EXTENDS [{}]", self.extends.iter().map(|e| e.to_string()).join(" "))
+            format!("EXTENDS [{}]", self.extends.iter().map(ToString::to_string).join(" "))
         };
         let closed = if self.closed { "CLOSED" } else { "" };
         let extra = if self.extra.is_empty() {

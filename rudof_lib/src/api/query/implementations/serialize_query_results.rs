@@ -51,7 +51,7 @@ pub fn serialize_query_results<W: io::Write>(
                     ResultQueryFormat::Json,
                 ]
                 .iter()
-                .map(|a| a.to_string())
+                .map(ToString::to_string)
                 .collect(),
             })?,
         },

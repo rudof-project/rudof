@@ -66,7 +66,7 @@ impl FormalBaseType {
                 labels.iter().cloned().collect::<Vec<_>>().join(", "),
                 self.labels
                     .iter()
-                    .map(|lblset| lblset.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             );
@@ -74,7 +74,7 @@ impl FormalBaseType {
                 "[{}]",
                 self.labels
                     .iter()
-                    .map(|lblset| lblset.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             );
@@ -98,7 +98,7 @@ impl FormalBaseType {
             type_content: self
                 .content
                 .iter()
-                .map(|rt| rt.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n")
                 .to_string(),
@@ -204,7 +204,7 @@ impl Display for FormalBaseType {
                     "Labels([{}])",
                     labels
                         .iter()
-                        .map(|lblset| lblset.to_string())
+                        .map(ToString::to_string)
                         .collect::<Vec<_>>()
                         .join(", ")
                 )
@@ -222,7 +222,7 @@ impl Display for FormalBaseType {
                         "Labels({})",
                         labels
                             .iter()
-                            .map(|lblset| lblset.to_string())
+                            .map(ToString::to_string)
                             .collect::<Vec<_>>()
                             .join(", ")
                     )

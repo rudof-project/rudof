@@ -88,7 +88,7 @@ fn init_defaults(
     shex_format: Option<&ShExFormat>,
 ) -> (String, bool, bool, bool, bool, bool, ShExFormat) {
     (
-        shape_label.map(|s| s.to_owned()).unwrap_or_default(),
+        shape_label.map(ToOwned::to_owned).unwrap_or_default(),
         show_schema.unwrap_or(true),
         show_statistics.unwrap_or(false),
         show_dependencies.unwrap_or(false),
@@ -371,7 +371,7 @@ fn serialize_shape<W: io::Write>(rudof: &Rudof, shape_label: &str, writer: &mut 
             writeln!(
                 writer,
                 "  # Predicates: [{}]",
-                preds.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(" ")
+                preds.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ")
             )
             .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
         } else {
@@ -390,7 +390,7 @@ fn show_triple_exprs(idx: &ShapeLabelIdx, schema: &SchemaIR, writer: &mut impl i
                 "    Current -> {}",
                 current
                     .iter()
-                    .map(|t| t.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<String>>()
                     .join(", ")
             )
@@ -405,7 +405,7 @@ fn show_triple_exprs(idx: &ShapeLabelIdx, schema: &SchemaIR, writer: &mut impl i
                     writer,
                     "    {} -> {}",
                     label.as_ref().unwrap(),
-                    exprs.iter().map(|t| t.to_string()).collect::<Vec<String>>().join(", ")
+                    exprs.iter().map(ToString::to_string).collect::<Vec<String>>().join(", ")
                 )
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             }

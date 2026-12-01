@@ -10,6 +10,7 @@ use rudof_lib::{DataStats, RudofConfig, TomlConfig};
 use rustyline::error::ReadlineError;
 use rustyline::history::DefaultHistory;
 use rustyline::{Cmd, CompletionType, Config, Editor, EventHandler, KeyEvent};
+use shex_ast::ir::schema::Schema;
 use std::io;
 use std::io::Write as _;
 use std::process::Command;
@@ -416,7 +417,7 @@ impl StatsKind {
                 Some(DataStats::Pg { nodes, edges }) => format!("{nodes} node(s), {edges} edge(s) loaded"),
                 None => "No data loaded".to_owned(),
             },
-            Self::Shex => match ctx.rudof.shex_schema().and_then(|schema| schema.shapes()) {
+            Self::Shex => match ctx.rudof.shex_schema().and_then(Schema::shapes) {
                 Some(shapes) => format!("{} shape(s) loaded", shapes.len()),
                 None => "No shapes loaded".to_owned(),
             },

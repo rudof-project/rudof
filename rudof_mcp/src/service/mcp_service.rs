@@ -258,7 +258,7 @@ impl RudofMcpService {
 
         match argument_name {
             // The `{format}` of the `rudof://current-data/{format}` template
-            "format" => RDF_FORMAT_LIST.iter().map(|s| s.to_string()).collect(),
+            "format" => RDF_FORMAT_LIST.iter().map(ToString::to_string).collect(),
             "endpoint" => vec![
                 "https://query.wikidata.org/sparql".to_owned(),
                 "https://dbpedia.org/sparql".to_owned(),

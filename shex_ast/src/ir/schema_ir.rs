@@ -175,7 +175,7 @@ impl SchemaIR {
     /// Returns the shape expression corresponding to the given shape label, if it exists.
     pub fn get_shape_expr(&self, shape_label: &ShapeLabel) -> Option<&ShapeExpr> {
         if let Some(idx) = self.find_shape_label_idx(shape_label) {
-            self.shapes.get(idx).map(|info| info.expr())
+            self.shapes.get(idx).map(ShapeExprInfo::expr)
         } else {
             None
         }
@@ -291,7 +291,7 @@ impl SchemaIR {
             // contribute a neutral alternative so resolution terminates.
             return vec![ExtendAlternative::default()];
         }
-        let result = match self.find_shape_idx(&idx).map(|info| info.expr()) {
+        let result = match self.find_shape_idx(&idx).map(ShapeExprInfo::expr) {
             Some(ShapeExpr::Shape(shape)) => {
                 let mut acc = vec![ExtendAlternative::with_bucket(idx)];
                 for parent in shape.extends() {
@@ -336,7 +336,7 @@ impl SchemaIR {
         let mut current = *idx;
         let mut seen = HashSet::new();
         while seen.insert(current) {
-            match self.find_shape_idx(&current).map(|info| info.expr()) {
+            match self.find_shape_idx(&current).map(ShapeExprInfo::expr) {
                 Some(ShapeExpr::Ref { idx: next }) => current = *next,
                 _ => break,
             }
@@ -631,7 +631,7 @@ impl SchemaIR {
         // A shape points to the shapes it extends and to the shapes it combines
         // (AND, OR, NOT and references). Triple constraints are not followed.
         let edges = |idx: &ShapeLabelIdx| -> Vec<ShapeLabelIdx> {
-            match self.find_shape_idx(idx).map(|info| info.expr()) {
+            match self.find_shape_idx(idx).map(ShapeExprInfo::expr) {
                 Some(ShapeExpr::Shape(shape)) => shape.extends().to_vec(),
                 Some(se) => se.direct_references(),
                 None => Vec::new(),
@@ -642,7 +642,7 @@ impl SchemaIR {
         let mut cycles = Vec::new();
         let mut in_cycle = HashSet::new();
         for source in indexes {
-            let Some(ShapeExpr::Shape(shape)) = self.find_shape_idx(&source).map(|info| info.expr()) else {
+            let Some(ShapeExpr::Shape(shape)) = self.find_shape_idx(&source).map(ShapeExprInfo::expr) else {
                 continue;
             };
             if in_cycle.contains(&source) {
@@ -992,7 +992,7 @@ impl Display for SchemaIR {
                 "Start actions: [{}]",
                 self.start_acts()
                     .iter()
-                    .map(|a| a.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             )?;

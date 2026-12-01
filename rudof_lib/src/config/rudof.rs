@@ -517,11 +517,11 @@ mod tests {
     fn resolve_propagates_common_base_to_sections() {
         let cfg = RudofConfig::from_str("base_iri = \"http://default/\"\n").unwrap();
         let base = Some("http://default/");
-        assert_eq!(cfg.rdf_data().base().map(|i| i.as_str()), base);
-        assert_eq!(cfg.shex().base().map(|i| i.as_str()), base);
-        assert_eq!(cfg.service().base().map(|i| i.as_str()), base);
+        assert_eq!(cfg.rdf_data().base().map(rudof_iri::IriS::as_str), base);
+        assert_eq!(cfg.shex().base().map(rudof_iri::IriS::as_str), base);
+        assert_eq!(cfg.service().base().map(rudof_iri::IriS::as_str), base);
         #[cfg(feature = "conversion")]
-        assert_eq!(cfg.tap2shex().base_iri().map(|i| i.as_str()), base);
+        assert_eq!(cfg.tap2shex().base_iri().map(rudof_iri::IriS::as_str), base);
     }
 
     #[test]
@@ -534,8 +534,8 @@ mod tests {
             "#,
         )
         .unwrap();
-        assert_eq!(cfg.rdf_data().base().map(|i| i.as_str()), Some("http://rdf-specific/"));
-        assert_eq!(cfg.shex().base().map(|i| i.as_str()), Some("http://common/"));
+        assert_eq!(cfg.rdf_data().base().map(rudof_iri::IriS::as_str), Some("http://rdf-specific/"));
+        assert_eq!(cfg.shex().base().map(rudof_iri::IriS::as_str), Some("http://common/"));
     }
 
     #[test]
@@ -605,6 +605,6 @@ mod tests {
             layered.shex_validator().max_steps(),
             defaults.shex_validator().max_steps()
         );
-        assert_eq!(layered.rdf_data().base().map(|i| i.as_str()), Some("http://layered/"));
+        assert_eq!(layered.rdf_data().base().map(rudof_iri::IriS::as_str), Some("http://layered/"));
     }
 }

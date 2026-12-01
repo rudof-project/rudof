@@ -52,7 +52,7 @@ fn triples(rudof: &Rudof, subject: Option<&str>, predicate: Option<&str>, object
         builder = builder.with_object(object);
     }
     let mut triples: Vec<Triple> = builder.execute().unwrap().collect();
-    triples.sort_by_key(|triple| triple.to_string());
+    triples.sort_by_key(ToString::to_string);
     triples
 }
 

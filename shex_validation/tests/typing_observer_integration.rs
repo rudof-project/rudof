@@ -2,7 +2,7 @@
 //! results as they're cached, and using that hook to recover partial results
 //! when validation is cancelled mid-run.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use either::Either;
 use rudof_iri::IriS;
@@ -23,7 +23,7 @@ static CANCELLATION_LOCK: Mutex<()> = Mutex::new(());
 
 fn serialize() -> std::sync::MutexGuard<'static, ()> {
     // A panicking test poisons the lock; later tests should still run.
-    let guard = CANCELLATION_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = CANCELLATION_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     // ...and must not inherit a cancellation it left set before panicking.
     rudof_rdf::cancellation::reset();
     guard

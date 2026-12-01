@@ -94,7 +94,7 @@ where
         // when some of its expressions mention the value's key.
         let bucket_keys: Vec<Vec<&K>> = buckets
             .iter()
-            .map(|(_, rbes)| rbes.iter().flat_map(|rbe| rbe.keys()).collect())
+            .map(|(_, rbes)| rbes.iter().flat_map(RbeTable::keys).collect())
             .collect();
 
         let mut class_map: HashMap<Vec<usize>, Vec<(K, V, Ctx)>> = HashMap::new();

@@ -161,7 +161,7 @@ async fn test_pattern_generator_student_id() {
             "Should have 4-6 digits: {digits}"
         );
         assert!(
-            letters.chars().all(|c| c.is_uppercase()),
+            letters.chars().all(char::is_uppercase),
             "Letters should be uppercase: {letters}"
         );
     }

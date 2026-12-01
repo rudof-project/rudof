@@ -435,7 +435,7 @@ impl QueryRDF for RdfData {
             .query_select(query_str)
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })?;
         let primary_pm = <RdfBackend as Rdf>::prefixmap(&self.primary).unwrap_or_default();
-        let converted: Vec<QuerySolution<RdfData>> = primary_sols.iter().map(|s| s.convert(|t| t.clone())).collect();
+        let converted: Vec<QuerySolution<RdfData>> = primary_sols.iter().map(|s| s.convert(Clone::clone)).collect();
         sols.extend(converted, primary_pm);
 
         // Federated endpoints.
@@ -443,7 +443,7 @@ impl QueryRDF for RdfData {
         for (_, endpoint) in self.endpoints_to_use() {
             let new_sols = endpoint.query_select(query_str)?;
             let new_sols_converted: Vec<QuerySolution<RdfData>> =
-                new_sols.iter().map(|s| s.convert(|t| t.clone())).collect();
+                new_sols.iter().map(|s| s.convert(Clone::clone)).collect();
             sols.extend(new_sols_converted, endpoint.prefixmap().clone());
         }
         Ok(sols)
@@ -481,7 +481,7 @@ impl NeighsRDF for RdfData {
         triples.extend(
             self.use_endpoints
                 .values()
-                .flat_map(|e| NeighsRDF::triples(e).map(|i| i.collect::<Vec<_>>()).unwrap_or_default()),
+                .flat_map(|e| NeighsRDF::triples(e).map(Iterator::collect::<Vec<_>>).unwrap_or_default()),
         );
         let iter: Box<dyn Iterator<Item = OxTriple> + '_> = Box::new(triples.into_iter());
         Ok(iter)

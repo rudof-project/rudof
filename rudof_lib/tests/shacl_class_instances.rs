@@ -69,7 +69,7 @@ fn violations(shapes: &str, mode: ShaclValidationMode) -> Vec<(String, Option<St
     let mut violations: Vec<_> = report
         .results()
         .iter()
-        .map(|r| (r.focus_node().to_string(), r.value().map(|v| v.to_string())))
+        .map(|r| (r.focus_node().to_string(), r.value().map(ToString::to_string)))
         .collect();
     violations.sort();
     violations

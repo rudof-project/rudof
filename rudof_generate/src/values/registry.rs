@@ -46,7 +46,7 @@ impl FieldGeneratorRegistry {
     pub fn get_generator(&self, name: &str) -> Result<&dyn FieldGenerator> {
         self.generators
             .get(name)
-            .map(|g| g.as_ref())
+            .map(AsRef::as_ref)
             .ok_or_else(|| DataGeneratorError::FieldGeneration(format!("Generator '{name}' not found")))
     }
 
@@ -89,11 +89,11 @@ impl FieldGeneratorRegistry {
 
     /// List all registered generators
     pub fn list_generators(&self) -> Vec<&str> {
-        self.generators.keys().map(|s| s.as_str()).collect()
+        self.generators.keys().map(String::as_str).collect()
     }
 
     /// List all supported datatypes
     pub fn list_datatypes(&self) -> Vec<&str> {
-        self.datatype_mappings.keys().map(|s| s.as_str()).collect()
+        self.datatype_mappings.keys().map(String::as_str).collect()
     }
 }

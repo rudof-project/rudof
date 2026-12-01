@@ -80,7 +80,7 @@ impl ServiceDescription {
     }
 
     pub fn add_title(&mut self, title: Option<&str>) {
-        self.title = title.map(|t| t.to_owned());
+        self.title = title.map(ToOwned::to_owned);
     }
 
     pub fn title(&self) -> &Option<String> {
@@ -151,7 +151,7 @@ impl ServiceDescription {
 
     pub fn service2mie(&self) -> Mie {
         let mut mie = Mie::default();
-        let endpoint = self.endpoint.as_ref().map(|e| e.as_str());
+        let endpoint = self.endpoint.as_ref().map(IriS::as_str);
         mie.add_endpoint(endpoint);
 
         if let Some(title) = &self.title {
@@ -209,11 +209,11 @@ impl Display for ServiceDescription {
         } else {
             writeln!(f, " endpoint: None")?;
         }
-        let sup_lang = self.supported_language.iter().map(|l| l.to_string()).join(", ");
+        let sup_lang = self.supported_language.iter().map(ToString::to_string).join(", ");
         writeln!(f, "  supportedLanguage: [{sup_lang}]")?;
-        let feature = self.feature.iter().map(|l| l.to_string()).join(", ");
+        let feature = self.feature.iter().map(ToString::to_string).join(", ");
         writeln!(f, "  feature: [{feature}]")?;
-        let result = self.result_format.iter().map(|l| l.to_string()).join(", ");
+        let result = self.result_format.iter().map(ToString::to_string).join(", ");
         writeln!(f, "  result_format: [{result}]")?;
         if let Some(default_ds) = &self.default_dataset {
             writeln!(f, "  default_dataset: {default_ds}")?;
@@ -223,7 +223,7 @@ impl Display for ServiceDescription {
         writeln!(
             f,
             "  availableGraphs: {}",
-            self.available_graphs.iter().map(|a| a.to_string()).join(", ")
+            self.available_graphs.iter().map(ToString::to_string).join(", ")
         )?;
         Ok(())
     }

@@ -197,7 +197,7 @@ pub(crate) fn check_pattern(node: &Node, regex: &str, flags: Option<&str>, base:
         Object::Triple { .. } => Err(Box::new(SchemaIRError::PatternTripleTerm {
             node: node.to_string(),
             regex: regex.to_owned(),
-            flags: flags.map(|f| f.to_owned()),
+            flags: flags.map(ToOwned::to_owned),
         })),
     }?;
     let effective_regex = match flags {

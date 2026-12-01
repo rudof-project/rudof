@@ -91,7 +91,7 @@ where
     pub fn has_repeated_symbols(&self) -> bool {
         match self {
             Rbe::Fail { .. } | Rbe::Empty | Rbe::Symbol { .. } => false,
-            Rbe::And { values } | Rbe::Or { values } => values.iter().any(|v| v.has_repeated_symbols()),
+            Rbe::And { values } | Rbe::Or { values } => values.iter().any(Self::has_repeated_symbols),
             Rbe::Star { value } | Rbe::Plus { value } => value.has_repeated_symbols(),
             Rbe::Repeat { .. } => true,
         }
@@ -306,7 +306,7 @@ where
                 }
             },
             Rbe::Or { values } => {
-                let results: Vec<_> = values.iter().map(|v| v.mandatory_values()).collect();
+                let results: Vec<_> = values.iter().map(Self::mandatory_values).collect();
                 if results.iter().any(|r| matches!(r, Either::Right(vs) if vs.is_empty())) {
                     Either::Right(Vec::new())
                 } else {

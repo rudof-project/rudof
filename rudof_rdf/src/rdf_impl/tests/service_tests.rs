@@ -38,6 +38,7 @@ fn serve() -> (String, Arc<AtomicUsize>) {
     (format!("http://{addr}/sparql"), requests)
 }
 
+#[allow(clippy::redundant_closure_for_method_calls)]
 fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
     let mut graph = OxigraphInMemory::from_str(
         "<http://example.org/x> <http://example.org/p> 1 .",
@@ -52,7 +53,7 @@ fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
         .map_err(|e| e.to_string())?;
     Ok(solutions
         .iter()
-        .filter_map(|solution| solution.find_solution("o").map(|o| o.to_string()))
+        .filter_map(|solution| solution.find_solution("o").map(ToString::to_string))
         .collect())
 }
 

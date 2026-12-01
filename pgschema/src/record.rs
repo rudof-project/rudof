@@ -116,7 +116,7 @@ fn show_values(values: &Set<Value>) -> String {
         "[{}]",
         sorted_values
             .iter()
-            .map(|v| v.to_string())
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(", ")
     )

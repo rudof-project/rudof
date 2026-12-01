@@ -6,6 +6,7 @@ mod tests {
     use crate::validator::ShaclConfig;
     use crate::validator::ShaclValidationMode;
     use crate::validator::processor::{DataValidation, ShaclProcessor};
+    use crate::validator::report::Evidence;
     use rudof_rdf::rdf_core::RDFFormat;
     use rudof_rdf::rdf_impl::ReaderMode;
     use sparql_service::RdfData;
@@ -135,7 +136,7 @@ prefix : <http://example.org/>
         let full_config = ShaclConfig::default().with_store_evidences(true);
         let full = validate_with_config(MIN_COUNT_GRAPH, &full_config);
         // Sanity check: without the filter, both granularities are present.
-        assert!(full.evidences().iter().any(|e| e.is_shape_level()));
+        assert!(full.evidences().iter().any(Evidence::is_shape_level));
         assert!(full.evidences().iter().any(|e| !e.is_shape_level()));
 
         let shapes_only_config = ShaclConfig::default()
@@ -144,7 +145,7 @@ prefix : <http://example.org/>
         let shapes_only = validate_with_config(MIN_COUNT_GRAPH, &shapes_only_config);
         assert!(!shapes_only.evidences().is_empty());
         assert!(
-            shapes_only.evidences().iter().all(|e| e.is_shape_level()),
+            shapes_only.evidences().iter().all(Evidence::is_shape_level),
             "{:?}",
             shapes_only.evidences()
         );
@@ -780,7 +781,7 @@ prefix : <http://example.org/>
             .results()
             .iter()
             .filter_map(|r| r.value())
-            .map(|v| v.to_string())
+            .map(ToString::to_string)
             .collect();
         assert_eq!(values, ["\"02\"^^xsd:long"]);
     }

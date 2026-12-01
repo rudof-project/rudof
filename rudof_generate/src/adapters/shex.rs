@@ -70,7 +70,7 @@ impl ShExToUnified {
         {
             target_class = Self::derive_target_class(&expr.te, &shape_id);
             self.extract_properties(&expr.te, &mut properties, metrics);
-            let extra: Vec<String> = s.extra.iter().flatten().map(|iri| iri.to_string()).collect();
+            let extra: Vec<String> = s.extra.iter().flatten().map(ToString::to_string).collect();
             for p in &mut properties {
                 p.all_values_match = !extra.contains(&p.property_iri);
             }

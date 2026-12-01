@@ -50,7 +50,7 @@ impl ConnectionDetails {
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| anyhow!("Connection details file is missing 'path'"))?,
         );
-        let read_only = value.get("read_only").and_then(|v| v.as_bool()).unwrap_or(false);
+        let read_only = value.get("read_only").and_then(toml::Value::as_bool).unwrap_or(false);
         Ok(Self {
             backend,
             path,
