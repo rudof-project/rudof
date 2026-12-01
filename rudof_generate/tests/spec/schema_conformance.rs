@@ -135,7 +135,7 @@ fn conformance_failures(graph: &OxigraphInMemory, shapes: &[ShapeRule]) -> Confo
     }
 
     let mut failures = Vec::new();
-    let mut subjects_checked = 0usize;
+    let mut subjects_checked = 0_usize;
     let subjects_total = by_subject.len();
     for (subject, triples) in &by_subject {
         let types: HashSet<String> = triples

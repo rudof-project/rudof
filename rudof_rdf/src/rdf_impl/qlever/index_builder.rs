@@ -397,7 +397,7 @@ pub(crate) async fn run_one_shot_with_stdin(
     // 3. Drain decompressor stderr into a bounded ring buffer.
     let stderr_task = async move {
         let mut tail: Vec<u8> = Vec::with_capacity(STDERR_TAIL_LIMIT);
-        let mut buf = [0u8; 4096];
+        let mut buf = [0_u8; 4096];
         loop {
             let n = child_stderr.read(&mut buf).await?;
             if n == 0 {
@@ -541,13 +541,13 @@ fn parse_size_to_bytes(s: &str) -> Result<i64, String> {
         return Err("empty".into());
     }
     let (num_str, mult): (&str, u64) = if let Some(rest) = s.strip_suffix("GiB").or_else(|| s.strip_suffix("Gi")) {
-        (rest, 1024u64.pow(3))
+        (rest, 1024_u64.pow(3))
     } else if let Some(rest) = s.strip_suffix("MiB").or_else(|| s.strip_suffix("Mi")) {
-        (rest, 1024u64.pow(2))
+        (rest, 1024_u64.pow(2))
     } else if let Some(rest) = s.strip_suffix("KiB").or_else(|| s.strip_suffix("Ki")) {
         (rest, 1024)
     } else if let Some(rest) = s.strip_suffix("TiB").or_else(|| s.strip_suffix("Ti")) {
-        (rest, 1024u64.pow(4))
+        (rest, 1024_u64.pow(4))
     } else if let Some(rest) = s.strip_suffix("GB") {
         (rest, 1_000_000_000)
     } else if let Some(rest) = s.strip_suffix("MB") {
@@ -557,13 +557,13 @@ fn parse_size_to_bytes(s: &str) -> Result<i64, String> {
     } else if let Some(rest) = s.strip_suffix("TB") {
         (rest, 1_000_000_000_000)
     } else if let Some(rest) = s.strip_suffix('G').or_else(|| s.strip_suffix('g')) {
-        (rest, 1024u64.pow(3))
+        (rest, 1024_u64.pow(3))
     } else if let Some(rest) = s.strip_suffix('M').or_else(|| s.strip_suffix('m')) {
-        (rest, 1024u64.pow(2))
+        (rest, 1024_u64.pow(2))
     } else if let Some(rest) = s.strip_suffix('K').or_else(|| s.strip_suffix('k')) {
         (rest, 1024)
     } else if let Some(rest) = s.strip_suffix('T').or_else(|| s.strip_suffix('t')) {
-        (rest, 1024u64.pow(4))
+        (rest, 1024_u64.pow(4))
     } else {
         (s, 1)
     };

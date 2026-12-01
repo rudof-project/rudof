@@ -111,7 +111,7 @@ impl CacheHeader {
             })
         };
 
-        let mut magic = [0u8; 4];
+        let mut magic = [0_u8; 4];
         read_exact(reader, &mut magic, "magic bytes")?;
         if &magic != MAGIC {
             return Err(Box::new(SchemaIRError::CacheReadError {
@@ -119,7 +119,7 @@ impl CacheHeader {
             }));
         }
 
-        let mut version_bytes = [0u8; 4];
+        let mut version_bytes = [0_u8; 4];
         read_exact(reader, &mut version_bytes, "cache version")?;
         let version = u32::from_le_bytes(version_bytes);
         if version != CACHE_VERSION {
@@ -128,10 +128,10 @@ impl CacheHeader {
             }));
         }
 
-        let mut len_bytes = [0u8; 4];
+        let mut len_bytes = [0_u8; 4];
         read_exact(reader, &mut len_bytes, "header length")?;
         let header_len = u32::from_le_bytes(len_bytes) as usize;
-        let mut header_bytes = vec![0u8; header_len];
+        let mut header_bytes = vec![0_u8; header_len];
         read_exact(reader, &mut header_bytes, "header body")?;
 
         let header: CacheHeader = postcard::from_bytes(&header_bytes).map_err(|e| {

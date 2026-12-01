@@ -175,7 +175,7 @@ where
     fn first_composition(&mut self, lvl: usize) {
         let size = self.classes[lvl].values.len();
         let e = self.classes[lvl].eligible.len();
-        let mut c = vec![0usize; e];
+        let mut c = vec![0_usize; e];
         c[0] = size;
         self.counts[lvl] = Some(c);
     }

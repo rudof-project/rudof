@@ -681,13 +681,13 @@ pub(crate) mod properties {
 
     pub(crate) fn raw_triples() -> impl Strategy<Value = Vec<RawTriple>> {
         prop::collection::vec(
-            (0u8..8, 0u8..2, 0u8..8, prop::bool::weighted(0.2), 0u8..8, 0u8..8),
+            (0_u8..8, 0_u8..2, 0_u8..8, prop::bool::weighted(0.2), 0_u8..8, 0_u8..8),
             0..10,
         )
     }
 
     pub(crate) fn permutation() -> impl Strategy<Value = Vec<u8>> {
-        Just((0u8..5).collect::<Vec<_>>()).prop_shuffle()
+        Just((0_u8..5).collect::<Vec<_>>()).prop_shuffle()
     }
 
     pub(crate) const IDENTITY: [u8; 5] = [0, 1, 2, 3, 4];
@@ -810,7 +810,7 @@ pub(crate) mod properties {
         #![proptest_config(ProptestConfig::with_cases(256))]
 
         #[test]
-        fn near_miss_pairs_agree(raw in raw_triples(), perm in permutation(), extra in (0u8..8, 0u8..2, 0u8..8, Just(false), Just(0u8), Just(0u8))) {
+        fn near_miss_pairs_agree(raw in raw_triples(), perm in permutation(), extra in (0_u8..8, 0_u8..2, 0_u8..8, Just(false), Just(0_u8), Just(0_u8))) {
             let g1 = build(&raw, "a", &IDENTITY);
             let mut raw2 = raw.clone();
             if !raw2.is_empty() { raw2.pop(); }

@@ -670,7 +670,7 @@ mod properties {
         fn near_miss_diffs_are_sound(
             raw in raw_triples(),
             perm in permutation(),
-            extra in (0u8..8, 0u8..2, 0u8..8, Just(false), Just(0u8), Just(0u8)),
+            extra in (0_u8..8, 0_u8..2, 0_u8..8, Just(false), Just(0_u8), Just(0_u8)),
         ) {
             let g1 = build(&raw, "a", &IDENTITY);
             let mut raw2: Vec<RawTriple> = raw.clone();
@@ -696,7 +696,7 @@ mod properties {
 
         /// Adding one triple to a renamed copy shows exactly that triple
         #[test]
-        fn one_added_triple_is_the_whole_diff(raw in raw_triples(), perm in permutation(), s in 0u8..3, o in 0u8..3) {
+        fn one_added_triple_is_the_whole_diff(raw in raw_triples(), perm in permutation(), s in 0_u8..3, o in 0_u8..3) {
             let g1 = build(&raw, "a", &IDENTITY);
             let mut g2 = build(&raw, "b", &perm);
             let extra = Triple::new(

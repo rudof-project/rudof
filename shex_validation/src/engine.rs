@@ -1350,7 +1350,7 @@ impl Engine {
     where
         R: NeighsRDF + QueryRDF,
     {
-        let mut selector = vec![0usize; parent_alternatives.len()];
+        let mut selector = vec![0_usize; parent_alternatives.len()];
         let mut errors_selections = Vec::new();
         loop {
             // The current selection: one alternative per parent, merged (buckets deduplicated,

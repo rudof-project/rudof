@@ -19,19 +19,19 @@ use crate::rdf_core::term::literal::NumericLiteral;
 /// Strategy for generating valid positive integers (> 0)
 #[cfg(not(target_arch = "wasm32"))]
 fn positive_integer_strategy() -> impl Strategy<Value = NumericLiteral> {
-    (1u128..=u128::MAX).prop_map(|n| NumericLiteral::positive_integer(n).unwrap())
+    (1_u128..=u128::MAX).prop_map(|n| NumericLiteral::positive_integer(n).unwrap())
 }
 
 /// Strategy for generating valid negative integers (< 0)
 #[cfg(not(target_arch = "wasm32"))]
 fn negative_integer_strategy() -> impl Strategy<Value = NumericLiteral> {
-    (i128::MIN..=-1i128).prop_map(|n| NumericLiteral::negative_integer(n).unwrap())
+    (i128::MIN..=-1_i128).prop_map(|n| NumericLiteral::negative_integer(n).unwrap())
 }
 
 /// Strategy for generating valid non-positive integers (<= 0)
 #[cfg(not(target_arch = "wasm32"))]
 fn non_positive_integer_strategy() -> impl Strategy<Value = NumericLiteral> {
-    (i128::MIN..=0i128).prop_map(|n| NumericLiteral::non_positive_integer(n).unwrap())
+    (i128::MIN..=0_i128).prop_map(|n| NumericLiteral::non_positive_integer(n).unwrap())
 }
 
 /// Strategy for generating non-negative integers (>= 0)
@@ -276,8 +276,8 @@ proptest! {
     /// Decimal from parts should preserve value
     #[test]
     fn decimal_from_parts_preserves_value(
-        whole in -1000000i64..1000000i64,
-        fraction in 0u32..999999u32
+        whole in -1000000_i64..1000000_i64,
+        fraction in 0_u32..999999_u32
     ) {
         let result = NumericLiteral::decimal_from_parts(whole, fraction);
         prop_assert!(result.is_ok());
@@ -381,8 +381,8 @@ proptest! {
     /// in the XSD canonical form (i.e. with trailing zeros stripped).
     #[test]
     fn decimal_fraction_digits_correct(
-        whole in -1000i64..1000i64,
-        fraction in 0u32..999999u32
+        whole in -1000_i64..1000_i64,
+        fraction in 0_u32..999999_u32
     ) {
         if let Ok(NumericLiteral::Decimal(d)) = NumericLiteral::decimal_from_parts(whole, fraction) {
             let lit = NumericLiteral::Decimal(d);

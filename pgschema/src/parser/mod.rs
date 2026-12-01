@@ -1,5 +1,5 @@
 // Parser for simple Property Graphs
-#[allow(unused_qualifications)]
+#[allow(unused_qualifications, clippy::unseparated_literal_suffix)]
 pub mod pg;
 
 pub mod pg_actions;
@@ -7,7 +7,7 @@ pub mod pg_actions;
 pub mod pg_builder;
 
 // Parser for property graph schemas
-#[allow(unused_qualifications)]
+#[allow(unused_qualifications, clippy::unseparated_literal_suffix)]
 pub mod pgs;
 
 pub mod pgs_actions;
@@ -16,7 +16,7 @@ pub mod pgs_actions;
 pub mod pgs_builder;
 
 // Parser for type maps associations
-#[allow(unused_qualifications)]
+#[allow(unused_qualifications, clippy::unseparated_literal_suffix)]
 pub mod map;
 
 pub mod map_actions;

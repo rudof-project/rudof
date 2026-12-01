@@ -83,7 +83,7 @@ mod run {
         let previous = IgnoredList::load(path)?;
 
         let mut ignored = Vec::new();
-        let (mut added, mut removed) = (0usize, 0usize);
+        let (mut added, mut removed) = (0_usize, 0_usize);
 
         for entry in entries {
             match run_entry(entry) {

@@ -65,11 +65,11 @@ fn numeric_literal_strategy() -> impl Strategy<Value = ConcreteLiteral> {
             .prop_filter("finite double", |d| d.is_finite())
             .prop_map(ConcreteLiteral::double),
         // Positive integers
-        (1u128..=u128::MAX).prop_filter_map("positive integer", |n| { ConcreteLiteral::positive_integer(n).ok() }),
+        (1_u128..=u128::MAX).prop_filter_map("positive integer", |n| { ConcreteLiteral::positive_integer(n).ok() }),
         // Negative integers
-        (i128::MIN..=-1i128).prop_filter_map("negative integer", |n| { ConcreteLiteral::negative_integer(n).ok() }),
+        (i128::MIN..=-1_i128).prop_filter_map("negative integer", |n| { ConcreteLiteral::negative_integer(n).ok() }),
         // Non-positive integers
-        (i128::MIN..=0i128).prop_filter_map("non-positive integer", |n| {
+        (i128::MIN..=0_i128).prop_filter_map("non-positive integer", |n| {
             ConcreteLiteral::non_positive_integer(n).ok()
         }),
         // Decimals from i64 range
@@ -703,7 +703,7 @@ mod edge_case_tests {
         // NaN and infinity should not be allowed by our filter
         // but let's test that finite values work
         #[allow(clippy::approx_constant)]
-        let lit = ConcreteLiteral::float(3.14f32);
+        let lit = ConcreteLiteral::float(3.14_f32);
         assert!(lit.numeric_value().is_some());
 
         #[allow(clippy::approx_constant)]

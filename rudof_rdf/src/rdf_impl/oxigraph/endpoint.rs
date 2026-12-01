@@ -1704,7 +1704,7 @@ async fn http_get_with_retry(
             // request never reached `is_retryable_status` below, so it needs its
             // own retry path with the same exponential backoff.
             Err(SendError::Transient(err)) if retry < MAX_RETRIES => {
-                let delay_secs = (1u64 << retry).min(5);
+                let delay_secs = (1_u64 << retry).min(5);
                 warn!(url = %url, error = %err, delay_secs, retry, "HTTP request failed: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -1726,7 +1726,7 @@ async fn http_get_with_retry(
             // Only the exponential-backoff *fallback* (used when the header is
             // absent, e.g. for 502/503/504 blips that aren't rate-limit responses)
             // is our own guess, so that one stays capped at 5 s.
-            let delay_secs = retry_after_secs(&response).unwrap_or((1u64 << retry).min(5));
+            let delay_secs = retry_after_secs(&response).unwrap_or((1_u64 << retry).min(5));
             warn!(url = %url, status, delay_secs, retry, "HTTP request failed: retrying after delay");
             http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
             continue;
@@ -1767,7 +1767,7 @@ async fn http_post_update_with_retry(
         let response = match client.post(url, SPARQL_UPDATE, update.to_owned()).await {
             Ok(response) => response,
             Err(SendError::Transient(err)) if retry < MAX_RETRIES => {
-                let delay_secs = (1u64 << retry).min(5);
+                let delay_secs = (1_u64 << retry).min(5);
                 warn!(url = %url, error = %err, delay_secs, retry, "SPARQL Update could not be sent: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -1780,7 +1780,7 @@ async fn http_post_update_with_retry(
         if status == TOO_MANY_REQUESTS {
             raise_rate_limit(url, rate_limit_ms);
             if retry < MAX_RETRIES {
-                let delay_secs = retry_after_secs(&response).unwrap_or((1u64 << retry).min(5));
+                let delay_secs = retry_after_secs(&response).unwrap_or((1_u64 << retry).min(5));
                 warn!(url = %url, delay_secs, retry, "SPARQL Update rate limited: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -2241,7 +2241,7 @@ mod update_tests {
                     reader.read_line(&mut line).unwrap();
                     let request_line = line.trim_end().to_owned();
 
-                    let (mut content_type, mut length) = (None, 0usize);
+                    let (mut content_type, mut length) = (None, 0_usize);
                     loop {
                         line.clear();
                         if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {

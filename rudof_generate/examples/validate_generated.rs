@@ -84,7 +84,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let validation_started = Instant::now();
 
     let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
-    let (mut conformant, mut violations) = (0usize, 0usize);
+    let (mut conformant, mut violations) = (0_usize, 0_usize);
     match format {
         SchemaFormat::ShEx => {
             // The generator's exact ShapeMap when it wrote one (each node against the
@@ -214,7 +214,7 @@ fn validate_property_graph(
     let validate_secs = validation_started.elapsed().as_secs_f64();
 
     let mut report = String::new();
-    let (mut conformant, mut violations) = (0usize, 0usize);
+    let (mut conformant, mut violations) = (0_usize, 0_usize);
     for a in &result.associations {
         if a.conforms {
             conformant += 1;

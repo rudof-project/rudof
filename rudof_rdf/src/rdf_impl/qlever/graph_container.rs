@@ -552,7 +552,7 @@ fn source_ext(format: &RDFFormat) -> &'static str {
 }
 
 fn copy_reader_to_file<R: Read>(mut read: R, file: &mut std::fs::File) -> io::Result<()> {
-    let mut buf = [0u8; 64 * 1024];
+    let mut buf = [0_u8; 64 * 1024];
     loop {
         let n = read.read(&mut buf)?;
         if n == 0 {

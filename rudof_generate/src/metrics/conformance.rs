@@ -73,7 +73,7 @@ impl ConformanceMetrics {
             }
         }
 
-        let mut valid_triples = 0usize;
+        let mut valid_triples = 0_usize;
 
         for triple in &triples {
             let is_valid = if triple.predicate.as_str() == RDF_TYPE {
