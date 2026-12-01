@@ -211,7 +211,7 @@ impl Materializer {
                 sem_acts,
                 ..
             } => {
-                let pred_iri: IriS = schema.resolve_iriref(predicate);
+                let pred_iri = schema.resolve_iriref(predicate);
                 let pred: G::IRI = G::IRI::from(pred_iri);
 
                 match value_expr.as_deref() {

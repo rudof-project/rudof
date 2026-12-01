@@ -216,8 +216,8 @@ impl Type {
         match self {
             Type::ValueType(value_type) => value_type.clone(),
             Type::Conjunction(a, b) => {
-                let avt: ValueType = (*a).to_value_type();
-                let bvt: ValueType = (*b).to_value_type();
+                let avt = (*a).to_value_type();
+                let bvt = (*b).to_value_type();
                 ValueType::intersection(avt, bvt)
             },
             Type::Disjunction(a, b) => ValueType::union(a.to_value_type(), b.to_value_type()),

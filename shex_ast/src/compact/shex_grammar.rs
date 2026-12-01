@@ -1656,7 +1656,7 @@ fn integer_or_star(i: Span) -> IRes<i32> {
 /// `[69] <RDF_TYPE> ::= "a"`
 fn rdf_type(i: Span) -> IRes<IriRef> {
     let (i, _) = tag("a")(i)?;
-    let rdf_type: IriRef = IriRef::iri(RdfVocab::rdf_type());
+    let rdf_type = IriRef::iri(RdfVocab::rdf_type());
     Ok((i, rdf_type))
 }
 
@@ -2034,7 +2034,7 @@ enum UCharError {
 }
 
 fn unescape_uchar(str: &str) -> Result<char, UCharError> {
-    let mut r: char = '?';
+    let mut r = '?';
     let mut queue: VecDeque<_> = str.chars().collect();
     while let Some(c) = queue.pop_front() {
         if c != '\\' {

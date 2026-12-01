@@ -76,7 +76,7 @@ pub trait Manifest {
             "Running manifest with mode: {mode:?}, excluded_entries: {:?}, single_entries: {:?}, allowed_traits: {:?}",
             excluded_entries, single_entries, allowed_traits
         );*/
-        let mut result: ManifestRunResult = ManifestRunResult::new();
+        let mut result = ManifestRunResult::new();
         for entry_name in &self.entry_names() {
             let entry_traits = self.has_traits(entry_name).unwrap_or_default();
             if excluded_entries.contains(entry_name) {

@@ -162,7 +162,7 @@ impl Schema {
     }
 
     pub fn add_shape(&mut self, shape_label: ShapeExprLabel, shape_expr: ShapeExpr, is_abstract: bool) {
-        let sd: ShapeDecl = ShapeDecl::new(shape_label, shape_expr, is_abstract);
+        let sd = ShapeDecl::new(shape_label, shape_expr, is_abstract);
         match self.shapes {
             None => {
                 self.shapes = Some(vec![sd]);

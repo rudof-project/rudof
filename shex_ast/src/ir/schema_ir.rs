@@ -1078,7 +1078,7 @@ mod tests {
             &None,
         )
         .unwrap();
-        let s1_label: ShapeLabel = ShapeLabel::iri(iri!("http://a.example/S1"));
+        let s1_label = ShapeLabel::iri(iri!("http://a.example/S1"));
         let s1 = ir
             .shape_label_from_idx(&ir.get_shape_label_idx(&s1_label).unwrap())
             .unwrap();
@@ -1136,7 +1136,7 @@ mod tests {
         )
         .unwrap();
         println!("Schema IR: {ir}");
-        let s: ShapeLabel = ShapeLabel::iri(iri!("http://example.org/S"));
+        let s = ShapeLabel::iri(iri!("http://example.org/S"));
         let idx = ir.get_shape_label_idx(&s).unwrap();
         let references = ir.references(&idx);
         let expected: HashMap<Pred, Vec<ShapeLabelIdx>> = vec![(
@@ -1207,7 +1207,7 @@ mod tests {
             &None,
         )
         .unwrap();
-        let s: ShapeLabel = ShapeLabel::iri(iri!("http://example.org/S"));
+        let s = ShapeLabel::iri(iri!("http://example.org/S"));
         let idx = ir.get_shape_label_idx(&s).unwrap();
         println!("Schema IR: {ir}");
         println!("Idx: {idx}");

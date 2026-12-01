@@ -136,7 +136,7 @@ fn predicate(i: Span) -> IRes<IriRef> {
 
 fn rdf_type(i: Span) -> IRes<IriRef> {
     let (i, _) = tag("a")(i)?;
-    let rdf_type: IriRef = IriRef::iri(RdfVocab::rdf_type());
+    let rdf_type = IriRef::iri(RdfVocab::rdf_type());
     Ok((i, rdf_type))
 }
 
