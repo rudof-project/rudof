@@ -2827,6 +2827,10 @@ class RDFFormat(enum.Enum):
     r"""
     Property Graph format - nodes and edges (non-RDF).
     """
+    Html = ...
+    r"""
+    HTML - rudof extracts the RDF of its microdata.
+    """
 
     def __new__(cls) -> RDFFormat: ...
     def __str__(self) -> builtins.str: ...

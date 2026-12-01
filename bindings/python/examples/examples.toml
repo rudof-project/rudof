@@ -280,6 +280,20 @@ expected_output = [
 ]
 
 [[example]]
+key = "html_data"
+source_file = "rdf_data/html_data.py"
+title = "HTML Data"
+description = "Read the RDF of the microdata in an HTML page, then validate it with ShEx and query it with SPARQL"
+category = "rdf"
+files = { data = "person.html" }
+expected_output = [
+    "http://example.org/people#alice @ http://example.org/people#Person: conformant",
+    "http://example.org/people#bob @ http://example.org/people#Person: nonconformant",
+    "{'?name': '\"Alice\"@en'}",
+    "{'?name': '\"Bob\"@en'}",
+]
+
+[[example]]
 key = "compare_data"
 source_file = "rdf_data/compare_data.py"
 title = "Compare RDF Graphs"

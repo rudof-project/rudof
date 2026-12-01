@@ -21,6 +21,8 @@ pyenum! {
         JsonLd   => JsonLd,
         /// Property Graph format - nodes and edges (non-RDF).
         Pg       => Pg,
+        /// HTML - rudof extracts the RDF of its microdata.
+        Html     => Html,
     }
 }
 
