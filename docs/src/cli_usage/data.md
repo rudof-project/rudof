@@ -60,6 +60,68 @@ It is also possible to get RDF data from files which are remotely available thro
 rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
 ```
 
+## Data embedded in HTML
+Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html).
+With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata.
+The conversion follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
+
+Assuming the following content appears in a file called `people.html`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<body>
+  <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+    <span itemprop="name">Alice</span>
+    <data itemprop="age" value="23">twenty-three</data>
+  </div>
+  <div itemscope itemid="#bob" itemtype="http://schema.org/Person">
+    <span itemprop="name">Bob</span>
+    <span itemprop="age">unknown</span>
+  </div>
+</body>
+</html>
+```
+
+The following command shows the RDF of the page:
+
+```sh
+rudof data --data-format html --base http://example.org/people people.html
+```
+
+The output is similar to this:
+
+```turtle
+<http://example.org/people#bob> <http://schema.org/name> "Bob"@en ;
+	<http://schema.org/age> "unknown"@en ;
+	a <http://schema.org/Person> .
+<http://example.org/people#alice> <http://schema.org/name> "Alice"@en ;
+	<http://schema.org/age> 23 ;
+	a <http://schema.org/Person> .
+```
+
+The base IRI resolves the relative URLs of the page, such as `itemid="#alice"`.
+Without `--base`, rudof uses the base IRI of the configuration, or the current directory.
+
+The extracted data is ordinary RDF data.
+Every command that reads data accepts `--data-format html`, for example `shex-validate`, `shacl-validate`, `query` and `node`.
+You can also merge HTML data with data in other formats.
+For example, this command validates Bob against a ShEx schema:
+
+```sh
+rudof shex-validate --data-format html --base-data http://example.org/people -s people.shex -n "http://example.org/people#bob" -l "http://example.org/Person" people.html
+```
+
+The age of Bob is the string `"unknown"`, so the validation fails:
+
+```text
+<http://example.org/people#bob>@:Person FAIL
+  <http://example.org/people#bob> does not conform to :Person: property schema:age: Datatype error: found rdf:langString, expected xsd:integer, lexical form "unknown"@en (at @:Person~schema:age)
+```
+
+> [!NOTE]
+> rudof reads only the microdata of the page. It ignores RDFa and JSON-LD `<script>` elements in the page.
+
 ## Merging RDF data
 `data` can also read several RDF files, merge them, and write the result in any supported RDF format.
 
@@ -144,7 +206,7 @@ Options:
           RDF Data format
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
   -b, --base <IRI>
           Base IRI

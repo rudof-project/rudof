@@ -34,7 +34,7 @@ Usage: rudof service [OPTIONS]
 
 Options:
   -s, --service <URL>           SPARQL service URL. If omitted, shows the currently loaded service description
-  -f, --format <FORMAT>         SPARQL service format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+  -f, --format <FORMAT>         SPARQL service format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
   -r, --result-format <FORMAT>  Output result service format [default: json] [possible values: internal, mie, json]
       --reader-mode <MODE>      RDF Reader mode [default: strict] [possible values: lax, strict]
       --base <IRI>              Base used to resolve relative IRIs in the service description

@@ -56,7 +56,8 @@ validation-setup failure (bad format
 name, unparsable schema/data/ShapeMap, nothing loaded yet, etc.).
 
 Format arguments accept the same names as the `rudof` CLI (e.g.
-`"turtle"`/`"ntriples"`/`"jsonld"` for RDF data, `"shexc"`/`"shexj"` for
+`"turtle"`/`"ntriples"`/`"jsonld"` for RDF data, `"html"` for the microdata of an
+HTML page, `"shexc"`/`"shexj"` for
 ShEx schemas, `"compact"` for ShapeMaps); passing `nil` uses each one's
 own default (see each function's doc comment in `src/validate.rs`).
 

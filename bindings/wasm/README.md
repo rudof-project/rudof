@@ -68,7 +68,7 @@ images or write HTML to a folder fail too.
 
 Inputs are strings. Formats and modes are strings too, with the names used by
 the command line interface: e.g. `turtle`, `ntriples`, `rdfxml`, `trig`, `n3`,
-`nquads` or `jsonld` for RDF, `shexc` or `shexj` for ShEx, `native` or `sparql`
+`nquads` or `jsonld` for RDF, `html` for the microdata of an HTML page, `shexc` or `shexj` for ShEx, `native` or `sparql`
 for SHACL validation, `strict` or `lax` for the reader mode. Optional arguments
 can be omitted or passed as `undefined`/`null`.
 

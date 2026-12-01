@@ -103,7 +103,7 @@ Options:
           RDF Data format
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
   -b, --base <IRI>
           Base IRI

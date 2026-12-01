@@ -393,7 +393,7 @@ Options:
           Number of entities to generate. Defaults to 10, unless `--generator-config` is given and its `entity_count` is left to take effect instead
 
   -r, --result-format <Output RDF format (default: turtle, or the format of --generator-config)>
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --seed <Random seed for reproducible generation>
 

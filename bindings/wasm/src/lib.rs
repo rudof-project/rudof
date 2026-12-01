@@ -53,8 +53,9 @@ pub fn default_config() -> RudofConfig {
 /// associations in `shapemap` (e.g. `:alice@:Person`, or with query selectors
 /// such as `{FOCUS :name _}@:Person`).
 ///
-/// * `data_format` - RDF format of `data` (`turtle`, `ntriples`, `rdfxml`,
-///   `trig`, `n3`, `nquads`, `jsonld`); defaults to Turtle.
+/// * `data_format` - format of `data` (`turtle`, `ntriples`, `rdfxml`,
+///   `trig`, `n3`, `nquads`, `jsonld`, or `html` for the microdata of an
+///   HTML page); defaults to Turtle.
 /// * `base` - base IRI used to resolve relative IRIs in the data, the schema
 ///   and the shapemap.
 pub fn validate_shex(

@@ -70,7 +70,7 @@ Arguments:
 
 Options:
   -s, --schema <INPUT>          PGSchema file, URI or - (for stdin). If omitted, reuses the currently loaded PGSchema
-  -t, --data-format <FORMAT>    Property Graph data format [default: pg] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+  -t, --data-format <FORMAT>    Property Graph data format [default: pg] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
   -m, --typemap <INPUT>         Type map used for validation, FILE, URI or - for stdin. If omitted, reuses the currently loaded type map
   -r, --result-format <FORMAT>  Output result format [default: compact] [possible values: compact, details, json, csv]
   -o, --output-file <FILE>      Output file name, default = terminal

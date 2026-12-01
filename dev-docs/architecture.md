@@ -78,6 +78,7 @@ graph TD;
  rudof_lib --> shapes_comparator;
  rudof_lib --> shapes_converter;
  rudof_lib --> rudof_config;
+ rudof_lib --> rudof_microdata;
  rudof_generate --> shacl;
  rudof_generate --> shex_ast;
  rudof_generate --> pgschema;

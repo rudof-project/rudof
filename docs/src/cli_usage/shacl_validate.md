@@ -305,7 +305,7 @@ Options:
           RDF Data format
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --base-data <IRI>
           Base IRI (used to resolve relative IRIs in RDF data)
@@ -375,7 +375,7 @@ Options:
           RDF format of the --visited file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --valid <FILE>
           Write the valid subgraph to FILE: the triples that the validation reads for the conformant focus node/shape pairs
@@ -384,7 +384,7 @@ Options:
           RDF format of the --valid file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --invalid <FILE>
           Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid
@@ -393,7 +393,7 @@ Options:
           RDF format of the --invalid file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
   -c, --config-file <FILE>
           Config file name
