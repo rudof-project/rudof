@@ -1,0 +1,26 @@
+[package]
+name = "rudof_microdata"
+version.workspace = true
+authors.workspace = true
+description = "Extracts RDF from HTML microdata, following the W3C Microdata to RDF specification."
+documentation = "https://docs.rs/rudof_microdata"
+readme = "README.md"
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+keywords = ["rdf", "microdata", "html", "linked-data", "semantic-web"]
+categories = ["parser-implementations"]
+# The W3C test suite is a git submodule that only the tests use.
+exclude = ["tests/microdata-rdf"]
+
+[dependencies]
+oxiri.workspace = true
+oxrdf.workspace = true
+regex.workspace = true
+scraper.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+oxttl.workspace = true
