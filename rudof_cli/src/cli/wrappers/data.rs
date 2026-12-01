@@ -24,7 +24,8 @@ cli_wrapper!(
         N3,
         NQuads,
         JsonLd,
-        Pg
+        Pg,
+        Html
     }
 );
 
