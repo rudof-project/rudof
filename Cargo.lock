@@ -4609,11 +4609,10 @@ dependencies = [
 name = "rudof_microdata"
 version = "0.3.42"
 dependencies = [
- "getrandom 0.3.4",
- "oxiri 0.3.1",
- "oxrdf",
- "oxttl",
+ "prefixmap",
  "regex",
+ "rudof_iri",
+ "rudof_rdf",
  "scraper",
  "serde_json",
  "thiserror 2.0.20",

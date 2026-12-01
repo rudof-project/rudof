@@ -1,10 +1,13 @@
 //! `rudof_microdata`: prints the RDF of the microdata in an HTML file as N-Triples.
 
+use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 use std::{env, fs};
 
+use rudof_iri::IriS;
 use rudof_microdata::{MicrodataParser, Registry};
+use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
 
 const USAGE: &str = "Usage: rudof_microdata <file.html> [--base <IRI>] [--registry <registry.json>]";
 
@@ -37,9 +40,10 @@ fn run(args: Vec<String>) -> Result<(), String> {
     }
     let input = input.ok_or(USAGE)?;
     let html = fs::read_to_string(&input).map_err(|e| format!("Cannot read {input}: {e}"))?;
+    // Without --base, relative URLs resolve against the file: URL of the input.
     let base = match base {
-        Some(base) => base,
-        None => file_url(Path::new(&input))?,
+        Some(base) => IriS::new(&base).map_err(|e| format!("Invalid base IRI {base}: {e}"))?,
+        None => IriS::try_from(Path::new(&input)).map_err(|e| e.to_string())?,
     };
     let registry = match registry {
         Some(path) => {
@@ -48,26 +52,11 @@ fn run(args: Vec<String>) -> Result<(), String> {
         },
         None => Registry::default(),
     };
-    let triples = MicrodataParser::new(&base)
-        .map_err(|e| e.to_string())?
+    let graph = MicrodataParser::with_base(base)
         .with_registry(registry)
         .parse(&html)
         .map_err(|e| e.to_string())?;
-    for triple in triples {
-        println!("{triple} .");
-    }
-    Ok(())
-}
-
-/// The `file:` URL of a local file, used as the default base.
-fn file_url(path: &Path) -> Result<String, String> {
-    let absolute = path
-        .canonicalize()
-        .map_err(|e| format!("Cannot resolve {}: {e}", path.display()))?;
-    let path = absolute.to_string_lossy().replace('\\', "/").replace(' ', "%20");
-    Ok(if path.starts_with('/') {
-        format!("file://{path}")
-    } else {
-        format!("file:///{path}")
-    })
+    graph
+        .serialize(&RDFFormat::NTriples, &mut io::stdout().lock())
+        .map_err(|e| e.to_string())
 }

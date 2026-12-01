@@ -3,10 +3,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-use oxiri::{Iri, IriRef};
-use oxrdf::vocab::{rdf, xsd};
-use oxrdf::{BlankNode, Literal, NamedNode, NamedOrBlankNode, Term, Triple};
+use prefixmap::IriRef;
 use regex::Regex;
+use rudof_iri::IriS;
+use rudof_rdf::rdf_core::BuildRDF;
+use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang};
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, XsdVocab};
 use scraper::{ElementRef, Html};
 
 use crate::{MicrodataError, Registry};
@@ -18,34 +20,41 @@ struct Element<'a> {
     children: Vec<usize>,
 }
 
-/// The value of a property, before it becomes an RDF term.
-enum PropertyValue {
+/// The value of a property element, before items become subjects.
+enum RawValue {
     Item(usize),
-    Term(Term),
+    Iri(IriS),
+    Literal(ConcreteLiteral),
 }
 
-pub(crate) struct Extractor<'a> {
+/// The value of a property: a resource (an item or a URL) or a literal.
+enum PropertyValue<S> {
+    Resource(S),
+    Literal(ConcreteLiteral),
+}
+
+pub(crate) struct Extractor<'a, 'g, R: BuildRDF> {
     elements: Vec<Element<'a>>,
     ids: HashMap<&'a str, usize>,
-    base: &'a Iri<String>,
+    base: &'a IriS,
     registry: &'a Registry,
+    rdf: &'g mut R,
     /// The subjects of the items that are generated or being generated.
-    memory: HashMap<usize, NamedOrBlankNode>,
+    memory: HashMap<usize, R::Subject>,
     /// The items whose triples are being generated, to detect an item that is its own value.
     in_progress: HashSet<usize>,
-    triples: Vec<Triple>,
 }
 
-impl<'a> Extractor<'a> {
-    pub(crate) fn new(document: &'a Html, base: &'a Iri<String>, registry: &'a Registry) -> Self {
+impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
+    pub(crate) fn new(document: &'a Html, base: &'a IriS, registry: &'a Registry, rdf: &'g mut R) -> Self {
         let mut extractor = Extractor {
             elements: Vec::new(),
             ids: HashMap::new(),
             base,
             registry,
+            rdf,
             memory: HashMap::new(),
             in_progress: HashSet::new(),
-            triples: Vec::new(),
         };
         extractor.index(document.root_element(), None);
         extractor
@@ -71,7 +80,7 @@ impl<'a> Extractor<'a> {
         index
     }
 
-    pub(crate) fn extract(mut self) -> Result<Vec<Triple>, MicrodataError> {
+    pub(crate) fn extract(mut self) -> Result<(), MicrodataError> {
         let top_level_items: Vec<usize> = (0..self.elements.len())
             .filter(|&i| {
                 self.has_attr(i, "itemscope") && !self.has_attr(i, "itemprop") && !self.has_attr(i, "itemprop-reverse")
@@ -80,7 +89,7 @@ impl<'a> Extractor<'a> {
         for item in top_level_items {
             self.generate_triples(item, None)?;
         }
-        Ok(self.triples)
+        Ok(())
     }
 
     fn attr(&self, index: usize, name: &str) -> Option<&'a str> {
@@ -106,7 +115,7 @@ impl<'a> Extractor<'a> {
         &mut self,
         item: usize,
         current_vocabulary: Option<&str>,
-    ) -> Result<NamedOrBlankNode, MicrodataError> {
+    ) -> Result<R::Subject, MicrodataError> {
         if self.in_progress.contains(&item) {
             return Err(MicrodataError::ItemRecursion {
                 path: self.describe(item),
@@ -115,21 +124,21 @@ impl<'a> Extractor<'a> {
         if let Some(subject) = self.memory.get(&item) {
             return Ok(subject.clone());
         }
-        let subject: NamedOrBlankNode = match self.attr(item, "itemid").and_then(|id| self.resolve(id)) {
+        let subject: R::Subject = match self.attr(item, "itemid").and_then(|id| self.resolve(id)) {
             Some(iri) => iri.into(),
-            None => BlankNode::default().into(),
+            None => self.rdf.add_bnode().map_err(rdf_error)?.into(),
         };
         self.memory.insert(item, subject.clone());
         self.in_progress.insert(item);
 
         // Item types are the absolute URLs of itemtype.
-        let types: Vec<NamedNode> = self
+        let types: Vec<IriS> = self
             .tokens(item, "itemtype")
             .into_iter()
-            .filter_map(absolute_iri)
+            .filter_map(|token| IriS::new(token).ok())
             .collect();
         for item_type in &types {
-            self.emit(subject.clone(), rdf::TYPE.into_owned(), item_type.clone().into());
+            self.add_triple(subject.clone(), RdfVocab::rdf_type(), item_type.clone().into())?;
         }
 
         let vocabulary = match types.first() {
@@ -145,12 +154,12 @@ impl<'a> Extractor<'a> {
             if names.is_empty() {
                 continue;
             }
-            let value = self.property_value(element, vocabulary)?;
+            let value: R::Term = match self.property_value(element, vocabulary)? {
+                PropertyValue::Resource(resource) => resource.into(),
+                PropertyValue::Literal(literal) => literal_term::<R>(literal),
+            };
             for (predicate, name) in names {
-                self.emit(subject.clone(), predicate.clone(), value.clone());
-                self.expand(vocabulary, &name, &predicate, |p| {
-                    Triple::new(subject.clone(), p, value.clone())
-                });
+                self.add_property(subject.clone(), &predicate, &name, vocabulary, value.clone())?;
             }
         }
 
@@ -160,16 +169,11 @@ impl<'a> Extractor<'a> {
                 continue;
             }
             // A literal cannot be the subject of a reverse property, so it is ignored.
-            let value: NamedOrBlankNode = match self.property_value(element, vocabulary)? {
-                Term::NamedNode(n) => n.into(),
-                Term::BlankNode(b) => b.into(),
-                _ => continue,
+            let PropertyValue::Resource(value) = self.property_value(element, vocabulary)? else {
+                continue;
             };
             for (predicate, name) in names {
-                self.emit(value.clone(), predicate.clone(), subject.clone().into());
-                self.expand(vocabulary, &name, &predicate, |p| {
-                    Triple::new(value.clone(), p, subject.clone())
-                });
+                self.add_property(value.clone(), &predicate, &name, vocabulary, subject.clone().into())?;
             }
         }
 
@@ -177,20 +181,23 @@ impl<'a> Extractor<'a> {
         Ok(subject)
     }
 
-    fn emit(&mut self, subject: NamedOrBlankNode, predicate: NamedNode, object: Term) {
-        self.triples.push(Triple::new(subject, predicate, object));
+    fn add_triple(&mut self, subject: R::Subject, predicate: IriS, object: R::Term) -> Result<(), MicrodataError> {
+        self.rdf.add_triple(subject, predicate, object).map_err(rdf_error)
     }
 
-    /// Vocabulary expansion: the subPropertyOf and equivalentProperty rules of the registry.
-    fn expand(
+    /// Adds a property triple and the triples of its vocabulary expansion: the
+    /// subPropertyOf and equivalentProperty rules of the registry.
+    fn add_property(
         &mut self,
-        vocabulary: Option<&str>,
+        subject: R::Subject,
+        predicate: &IriS,
         name: &str,
-        predicate: &NamedNode,
-        triple: impl Fn(NamedNode) -> Triple,
-    ) {
+        vocabulary: Option<&str>,
+        object: R::Term,
+    ) -> Result<(), MicrodataError> {
+        self.add_triple(subject.clone(), predicate.clone(), object.clone())?;
         let Some(vocabulary) = vocabulary else {
-            return;
+            return Ok(());
         };
         // An absolute URL token is a name of the vocabulary when it starts with its prefix.
         let local_name = predicate
@@ -198,11 +205,16 @@ impl<'a> Extractor<'a> {
             .strip_prefix(vocabulary)
             .map(|rest| rest.trim_start_matches('#'))
             .unwrap_or(name);
-        for target in self.registry.expansions(vocabulary, local_name) {
-            if let Ok(target) = NamedNode::new(target) {
-                self.triples.push(triple(target));
-            }
+        let targets: Vec<IriS> = self
+            .registry
+            .expansions(vocabulary, local_name)
+            .iter()
+            .filter_map(|target| IriS::new(target).ok())
+            .collect();
+        for target in targets {
+            self.add_triple(subject.clone(), target, object.clone())?;
         }
+        Ok(())
     }
 
     /// The vocabulary URI prefix of an item type: the longest matching registry prefix, or
@@ -221,16 +233,16 @@ impl<'a> Extractor<'a> {
     }
 
     /// The property names of an element as absolute URLs, with the token each comes from.
-    fn property_names(&self, element: usize, attribute: &str, vocabulary: Option<&str>) -> Vec<(NamedNode, String)> {
-        let mut names: Vec<(NamedNode, String)> = Vec::new();
+    fn property_names(&self, element: usize, attribute: &str, vocabulary: Option<&str>) -> Vec<(IriS, String)> {
+        let mut names: Vec<(IriS, String)> = Vec::new();
         for token in self.tokens(element, attribute) {
-            let iri = match absolute_iri(token) {
-                Some(iri) => Some(iri),
-                None => match vocabulary {
+            let iri = match IriS::new(token) {
+                Ok(iri) => Some(iri),
+                Err(_) => match vocabulary {
                     Some(vocabulary) if vocabulary.ends_with(['/', '#']) => {
-                        NamedNode::new(format!("{vocabulary}{token}")).ok()
+                        IriS::new(&format!("{vocabulary}{token}")).ok()
                     },
-                    Some(vocabulary) => NamedNode::new(format!("{vocabulary}#{token}")).ok(),
+                    Some(vocabulary) => IriS::new(&format!("{vocabulary}#{token}")).ok(),
                     // Untyped items have document-relative property URIs, as the test suite expects.
                     None => self.resolve(&format!("#{token}")),
                 },
@@ -275,20 +287,25 @@ impl<'a> Extractor<'a> {
         (with("itemprop"), with("itemprop-reverse"))
     }
 
-    /// The property value of an element as an RDF term.
-    fn property_value(&mut self, element: usize, vocabulary: Option<&str>) -> Result<Term, MicrodataError> {
-        match self.raw_value(element) {
-            PropertyValue::Item(item) => Ok(self.generate_triples(item, vocabulary)?.into()),
-            PropertyValue::Term(term) => Ok(term),
-        }
+    /// The property value of an element. Items become their subjects.
+    fn property_value(
+        &mut self,
+        element: usize,
+        vocabulary: Option<&str>,
+    ) -> Result<PropertyValue<R::Subject>, MicrodataError> {
+        Ok(match self.raw_value(element) {
+            RawValue::Item(item) => PropertyValue::Resource(self.generate_triples(item, vocabulary)?),
+            RawValue::Iri(iri) => PropertyValue::Resource(iri.into()),
+            RawValue::Literal(literal) => PropertyValue::Literal(literal),
+        })
     }
 
-    fn raw_value(&self, index: usize) -> PropertyValue {
+    fn raw_value(&self, index: usize) -> RawValue {
         if self.has_attr(index, "itemscope") {
-            return PropertyValue::Item(index);
+            return RawValue::Item(index);
         }
         if let Some(content) = self.attr(index, "content") {
-            return PropertyValue::Term(self.language_literal(index, content).into());
+            return RawValue::Literal(self.language_literal(index, content));
         }
         let element = self.elements[index].element;
         let url_attribute = match element.value().name() {
@@ -298,13 +315,12 @@ impl<'a> Extractor<'a> {
             _ => None,
         };
         if let Some(attribute) = url_attribute {
-            let url = self.attr(index, attribute).and_then(|url| self.resolve(url));
-            return PropertyValue::Term(match url {
-                Some(iri) => iri.into(),
-                None => Literal::new_simple_literal("").into(),
-            });
+            return match self.attr(index, attribute).and_then(|url| self.resolve(url)) {
+                Some(iri) => RawValue::Iri(iri),
+                None => RawValue::Literal(ConcreteLiteral::str("")),
+            };
         }
-        let literal = match element.value().name() {
+        RawValue::Literal(match element.value().name() {
             "data" | "meter" => numeric_literal(self.attr(index, "value").unwrap_or_default()),
             "time" => {
                 let value = match self.attr(index, "datetime") {
@@ -314,16 +330,14 @@ impl<'a> Extractor<'a> {
                 temporal_literal(&value).unwrap_or_else(|| self.language_literal(index, &value))
             },
             _ => self.language_literal(index, &element.text().collect::<String>()),
-        };
-        PropertyValue::Term(literal.into())
+        })
     }
 
-    /// A literal with the language of the element, if it has one.
-    fn language_literal(&self, index: usize, value: &str) -> Literal {
-        match self.language(index) {
-            Some(language) => Literal::new_language_tagged_literal(value, language)
-                .unwrap_or_else(|_| Literal::new_simple_literal(value)),
-            None => Literal::new_simple_literal(value),
+    /// A literal with the language of the element, if it has a valid one.
+    fn language_literal(&self, index: usize, value: &str) -> ConcreteLiteral {
+        match self.language(index).and_then(|language| Lang::new(language).ok()) {
+            Some(language) => ConcreteLiteral::lang_str(value, language),
+            None => ConcreteLiteral::str(value),
         }
     }
 
@@ -339,10 +353,8 @@ impl<'a> Extractor<'a> {
         None
     }
 
-    fn resolve(&self, url: &str) -> Option<NamedNode> {
-        let reference = IriRef::parse(url.trim()).ok()?;
-        let iri = self.base.resolve(&reference).ok()?;
-        Some(NamedNode::new_unchecked(iri.into_inner()))
+    fn resolve(&self, url: &str) -> Option<IriS> {
+        self.base.resolve_str(url.trim()).ok()
     }
 
     /// A short description of an element for error messages.
@@ -359,10 +371,13 @@ impl<'a> Extractor<'a> {
     }
 }
 
-fn absolute_iri(value: &str) -> Option<NamedNode> {
-    Iri::parse(value)
-        .ok()
-        .map(|iri| NamedNode::new_unchecked(iri.into_inner()))
+fn rdf_error(error: impl std::fmt::Display) -> MicrodataError {
+    MicrodataError::Rdf(error.to_string())
+}
+
+fn literal_term<R: BuildRDF>(literal: ConcreteLiteral) -> R::Term {
+    let literal: R::Literal = literal.into();
+    literal.into()
 }
 
 const TIMEZONE: &str = r"(Z|[+-]\d{2}:\d{2})?";
@@ -385,35 +400,39 @@ static G_YEAR: LazyLock<Regex> = LazyLock::new(|| anchored(&format!(r"-?\d{{4,}}
 static DURATION: LazyLock<Regex> =
     LazyLock::new(|| anchored(r"-?P(\d+Y)?(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?"));
 
+fn typed_literal(value: &str, datatype: IriS) -> ConcreteLiteral {
+    ConcreteLiteral::lit_datatype(value, &IriRef::iri(datatype))
+}
+
 /// The value of a `data` or `meter` element, typed as xsd:integer or xsd:double if it can be.
-fn numeric_literal(value: &str) -> Literal {
+fn numeric_literal(value: &str) -> ConcreteLiteral {
     if INTEGER.is_match(value) {
-        Literal::new_typed_literal(value, xsd::INTEGER)
+        typed_literal(value, XsdVocab::xsd_integer())
     } else if DOUBLE.is_match(value) {
-        Literal::new_typed_literal(value, xsd::DOUBLE)
+        typed_literal(value, XsdVocab::xsd_double())
     } else {
-        Literal::new_simple_literal(value)
+        ConcreteLiteral::str(value)
     }
 }
 
 /// The value of a `time` element, if it has the lexical form of an XSD date or time type.
-fn temporal_literal(value: &str) -> Option<Literal> {
+fn temporal_literal(value: &str) -> Option<ConcreteLiteral> {
     let datatype = if DATE.is_match(value) {
-        xsd::DATE
+        XsdVocab::xsd_date()
     } else if TIME.is_match(value) {
-        xsd::TIME
+        XsdVocab::xsd_time()
     } else if DATE_TIME.is_match(value) {
-        xsd::DATE_TIME
+        XsdVocab::xsd_date_time()
     } else if G_YEAR_MONTH.is_match(value) {
-        xsd::G_YEAR_MONTH
+        XsdVocab::xsd_g_year_month()
     } else if G_YEAR.is_match(value) {
-        xsd::G_YEAR
+        XsdVocab::xsd_g_year()
     } else if DURATION.is_match(value) && !value.ends_with(['P', 'T']) {
-        xsd::DURATION
+        XsdVocab::xsd_duration()
     } else {
         return None;
     };
-    Some(Literal::new_typed_literal(value, datatype))
+    Some(typed_literal(value, datatype))
 }
 
 #[cfg(test)]
@@ -429,11 +448,8 @@ mod tests {
 
     #[test]
     fn numbers_are_typed_by_their_lexical_form() {
-        assert_eq!(numeric_literal("12"), Literal::new_typed_literal("12", xsd::INTEGER));
-        assert_eq!(
-            numeric_literal("1.5e3"),
-            Literal::new_typed_literal("1.5e3", xsd::DOUBLE)
-        );
-        assert_eq!(numeric_literal("foo"), Literal::new_simple_literal("foo"));
+        assert_eq!(numeric_literal("12"), typed_literal("12", XsdVocab::xsd_integer()));
+        assert_eq!(numeric_literal("1.5e3"), typed_literal("1.5e3", XsdVocab::xsd_double()));
+        assert_eq!(numeric_literal("foo"), ConcreteLiteral::str("foo"));
     }
 }

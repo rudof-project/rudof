@@ -7,10 +7,9 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use oxrdf::graph::CanonicalizationAlgorithm;
-use oxrdf::{Graph, Triple};
-use oxttl::TurtleParser;
 use rudof_microdata::{MicrodataParser, Registry};
+use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
+use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use serde_json::Value;
 
 /// The URL where the suite is published. Relative URLs in the tests resolve against it.
@@ -58,15 +57,11 @@ fn registry_for(entry: &Value) -> Registry {
     Registry::from_json(&json).unwrap()
 }
 
-fn to_graph(triples: impl IntoIterator<Item = Triple>) -> Graph {
-    let mut graph: Graph = triples.into_iter().collect();
-    graph.canonicalize(CanonicalizationAlgorithm::Unstable);
-    graph
-}
-
-fn sorted_ntriples(graph: &Graph) -> String {
-    let mut lines: Vec<String> = graph.iter().map(|t| format!("{t} .")).collect();
-    lines.sort();
+fn sorted_ntriples(graph: &OxigraphInMemory) -> String {
+    let mut out = Vec::new();
+    graph.serialize(&RDFFormat::NTriples, &mut out).unwrap();
+    let mut lines: Vec<&str> = std::str::from_utf8(&out).unwrap().lines().collect();
+    lines.sort_unstable();
     lines.join("\n")
 }
 
@@ -92,28 +87,22 @@ fn run(id: &str) {
         assert!(
             result.is_err(),
             "{id} ({comment}): expected an error, got:\n{}",
-            sorted_ntriples(&to_graph(result.unwrap()))
+            sorted_ntriples(&result.unwrap())
         );
         return;
     }
 
-    let triples = result.unwrap_or_else(|e| panic!("{id} ({comment}): {e}"));
+    let actual = result.unwrap_or_else(|e| panic!("{id} ({comment}): {e}"));
     let expected_file = entry["result"].as_str().unwrap();
     let mut expected_turtle = read_suite_file(&format!("tests/{expected_file}"));
     for (_, wrong, right) in ERRATA.iter().filter(|(test, _, _)| *test == id) {
         assert!(expected_turtle.contains(wrong), "{id}: the erratum no longer applies");
         expected_turtle = expected_turtle.replace(wrong, right);
     }
-    let expected = TurtleParser::new()
-        .with_base_iri(&base)
-        .unwrap()
-        .for_slice(expected_turtle.as_bytes())
-        .map(|t| t.unwrap())
-        .collect::<Vec<_>>();
-    let actual = to_graph(triples);
-    let expected = to_graph(expected);
+    let expected =
+        OxigraphInMemory::from_str(&expected_turtle, &RDFFormat::Turtle, Some(&base), &ReaderMode::Strict).unwrap();
     assert!(
-        actual == expected,
+        actual.is_isomorphic(&expected),
         "{id} ({comment}): graphs differ\n--- expected\n{}\n--- actual\n{}",
         sorted_ntriples(&expected),
         sorted_ntriples(&actual)

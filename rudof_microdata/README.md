@@ -15,7 +15,7 @@ cargo add rudof_microdata
 
 ## Usage
 
-Parse an HTML document. Relative URLs resolve against the base IRI.
+Parse an HTML document. Relative URLs resolve against the base IRI. `parse` returns a new in-memory graph of [`rudof_rdf`](https://crates.io/crates/rudof_rdf).
 
 ```rust
 use rudof_microdata::MicrodataParser;
@@ -23,10 +23,21 @@ use rudof_microdata::MicrodataParser;
 let html = r#"<div itemscope itemtype="http://schema.org/Person">
   <span itemprop="name">Alice</span>
 </div>"#;
-let triples = MicrodataParser::new("http://example.org/")?.parse(html)?;
-for triple in triples {
-    println!("{triple} .");
-}
+let graph = MicrodataParser::new("http://example.org/")?.parse(html)?;
+assert_eq!(graph.len(), 2);
+# Ok::<(), rudof_microdata::MicrodataError>(())
+```
+
+`parse_into` adds the triples to a graph that you give. The graph can be of any type that implements the `BuildRDF` trait of `rudof_rdf`:
+
+```rust
+use rudof_microdata::MicrodataParser;
+use rudof_rdf::rdf_core::BuildRDF;
+use rudof_rdf::rdf_impl::OxigraphInMemory;
+
+let mut graph = OxigraphInMemory::empty();
+MicrodataParser::new("http://example.org/")?.parse_into(r#"<p itemscope itemtype="http://schema.org/Thing"></p>"#, &mut graph)?;
+assert_eq!(graph.len(), 1);
 # Ok::<(), rudof_microdata::MicrodataError>(())
 ```
 
@@ -51,18 +62,19 @@ For this `person.html`:
 The output is:
 
 ```text
-<http://example.org/people#alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
 <http://example.org/people#alice> <http://schema.org/name> "Alice" .
-<http://example.org/people#alice> <http://schema.org/url> <https://alice.example.org/> .
-<http://example.org/people#alice> <http://schema.org/additionalType> <http://xmlns.com/foaf/0.1/Person> .
+<http://example.org/people#alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
 <http://example.org/people#alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://xmlns.com/foaf/0.1/Person> .
+<http://example.org/people#alice> <http://schema.org/additionalType> <http://xmlns.com/foaf/0.1/Person> .
+<http://example.org/people#alice> <http://schema.org/url> <https://alice.example.org/> .
 ```
 
-The last triple comes from vocabulary expansion. The registry says that `schema:additionalType` is a sub-property of `rdf:type`. Without `--base`, the base is the `file:` URL of the input. `--registry <file.json>` replaces the default registry.
+The order of the triples can change from one run to the next. The `foaf:Person` type comes from vocabulary expansion. The registry says that `schema:additionalType` is a sub-property of `rdf:type`. Without `--base`, the base is the `file:` URL of the input. `--registry <file.json>` replaces the default registry.
 
 ## Internals
 
 - The HTML parser is [`scraper`](https://crates.io/crates/scraper), which uses `html5ever`. It parses documents as browsers do.
+- The crate uses only rudof types for RDF: `IriS` of [`rudof_iri`](https://crates.io/crates/rudof_iri) for IRIs, and the terms, literals, vocabularies and `BuildRDF` trait of `rudof_rdf`. The blank nodes come from `BuildRDF::add_bnode`.
 - `extractor.rs` implements the algorithm of the specification. It indexes the elements in tree order, finds the properties of each item with the HTML "properties of an item" algorithm, and generates the triples.
 - It supports the experimental `itemprop-reverse` attribute.
 - An item that is its own property value, for example through `itemref`, is an error.

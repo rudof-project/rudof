@@ -11,4 +11,7 @@ pub enum MicrodataError {
 
     #[error("Item recursion: the item at {path} contains itself as a property value")]
     ItemRecursion { path: String },
+
+    #[error("Cannot add a triple to the RDF graph: {0}")]
+    Rdf(String),
 }
