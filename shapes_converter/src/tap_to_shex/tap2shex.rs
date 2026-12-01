@@ -161,9 +161,8 @@ fn parse_shape_ref(
 
 fn get_min(mandatory: Option<bool>) -> Option<i32> {
     match mandatory {
-        Some(true) => Some(1),
         Some(false) => Some(0),
-        None => Some(1),
+        Some(true) | None => Some(1),
     }
 }
 

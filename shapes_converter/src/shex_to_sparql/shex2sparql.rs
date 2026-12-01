@@ -116,12 +116,7 @@ fn triple_expr2patterns(
     var_builder: &mut VarBuilder,
 ) {
     match te {
-        TripleExpr::EachOf { expressions, .. } => {
-            for tew in expressions {
-                triple_expr2patterns(&tew.te, ps, config, schema, var_builder)
-            }
-        },
-        TripleExpr::OneOf { expressions, .. } => {
+        TripleExpr::EachOf { expressions, .. } | TripleExpr::OneOf { expressions, .. } => {
             for tew in expressions {
                 triple_expr2patterns(&tew.te, ps, config, schema, var_builder)
             }

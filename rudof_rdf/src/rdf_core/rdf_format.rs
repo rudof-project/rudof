@@ -107,18 +107,13 @@ impl FromStr for RDFFormat {
     /// Returns [`RDFError::NotSupportedRDFFormatError`] if the input string doesn't match any known format.
     fn from_str(s: &str) -> Result<RDFFormat, RDFError> {
         match s.to_lowercase().as_str() {
-            "ttl" => Ok(RDFFormat::Turtle),
-            "turtle" => Ok(RDFFormat::Turtle),
-            "ntriples" => Ok(RDFFormat::NTriples),
-            "nt" => Ok(RDFFormat::NTriples),
-            "rdf/xml" => Ok(RDFFormat::Rdfxml),
-            "rdf" => Ok(RDFFormat::Rdfxml),
+            "ttl" | "turtle" => Ok(RDFFormat::Turtle),
+            "ntriples" | "nt" => Ok(RDFFormat::NTriples),
+            "rdf/xml" | "rdf" => Ok(RDFFormat::Rdfxml),
             "trig" => Ok(RDFFormat::TriG),
             "n3" => Ok(RDFFormat::N3),
-            "nquads" => Ok(RDFFormat::NQuads),
-            "nq" => Ok(RDFFormat::NQuads),
-            "jsonld" => Ok(RDFFormat::JsonLd),
-            "json" => Ok(RDFFormat::JsonLd),
+            "nquads" | "nq" => Ok(RDFFormat::NQuads),
+            "jsonld" | "json" => Ok(RDFFormat::JsonLd),
             _ => Err(RDFError::NotSupportedRDFFormatError {
                 format: format!("Format {s} not supported").to_string(),
             }),

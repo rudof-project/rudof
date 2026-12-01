@@ -2135,7 +2135,6 @@ fn collect_all_exprs_for_shape(
                 .flat_map(|e| collect_all_exprs_for_shape(e, schema, visited))
                 .collect(),
             ShapeExpr::Ref { idx: ref_idx } => collect_all_exprs_for_shape(ref_idx, schema, visited),
-            ShapeExpr::NodeConstraint(_) | ShapeExpr::Empty | ShapeExpr::External {} => vec![],
             _ => vec![],
         }
     } else {

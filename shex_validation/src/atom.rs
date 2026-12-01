@@ -28,8 +28,7 @@ where
 
     pub fn get_value(&self) -> &A {
         match self {
-            Atom::Pos(value) => value,
-            Atom::Neg(value) => value,
+            Atom::Pos(value) | Atom::Neg(value) => value,
         }
     }
 }

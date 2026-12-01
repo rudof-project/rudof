@@ -150,9 +150,7 @@ fn main() -> Result<()> {
 
     let entries = match (cli.entry_name, config.single_entries.clone()) {
         (None, None) => None,
-        (None, Some(es)) => Some(es),
-        (Some(es), None) => Some(es),
-        (Some(es), Some(_)) => Some(es),
+        (None, Some(es)) | (Some(es), None) | (Some(es), Some(_)) => Some(es),
     };
 
     let shex_syntax_mode = if let Some(ssm) = cli.shex_syntax {

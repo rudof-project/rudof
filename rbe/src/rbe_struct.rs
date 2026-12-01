@@ -294,7 +294,6 @@ where
 {
     fn from(rbe: Rbe<A>) -> Self {
         match rbe {
-            Rbe::Empty => Self::empty(),
             Rbe::Symbol { value, card } => RbeStruct {
                 symbols: HashSet::from([value.clone()]),
                 has_repeats: false,
@@ -310,7 +309,7 @@ where
                 let max = card.max.clone();
                 Self::repeat(inner, min, max)
             },
-            Rbe::Fail { .. } => Self::empty(),
+            Rbe::Empty | Rbe::Fail { .. } => Self::empty(),
         }
     }
 }

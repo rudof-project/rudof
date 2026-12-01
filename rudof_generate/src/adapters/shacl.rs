@@ -357,7 +357,6 @@ impl ShaclToUnified {
                 constraints.push(UnifiedConstraint::Class(class.to_string()));
                 true
             },
-            ASTComponent::MinCount(_) | ASTComponent::MaxCount(_) => false,
             _ => {
                 // For other components, we might add basic string datatype
                 // or handle them based on specific needs

@@ -550,15 +550,9 @@ impl PartialOrd for Object {
             (Object::Iri(a), Object::Iri(b)) => Some(a.cmp(b)),
             (Object::BlankNode(a), Object::BlankNode(b)) => Some(a.cmp(b)),
             (Object::Literal(a), Object::Literal(b)) => a.partial_cmp(b),
-            (Object::Iri(_), _) => Some(Ordering::Less),
-            (Object::BlankNode(_), Object::Iri(_)) => Some(Ordering::Greater),
-            (Object::BlankNode(_), Object::Literal(_)) => Some(Ordering::Less),
-            (Object::Literal(_), _) => Some(Ordering::Greater),
-            (Object::BlankNode(_), Object::Triple { .. }) => None,
-            (Object::Triple { .. }, Object::Iri(_)) => None,
-            (Object::Triple { .. }, Object::BlankNode(_)) => None,
-            (Object::Triple { .. }, Object::Literal(_)) => None,
-            (Object::Triple { .. }, Object::Triple { .. }) => None,
+            (Object::Iri(_), _) | (Object::BlankNode(_), Object::Literal(_)) => Some(Ordering::Less),
+            (Object::BlankNode(_), Object::Iri(_)) | (Object::Literal(_), _) => Some(Ordering::Greater),
+            _ => None,
         }
     }
 }

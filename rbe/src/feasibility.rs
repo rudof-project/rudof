@@ -142,11 +142,10 @@ where
     fn once(&self, e: &Rbe<A>) -> bool {
         match e {
             Rbe::Fail { .. } => false,
-            Rbe::Empty => true,
+            Rbe::Empty | Rbe::Star { .. } => true,
             Rbe::Symbol { value, card } => card.min.value == 0 || self.hi(value) >= card.min.value,
             Rbe::And { values } => values.iter().all(|v| self.once(v)),
             Rbe::Or { values } => values.iter().any(|v| self.once(v)),
-            Rbe::Star { .. } => true,
             Rbe::Plus { value } => self.once(value),
             Rbe::Repeat { value, card } => card.min.value == 0 || self.once(value),
         }

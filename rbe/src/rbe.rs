@@ -90,9 +90,7 @@ where
 
     pub fn has_repeated_symbols(&self) -> bool {
         match self {
-            Rbe::Fail { .. } => false,
-            Rbe::Empty => false,
-            Rbe::Symbol { .. } => false,
+            Rbe::Fail { .. } | Rbe::Empty | Rbe::Symbol { .. } => false,
             Rbe::And { values } | Rbe::Or { values } => values.iter().any(|v| v.has_repeated_symbols()),
             Rbe::Star { value } | Rbe::Plus { value } => value.has_repeated_symbols(),
             Rbe::Repeat { .. } => true,
@@ -219,15 +217,15 @@ where
                     v.symbol_cardinalities_aux(acc);
                 }
             },
-            Rbe::Star { value } | Rbe::Plus { value } => value.symbol_cardinalities_aux(acc),
-            Rbe::Repeat { value, .. } => value.symbol_cardinalities_aux(acc),
+            Rbe::Star { value } | Rbe::Plus { value } | Rbe::Repeat { value, .. } => {
+                value.symbol_cardinalities_aux(acc)
+            },
         }
     }
 
     fn symbols_aux(&self, set: &mut HashSet<A>) {
         match &self {
-            Rbe::Fail { .. } => (),
-            Rbe::Empty => (),
+            Rbe::Fail { .. } | Rbe::Empty => (),
             Rbe::Symbol { value, .. } => {
                 set.insert(value.clone());
             },
@@ -237,13 +235,7 @@ where
             Rbe::Or { values } => {
                 values.iter().for_each(|v| v.symbols_aux(set));
             },
-            Rbe::Plus { value } => {
-                value.symbols_aux(set);
-            },
-            Rbe::Star { value } => {
-                value.symbols_aux(set);
-            },
-            Rbe::Repeat { value, .. } => {
+            Rbe::Plus { value } | Rbe::Star { value } | Rbe::Repeat { value, .. } => {
                 value.symbols_aux(set);
             },
         }
@@ -295,7 +287,7 @@ where
     pub fn mandatory_values(&self) -> MandatoryValues<A> {
         match &self {
             Rbe::Fail { error } => Either::Left(vec![error.clone()]),
-            Rbe::Empty => Either::Right(Vec::new()),
+            Rbe::Empty | Rbe::Star { .. } => Either::Right(Vec::new()),
             Rbe::Symbol { card, .. } if card.nullable() => Either::Right(Vec::new()),
             Rbe::Symbol { value, .. } => Either::Right(vec![value.clone()]),
             Rbe::And { values } => {
@@ -333,10 +325,8 @@ where
                     }
                 }
             },
-            Rbe::Star { .. } => Either::Right(Vec::new()),
-            Rbe::Plus { value } => value.mandatory_values(),
             Rbe::Repeat { card, .. } if card.min.is_0() => Either::Right(Vec::new()),
-            Rbe::Repeat { value, .. } => value.mandatory_values(),
+            Rbe::Plus { value } | Rbe::Repeat { value, .. } => value.mandatory_values(),
         }
     }
 
@@ -507,8 +497,7 @@ where
         match (v1, v2) {
             (Rbe::Empty, _) => (*v2).clone(),
             (_, Rbe::Empty) => (*v1).clone(),
-            (f @ Rbe::Fail { .. }, _) => f.clone(),
-            (_, f @ Rbe::Fail { .. }) => f.clone(),
+            (f @ Rbe::Fail { .. }, _) | (_, f @ Rbe::Fail { .. }) => f.clone(),
             (_, _) => Rbe::And {
                 values: vec![(*v1).clone(), (*v2).clone()],
             },

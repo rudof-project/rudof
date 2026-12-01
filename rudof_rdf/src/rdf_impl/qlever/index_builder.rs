@@ -744,7 +744,6 @@ pub(super) fn rdf_format_to_oxrdfio(f: &crate::rdf_core::RDFFormat) -> oxrdfio::
     use crate::rdf_core::RDFFormat;
     use oxrdfio::RdfFormat as Ox;
     match f {
-        RDFFormat::Turtle => Ox::Turtle,
         RDFFormat::NTriples => Ox::NTriples,
         RDFFormat::Rdfxml => Ox::RdfXml,
         RDFFormat::NQuads => Ox::NQuads,
@@ -753,7 +752,7 @@ pub(super) fn rdf_format_to_oxrdfio(f: &crate::rdf_core::RDFFormat) -> oxrdfio::
             profile: Default::default(),
         },
         // N3 is not in oxrdfio (fall back to Turtle).
-        RDFFormat::N3 => Ox::Turtle,
+        RDFFormat::Turtle | RDFFormat::N3 => Ox::Turtle,
     }
 }
 

@@ -56,16 +56,7 @@ impl SimpleReprSchema {
 
     pub fn convert_triple_expr(&mut self, shape: &mut SimpleReprShape, te: &TripleExpr, schema: &Schema) {
         match te {
-            TripleExpr::EachOf {
-                expressions, ..
-            } => {
-                for te in expressions {
-                    self.convert_triple_expr(shape, &(te.te), schema);
-                }
-            },
-            TripleExpr::OneOf {
-                expressions, ..
-            } => {
+            TripleExpr::EachOf { expressions, .. } | TripleExpr::OneOf { expressions, .. } => {
                 for te in expressions {
                     self.convert_triple_expr(shape, &te.te, schema);
                 }

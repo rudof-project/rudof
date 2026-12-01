@@ -628,14 +628,15 @@ impl ValidatorError {
             ValidatorError::NegCycleError { .. } => "Negation cycle error".to_owned(),
             ValidatorError::SRDFError { .. } => "SRDF error".to_owned(),
             ValidatorError::ReadSinkFailed { .. } => "Recording a triple in a sink failed".to_owned(),
-            ValidatorError::NotFoundShapeLabel { .. } => "Shape label not found".to_owned(),
+            ValidatorError::NotFoundShapeLabel { .. } | ValidatorError::ShapeLabelNotFoundError { .. } => {
+                "Shape label not found".to_owned()
+            },
             ValidatorError::NotFoundShapeLabelWithIndex { .. } => "Shape label not found with index".to_owned(),
             ValidatorError::ConversionObjectIri { .. } => "Conversion of object IRI failed".to_owned(),
             ValidatorError::SchemaIRError { .. } => "Schema IRI error".to_owned(),
             ValidatorError::ShapeMapError { .. } => "Shape map error".to_owned(),
             ValidatorError::RbeFailed() => "Regular expression failed".to_owned(),
             ValidatorError::PrefixMapError(err) => format!("Prefix map error: {err}"),
-            ValidatorError::ShapeLabelNotFoundError { .. } => "Shape label not found".to_owned(),
             ValidatorError::ShapeExtendsError { .. } => "Shape extends error".to_owned(),
             ValidatorError::AddingNonConformantError { node, label, error } => {
                 format!("Adding non-conformant for node: {node} and label: {label}, error: {error}")
@@ -735,8 +736,6 @@ impl ValidatorError {
                 add_no_match_reasons_to_tree(tree, reasons, nodes_prefixmap, schema);
                 Ok(())
             },
-            // Its line says everything.
-            ValidatorError::ClosedShapeWithRemainderPreds { .. } => Ok(()),
             ValidatorError::FailedPending { failed_pending } => {
                 let show_pred = |p: &IriS| nodes_prefixmap.qualify(p);
                 for (n, s, ks, errs) in failed_pending {
@@ -759,7 +758,9 @@ impl ValidatorError {
                 }
                 Ok(())
             },
-            ValidatorError::ShapeExtendsNoMainShape { .. }
+            // Its line says everything.
+            ValidatorError::ClosedShapeWithRemainderPreds { .. }
+            | ValidatorError::ShapeExtendsNoMainShape { .. }
             | ValidatorError::ParentShapeNodeConstraintFailed { .. }
             | ValidatorError::ShapeFailedNoPartitions { .. }
             | ValidatorError::TripleExprRefuted { .. }

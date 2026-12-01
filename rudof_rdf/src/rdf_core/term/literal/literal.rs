@@ -417,15 +417,8 @@ impl ConcreteLiteral {
                     lexical_form: expected_lexical_form,
                     datatype: expected_datatype,
                 },
-            ) => lexical_form == expected_lexical_form && datatype == expected_datatype,
-            (Self::NumericLiteral(n1), Self::NumericLiteral(n2)) => n1 == n2,
-            // Cross-match: DatatypeLiteral (from data/grammar) vs NumericLiteral (from API).
-            // ShEx value set matching requires term equality, so these never match.
-            (Self::DatatypeLiteral { .. }, Self::NumericLiteral(_))
-            | (Self::NumericLiteral(_), Self::DatatypeLiteral { .. }) => false,
-            (Self::DatetimeLiteral(dt1), Self::DatetimeLiteral(dt2)) => dt1 == dt2,
-            (Self::BooleanLiteral(b1), Self::BooleanLiteral(b2)) => b1 == b2,
-            (
+            )
+            | (
                 Self::WrongDatatypeLiteral {
                     lexical_form, datatype, ..
                 },
@@ -435,6 +428,12 @@ impl ConcreteLiteral {
                     ..
                 },
             ) => lexical_form == expected_lexical_form && datatype == expected_datatype,
+            (Self::NumericLiteral(n1), Self::NumericLiteral(n2)) => n1 == n2,
+            (Self::DatetimeLiteral(dt1), Self::DatetimeLiteral(dt2)) => dt1 == dt2,
+            (Self::BooleanLiteral(b1), Self::BooleanLiteral(b2)) => b1 == b2,
+            // Cross-match: DatatypeLiteral (from data/grammar) vs NumericLiteral (from API).
+            // ShEx value set matching requires term equality, so these never match.
+            // All other combinations are also considered non-matching.
             _ => false,
         }
     }
@@ -1031,9 +1030,8 @@ impl PartialOrd for ConcreteLiteral {
             (Self::NumericLiteral(n1), Self::NumericLiteral(n2)) => n1.partial_cmp(n2),
             // Boolean ordering: false < true
             (Self::BooleanLiteral(b1), Self::BooleanLiteral(b2)) => Some(b1.cmp(b2)),
-            // Wrong-datatype literals have an invalid lexical form and are incomparable for ordering
-            (Self::WrongDatatypeLiteral { .. }, _) | (_, Self::WrongDatatypeLiteral { .. }) => None,
-            // All other combinations are considered incomparable
+            // Wrong-datatype literals have an invalid lexical form, and all other
+            // combinations of differing variants, are considered incomparable
             _ => None,
         }
     }
@@ -1079,8 +1077,10 @@ impl DerefIri for ConcreteLiteral {
     /// Returns `DerefError` if datatype resolution fails.
     fn deref_iri(self, base: Option<&IriS>, prefixmap: Option<&PrefixMap>) -> Result<Self, DerefError> {
         match self {
-            Self::NumericLiteral(_) | Self::BooleanLiteral(_) | Self::DatetimeLiteral(_) => Ok(self.clone()),
-            Self::StringLiteral { .. } => Ok(self.clone()),
+            Self::NumericLiteral(_)
+            | Self::BooleanLiteral(_)
+            | Self::DatetimeLiteral(_)
+            | Self::StringLiteral { .. } => Ok(self.clone()),
 
             Self::DatatypeLiteral { lexical_form, datatype }
             | Self::WrongDatatypeLiteral {

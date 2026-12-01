@@ -129,12 +129,11 @@ mod run {
             .map(|entry| {
                 let is_known = ignored.is_ignored(&entry.name);
                 Trial::test(entry.name.clone(), move || match (is_known, run_entry(&entry)) {
-                    (true, TestOutcome::Failed(_)) => Ok(()),
                     (true, TestOutcome::Passed) => Err(Failed::from(
                         "listed in tests/ignored.toml as failing but it now passes; remove the entry",
                     )),
                     (false, TestOutcome::Failed(message)) => Err(Failed::from(message)),
-                    (false, TestOutcome::Passed) => Ok(()),
+                    (true, TestOutcome::Failed(_)) | (false, TestOutcome::Passed) => Ok(()),
                 })
             })
             .collect();

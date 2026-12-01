@@ -378,25 +378,6 @@ impl IRComponent {
         cache: &mut HashSet<ShapeLabelIdx>,
     ) {
         match self {
-            IRComponent::Class(_) => {},
-            IRComponent::Datatype(_) => {},
-            IRComponent::NodeKind(_) => {},
-            IRComponent::MinCount(_) => {},
-            IRComponent::MaxCount(_) => {},
-            IRComponent::MinExclusive(_) => {},
-            IRComponent::MaxExclusive(_) => {},
-            IRComponent::MinInclusive(_) => {},
-            IRComponent::MaxInclusive(_) => {},
-            IRComponent::MinLength(_) => {},
-            IRComponent::MaxLength(_) => {},
-            IRComponent::Pattern(_) => {},
-            IRComponent::UniqueLang(_) => {},
-            IRComponent::LanguageIn(_) => {},
-            IRComponent::Equals(_) => {},
-            IRComponent::Disjoint(_) => {},
-            IRComponent::LessThan(_) => {},
-            IRComponent::LessThanOrEquals(_) => {},
-            IRComponent::SubsetOf(_) => {},
             IRComponent::Or(or) => {
                 for shape_idx in or.shapes() {
                     if let Some(shape) = ir.get_shape_from_idx(shape_idx) {
@@ -455,8 +436,6 @@ impl IRComponent {
                     }
                 }
             },
-            IRComponent::HasValue(_) => {},
-            IRComponent::In(_) => {},
             IRComponent::QualifiedValueShape(qvs) => {
                 // With sh:qualifiedMaxCount, a value node that conforms can make it fail, as in sh:xone
                 let shape_posneg = if qvs.qualified_max_count().is_some() {
@@ -470,11 +449,32 @@ impl IRComponent {
                     dg.add_edge(idx, *sibling, PosNeg::Neg);
                 }
             },
-            IRComponent::Closed(_) => {},
             IRComponent::Deactivated(d) => d.is_deactivated().add_edges(idx, dg, posneg, ir, cache),
             IRComponent::Expression(e) => e.expr().add_edges(idx, dg, posneg, ir, cache),
             IRComponent::NodeByExpression(nbe) => nbe.expr().add_edges(idx, dg, posneg, ir, cache),
-            IRComponent::BasicSparql(_) => {},
+            IRComponent::Class(_)
+            | IRComponent::Datatype(_)
+            | IRComponent::NodeKind(_)
+            | IRComponent::MinCount(_)
+            | IRComponent::MaxCount(_)
+            | IRComponent::MinExclusive(_)
+            | IRComponent::MaxExclusive(_)
+            | IRComponent::MinInclusive(_)
+            | IRComponent::MaxInclusive(_)
+            | IRComponent::MinLength(_)
+            | IRComponent::MaxLength(_)
+            | IRComponent::Pattern(_)
+            | IRComponent::UniqueLang(_)
+            | IRComponent::LanguageIn(_)
+            | IRComponent::Equals(_)
+            | IRComponent::Disjoint(_)
+            | IRComponent::LessThan(_)
+            | IRComponent::LessThanOrEquals(_)
+            | IRComponent::SubsetOf(_)
+            | IRComponent::HasValue(_)
+            | IRComponent::In(_)
+            | IRComponent::Closed(_)
+            | IRComponent::BasicSparql(_) => {},
         }
     }
 }

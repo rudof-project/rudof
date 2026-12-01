@@ -178,7 +178,6 @@ impl Reason {
                 }
                 Ok(())
             },
-            Reason::ShapeOr { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
             Reason::ShapeNot { errors_evidences, .. } => {
                 for err in errors_evidences.iter() {
                     let err_str = err.show_qualified(nodes_prefixmap, schema, width)?;
@@ -186,20 +185,15 @@ impl Reason {
                 }
                 Ok(())
             },
-            Reason::ParentShapePassed { reasons, .. } => {
+            Reason::ShapeOr { reasons, .. }
+            | Reason::ParentShapePassed { reasons, .. }
+            | Reason::ShapeExtends { reasons, .. }
+            | Reason::DescendantShape { reasons, .. }
+            | Reason::ParentShapeMainShapePassed { reasons, .. }
+            | Reason::PartitionComponent { reasons, .. }
+            | Reason::Partition { reasons, .. } => {
                 add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
             },
-            Reason::ShapeExtends { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
-            Reason::DescendantShape { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::ParentShapeMainShapePassed { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::PartitionComponent { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::Partition { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
         }
     }
 

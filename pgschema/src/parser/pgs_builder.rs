@@ -107,8 +107,7 @@ fn get_labels(labels: Labels) -> Result<PGLabelPropertySpec, PgsError> {
             let right_spec = get_labels(*disj.right)?;
             Ok(PGLabelPropertySpec::or(left_spec, right_spec))
         },
-        Labels::Paren(labels) => get_labels(*labels),
-        Labels::ParenSquare(labels) => get_labels(*labels),
+        Labels::Paren(labels) | Labels::ParenSquare(labels) => get_labels(*labels),
         Labels::SingleLabel(single_label) => get_single_label(single_label),
     }
 }

@@ -1852,8 +1852,7 @@ fn integer<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, i128> {
         move |i| {
             let (i, (maybe_sign, digits)) = (opt(one_of("+-")), digits).parse(i)?;
             let n = match maybe_sign {
-                None => digits,
-                Some('+') => digits,
+                None | Some('+') => digits,
                 Some('-') => -digits,
                 _ => panic!("Internal parser error, Strange maybe_sign: {maybe_sign:?}"),
             };

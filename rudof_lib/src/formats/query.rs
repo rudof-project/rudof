@@ -69,8 +69,7 @@ impl Display for ResultQueryFormat {
 impl From<ResultQueryFormat> for QueryResultFormat {
     fn from(format: ResultQueryFormat) -> Self {
         match format {
-            ResultQueryFormat::Internal => QueryResultFormat::Turtle,
-            ResultQueryFormat::Turtle => QueryResultFormat::Turtle,
+            ResultQueryFormat::Internal | ResultQueryFormat::Turtle => QueryResultFormat::Turtle,
             ResultQueryFormat::NTriples => QueryResultFormat::NTriples,
             ResultQueryFormat::JsonLd => QueryResultFormat::JsonLd,
             ResultQueryFormat::Json => QueryResultFormat::Json,

@@ -37,9 +37,8 @@ impl Max {
     /// Returns true if self is greater than other. Unbounded is considered greater than any IntMax, and two Unbounded values are not greater than each other.
     pub fn greater_than(&self, other: &Max) -> bool {
         match (self, other) {
-            (Max::Unbounded, Max::Unbounded) => false,
             (Max::Unbounded, Max::IntMax(_)) => true,
-            (Max::IntMax(_), Max::Unbounded) => false,
+            (Max::Unbounded, Max::Unbounded) | (Max::IntMax(_), Max::Unbounded) => false,
             (Max::IntMax(m1), Max::IntMax(m2)) => m1 > m2,
         }
     }

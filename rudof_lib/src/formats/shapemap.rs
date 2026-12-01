@@ -36,10 +36,8 @@ impl Display for ShapeMapFormat {
 impl From<ShapeMapFormat> for ShexAstShapeMapFormat {
     fn from(format: ShapeMapFormat) -> Self {
         match format {
-            ShapeMapFormat::Compact => ShexAstShapeMapFormat::Compact,
-            ShapeMapFormat::Internal => ShexAstShapeMapFormat::Json,
-            ShapeMapFormat::Json => ShexAstShapeMapFormat::Json,
-            ShapeMapFormat::Details => ShexAstShapeMapFormat::Compact,
+            ShapeMapFormat::Internal | ShapeMapFormat::Json => ShexAstShapeMapFormat::Json,
+            ShapeMapFormat::Compact | ShapeMapFormat::Details => ShexAstShapeMapFormat::Compact,
             ShapeMapFormat::Csv => ShexAstShapeMapFormat::Csv,
         }
     }

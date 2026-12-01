@@ -435,7 +435,7 @@ fn validate_ask_with_opt<S: QueryRDF>(
 pub(crate) fn object_as_sparql(object: &Object) -> Option<String> {
     match object {
         Object::Iri(iri) => Some(format!("<{}>", iri.as_str())),
-        Object::BlankNode(_) => None,
+        Object::BlankNode(_) | Object::Triple { .. } => None,
         Object::Literal(lit) => {
             let lex = escape_sparql_string(lit.lexical_form());
             if let Some(lang) = lit.lang() {
@@ -446,7 +446,6 @@ pub(crate) fn object_as_sparql(object: &Object) -> Option<String> {
                 Some(format!("\"{lex}\"^^<{}>", dt_iri.as_str()))
             }
         },
-        Object::Triple { .. } => None,
     }
 }
 

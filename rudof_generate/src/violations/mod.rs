@@ -921,9 +921,8 @@ fn out_of_range(prop: &UnifiedPropertyConstraint, values: &[Term]) -> Option<Mut
     prop.constraints.iter().find_map(|c| {
         let n = match c {
             UnifiedConstraint::MaxInclusive(v) => integer_bound(v)? + 1,
-            UnifiedConstraint::MaxExclusive(v) => integer_bound(v)?,
             UnifiedConstraint::MinInclusive(v) => integer_bound(v)? - 1,
-            UnifiedConstraint::MinExclusive(v) => integer_bound(v)?,
+            UnifiedConstraint::MaxExclusive(v) | UnifiedConstraint::MinExclusive(v) => integer_bound(v)?,
             _ => return None,
         };
         Some(Mutation::ReplaceFirst(typed(&n.to_string(), datatype)))

@@ -39,8 +39,7 @@ impl From<ShaclFormat> for InnerShaclFormat {
             ShaclFormat::N3 => InnerShaclFormat::N3,
             ShaclFormat::NQuads => InnerShaclFormat::NQuads,
             ShaclFormat::Internal => InnerShaclFormat::Internal,
-            ShaclFormat::JsonLd => InnerShaclFormat::JsonLd,
-            ShaclFormat::Json => InnerShaclFormat::JsonLd,
+            ShaclFormat::JsonLd | ShaclFormat::Json => InnerShaclFormat::JsonLd,
         }
     }
 }
@@ -62,8 +61,7 @@ impl TryFrom<ShaclFormat> for RDFFormat {
             ShaclFormat::TriG => Ok(RDFFormat::TriG),
             ShaclFormat::N3 => Ok(RDFFormat::N3),
             ShaclFormat::NQuads => Ok(RDFFormat::NQuads),
-            ShaclFormat::JsonLd => Ok(RDFFormat::JsonLd),
-            ShaclFormat::Json => Ok(RDFFormat::JsonLd),
+            ShaclFormat::JsonLd | ShaclFormat::Json => Ok(RDFFormat::JsonLd),
             ShaclFormat::Internal => Err(ShaclError::InternalSHACLFormatNonReadable),
         }
     }
@@ -109,15 +107,13 @@ impl FromStr for ShaclFormat {
 impl MimeType for ShaclFormat {
     fn mime_type(&self) -> &'static str {
         match self {
-            ShaclFormat::Turtle => "text/turtle",
             ShaclFormat::NTriples => "application/n-triples",
             ShaclFormat::RdfXml => "application/rdf+xml",
             ShaclFormat::TriG => "application/trig",
             ShaclFormat::N3 => "text/n3",
             ShaclFormat::NQuads => "application/n-quads",
-            ShaclFormat::Internal => "text/turtle",
-            ShaclFormat::JsonLd => "application/ld+json",
-            ShaclFormat::Json => "application/ld+json",
+            ShaclFormat::Turtle | ShaclFormat::Internal => "text/turtle",
+            ShaclFormat::JsonLd | ShaclFormat::Json => "application/ld+json",
         }
     }
 }

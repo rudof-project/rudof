@@ -568,11 +568,10 @@ where
 
     fn pp_cardinality(&self, min: &Option<i32>, max: &Option<i32>) -> DocBuilder<'a, Arena<'a, A>, A> {
         match (min, max) {
-            (Some(1), Some(1)) => self.doc.nil(),
+            (Some(1), Some(1)) | (None, None) => self.doc.nil(),
             (Some(0), Some(1)) => self.doc.space().append(self.doc.text("?")),
-            (Some(0), Some(-1)) => self.doc.space().append(self.doc.text("*")),
-            (Some(1), Some(-1)) => self.doc.space().append(self.doc.text("+")),
-            (Some(1), None) => self.doc.space().append(self.doc.text("+")),
+            (Some(0), Some(-1)) | (None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
+            (Some(1), Some(-1)) | (Some(1), None) => self.doc.space().append(self.doc.text("+")),
             (Some(m), Some(n)) => self
                 .doc
                 .space()
@@ -587,14 +586,12 @@ where
                 .append(self.doc.text("{"))
                 .append(self.doc.text(m.to_string()))
                 .append(self.doc.text(",}")),
-            (None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
             (None, Some(n)) => self
                 .doc
                 .space()
                 .append(self.doc.text("{,"))
                 .append(self.doc.text(n.to_string()))
                 .append(self.doc.text("}")),
-            (None, None) => self.doc.nil(),
         }
     }
 
@@ -1134,11 +1131,8 @@ where
         use pretty::Doc::*;
         match &**d {
             Nil => true,
-            FlatAlt(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Group(t) => Self::is_empty_ref(t),
-            Nest(_, t) => Self::is_empty_ref(t),
-            Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Annotated(_, t) => Self::is_empty_ref(t),
+            FlatAlt(t1, t2) | Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
+            Group(t) | Nest(_, t) | Annotated(_, t) => Self::is_empty_ref(t),
             _ => false,
         }
     }
@@ -1147,11 +1141,8 @@ where
         use pretty::Doc::*;
         match &**rd {
             Nil => true,
-            FlatAlt(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Group(t) => Self::is_empty_ref(t),
-            Nest(_, t) => Self::is_empty_ref(t),
-            Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Annotated(_, t) => Self::is_empty_ref(t),
+            FlatAlt(t1, t2) | Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
+            Group(t) | Nest(_, t) | Annotated(_, t) => Self::is_empty_ref(t),
             _ => false,
         }
     }

@@ -55,7 +55,6 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for QualifiedValueShapeSiblings<RDF> {
                                 }
                             }
                         },
-                        Object::Literal(ConcreteLiteral::BooleanLiteral(false)) => {},
                         _ => { /* TODO - Raise error */ },
                     }
                 }

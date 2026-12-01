@@ -195,12 +195,7 @@ impl Materializer {
         G::Err: std::fmt::Display,
     {
         match triple_expr {
-            TripleExpr::EachOf { expressions, .. } => {
-                for wrapper in expressions {
-                    self.generate_triple_expr::<G>(&wrapper.te, subject.clone(), schema, map_state, graph)?;
-                }
-            },
-            TripleExpr::OneOf { expressions, .. } => {
+            TripleExpr::EachOf { expressions, .. } | TripleExpr::OneOf { expressions, .. } => {
                 for wrapper in expressions {
                     self.generate_triple_expr::<G>(&wrapper.te, subject.clone(), schema, map_state, graph)?;
                 }

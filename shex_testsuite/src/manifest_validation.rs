@@ -352,7 +352,7 @@ impl ValidationEntry {
             }
         }
         match (expected_type, failed_status.is_empty()) {
-            (Validation, true) => Ok(()),
+            (Validation, true) | (Failure, false) => Ok(()),
             (Validation, _) => {
                 debug!("Expected OK but failed {}", &self.name);
                 Err(Box::new(ManifestError::ExpectedOkButObtained {
@@ -361,7 +361,6 @@ impl ValidationEntry {
                     entry: self.name.clone(),
                 }))
             },
-            (Failure, false) => Ok(()),
             (Failure, _) => {
                 debug!("Expected Failure but passed {}", &self.name);
                 Err(Box::new(ManifestError::ExpectedFailureButObtained {

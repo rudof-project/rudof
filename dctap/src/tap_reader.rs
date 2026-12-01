@@ -415,8 +415,7 @@ fn is_empty_record(record: &StringRecord) -> bool {
 
 fn parse_node_type(str: &str, pos: &Position) -> Result<NodeType> {
     match str.to_uppercase().as_str() {
-        "URI" => Ok(NodeType::Basic(BasicNodeType::Iri)),
-        "IRI" => Ok(NodeType::Basic(BasicNodeType::Iri)),
+        "URI" | "IRI" => Ok(NodeType::Basic(BasicNodeType::Iri)),
         "BNODE" => Ok(NodeType::Basic(BasicNodeType::BNode)),
         "LITERAL" => Ok(NodeType::Basic(BasicNodeType::Literal)),
         _ => Err(TapError::UnexpectedNodeType {
@@ -428,8 +427,7 @@ fn parse_node_type(str: &str, pos: &Position) -> Result<NodeType> {
 
 fn same_shape_id(shape_id: &Option<ShapeId>, new_shape_id: Option<ShapeId>) -> bool {
     match (shape_id, &new_shape_id) {
-        (None, None) => true,
-        (Some(_), None) => true,
+        (None, None) | (Some(_), None) => true,
         (Some(_), Some(s2)) if s2.str().is_empty() => true,
         (Some(s1), Some(s2)) => s1.str() == s2.str(),
         (None, Some(_)) => false,
@@ -438,13 +436,8 @@ fn same_shape_id(shape_id: &Option<ShapeId>, new_shape_id: Option<ShapeId>) -> b
 
 fn parse_boolean(str: &str, field: &str, pos: &Position) -> Result<bool> {
     match str.trim().to_uppercase().as_str() {
-        "" => Ok(false),
-        "YES" => Ok(true),
-        "NO" => Ok(false),
-        "TRUE" => Ok(true),
-        "FALSE" => Ok(false),
-        "1" => Ok(true),
-        "0" => Ok(false),
+        "" | "NO" | "FALSE" | "0" => Ok(false),
+        "YES" | "TRUE" | "1" => Ok(true),
         _ => Err(TapError::ShouldBeBoolean {
             field: field.to_owned(),
             value: str.to_owned(),

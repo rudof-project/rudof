@@ -59,8 +59,7 @@ pub enum Max {
 impl Max {
     pub fn min(&self, other: &Max) -> Max {
         match (self, other) {
-            (Max::Unbounded, _) => Max::Unbounded,
-            (_, Max::Unbounded) => Max::Unbounded,
+            (Max::Unbounded, _) | (_, Max::Unbounded) => Max::Unbounded,
             (Max::Bounded(a), Max::Bounded(b)) => Max::Bounded(*a.min(b)),
         }
     }

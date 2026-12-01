@@ -173,7 +173,6 @@ impl CommandFactory {
 /// Helper function to extract [CommonArgs] from any [CliCommand] variant.
 pub(crate) fn extract_common(cmd: &CliCommand) -> CommonArgs {
     match cmd {
-        CliCommand::Mcp(_) => CommonArgs::None,
         CliCommand::Shapemap(a) => CommonArgs::OutputForceOverWrite(CommonArgsOutputForceOverWrite {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
@@ -329,11 +328,10 @@ pub(crate) fn extract_common(cmd: &CliCommand) -> CommonArgs {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
         }),
-        CliCommand::Connect(_) => CommonArgs::None,
         CliCommand::Ddl(a) => CommonArgs::OutputForceOverWrite(CommonArgsOutputForceOverWrite {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
         }),
-        CliCommand::Load(_) => CommonArgs::None,
+        CliCommand::Mcp(_) | CliCommand::Connect(_) | CliCommand::Load(_) => CommonArgs::None,
     }
 }

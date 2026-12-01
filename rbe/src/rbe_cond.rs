@@ -162,8 +162,7 @@ where
 
     fn symbols_aux(&self, set: &mut HashSet<K>) {
         match &self {
-            RbeCond::Fail { .. } => (),
-            RbeCond::Empty => (),
+            RbeCond::Fail { .. } | RbeCond::Empty => (),
             RbeCond::Symbol { key, .. } => {
                 set.insert(key.clone());
             },
@@ -173,13 +172,7 @@ where
             RbeCond::Or { exprs } => {
                 exprs.iter().for_each(|v| v.symbols_aux(set));
             },
-            RbeCond::Plus { expr } => {
-                expr.symbols_aux(set);
-            },
-            RbeCond::Star { expr } => {
-                expr.symbols_aux(set);
-            },
-            RbeCond::Repeat { expr, .. } => {
+            RbeCond::Plus { expr } | RbeCond::Star { expr } | RbeCond::Repeat { expr, .. } => {
                 expr.symbols_aux(set);
             },
         }
@@ -187,16 +180,13 @@ where
 
     pub fn nullable(&self) -> NullableResult {
         match &self {
-            RbeCond::Fail { .. } => false,
-            RbeCond::Empty => true,
             RbeCond::Symbol { card, .. } if card.nullable() => true,
-            RbeCond::Symbol { .. } => false,
+            RbeCond::Fail { .. } | RbeCond::Symbol { .. } => false,
+            RbeCond::Empty | RbeCond::Star { .. } => true,
             RbeCond::And { exprs } => exprs.iter().all(|v| v.nullable()),
             RbeCond::Or { exprs } => exprs.iter().any(|v| v.nullable()),
-            RbeCond::Star { .. } => true,
-            RbeCond::Plus { expr } => expr.nullable(),
             RbeCond::Repeat { card, .. } if card.min.is_0() => true,
-            RbeCond::Repeat { expr, .. } => expr.nullable(),
+            RbeCond::Plus { expr } | RbeCond::Repeat { expr, .. } => expr.nullable(),
         }
     }
 
@@ -207,7 +197,7 @@ where
     pub fn mandatory_values(&self) -> MandatoryValues<K, V, R, Ctx, P> {
         match &self {
             RbeCond::Fail { error } => Either::Left(vec![error.clone()]),
-            RbeCond::Empty => Either::Right(Vec::new()),
+            RbeCond::Empty | RbeCond::Star { .. } => Either::Right(Vec::new()),
             RbeCond::Symbol { card, .. } if card.nullable() => Either::Right(Vec::new()),
             RbeCond::Symbol { key, .. } => Either::Right(vec![key.clone()]),
             RbeCond::And { exprs } => {
@@ -245,10 +235,8 @@ where
                     }
                 }
             },
-            RbeCond::Star { .. } => Either::Right(Vec::new()),
-            RbeCond::Plus { expr } => expr.mandatory_values(),
             RbeCond::Repeat { card, .. } if card.min.is_0() => Either::Right(Vec::new()),
-            RbeCond::Repeat { expr, .. } => expr.mandatory_values(),
+            RbeCond::Plus { expr } | RbeCond::Repeat { expr, .. } => expr.mandatory_values(),
         }
     }
 
@@ -445,8 +433,7 @@ where
         match (v1, v2) {
             (RbeCond::Empty, _) => (*v2).clone(),
             (_, RbeCond::Empty) => (*v1).clone(),
-            (f @ RbeCond::Fail { .. }, _) => f.clone(),
-            (_, f @ RbeCond::Fail { .. }) => f.clone(),
+            (f @ RbeCond::Fail { .. }, _) | (_, f @ RbeCond::Fail { .. }) => f.clone(),
             (_, _) => RbeCond::And {
                 exprs: vec![(*v1).clone(), (*v2).clone()],
             },

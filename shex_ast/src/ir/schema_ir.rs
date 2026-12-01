@@ -920,16 +920,7 @@ impl SchemaIR {
             match info.expr() {
                 ShapeExpr::Ref { idx: ref_idx } => self.resolve_shape_ref(ref_idx),
                 ShapeExpr::ShapeNot { expr } => self.resolve_shape_ref(expr),
-                ShapeExpr::ShapeAnd { exprs } => {
-                    for e in exprs {
-                        let resolved = self.resolve_shape_ref(e);
-                        if self.shape_label_from_idx(&resolved).is_some() {
-                            return resolved;
-                        }
-                    }
-                    *idx
-                },
-                ShapeExpr::ShapeOr { exprs } => {
+                ShapeExpr::ShapeAnd { exprs } | ShapeExpr::ShapeOr { exprs } => {
                     for e in exprs {
                         let resolved = self.resolve_shape_ref(e);
                         if self.shape_label_from_idx(&resolved).is_some() {

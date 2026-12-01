@@ -79,7 +79,7 @@ impl TypeMap {
                 self.find_association(&result_association.node_id, &result_association.type_name)
             {
                 match (expected_association.should_conform, &result_association.details) {
-                    (true, Right(_)) => continue,
+                    (true, Right(_)) | (false, Left(_)) => continue,
                     (true, Left(errors)) => {
                         failed_associations.push(FailedAssociation {
                             node_id: result_association.node_id.clone(),
@@ -96,7 +96,6 @@ impl TypeMap {
                             },
                         });
                     },
-                    (false, Left(_)) => continue,
                 }
             } else {
                 return Err(PgsError::MissingAssociation {

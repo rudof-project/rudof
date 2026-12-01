@@ -441,21 +441,9 @@ impl TripleExpr {
 
     pub fn add_annotation(&mut self, annotation: Annotation) {
         match self {
-            Self::EachOf { annotations, .. } => {
-                if let Some(anns) = annotations {
-                    anns.push(annotation)
-                } else {
-                    *annotations = Some(vec![annotation])
-                }
-            },
-            Self::TripleConstraint { annotations, .. } => {
-                if let Some(anns) = annotations {
-                    anns.push(annotation)
-                } else {
-                    *annotations = Some(vec![annotation])
-                }
-            },
-            Self::OneOf { annotations, .. } => {
+            Self::EachOf { annotations, .. }
+            | Self::TripleConstraint { annotations, .. }
+            | Self::OneOf { annotations, .. } => {
                 if let Some(anns) = annotations {
                     anns.push(annotation)
                 } else {

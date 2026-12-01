@@ -330,8 +330,7 @@ impl TryFrom<ResultDataFormat> for RDFFormat {
             ResultDataFormat::TriG => Ok(RDFFormat::TriG),
             ResultDataFormat::N3 => Ok(RDFFormat::N3),
             ResultDataFormat::NQuads => Ok(RDFFormat::NQuads),
-            ResultDataFormat::JsonLd => Ok(RDFFormat::JsonLd),
-            ResultDataFormat::Json => Ok(RDFFormat::JsonLd),
+            ResultDataFormat::JsonLd | ResultDataFormat::Json => Ok(RDFFormat::JsonLd),
             _ => Err(Box::new(DataError::NonRdfFormat {
                 format: value.to_string(),
             })),
