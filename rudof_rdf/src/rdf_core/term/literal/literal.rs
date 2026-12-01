@@ -968,6 +968,15 @@ impl ConcreteLiteral {
     pub fn parse_datetime(s: &str) -> Result<XsdDateTime, String> {
         XsdDateTime::new(s).map_err(|e| e.to_string())
     }
+
+    /// Parses a signed int (-2147483648 to 2147483647) from its string representation.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the string cannot be parsed as an `i32`.
+    pub fn parse_int(s: &str) -> Result<i32, String> {
+        s.parse::<i32>().map_err(|e| format!("Cannot convert {s} to int: {e}"))
+    }
 }
 
 // ============================================================================
@@ -1341,6 +1350,17 @@ fn check_literal_datatype(lexical_form: &str, datatype: &IriRef) -> Result<Concr
         ConcreteLiteral::parse_datetime,
         ConcreteLiteral::datetime
     );
+
+    // xsd:int is one of the SPARQL 1.1 operand datatypes, whose lexical forms SHACL (4.1.2)
+    // and ShEx (5.4.3) require to be checked. It is checked, but kept as a DatatypeLiteral with
+    // its lexical form: there is no variant for its value, and ShEx and SHACL compare literals
+    // as RDF terms (issues #873, #980)
+    check_xsd_type!(XsdVocab::XSD_INT, ConcreteLiteral::parse_int, |_: i32| {
+        ConcreteLiteral::DatatypeLiteral {
+            lexical_form: lexical_form.to_string(),
+            datatype: datatype.clone(),
+        }
+    });
 
     // Unknown or custom datatype: do not validate lexical form
     Ok(ConcreteLiteral::DatatypeLiteral {
