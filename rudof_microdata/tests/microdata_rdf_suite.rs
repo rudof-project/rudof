@@ -17,6 +17,17 @@ use serde_json::Value;
 const SUITE_BASE: &str = "https://w3c.github.io/microdata-rdf/tests/";
 const DEFAULT_REGISTRY: &str = "http://www.w3.org/ns/md";
 
+/// Errors in the expected results of the suite, as (test, wrong text, right text).
+const ERRATA: &[(&str, &str, &str)] = &[
+    // The result predates the move of the suite to HTTPS: `/author/...` resolves against
+    // the https base of the suite.
+    (
+        "sdo_eg_md_11",
+        "<http://w3c.github.io/author/",
+        "<https://w3c.github.io/author/",
+    ),
+];
+
 fn suite_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/microdata-rdf")
 }
@@ -88,10 +99,15 @@ fn run(id: &str) {
 
     let triples = result.unwrap_or_else(|e| panic!("{id} ({comment}): {e}"));
     let expected_file = entry["result"].as_str().unwrap();
+    let mut expected_turtle = read_suite_file(&format!("tests/{expected_file}"));
+    for (_, wrong, right) in ERRATA.iter().filter(|(test, _, _)| *test == id) {
+        assert!(expected_turtle.contains(wrong), "{id}: the erratum no longer applies");
+        expected_turtle = expected_turtle.replace(wrong, right);
+    }
     let expected = TurtleParser::new()
         .with_base_iri(&base)
         .unwrap()
-        .for_slice(read_suite_file(&format!("tests/{expected_file}")).as_bytes())
+        .for_slice(expected_turtle.as_bytes())
         .map(|t| t.unwrap())
         .collect::<Vec<_>>();
     let actual = to_graph(triples);

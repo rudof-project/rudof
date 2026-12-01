@@ -22,5 +22,9 @@ scraper.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
+# oxrdf creates random blank node ids, which need JavaScript randomness in WebAssembly.
+[target.'cfg(target_family = "wasm")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+
 [dev-dependencies]
 oxttl.workspace = true

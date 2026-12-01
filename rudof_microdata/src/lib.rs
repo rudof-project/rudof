@@ -16,6 +16,7 @@
 //! ```
 
 mod error;
+mod extractor;
 mod registry;
 
 pub use error::MicrodataError;
@@ -51,9 +52,8 @@ impl MicrodataParser {
     }
 
     /// Extracts the RDF triples of the microdata items in `html`.
-    pub fn parse(&self, _html: &str) -> Result<Vec<Triple>, MicrodataError> {
-        // Not implemented yet.
-        let _ = (&self.base, &self.registry);
-        Ok(Vec::new())
+    pub fn parse(&self, html: &str) -> Result<Vec<Triple>, MicrodataError> {
+        let document = scraper::Html::parse_document(html);
+        extractor::Extractor::new(&document, &self.base, &self.registry).extract()
     }
 }
