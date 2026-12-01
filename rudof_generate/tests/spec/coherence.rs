@@ -264,7 +264,7 @@ ex:VariancePropsShape a sh:NodeShape ;
         }
     }
 
-    let counts: Vec<usize> = counts_per_subject.values().cloned().collect();
+    let counts: Vec<usize> = counts_per_subject.values().copied().collect();
     println!("Property counts per instance: {counts:?}");
 
     assert!(!counts.is_empty(), "Should have generated entities");

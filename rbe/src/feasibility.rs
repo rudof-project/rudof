@@ -166,7 +166,7 @@ mod tests {
     }
 
     fn counts(pairs: &[(char, usize)]) -> HashMap<char, usize> {
-        pairs.iter().cloned().collect()
+        pairs.iter().copied().collect()
     }
 
     // { a{1,2} | a+ ; q } — the shared-predicate OneOf screw case: committing an
