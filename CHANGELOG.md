@@ -10,6 +10,9 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 
 ## [Unreleased]
+### Added
+- `rudof_microdata`: a new crate and command line tool that extract RDF from the microdata in HTML documents. It follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification and passes its test suite ([#983](https://github.com/rudof-project/rudof/issues/983)).
+
 ### Changed
 - README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
 

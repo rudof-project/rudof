@@ -48,6 +48,7 @@ Each crate has a README with its purpose, usage and internals. crates.io shows t
 | [`shapes_converter`](../shapes_converter) | Conversions between shape languages. |
 | [`shapes_comparator`](../shapes_comparator) | Comparison of shapes, also across languages. |
 | [`sparql_service`](../sparql_service) | SPARQL service descriptions and the query processor. |
+| [`rudof_microdata`](../rudof_microdata) | RDF extraction from HTML microdata. |
 
 Crates that are not published to crates.io:
 
