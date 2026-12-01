@@ -4,6 +4,10 @@ use crate::{DataGeneratorError, Result};
 use rudof_rdf::rdf_core::{BuildRDF, NeighsRDF, RDFFormat};
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 use std::path::PathBuf;
+use std::time::Duration;
+use std::time::Instant;
+use chrono::Utc;
+use crate::config::OutputFormat;
 
 /// Handles writing generated data to various output formats
 pub struct OutputWriter {
@@ -24,7 +28,7 @@ impl OutputWriter {
     pub async fn write_graph_with_timing(
         &self,
         graph: &OxigraphInMemory,
-        generation_time: Option<std::time::Duration>,
+        generation_time: Option<Duration>,
         conformance_metrics: Option<&ConformanceMetrics>,
     ) -> Result<()> {
         if self.config.parallel_writing {
@@ -40,7 +44,7 @@ impl OutputWriter {
     async fn write_graph_sequential(
         &self,
         graph: &OxigraphInMemory,
-        generation_time: Option<std::time::Duration>,
+        generation_time: Option<Duration>,
         conformance_metrics: Option<&ConformanceMetrics>,
     ) -> Result<()> {
         let format = self.get_rdf_format();
@@ -77,10 +81,10 @@ impl OutputWriter {
     async fn write_graph_parallel(
         &self,
         graph: &OxigraphInMemory,
-        generation_time: Option<std::time::Duration>,
+        generation_time: Option<Duration>,
         conformance_metrics: Option<&ConformanceMetrics>,
     ) -> Result<()> {
-        let start_time = std::time::Instant::now();
+        let start_time = Instant::now();
 
         // Create output directory if it doesn't exist
         if let Some(parent) = self.config.path.parent() {
@@ -203,7 +207,7 @@ impl OutputWriter {
         manifest_content.push_str("# Data Generator Parallel Output Manifest\n");
         manifest_content.push_str(&format!(
             "# Generated on: {}\n",
-            chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
+            Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
         ));
         manifest_content.push_str(&format!("# Total parallel files: {actual_file_count}\n\n"));
 
@@ -232,7 +236,7 @@ impl OutputWriter {
     async fn write_statistics(
         &self,
         graph: &OxigraphInMemory,
-        generation_time: Option<std::time::Duration>,
+        generation_time: Option<Duration>,
         conformance_metrics: Option<&ConformanceMetrics>,
     ) -> Result<()> {
         let stats_path = self.config.path.with_extension("stats.json");
@@ -263,10 +267,10 @@ impl OutputWriter {
     /// Convert config format to SRDF format
     fn get_rdf_format(&self) -> RDFFormat {
         match self.config.format {
-            crate::config::OutputFormat::Turtle => RDFFormat::Turtle,
+            OutputFormat::Turtle => RDFFormat::Turtle,
             // NTriples: only Turtle and NTriples are supported.
             // Pg: written by `sinks::pg`; the RDF view of a property graph is N-Triples.
-            crate::config::OutputFormat::NTriples | crate::config::OutputFormat::Pg => RDFFormat::NTriples,
+            OutputFormat::NTriples | OutputFormat::Pg => RDFFormat::NTriples,
         }
     }
 }
@@ -325,7 +329,7 @@ impl GenerationStatistics {
         }
     }
 
-    pub fn with_timing(mut self, duration: std::time::Duration) -> Self {
+    pub fn with_timing(mut self, duration: Duration) -> Self {
         self.generation_time = Some(format!("{}ms", duration.as_millis()));
         self
     }
