@@ -100,6 +100,7 @@ graph TD;
  shacl --> rudof_typing;
  shacl --> sparql_service;
  sparql_service --> rudof_rdf;
+ rudof_microdata --> rudof_rdf;
  rudof_rdf_sink --> rudof_rdf;
  rudof_earl --> rudof_rdf;
  rudof_rdf --> rudof_viz;
