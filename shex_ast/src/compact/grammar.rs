@@ -52,14 +52,6 @@ where
     move |input| {
         tracing::trace!(target: "parser", "{fun}({input:?})");
         let result = parser(input);
-        match &result {
-            Ok(_res) => {
-                // tracing::trace!(target: "parser", "{}", format!("{fun}({input:?}) -> {res:?}").green());
-            },
-            Err(_e) => {
-                // tracing::trace!(target: "parser", "{}", format!("{fun}({input:?}) -> {e:?}").red());
-            },
-        }
         result
     }
 }
