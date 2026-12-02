@@ -189,6 +189,11 @@ Options:
 
           Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
 
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa or both (default: the config, else both)
+
+          [possible values: microdata, rdfa, both]
+
   -h, --help
           Print help (see a summary with '-h')
 ```

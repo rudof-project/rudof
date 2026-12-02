@@ -61,9 +61,10 @@ rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/mast
 ```
 
 ## Data embedded in HTML
-Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html).
-With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata.
-The conversion follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
+Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html) and with [RDFa](https://www.w3.org/TR/rdfa-primer/).
+With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata and its RDFa.
+The conversion of microdata follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
+The conversion of RDFa follows [RDFa Core 1.1](https://www.w3.org/TR/rdfa-core/) and [HTML+RDFa 1.1](https://www.w3.org/TR/rdfa-in-html/).
 
 The file `people.html` contains this page:
 
@@ -119,8 +120,46 @@ The age of Bob is the string `"unknown"`, so the validation fails:
   <http://example.org/people#bob> does not conform to :Person: property schema:age: Datatype error: found rdf:langString, expected xsd:integer, lexical form "unknown"@en (at @:Person~schema:age)
 ```
 
+### Microdata, RDFa or both
+
+By default, rudof reads the microdata and the RDFa of a page, and merges the two in one graph.
+The `--html-extract` option selects the RDF to read: `microdata`, `rdfa` or `both`.
+
+The file `people_mixed.html` has Alice in microdata and Bob in RDFa:
+
+```html
+<!DOCTYPE html>
+<html>
+<body>
+  <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+    <span itemprop="name">Alice</span>
+  </div>
+  <div resource="#bob" typeof="http://schema.org/Person">
+    <span property="http://schema.org/name">Bob</span>
+  </div>
+</body>
+</html>
+```
+
+This command reads only the RDFa of the page:
+
+```sh
+rudof data --data-format html --html-extract rdfa --base http://example.org/people -r ntriples people_mixed.html
+```
+
+The output has only Bob:
+
+```text
+<http://example.org/people#bob> <http://schema.org/name> "Bob" .
+<http://example.org/people#bob> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
+```
+
+Without `--html-extract`, the output has Alice and Bob.
+To change the default, set `html_extraction` in the `[rdf]` section of the configuration.
+See [Configuration](../references/config.md).
+
 > [!NOTE]
-> rudof reads only the microdata of the page. It ignores RDFa and JSON-LD `<script>` elements in the page.
+> rudof ignores the JSON-LD `<script>` elements of the page.
 
 ## Merging RDF data
 `data` can also read several RDF files, merge them, and write the result in any supported RDF format.
@@ -261,6 +300,11 @@ Options:
           Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
 
           Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa or both (default: the config, else both)
+
+          [possible values: microdata, rdfa, both]
 
   -h, --help
           Print help (see a summary with '-h')
