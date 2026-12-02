@@ -4,7 +4,7 @@
 //! enum, narrowed to the values this server actually implements.
 
 use rudof_lib::formats::{
-    DataFormat, NodeInspectionMode, ResultDataFormat, ResultQueryFormat, ResultShExValidationFormat,
+    DataFormat, HtmlExtraction, NodeInspectionMode, ResultDataFormat, ResultQueryFormat, ResultShExValidationFormat,
     ResultShaclValidationFormat, ShExFormat, ShExValidationSortByMode, ShaclFormat, ShaclValidationMode,
     ShaclValidationSortByMode,
 };
@@ -72,6 +72,17 @@ mcp_param!(
         NQuads => "nquads",
         N3 => "n3",
         Html => "html",
+    }
+);
+
+mcp_param!(
+    /// The RDF to read from HTML data: the microdata, the RDFa, or both merged in one graph.
+    HtmlExtractionParam,
+    HtmlExtraction,
+    {
+        Microdata => "microdata",
+        Rdfa => "rdfa",
+        Both => "both",
     }
 );
 

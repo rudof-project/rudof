@@ -278,3 +278,40 @@ async fn test_load_html_data() {
 
     let _ = client.cancel().await;
 }
+
+/// `html_extraction` selects the microdata, the RDFa, or both (the default).
+#[cfg(not(target_family = "wasm"))]
+#[tokio::test]
+async fn test_load_html_data_with_html_extraction() {
+    // Alice is in microdata (2 triples) and Bob is in RDFa (2 triples).
+    let html = r#"<div itemscope itemid="http://example.org/alice" itemtype="http://schema.org/Person">
+      <span itemprop="name">Alice</span></div>
+      <div resource="http://example.org/bob" typeof="http://schema.org/Person">
+      <span property="http://schema.org/name">Bob</span></div>"#;
+    for (extraction, triples) in [(None, 4), (Some("both"), 4), (Some("microdata"), 2), (Some("rdfa"), 2)] {
+        let (server_transport, client_transport) = tokio::io::duplex(4096);
+        tokio::spawn(async move {
+            if let Ok(server) = RudofMcpService::new().serve(server_transport).await {
+                let _ = server.waiting().await;
+            }
+        });
+        let client = ClientConfig::new(ClientCapabilities::default(), Implementation::from_build_env())
+            .serve(client_transport)
+            .await
+            .expect("the handshake should succeed");
+        let mut arguments = serde_json::Map::new();
+        arguments.insert("data".to_string(), serde_json::json!([html]));
+        arguments.insert("data_format".to_string(), serde_json::json!("html"));
+        if let Some(extraction) = extraction {
+            arguments.insert("html_extraction".to_string(), serde_json::json!(extraction));
+        }
+        let result = client
+            .call_tool(CallToolRequestParams::new("load_rdf_data_from_sources").with_arguments(arguments))
+            .await
+            .expect("loading inline HTML should succeed");
+        assert_ne!(result.is_error, Some(true), "{extraction:?}: {result:?}");
+        let structured = result.structured_content.expect("the load should report its result");
+        assert_eq!(structured["triple_count"], triples, "{extraction:?}");
+        let _ = client.cancel().await;
+    }
+}
