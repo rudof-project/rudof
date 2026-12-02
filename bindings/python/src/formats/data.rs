@@ -21,7 +21,7 @@ pyenum! {
         JsonLd   => JsonLd,
         /// Property Graph format - nodes and edges (non-RDF).
         Pg       => Pg,
-        /// HTML - rudof extracts the RDF of its microdata.
+        /// HTML - rudof extracts the RDF of its microdata, RDFa and JSON-LD script elements.
         Html     => Html,
     }
 }
@@ -202,12 +202,14 @@ fn pairs<B: ToString, T: ToString>(ps: &[(B, T)]) -> Vec<(String, String)> {
 
 pyenum! {
     /// The kinds of RDF that rudof reads from HTML data (``RDFFormat.Html``).
-    "HtmlExtraction": PyHtmlExtraction => HtmlExtraction, default = Both, from_str {
+    "HtmlExtraction": PyHtmlExtraction => HtmlExtraction, default = Any, from_str {
         /// Only the microdata of the page.
         Microdata => Microdata,
         /// Only the RDFa of the page.
         Rdfa      => Rdfa,
-        /// The microdata and the RDFa of the page, merged in one graph.
-        Both      => Both,
+        /// Only the JSON-LD script elements of the page.
+        JsonLd    => JsonLd,
+        /// The microdata, the RDFa and the JSON-LD of the page, merged in one graph.
+        Any       => Any,
     }
 }

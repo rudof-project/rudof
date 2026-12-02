@@ -51,7 +51,7 @@ pub enum DataError {
         error: String,
     },
 
-    /// Failed to extract the RDF of the microdata in HTML data.
+    /// Failed to extract the RDF of HTML data.
     #[error("Failed to extract RDF from the HTML data in '{source_name}' with base '{base}': {error}")]
     FailedParsingHtmlData {
         source_name: String,

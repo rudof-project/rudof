@@ -1,4 +1,4 @@
-//! The extraction of RDF from HTML data: microdata, RDFa, or both (the default).
+//! The extraction of RDF from HTML data: microdata, RDFa, JSON-LD, or any of them (the default).
 
 #[cfg(target_family = "wasm")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -11,9 +11,13 @@ use std::str::FromStr;
 
 const BASE: &str = "http://example.org/people";
 
-/// Alice is in microdata, and Bob is in RDFa. Both are about the same vocabulary.
+/// Alice is in microdata, Bob is in RDFa and Carol is in JSON-LD.
 const MIXED_HTML: &str = r##"<!DOCTYPE html>
-<html><body>
+<html><head>
+  <script type="application/ld+json">
+    {"@id": "#carol", "@type": "http://schema.org/Person", "http://schema.org/name": "Carol"}
+  </script>
+</head><body>
   <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
     <span itemprop="name">Alice</span>
   </div>
@@ -24,6 +28,12 @@ const MIXED_HTML: &str = r##"<!DOCTYPE html>
 
 const ALICE: &str = r#"<http://example.org/people#alice> <http://schema.org/name> "Alice" ."#;
 const BOB: &str = r#"<http://example.org/people#bob> <http://schema.org/name> "Bob" ."#;
+const CAROL: &str = r#"<http://example.org/people#carol> <http://schema.org/name> "Carol" ."#;
+
+/// Which of Alice, Bob and Carol are in the N-Triples.
+fn people(ntriples: &str) -> [bool; 3] {
+    [ALICE, BOB, CAROL].map(|triple| ntriples.contains(triple))
+}
 
 fn rudof_with_config(toml: &str) -> Rudof {
     let config = RudofConfig::from_str(&format!("base_iri = \"{BASE}\"\n{toml}")).unwrap();
@@ -51,48 +61,56 @@ fn html_extraction_names() {
     for (name, extraction) in [
         ("microdata", HtmlExtraction::Microdata),
         ("rdfa", HtmlExtraction::Rdfa),
-        ("both", HtmlExtraction::Both),
+        ("jsonld", HtmlExtraction::JsonLd),
+        ("any", HtmlExtraction::Any),
     ] {
         assert_eq!(HtmlExtraction::from_str(name).unwrap(), extraction);
         assert_eq!(extraction.to_string(), name);
     }
-    assert_eq!(HtmlExtraction::default(), HtmlExtraction::Both);
+    assert_eq!(HtmlExtraction::default(), HtmlExtraction::Any);
 }
 
 #[test]
-fn both_is_the_default_and_merges_the_two_extractions() {
+fn any_is_the_default_and_merges_the_three_extractions() {
     let ntriples = load(&mut rudof_with_config(""), None);
-    assert!(ntriples.contains(ALICE), "{ntriples}");
-    assert!(ntriples.contains(BOB), "{ntriples}");
-    assert_eq!(ntriples.lines().count(), 4, "{ntriples}");
+    assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
+    assert_eq!(ntriples.lines().count(), 6, "{ntriples}");
+    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Any));
+    assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
 }
 
 #[test]
 fn microdata_only() {
     let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Microdata));
-    assert!(ntriples.contains(ALICE) && !ntriples.contains(BOB), "{ntriples}");
+    assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
 }
 
 #[test]
 fn rdfa_only() {
     let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Rdfa));
-    assert!(!ntriples.contains(ALICE) && ntriples.contains(BOB), "{ntriples}");
+    assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
+}
+
+#[test]
+fn jsonld_only() {
+    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::JsonLd));
+    assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
 }
 
 #[test]
 fn the_configuration_sets_the_default() {
-    let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"rdfa\"");
+    let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"jsonld\"");
     let ntriples = load(&mut rudof, None);
-    assert!(!ntriples.contains(ALICE) && ntriples.contains(BOB), "{ntriples}");
+    assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
 }
 
 #[test]
 fn the_builder_overrides_the_configuration_for_one_load() {
     let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"rdfa\"");
     let ntriples = load(&mut rudof, Some(&HtmlExtraction::Microdata));
-    assert!(ntriples.contains(ALICE) && !ntriples.contains(BOB), "{ntriples}");
+    assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
     // The next load without an override uses the configuration again.
     rudof.reset_data().execute();
     let ntriples = load(&mut rudof, None);
-    assert!(!ntriples.contains(ALICE) && ntriples.contains(BOB), "{ntriples}");
+    assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
 }

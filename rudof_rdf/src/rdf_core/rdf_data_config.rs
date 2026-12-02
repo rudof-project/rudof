@@ -53,7 +53,7 @@ pub struct RdfDataConfig {
     #[serde(rename = "colorize_json")]
     pub(crate) colorize_json: bool,
 
-    /// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, or both.
+    /// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, JSON-LD, or any.
     #[serde(rename = "html_extraction")]
     pub(crate) html_extraction: HtmlExtraction,
 

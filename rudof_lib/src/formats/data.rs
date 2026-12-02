@@ -4,7 +4,7 @@ use rudof_generate::config::OutputFormat;
 use rudof_iri::MimeType;
 use rudof_rdf::{rdf_core::RDFFormat, rdf_impl::ReaderMode};
 
-/// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, or both.
+/// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, JSON-LD, or any.
 pub use rudof_rdf::rdf_core::HtmlExtraction;
 use rudof_viz::ImageFormat;
 use std::{
@@ -34,7 +34,7 @@ pub enum DataFormat {
     JsonLd,
     /// Property Graph format - represents data as nodes and edges (non-RDF)
     Pg,
-    /// HTML - rudof extracts the RDF of its microdata
+    /// HTML - rudof extracts the RDF of its microdata, RDFa and JSON-LD script elements
     Html,
 }
 

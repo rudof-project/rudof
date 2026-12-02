@@ -58,6 +58,8 @@ rudof_iri.workspace = true
 rudof_microdata.workspace = true
 # Extracts the RDF of the RDFa in HTML data.
 rudof_rdfa.workspace = true
+# Extracts the RDF of the JSON-LD script elements in HTML data.
+rudof_jsonld.workspace = true
 prefixmap.workspace = true
 pgschema = { workspace = true, optional = true }
 rdf_config = { workspace = true, optional = true }

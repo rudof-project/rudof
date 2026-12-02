@@ -92,7 +92,7 @@ pub fn dereference(
         rudof.data = Some(Data::RDFData(Box::new(rdf_data)));
     }
 
-    // An HTML page is read as the RDF of its microdata, resolved against the page URL.
+    // An HTML page is read as the RDF of its microdata, RDFa and JSON-LD, resolved against the page URL.
     if matches!(data_format, DataFormat::Html) {
         let base = IriS::new(&final_url).map_err(|error| {
             Box::new(DataError::DereferenceError {
