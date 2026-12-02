@@ -346,7 +346,7 @@ where
         SV: Fn(&V) -> String,
     {
         let rbe_str = self.rbe.inner_rbe().map(&|c| {
-            let key = self.component_key.get(c).unwrap();
+            let key = &self.component_key[c];
             let cond = self.component_cond.get(c).unwrap();
             format!("{} {}", show_key(key), cond.show())
         });
@@ -391,7 +391,7 @@ where
         if self.current < self.table.component_counter {
             let c = Component::from(self.current);
             let cond = self.table.component_cond.get(&c).unwrap().clone();
-            let key = self.table.component_key.get(&c).unwrap().clone();
+            let key = self.table.component_key[&c].clone();
             self.current += 1;
             Some((c, key, cond))
         } else {
