@@ -17,7 +17,6 @@ use sparql_service::ServiceConfig;
 #[cfg(not(target_family = "wasm"))]
 use std::path::Path;
 use std::str::FromStr;
-use rudof_iri::IriS;
 
 /// Main configuration structure for Rudof.
 ///
@@ -478,6 +477,7 @@ impl FromStr for RudofConfig {
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
     use super::*;
+    use rudof_iri::IriS;
     use std::fs;
 
     #[test]

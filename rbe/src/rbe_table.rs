@@ -11,7 +11,6 @@ use crate::Ref;
 use crate::Value;
 use crate::deriv_error::DerivError;
 use crate::match_cond::MatchKind;
-use crate::rbe_error;
 use crate::rbe_struct::RbeStruct;
 use crate::values::Values;
 use core::hash::Hash;

@@ -1,6 +1,6 @@
 use rudof_rdf::rdf_core::term::literal::Lang;
 use serde::{Serialize, Serializer};
-use std::{result, str::FromStr};
+use std::str::FromStr;
 use thiserror::Error;
 
 #[derive(Debug, PartialEq, Clone)]

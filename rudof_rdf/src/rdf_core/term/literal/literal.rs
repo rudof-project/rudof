@@ -6,7 +6,6 @@ use rust_decimal::Decimal;
 use std::{
     fmt::{self, Debug, Display},
     hash::Hash,
-    result,
 };
 
 use crate::rdf_core::vocabs::{RdfVocab, XsdVocab};

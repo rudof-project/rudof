@@ -1,4 +1,3 @@
-use std::result;
 
 use rudof_rdf::rdf_core::term::literal::NumericLiteral;
 use rust_decimal::prelude::*;

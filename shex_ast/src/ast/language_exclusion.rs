@@ -2,7 +2,6 @@ use rudof_rdf::rdf_core::term::literal::Lang;
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use std::fmt::Display;
-use std::result;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum LanguageExclusion {

@@ -7,7 +7,7 @@ use serde::de::{MapAccess, Visitor};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer, de};
 use std::str::FromStr;
-use std::{fmt, result};
+use std::fmt;
 
 #[derive(Debug, PartialEq, Clone)]
 pub enum Exclusion {

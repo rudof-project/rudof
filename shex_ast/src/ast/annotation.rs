@@ -8,7 +8,7 @@ use serde::{
     Deserialize, Serialize, Serializer,
     de::{self, MapAccess, Visitor},
 };
-use std::{fmt, result};
+use std::fmt;
 
 use super::object_value::ObjectValue;
 

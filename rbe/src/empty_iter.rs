@@ -1,7 +1,7 @@
 use crate::match_cond::MatchKind;
 use crate::{
     Component, Context, Key, MatchCond, Pending, RbeError, RbeStruct, RbeTable, Ref, Value, Values, rbe::Rbe,
-    rbe_cond::RbeCond, rbe_error,
+    rbe_cond::RbeCond,
 };
 use core::hash::Hash;
 use serde::Serialize;

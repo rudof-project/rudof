@@ -14,7 +14,7 @@ use serde::{
     de::{self, MapAccess, Visitor},
 };
 use std::fmt::{self, Display};
-use std::{result, str::FromStr};
+use std::str::FromStr;
 
 use crate::Node;
 use crate::ast::{

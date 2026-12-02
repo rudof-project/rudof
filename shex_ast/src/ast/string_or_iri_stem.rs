@@ -1,7 +1,7 @@
 use super::serde_string_or_struct::SerializeStringOrStruct;
 use crate::ast::serde_string_or_struct::*;
 use serde::{Deserialize, Serialize, Serializer};
-use std::{result, str::FromStr};
+use std::str::FromStr;
 use thiserror::Error;
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]

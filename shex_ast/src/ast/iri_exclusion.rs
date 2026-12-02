@@ -2,7 +2,6 @@ use prefixmap::IriRef;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 use std::fmt::Display;
-use std::result;
 
 #[derive(Debug, PartialEq, Eq, Clone, Deserialize)]
 pub enum IriExclusion {

@@ -1,4 +1,4 @@
-use std::{result, str::FromStr};
+use std::str::FromStr;
 
 use prefixmap::error::DerefError;
 use prefixmap::{DerefIri, IriRef, PrefixMap};

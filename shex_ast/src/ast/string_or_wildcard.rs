@@ -1,6 +1,6 @@
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
-use std::{result, str::FromStr};
+use std::str::FromStr;
 use thiserror::Error;
 #[derive(Debug, PartialEq, Clone)]
 pub enum StringOrWildcard {
