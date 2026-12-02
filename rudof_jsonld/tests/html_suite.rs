@@ -113,7 +113,17 @@ fn run(id: &str) {
     }
 
     let actual = result.unwrap_or_else(|e| panic!("{id} ({name}): {e}"));
-    let expected = expected_graph(entry["expect"].as_str().unwrap(), &base);
+    let expect = entry["expect"].as_str().unwrap();
+    let expected = expected_graph(expect, &base);
+    // An empty expected graph must come from an empty result, not from triples that the
+    // reader dropped.
+    if expected.is_empty() {
+        let raw = read_suite_file(expect);
+        assert!(
+            matches!(raw.trim(), "" | "[]"),
+            "{id}: the expected result {expect} gives no triples"
+        );
+    }
     assert!(
         actual.is_isomorphic(&expected),
         "{id} ({name}): graphs differ\n--- expected\n{}--- actual\n{}",

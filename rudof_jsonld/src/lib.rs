@@ -17,12 +17,17 @@
 //! ```
 
 mod error;
+mod html;
 
 pub use error::JsonLdError;
 
+use std::collections::HashMap;
+use std::io::Cursor;
+
 use rudof_iri::IriS;
-use rudof_rdf::rdf_core::BuildRDF;
-use rudof_rdf::rdf_impl::OxigraphInMemory;
+use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object, Triple};
+use rudof_rdf::rdf_core::{BuildRDF, NeighsRDF, RDFFormat};
+use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use serde_json::Value;
 
 /// The JSON-LD of an HTML document, and the base IRI to read it with.
@@ -77,19 +82,18 @@ impl JsonLdHtmlParser {
     }
 
     /// Returns the JSON-LD of `html`, with the HTML content algorithms of JSON-LD 1.1.
-    pub fn extract(&self, _html: &str) -> Result<ExtractedJsonLd, JsonLdError> {
-        // Not implemented yet.
-        let _ = (&self.fragment, self.extract_all_scripts);
-        Ok(ExtractedJsonLd {
-            document: Value::Array(Vec::new()),
-            base: self.base.clone(),
-        })
+    pub fn extract(&self, html: &str) -> Result<ExtractedJsonLd, JsonLdError> {
+        html::extract(html, &self.base, self.fragment.as_deref(), self.extract_all_scripts)
     }
 
     /// Adds the RDF triples of the JSON-LD in `html` to `rdf`.
-    pub fn parse_into<R: BuildRDF>(&self, html: &str, _rdf: &mut R) -> Result<(), JsonLdError> {
-        // Not implemented yet.
-        self.extract(html).map(|_| ())
+    ///
+    /// The blank nodes of the JSON-LD become new blank nodes of `rdf`, from
+    /// [`BuildRDF::add_bnode`], so that they do not clash with the blank nodes in `rdf`.
+    pub fn parse_into<R: BuildRDF>(&self, html: &str, rdf: &mut R) -> Result<(), JsonLdError> {
+        let extracted = self.extract(html)?;
+        let graph = to_rdf(&extracted)?;
+        copy_triples(&graph, rdf)
     }
 
     /// Returns a new in-memory graph with the RDF triples of the JSON-LD in `html`.
@@ -98,4 +102,58 @@ impl JsonLdHtmlParser {
         self.parse_into(html, &mut graph)?;
         Ok(graph)
     }
+}
+
+/// The RDF of the extracted JSON-LD, read with the JSON-LD reader of `rudof_rdf`.
+fn to_rdf(extracted: &ExtractedJsonLd) -> Result<OxigraphInMemory, JsonLdError> {
+    let json = extracted.document.to_string();
+    OxigraphInMemory::from_reader(
+        &mut Cursor::new(json.into_bytes()),
+        "JSON-LD in HTML",
+        &RDFFormat::JsonLd,
+        Some(extracted.base.as_str()),
+        &ReaderMode::Strict,
+    )
+    .map_err(|e| JsonLdError::InvalidJsonLd(e.to_string()))
+}
+
+/// Adds the triples of `graph` to `rdf`, with a new blank node for each blank node.
+fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<(), JsonLdError> {
+    let rdf_error = |e: String| JsonLdError::Rdf(e);
+    let mut blank_nodes: HashMap<String, R::Subject> = HashMap::new();
+    let mut blank_node = |label: String, rdf: &mut R| -> Result<R::Subject, JsonLdError> {
+        if let Some(node) = blank_nodes.get(&label) {
+            return Ok(node.clone());
+        }
+        let node: R::Subject = rdf.add_bnode().map_err(|e| rdf_error(e.to_string()))?.into();
+        blank_nodes.insert(label, node.clone());
+        Ok(node)
+    };
+    let triples: Vec<_> = graph.triples().map_err(|e| rdf_error(e.to_string()))?.collect();
+    for triple in triples {
+        let (subject, predicate, object) = triple.into_components();
+        let subject: IriOrBlankNode = subject.into();
+        let subject: R::Subject = match subject {
+            IriOrBlankNode::Iri(iri) => iri.into(),
+            IriOrBlankNode::BlankNode(label) => blank_node(label, rdf)?,
+        };
+        let predicate: IriS = predicate.into();
+        let object: Object = object
+            .try_into()
+            .map_err(|_| rdf_error("an unexpected object".to_string()))?;
+        let object: R::Term = match object {
+            Object::Iri(iri) => iri.into(),
+            Object::BlankNode(label) => blank_node(label, rdf)?.into(),
+            Object::Literal(literal) => {
+                let literal: R::Literal = literal.into();
+                literal.into()
+            },
+            Object::Triple { .. } => {
+                return Err(JsonLdError::InvalidJsonLd("triple terms are not supported".to_string()));
+            },
+        };
+        rdf.add_triple(subject, predicate, object)
+            .map_err(|e| rdf_error(e.to_string()))?;
+    }
+    Ok(())
 }
