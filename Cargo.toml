@@ -4,6 +4,7 @@ members = [
     "bindings/*",
     "dctap",
     "rudof_iri",
+    "rudof_jsonld",
     "mie",
     "pgschema",
     "prefixmap",
@@ -340,6 +341,7 @@ rudof_cli = { version = "0.3.42", path = "./rudof_cli" }
 rudof_config = { version = "0.3.42", path = "./rudof_config" }
 rudof_earl = { version = "0.3.42", path = "./rudof_earl" }
 rudof_iri = { version = "0.3.42", path = "./rudof_iri" }
+rudof_jsonld = { version = "0.3.42", path = "./rudof_jsonld" }
 rudof_rdf = { version = "0.3.42", path = "./rudof_rdf", default-features = false }
 rudof_rdf_sink = { version = "0.3.42", path = "./rudof_rdf_sink" }
 rudof_typing = { version = "0.3.42", path = "./rudof_typing" }
