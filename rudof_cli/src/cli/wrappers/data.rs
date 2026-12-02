@@ -35,7 +35,8 @@ cli_wrapper!(
     {
         Microdata,
         Rdfa,
-        Both
+        JsonLd,
+        Any
     }
 );
 

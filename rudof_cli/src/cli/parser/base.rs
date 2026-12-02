@@ -264,13 +264,13 @@ pub struct CommonArgsAll {
     pub qlever_index_dir: Option<PathBuf>,
 
     /// The kinds of RDF to read from HTML data (`--data-format html`): the microdata,
-    /// the RDFa, or both merged in one graph. Overrides `[rdf] html_extraction` from
-    /// the TOML config, which is `both` by default.
+    /// the RDFa, the JSON-LD script elements, or any of them merged in one graph.
+    /// Overrides `[rdf] html_extraction` from the TOML config, which is `any` by default.
     #[arg(
         long = "html-extract",
         value_name = "MODE",
         ignore_case = true,
-        help = "RDF to read from HTML data: microdata, rdfa or both (default: the config, else both)"
+        help = "RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)"
     )]
     pub html_extract: Option<crate::cli::wrappers::HtmlExtractionCli>,
 }

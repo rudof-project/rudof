@@ -116,26 +116,28 @@ fn shell_loads_html() {
 
 const ALICE: &str = r#"<http://example.org/people#alice> <http://schema.org/name> "Alice" ."#;
 const BOB: &str = r#"<http://example.org/people#bob> <http://schema.org/name> "Bob" ."#;
+const CAROL: &str = r#"<http://example.org/people#carol> <http://schema.org/name> "Carol" ."#;
 
-fn data_mixed(extra: &[&str]) -> String {
+/// Which of Alice (microdata), Bob (RDFa) and Carol (JSON-LD) `data` prints.
+fn people_in_mixed(extra: &[&str]) -> [bool; 3] {
     let html = fixture("people_mixed.html");
     let mut args = vec!["data", &html, "--data-format", "html", "--base", BASE, "-r", "ntriples"];
     args.extend_from_slice(extra);
-    rudof(&args, "").stdout
+    let out = rudof(&args, "").stdout;
+    [ALICE, BOB, CAROL].map(|triple| out.contains(triple))
 }
 
 #[test]
-fn html_extract_defaults_to_both() {
-    let out = data_mixed(&[]);
-    assert!(out.contains(ALICE) && out.contains(BOB), "{out}");
+fn html_extract_defaults_to_any() {
+    assert_eq!(people_in_mixed(&[]), [true, true, true]);
+    assert_eq!(people_in_mixed(&["--html-extract", "any"]), [true, true, true]);
 }
 
 #[test]
-fn html_extract_selects_microdata_or_rdfa() {
-    let out = data_mixed(&["--html-extract", "microdata"]);
-    assert!(out.contains(ALICE) && !out.contains(BOB), "{out}");
-    let out = data_mixed(&["--html-extract", "rdfa"]);
-    assert!(!out.contains(ALICE) && out.contains(BOB), "{out}");
+fn html_extract_selects_one_syntax() {
+    assert_eq!(people_in_mixed(&["--html-extract", "microdata"]), [true, false, false]);
+    assert_eq!(people_in_mixed(&["--html-extract", "rdfa"]), [false, true, false]);
+    assert_eq!(people_in_mixed(&["--html-extract", "jsonld"]), [false, false, true]);
 }
 
 #[test]
