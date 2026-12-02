@@ -113,3 +113,41 @@ fn shell_loads_html() {
         out.stderr
     );
 }
+
+const ALICE: &str = r#"<http://example.org/people#alice> <http://schema.org/name> "Alice" ."#;
+const BOB: &str = r#"<http://example.org/people#bob> <http://schema.org/name> "Bob" ."#;
+
+fn data_mixed(extra: &[&str]) -> String {
+    let html = fixture("people_mixed.html");
+    let mut args = vec!["data", &html, "--data-format", "html", "--base", BASE, "-r", "ntriples"];
+    args.extend_from_slice(extra);
+    rudof(&args, "").stdout
+}
+
+#[test]
+fn html_extract_defaults_to_both() {
+    let out = data_mixed(&[]);
+    assert!(out.contains(ALICE) && out.contains(BOB), "{out}");
+}
+
+#[test]
+fn html_extract_selects_microdata_or_rdfa() {
+    let out = data_mixed(&["--html-extract", "microdata"]);
+    assert!(out.contains(ALICE) && !out.contains(BOB), "{out}");
+    let out = data_mixed(&["--html-extract", "rdfa"]);
+    assert!(!out.contains(ALICE) && out.contains(BOB), "{out}");
+}
+
+#[test]
+fn shell_html_extract() {
+    let html = fixture("people_mixed.html");
+    // The first line loads and prints a stats line. The second, bare line shows the data.
+    let script = format!("data {html} --data-format html --html-extract rdfa --base {BASE}\ndata -r ntriples\nexit\n");
+    let out = rudof(&["shell"], &script);
+    assert!(out.stdout.contains("http://example.org/people#bob"), "{}", out.stdout);
+    assert!(
+        !out.stdout.contains("http://example.org/people#alice"),
+        "{}",
+        out.stdout
+    );
+}

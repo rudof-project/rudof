@@ -42,6 +42,7 @@ impl Command for DataCommand {
             !self.args.data.is_empty() || matches!(backend, BackendSpec::Endpoint(_) | BackendSpec::Lbug);
 
         if has_data_source {
+            let html_extraction = self.args.common.html_extraction();
             let mut loading = ctx
                 .rudof
                 .load_data()
@@ -57,6 +58,9 @@ impl Command for DataCommand {
             }
             if !self.args.prefixes.is_empty() {
                 loading = loading.with_prefixes(&self.args.prefixes);
+            }
+            if let Some(extraction) = &html_extraction {
+                loading = loading.with_html_extraction(extraction);
             }
             loading.execute()?;
         }
