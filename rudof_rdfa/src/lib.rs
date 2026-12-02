@@ -18,6 +18,8 @@
 //! ```
 
 mod error;
+mod initial_context;
+mod processor;
 
 pub use error::RdfaError;
 
@@ -49,10 +51,9 @@ impl RdfaParser {
     }
 
     /// Adds the RDF triples of the RDFa in `html` to `rdf`.
-    pub fn parse_into<R: BuildRDF>(&self, _html: &str, _rdf: &mut R) -> Result<(), RdfaError> {
-        // Not implemented yet.
-        let _ = &self.base;
-        Ok(())
+    pub fn parse_into<R: BuildRDF>(&self, html: &str, rdf: &mut R) -> Result<(), RdfaError> {
+        let document = scraper::Html::parse_document(html);
+        processor::Processor::new(rdf).process(&document, &self.base)
     }
 
     /// Returns a new in-memory graph with the RDF triples of the RDFa in `html`.
