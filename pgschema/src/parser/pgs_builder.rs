@@ -23,7 +23,7 @@ use crate::{
     value_type::ValueType,
 };
 
-pub struct PgsBuilder {}
+pub struct PgsBuilder;
 
 impl Default for PgsBuilder {
     fn default() -> Self {

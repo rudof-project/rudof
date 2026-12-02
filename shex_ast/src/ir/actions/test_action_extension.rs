@@ -17,7 +17,7 @@ use crate::ir::semantic_action_context::SemanticActionContext;
 /// the node being checked (the focus node of a node constraint's semantic
 /// action).
 #[derive(Debug, Clone)]
-pub struct TestActionExtension {}
+pub struct TestActionExtension;
 
 impl TestActionExtension {
     pub fn new() -> Self {

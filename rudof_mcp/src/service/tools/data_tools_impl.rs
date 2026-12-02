@@ -95,7 +95,7 @@ pub struct ExportPlantUmlResponse {
 /// the specification recommends for a tool that takes no parameters.
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct EmptyRequest {}
+pub struct EmptyRequest;
 
 /// Load RDF data from various sources into the server's datastore.
 ///

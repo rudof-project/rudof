@@ -15,7 +15,7 @@ use crate::{
     value::Value,
 };
 
-pub struct PgBuilder {}
+pub struct PgBuilder;
 
 impl Default for PgBuilder {
     fn default() -> Self {
