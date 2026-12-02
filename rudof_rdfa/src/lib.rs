@@ -63,3 +63,8 @@ impl RdfaParser {
         Ok(graph)
     }
 }
+
+// Compiles and runs the Rust examples of the README with `cargo test`.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

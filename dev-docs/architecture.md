@@ -49,6 +49,7 @@ Each crate has a README with its purpose, usage and internals. crates.io shows t
 | [`shapes_comparator`](../shapes_comparator) | Comparison of shapes, also across languages. |
 | [`sparql_service`](../sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_microdata`](../rudof_microdata) | RDF extraction from HTML microdata. |
+| [`rudof_rdfa`](../rudof_rdfa) | RDF extraction from RDFa in HTML. |
 
 Crates that are not published to crates.io:
 
@@ -102,6 +103,7 @@ graph TD;
  shacl --> sparql_service;
  sparql_service --> rudof_rdf;
  rudof_microdata --> rudof_rdf;
+ rudof_rdfa --> rudof_rdf;
  rudof_rdf_sink --> rudof_rdf;
  rudof_earl --> rudof_rdf;
  rudof_rdf --> rudof_viz;
