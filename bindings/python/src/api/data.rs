@@ -42,8 +42,9 @@ impl PyRudof {
     ///         fetching the nodes of a shapemap ahead of validation. ``1`` disables batching.
     ///         Defaults to the configured value, else 20.
     ///     html_extraction (HtmlExtraction, optional): The RDF to read from HTML data
-    ///         (``RDFFormat.Html``): the microdata, the RDFa, or both merged in one graph.
-    ///         Defaults to ``html_extraction`` of the configuration, else ``HtmlExtraction.Both``.
+    ///         (``RDFFormat.Html``): the microdata, the RDFa, the JSON-LD script elements, or any
+    ///         of them merged in one graph. Defaults to ``html_extraction`` of the configuration,
+    ///         else ``HtmlExtraction.Any``.
     ///
     /// Raises:
     ///     InputError: If the input string, file or URL cannot be resolved.

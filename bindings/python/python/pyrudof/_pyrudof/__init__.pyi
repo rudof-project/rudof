@@ -889,8 +889,9 @@ class Rudof:
                 fetching the nodes of a shapemap ahead of validation. ``1`` disables batching.
                 Defaults to the configured value, else 20.
             html_extraction (HtmlExtraction, optional): The RDF to read from HTML data
-                (``RDFFormat.Html``): the microdata, the RDFa, or both merged in one graph.
-                Defaults to ``html_extraction`` of the configuration, else ``HtmlExtraction.Both``.
+                (``RDFFormat.Html``): the microdata, the RDFa, the JSON-LD script elements, or any
+                of them merged in one graph. Defaults to ``html_extraction`` of the configuration,
+                else ``HtmlExtraction.Any``.
         
         Raises:
             InputError: If the input string, file or URL cannot be resolved.
@@ -2673,9 +2674,13 @@ class HtmlExtraction(enum.Enum):
     r"""
     Only the RDFa of the page.
     """
-    Both = ...
+    JsonLd = ...
     r"""
-    The microdata and the RDFa of the page, merged in one graph.
+    Only the JSON-LD script elements of the page.
+    """
+    Any = ...
+    r"""
+    The microdata, the RDFa and the JSON-LD of the page, merged in one graph.
     """
 
     def __new__(cls) -> HtmlExtraction: ...
@@ -2862,7 +2867,7 @@ class RDFFormat(enum.Enum):
     """
     Html = ...
     r"""
-    HTML - rudof extracts the RDF of its microdata.
+    HTML - rudof extracts the RDF of its microdata, RDFa and JSON-LD script elements.
     """
 
     def __new__(cls) -> RDFFormat: ...

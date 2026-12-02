@@ -297,13 +297,14 @@ expected_output = [
 key = "html_extraction"
 source_file = "rdf_data/html_extraction.py"
 title = "HTML Extraction"
-description = "Read the microdata, the RDFa, or both from an HTML page"
+description = "Read the microdata, the RDFa, the JSON-LD, or any of them from an HTML page"
 category = "rdf"
 files = { data = "person_mixed.html" }
 expected_output = [
-    "default: ['Alice', 'Bob']",
+    "default: ['Alice', 'Bob', 'Carol']",
     "microdata: ['Alice']",
     "rdfa: ['Bob']",
+    "jsonld: ['Carol']",
 ]
 
 [[example]]
