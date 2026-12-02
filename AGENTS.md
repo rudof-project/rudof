@@ -18,7 +18,7 @@ cargo test -p <crate>                          # one crate, for example shex_val
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features --workspace -- -D warnings
 cargo check --workspace --target wasm32-unknown-unknown   # if a WebAssembly crate changed
-git submodule update --init --recursive        # the ShEx, SHACL, microdata and RDFa test suites
+git submodule update --init --recursive        # the ShEx, SHACL, microdata, RDFa and JSON-LD test suites
 mdbook serve docs                              # preview the user manual
 ```
 

@@ -50,6 +50,7 @@ Each crate has a README with its purpose, usage and internals. crates.io shows t
 | [`sparql_service`](../sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_microdata`](../rudof_microdata) | RDF extraction from HTML microdata. |
 | [`rudof_rdfa`](../rudof_rdfa) | RDF extraction from RDFa in HTML. |
+| [`rudof_jsonld`](../rudof_jsonld) | RDF extraction from the JSON-LD script elements of HTML. |
 
 Crates that are not published to crates.io:
 
@@ -105,6 +106,7 @@ graph TD;
  sparql_service --> rudof_rdf;
  rudof_microdata --> rudof_rdf;
  rudof_rdfa --> rudof_rdf;
+ rudof_jsonld --> rudof_rdf;
  rudof_rdf_sink --> rudof_rdf;
  rudof_earl --> rudof_rdf;
  rudof_rdf --> rudof_viz;
