@@ -65,7 +65,7 @@ Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multi
 With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata.
 The conversion follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
 
-Assuming the following content appears in a file called `people.html`:
+The file `people.html` contains this page:
 
 ```html
 <!DOCTYPE html>

@@ -13,7 +13,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Added
 - `rudof_microdata`: a new crate and command line tool that extract RDF from the microdata in HTML documents. It follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification and passes its test suite. It writes into any `BuildRDF` graph of `rudof_rdf` ([#983](https://github.com/rudof-project/rudof/issues/983)).
 - `rudof_rdf`: `XsdVocab` has the `xsd:time`, `xsd:gYearMonth`, `xsd:gYear` and `xsd:duration` datatypes ([#983](https://github.com/rudof-project/rudof/issues/983)).
-- `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the `html` data format reads the RDF of the microdata in HTML pages. Validation, queries and the other data commands work on it as on any RDF data, also in `rudof shell`. Dereferencing a URI that returns `text/html` reads its microdata too ([#983](https://github.com/rudof-project/rudof/issues/983)).
+- `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the `html` data format reads the RDF of the microdata in HTML pages. Validation, queries and the other data commands use this data in the same way as other RDF data. This also works in `rudof shell`. When rudof dereferences a URI that returns `text/html`, it reads the microdata of the page ([#983](https://github.com/rudof-project/rudof/issues/983)).
 
 ### Changed
 - README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
