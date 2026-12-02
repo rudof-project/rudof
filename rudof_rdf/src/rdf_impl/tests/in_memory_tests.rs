@@ -609,3 +609,22 @@ fn test_triples_matching_with_any_or() {
     let absent = AnyOr::new(Some(OxNamedNode::new_unchecked("http://example.org/absent")));
     assert_eq!(graph.triples_matching(&x, &absent, &AnyOr::any()).unwrap().count(), 0);
 }
+
+#[test]
+fn jsonld_resolves_relative_iris_against_the_base() {
+    let jsonld = r#"{"@id": "", "http://example.org/p": {"@id": "other"}}"#;
+    let graph = OxigraphInMemory::from_str(
+        jsonld,
+        &RDFFormat::JsonLd,
+        Some("http://example.org/dir/doc"),
+        &ReaderMode::Strict,
+    )
+    .unwrap();
+    let expected = OxTriple::new(
+        OxNamedNode::new_unchecked("http://example.org/dir/doc"),
+        OxNamedNode::new_unchecked("http://example.org/p"),
+        OxNamedNode::new_unchecked("http://example.org/dir/other"),
+    );
+    let triples: Vec<OxTriple> = graph.triples().unwrap().collect();
+    assert_eq!(triples, vec![expected]);
+}

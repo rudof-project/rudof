@@ -17,6 +17,10 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: `XsdVocab` has the `xsd:time`, `xsd:gYearMonth`, `xsd:gYear` and `xsd:duration` datatypes ([#983](https://github.com/rudof-project/rudof/issues/983)).
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the `html` data format reads the RDF of the microdata in HTML pages. Validation, queries and the other data commands use this data in the same way as other RDF data. This also works in `rudof shell`. When rudof dereferences a URI that returns `text/html`, it reads the microdata of the page ([#983](https://github.com/rudof-project/rudof/issues/983)).
 
+
+### Fixed
+- `rudof_rdf`: JSON-LD data now resolves relative IRIs, such as `"@id": ""`, against the base IRI. Before, rudof ignored the base and dropped the triples with relative IRIs ([#986](https://github.com/rudof-project/rudof/issues/986)).
+
 ### Changed
 - README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
 

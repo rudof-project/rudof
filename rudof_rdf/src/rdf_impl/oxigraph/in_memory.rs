@@ -210,7 +210,7 @@ impl OxigraphInMemory {
                 self.parse_nquads(reader, reader_mode)?;
             },
             RDFFormat::JsonLd => {
-                self.parse_jsonld(reader, reader_mode)?;
+                self.parse_jsonld(reader, base, reader_mode)?;
             },
         }
         if let Some(base) = base {
@@ -539,9 +539,14 @@ impl OxigraphInMemory {
     fn parse_jsonld<R: io::Read>(
         &mut self,
         reader: &mut R,
+        base: Option<&str>,
         reader_mode: &ReaderMode,
     ) -> Result<(), OxigraphInMemoryError> {
-        let parser = JsonLdParser::new();
+        // Relative IRIs, such as `"@id": ""`, resolve against the base.
+        let parser = match base {
+            Some(base) => JsonLdParser::new().with_base_iri(base)?,
+            None => JsonLdParser::new(),
+        };
         let mut jsonld_reader = parser.for_reader(reader);
         let graph = self.graph_mut();
 
