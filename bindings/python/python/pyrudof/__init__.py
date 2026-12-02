@@ -62,6 +62,7 @@ from ._pyrudof import (
     ReaderMode,
     GraphDiff,
     GraphRelation,
+    HtmlExtraction,
     SubgraphMode,
     # --- formats: shex ---
     ShExFormat,
@@ -164,6 +165,7 @@ __all__ = [
     "ReaderMode",
     "GraphDiff",
     "GraphRelation",
+    "HtmlExtraction",
     "SubgraphMode",
     # Formats: shex.
     "ShExFormat",

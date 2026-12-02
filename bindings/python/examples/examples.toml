@@ -294,6 +294,19 @@ expected_output = [
 ]
 
 [[example]]
+key = "html_extraction"
+source_file = "rdf_data/html_extraction.py"
+title = "HTML Extraction"
+description = "Read the microdata, the RDFa, or both from an HTML page"
+category = "rdf"
+files = { data = "person_mixed.html" }
+expected_output = [
+    "default: ['Alice', 'Bob']",
+    "microdata: ['Alice']",
+    "rdfa: ['Bob']",
+]
+
+[[example]]
 key = "compare_data"
 source_file = "rdf_data/compare_data.py"
 title = "Compare RDF Graphs"

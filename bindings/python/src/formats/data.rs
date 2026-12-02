@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use rudof_lib::formats::{DataFormat, DataReaderMode, ResultDataFormat};
+use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, ResultDataFormat};
 use rudof_lib::types::{DataDiff, GraphRelation, SubgraphMode};
 
 pyenum! {
@@ -198,4 +198,16 @@ impl PyGraphDiff {
 
 fn pairs<B: ToString, T: ToString>(ps: &[(B, T)]) -> Vec<(String, String)> {
     ps.iter().map(|(b, t)| (b.to_string(), t.to_string())).collect()
+}
+
+pyenum! {
+    /// The kinds of RDF that rudof reads from HTML data (``RDFFormat.Html``).
+    "HtmlExtraction": PyHtmlExtraction => HtmlExtraction, default = Both, from_str {
+        /// Only the microdata of the page.
+        Microdata => Microdata,
+        /// Only the RDFa of the page.
+        Rdfa      => Rdfa,
+        /// The microdata and the RDFa of the page, merged in one graph.
+        Both      => Both,
+    }
 }
