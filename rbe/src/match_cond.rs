@@ -170,11 +170,13 @@ where
         }
     }
 
+    #[must_use]
     pub fn with_name(mut self, name: &str) -> Self {
         self.name = Some(name.to_owned());
         self
     }
 
+    #[must_use]
     pub fn with_kind(mut self, kind: P) -> Self {
         self.kind = Some(kind);
         self

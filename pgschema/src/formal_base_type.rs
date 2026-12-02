@@ -32,12 +32,14 @@ impl FormalBaseType {
         }
     }
 
+    #[must_use]
     pub fn with_open(mut self) -> Self {
         self.open_labels = true;
         self
     }
 
     /// Sets the labels for the FormalBaseType.
+    #[must_use]
     pub fn with_labels(mut self, label_sets: impl IntoIterator<Item = impl IntoIterator<Item = LabelName>>) -> Self {
         for labels in label_sets {
             let label_set = LabelSet::from(labels);
@@ -47,12 +49,14 @@ impl FormalBaseType {
     }
 
     /// Adds a RecordType to the content of the FormalBaseType.
+    #[must_use]
     pub fn with_record_type(mut self, record_type: RecordType) -> Self {
         self.content.insert(record_type);
         self
     }
 
     /// Sets the content of the FormalBaseType.
+    #[must_use]
     pub fn with_content(mut self, content: HashSet<RecordType>) -> Self {
         self.content = content;
         self
@@ -120,6 +124,7 @@ impl FormalBaseType {
         self.content.insert(record_type);
     }
 
+    #[must_use]
     pub fn union(&self, other: &FormalBaseType) -> Self {
         let mut result = FormalBaseType::new();
         result.labels.extend(self.labels.iter().cloned());
@@ -129,6 +134,7 @@ impl FormalBaseType {
         result
     }
 
+    #[must_use]
     pub fn combine(&self, other: &FormalBaseType) -> Self {
         // The following line was using a simple union following the PGSchema paper,
         // but it doesn't capture the intended semantics of combining labels.

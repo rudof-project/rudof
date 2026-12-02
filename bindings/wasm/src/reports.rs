@@ -27,6 +27,7 @@ macro_rules! impl_record_triples {
     ($report:ty) => {
         impl $report {
             /// Adds what the validation recorded of the triples it read.
+            #[must_use]
             pub fn with_triples(mut self, recorded: TriplesRecorded) -> Self {
                 if let Some((reads, distinct, serialized)) = recorded.read {
                     self.triples_read = Some(reads);

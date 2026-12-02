@@ -41,6 +41,7 @@ impl TapStatement {
         TapStatement::default().with_property_id(property_id)
     }
 
+    #[must_use]
     pub fn with_source_line_number(mut self, line: u64) -> Self {
         self.source_line_number = Some(line);
         self
@@ -50,6 +51,7 @@ impl TapStatement {
         self.source_line_number.unwrap_or_default()
     }
 
+    #[must_use]
     pub fn with_property_id(mut self, property_id: PropertyId) -> Self {
         self.property_id = property_id;
         self

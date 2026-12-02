@@ -71,6 +71,7 @@ impl CachedRdfData {
     }
 
     /// Sets how many nodes one prefetch query asks about (at least 1).
+    #[must_use]
     pub fn with_batch_size(mut self, batch_size: usize) -> Self {
         self.batch_size = batch_size.max(1);
         self

@@ -29,21 +29,25 @@ impl Tap2ShExConfig {
         }
     }
 
+    #[must_use]
     pub fn with_base_iri(mut self, iri: Option<IriS>) -> Self {
         self.base_iri = iri;
         self
     }
 
+    #[must_use]
     pub fn with_datatype_base_iri(mut self, iri: Option<IriS>) -> Self {
         self.datatype_base_iri = iri;
         self
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: PrefixMap) -> Self {
         self.prefixmap = prefixmap;
         self
     }
 
+    #[must_use]
     pub fn with_dctap(mut self, cfg: TapConfig) -> Self {
         self.dctap = cfg;
         self

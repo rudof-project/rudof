@@ -111,6 +111,7 @@ impl IriS {
     }
 
     /// Extend an IRI with a new string without checking for possible syntactic errors
+    #[must_use]
     pub fn extend_unchecked(&self, str: &str) -> Self {
         let extended_str = format!("{}{}", self.iri.as_str(), str);
         let iri = NamedNode::new_unchecked(extended_str);

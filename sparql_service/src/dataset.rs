@@ -28,11 +28,13 @@ impl Dataset {
         }
     }
 
+    #[must_use]
     pub fn with_default_graph(mut self, default_graph: Option<GraphDescription>) -> Self {
         self.default_graph = default_graph;
         self
     }
 
+    #[must_use]
     pub fn with_named_graphs(mut self, named_graphs: Vec<NamedGraphDescription>) -> Self {
         self.named_graphs = named_graphs;
         self

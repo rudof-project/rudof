@@ -110,6 +110,7 @@ impl PosNeg {
         PosNeg::Neg
     }
 
+    #[must_use]
     pub fn change(&self) -> PosNeg {
         match self {
             PosNeg::Pos => PosNeg::Neg,

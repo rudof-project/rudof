@@ -76,36 +76,43 @@ impl TapConfig {
         }
     }
 
+    #[must_use]
     pub fn with_delimiter(mut self, c: char) -> Self {
         self.delimiter = c;
         self
     }
 
+    #[must_use]
     pub fn with_quote(mut self, c: char) -> Self {
         self.quote = c;
         self
     }
 
+    #[must_use]
     pub fn with_flexible(mut self, flag: bool) -> Self {
         self.flexible = flag;
         self
     }
 
+    #[must_use]
     pub fn with_picklist_delimiter(mut self, c: char) -> Self {
         self.picklist_delimiter = c;
         self
     }
 
+    #[must_use]
     pub fn with_property_placeholders(mut self, placeholders: HashMap<String, PlaceholderResolver>) -> Self {
         self.property_placeholders = placeholders;
         self
     }
 
+    #[must_use]
     pub fn with_empty_property_placeholder(mut self, placeholder: Option<PlaceholderResolver>) -> Self {
         self.empty_property_placeholder = placeholder;
         self
     }
 
+    #[must_use]
     pub fn with_value_shape_delimiter(mut self, c: char) -> Self {
         self.value_shape_delimiter = c;
         self

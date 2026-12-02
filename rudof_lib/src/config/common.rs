@@ -28,12 +28,14 @@ impl CommonConfig {
     }
 
     /// Sets `base` and returns itself
+    #[must_use]
     pub fn with_base(mut self, base: Option<IriS>) -> Self {
         self.base = base;
         self
     }
 
     /// Sets `auto_base` and returns itself
+    #[must_use]
     pub fn with_auto_base(mut self, base_no_fail: bool) -> Self {
         self.auto_base = base_no_fail;
         self

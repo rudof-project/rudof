@@ -18,6 +18,7 @@ impl ServiceConfig {
         }
     }
 
+    #[must_use]
     pub fn with_base(mut self, iri: Option<IriS>) -> Self {
         self.base = iri;
         self

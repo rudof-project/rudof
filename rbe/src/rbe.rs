@@ -245,6 +245,7 @@ where
         self.symbols().iter().all(|symbol| bag.contains(symbol) == 0)
     }
 
+    #[must_use]
     pub fn deriv_bag(&self, bag: &Bag<A>, open: bool, controlled: &HashSet<A>) -> Rbe<A> {
         let mut current = (*self).clone();
         let mut processed = Bag::new();
@@ -336,6 +337,7 @@ where
         matches!(self.mandatory_values(), Either::Right(values) if values.is_empty())
     }
 
+    #[must_use]
     pub fn deriv(&self, x: &A, n: usize, open: bool, controlled: &HashSet<A>) -> Rbe<A>
     where
         A: Eq + Hash + Clone,

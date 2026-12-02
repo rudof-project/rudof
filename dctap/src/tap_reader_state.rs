@@ -32,6 +32,7 @@ impl TapReaderState {
         &self.headers
     }
 
+    #[must_use]
     pub fn with_headers(mut self, headers: TapHeaders) -> Self {
         self.headers = headers;
         self

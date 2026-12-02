@@ -24,6 +24,7 @@ impl OrderBy {
         }
     }
 
+    #[must_use]
     pub fn with_desc(mut self, desc: Option<bool>) -> Self {
         self.desc = desc;
         self

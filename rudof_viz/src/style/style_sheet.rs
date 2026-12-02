@@ -22,21 +22,25 @@ impl StyleRule {
         }
     }
 
+    #[must_use]
     pub fn with_background_color(mut self, color: Color) -> Self {
         self.background_color = Some(color);
         self
     }
 
+    #[must_use]
     pub fn with_line_thickness(mut self, thickness: u32) -> Self {
         self.line_thickness = Some(thickness);
         self
     }
 
+    #[must_use]
     pub fn with_line_color(mut self, color: Color) -> Self {
         self.line_color = Some(color);
         self
     }
 
+    #[must_use]
     pub fn with_round_corner(mut self, corner: u32) -> Self {
         self.round_corner = Some(corner);
         self

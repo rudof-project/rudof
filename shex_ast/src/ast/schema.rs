@@ -100,6 +100,7 @@ impl Schema {
         Ok(schema)
     }
 
+    #[must_use]
     pub fn with_import(mut self, i: IriRef) -> Self {
         let iri = IriOrStr::IriRef(i);
         match self.imports {
@@ -109,6 +110,7 @@ impl Schema {
         self
     }
 
+    #[must_use]
     pub fn with_start_actions(mut self, start_actions: Option<Vec<SemAct>>) -> Self {
         self.start_acts = start_actions;
         self
@@ -125,21 +127,25 @@ impl Schema {
         };
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: Option<PrefixMap>) -> Self {
         self.prefixmap = prefixmap;
         self
     }
 
+    #[must_use]
     pub fn with_base(mut self, base: Option<IriS>) -> Self {
         self.base = base;
         self
     }
 
+    #[must_use]
     pub fn with_start(mut self, start: Option<ShapeExpr>) -> Self {
         self.start = start;
         self
     }
 
+    #[must_use]
     pub fn with_shapes(mut self, shapes: Option<Vec<ShapeDecl>>) -> Self {
         self.shapes = shapes;
         self

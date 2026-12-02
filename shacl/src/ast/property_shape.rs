@@ -56,21 +56,25 @@ impl ASTPropertyShape {
         }
     }
 
+    #[must_use]
     pub fn with_name(mut self, name: Option<MessageMap>) -> Self {
         self.name = name;
         self
     }
 
+    #[must_use]
     pub fn with_description(mut self, description: Option<MessageMap>) -> Self {
         self.description = description;
         self
     }
 
+    #[must_use]
     pub fn with_order(mut self, order: Option<OrderValue>) -> Self {
         self.order = order;
         self
     }
 
+    #[must_use]
     pub fn with_group(mut self, group: Option<Object>) -> Self {
         self.group = group;
         self
@@ -80,36 +84,43 @@ impl ASTPropertyShape {
         self.reifier_info.as_ref()
     }
 
+    #[must_use]
     pub fn with_reifier_shape(mut self, reifier_info: Option<ReifierInfo>) -> Self {
         self.reifier_info = reifier_info;
         self
     }
 
+    #[must_use]
     pub fn with_severity(mut self, severity: Option<Severity>) -> Self {
         self.severity = severity;
         self
     }
 
+    #[must_use]
     pub fn with_targets(mut self, targets: Vec<ASTTarget>) -> Self {
         self.targets = targets;
         self
     }
 
+    #[must_use]
     pub fn with_property_shapes(mut self, property_shape: Vec<Object>) -> Self {
         self.property_shapes = property_shape;
         self
     }
 
+    #[must_use]
     pub fn with_components(mut self, components: Vec<ASTComponent>) -> Self {
         self.components = components;
         self
     }
 
+    #[must_use]
     pub fn with_closed(mut self, closed: bool) -> Self {
         self.closed = closed;
         self
     }
 
+    #[must_use]
     pub fn with_message(mut self, message: Option<MessageMap>) -> Self {
         self.message = message;
         self

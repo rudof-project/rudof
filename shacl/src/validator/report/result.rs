@@ -46,33 +46,40 @@ impl ValidationResult {
         }
     }
 
+    #[must_use]
     pub fn with_path(mut self, path: Option<SHACLPath>) -> Self {
         self.path = path;
         self
     }
 
+    #[must_use]
     pub fn with_value(mut self, value: Option<Object>) -> Self {
         self.value = value;
         self
     }
+    #[must_use]
     pub fn with_source(mut self, source: Option<Object>) -> Self {
         self.source = source;
         self
     }
+    #[must_use]
     pub fn with_source_constraint(mut self, source_constraint: Option<Object>) -> Self {
         self.source_constraint = source_constraint;
         self
     }
+    #[must_use]
     pub fn with_details(mut self, details: Vec<ValidationResult>) -> Self {
         self.details = details;
         self
     }
 
     /// The same result without its nested `sh:detail` results, at any depth.
+    #[must_use]
     pub fn without_details(mut self) -> Self {
         self.details.clear();
         self
     }
+    #[must_use]
     pub fn with_message(mut self, message: MessageMap) -> Self {
         self.message = message;
         self

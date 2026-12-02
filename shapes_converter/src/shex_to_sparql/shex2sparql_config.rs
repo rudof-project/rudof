@@ -27,11 +27,13 @@ impl ShEx2SparqlConfig {
         }
     }
 
+    #[must_use]
     pub fn with_this_variable_name(mut self, name: String) -> Self {
         self.this_variable_name = name;
         self
     }
 
+    #[must_use]
     pub fn with_shex(mut self, cfg: ShExConfig) -> Self {
         self.shex = cfg;
         self

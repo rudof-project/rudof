@@ -148,11 +148,13 @@ impl PropertyGraph {
         })
     }
 
+    #[must_use]
     pub fn with_nodes(mut self, nodes: HashMap<NodeId, Node>) -> Self {
         self.nodes = nodes;
         self
     }
 
+    #[must_use]
     pub fn with_edges(mut self, edges: HashMap<EdgeId, Edge>) -> Self {
         self.edges = edges;
         self

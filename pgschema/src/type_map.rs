@@ -183,6 +183,7 @@ impl Association {
         }
     }
 
+    #[must_use]
     pub fn with_no_conform(mut self) -> Self {
         self.should_conform = false;
         self

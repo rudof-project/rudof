@@ -75,38 +75,47 @@ impl ShExConfig {
         }
     }
 
+    #[must_use]
     pub fn with_show_extends(mut self, flag: bool) -> Self {
         self.show_extends = flag;
         self
     }
+    #[must_use]
     pub fn with_show_imports(mut self, flag: bool) -> Self {
         self.show_imports = flag;
         self
     }
+    #[must_use]
     pub fn with_show_shapes(mut self, flag: bool) -> Self {
         self.show_shapes = flag;
         self
     }
+    #[must_use]
     pub fn with_show_dependencies(mut self, flag: bool) -> Self {
         self.show_dependencies = flag;
         self
     }
+    #[must_use]
     pub fn with_show_ir(mut self, flag: bool) -> Self {
         self.show_ir = flag;
         self
     }
+    #[must_use]
     pub fn with_shex_format(mut self, format: ShExFormat) -> Self {
         self.shex_format = format;
         self
     }
+    #[must_use]
     pub fn with_check_well_formed(mut self, flag: bool) -> Self {
         self.check_well_formed = flag;
         self
     }
+    #[must_use]
     pub fn with_rdf_config_shex(mut self, cfg: RdfDataConfig) -> Self {
         self.rdf_config_shex = cfg;
         self
     }
+    #[must_use]
     pub fn with_base(mut self, iri: Option<IriS>) -> Self {
         self.base = iri;
         self

@@ -50,17 +50,20 @@ where
         RbeCondMatcher::default()
     }
 
+    #[must_use]
     pub fn with_rbe(mut self, rbe: &RbeCond<K, V, R, Ctx, P>) -> Self {
         self.rbe = (*rbe).clone();
         self.controlled = self.rbe.symbols();
         self
     }
 
+    #[must_use]
     pub fn extend_controlled(mut self, controlled: HashSet<K>) -> Self {
         self.controlled.extend(controlled);
         self
     }
 
+    #[must_use]
     pub fn with_open(mut self, open: bool) -> Self {
         self.open = open;
         self

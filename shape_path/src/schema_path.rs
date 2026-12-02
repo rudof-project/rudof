@@ -70,6 +70,7 @@ impl SchemaPath {
     }
 
     /// This path followed by `step`.
+    #[must_use]
     pub fn with_step(mut self, step: SchemaStep) -> Self {
         self.steps.push(step);
         self

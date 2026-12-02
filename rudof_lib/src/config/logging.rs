@@ -38,6 +38,7 @@ impl LoggingConfig {
 
     /// Sets `level` and returns itself. `None` clears it back to deferring
     /// to `$RUST_LOG`.
+    #[must_use]
     pub fn with_level(mut self, level: Option<String>) -> Self {
         self.level = level.unwrap_or_default();
         self

@@ -169,83 +169,98 @@ impl RudofConfig {
         Ok(config)
     }
 
+    #[must_use]
     pub fn with_version(mut self, version: Option<Version>) -> Self {
         self.version = version;
         self
     }
 
+    #[must_use]
     pub fn with_common(mut self, cfg: CommonConfig) -> Self {
         self.common = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_logging(mut self, cfg: LoggingConfig) -> Self {
         self.logging = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_rdf_data(mut self, cfg: RdfDataConfig) -> Self {
         self.rdf_data = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_shex(mut self, cfg: ShExConfig) -> Self {
         self.shex = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_shex_validator(mut self, cfg: ValidatorConfig) -> Self {
         self.shex_validator = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_shacl(mut self, cfg: ShaclConfig) -> Self {
         self.shacl = cfg;
         self
     }
 
     #[cfg(feature = "conversion")]
+    #[must_use]
     pub fn with_shex2uml(mut self, cfg: ShEx2UmlConfig) -> Self {
         self.shex2uml = cfg;
         self
     }
 
     #[cfg(feature = "conversion")]
+    #[must_use]
     pub fn with_shex2html(mut self, cfg: ShEx2HtmlConfig) -> Self {
         self.shex2html = cfg;
         self
     }
 
     #[cfg(feature = "conversion")]
+    #[must_use]
     pub fn with_shacl2shex(mut self, cfg: Shacl2ShExConfig) -> Self {
         self.shacl2shex = cfg;
         self
     }
 
     #[cfg(feature = "dctap")]
+    #[must_use]
     pub fn with_tap(mut self, cfg: TapConfig) -> Self {
         self.tap = cfg;
         self
     }
 
     #[cfg(feature = "conversion")]
+    #[must_use]
     pub fn with_tap2shex(mut self, cfg: Tap2ShExConfig) -> Self {
         self.tap2shex = cfg;
         self
     }
 
     #[cfg(feature = "conversion")]
+    #[must_use]
     pub fn with_shex2sparql(mut self, cfg: ShEx2SparqlConfig) -> Self {
         self.shex2sparql = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_service(mut self, cfg: ServiceConfig) -> Self {
         self.service = cfg;
         self
     }
 
     #[cfg(feature = "comparison")]
+    #[must_use]
     pub fn with_comparator(mut self, cfg: ComparatorConfig) -> Self {
         self.comparator = cfg;
         self

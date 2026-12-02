@@ -121,42 +121,50 @@ impl RdfDataConfig {
         Ok(name)
     }
 
+    #[must_use]
     pub fn with_base(mut self, iri: Option<IriS>) -> Self {
         self.base = iri;
         self
     }
 
+    #[must_use]
     pub fn with_endpoints(mut self, endpoints: HashMap<String, EndpointDescription>) -> Self {
         self.endpoints = endpoints;
         self
     }
 
+    #[must_use]
     pub fn with_endpoint_limits(mut self, limits: EndpointLimits) -> Self {
         self.endpoint_limits = limits;
         self
     }
 
+    #[must_use]
     pub fn with_automatic_base(mut self, flag: bool) -> Self {
         self.automatic_base = flag;
         self
     }
 
+    #[must_use]
     pub fn with_rdf_visualization(mut self, cfg: RDFVisualizationConfig) -> Self {
         self.rdf_visualization = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_pretty_json(mut self, flag: bool) -> Self {
         self.pretty_json = flag;
         self
     }
 
+    #[must_use]
     pub fn with_colorize_json(mut self, flag: bool) -> Self {
         self.colorize_json = flag;
         self
     }
 
     #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
+    #[must_use]
     pub fn with_qlever(mut self, cfg: Option<crate::rdf_impl::QleverConfig>) -> Self {
         self.qlever = cfg;
         self

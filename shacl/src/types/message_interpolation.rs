@@ -96,6 +96,7 @@ impl MessageMap {
     ///
     /// The language tag of each message does not change.
     /// Refer to [`interpolate_message`] for the replacement rules.
+    #[must_use]
     pub fn interpolate<F>(&self, resolve: F) -> MessageMap
     where
         F: Fn(&str) -> Option<String>,

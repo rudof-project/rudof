@@ -161,6 +161,7 @@ impl PrefixMap {
 /// Formatting for [`PrefixMap`] outputs
 impl PrefixMap {
     /// Disable all colors when qualifying IRIs
+    #[must_use]
     pub fn without_colors(self) -> Self {
         self.with_qualify_prefix_color(None)
             .with_qualify_localname_color(None)
@@ -169,6 +170,7 @@ impl PrefixMap {
 
     /// Enables the default color scheme (blue prefix, red colon, black
     /// local name) when qualifying IRIs.
+    #[must_use]
     pub fn with_default_colors(mut self) -> Self {
         self.qualify_localname_color = Some(Color::Black);
         self.qualify_prefix_color = Some(Color::Blue);
@@ -177,12 +179,14 @@ impl PrefixMap {
     }
 
     /// Enable or disable hyperlinking when qualifying IRIs
+    #[must_use]
     pub fn with_hyperlink(mut self, hyperlink: bool) -> Self {
         self.hyperlink = hyperlink;
         self
     }
 
     /// Sets the base IRI used to shorten IRIs that don't match any prefix alias
+    #[must_use]
     pub fn with_base(mut self, base: Option<IriS>) -> Self {
         self.base = base;
         self
@@ -246,24 +250,28 @@ impl PrefixMap {
     }
 
     /// Change color when qualifying a IRI
+    #[must_use]
     pub fn with_qualify_prefix_color(mut self, color: Option<Color>) -> Self {
         self.qualify_prefix_color = color;
         self
     }
 
     /// Change color of localname when qualifying a IRI
+    #[must_use]
     pub fn with_qualify_localname_color(mut self, color: Option<Color>) -> Self {
         self.qualify_localname_color = color;
         self
     }
 
     /// Change color of semicolon when qualifying a IRI
+    #[must_use]
     pub fn with_qualify_semicolon_color(mut self, color: Option<Color>) -> Self {
         self.qualify_semicolon_color = color;
         self
     }
 
     /// Disable all rich qualifying (colors and hyperlinks)
+    #[must_use]
     pub fn without_rich_qualifying(self) -> Self {
         self.with_hyperlink(false).without_colors()
     }

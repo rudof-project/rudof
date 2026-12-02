@@ -94,6 +94,7 @@ impl ExternalShapeResolverRegistry {
 
     /// Prepend a resolver so it is consulted before all previously-registered
     /// resolvers (in particular, before the default `RejectAllExternalResolver`).
+    #[must_use]
     pub fn with_resolver<R: ExternalShapeResolver + 'static>(mut self, r: R) -> Self {
         self.resolvers.insert(0, Arc::new(r));
         self
@@ -101,6 +102,7 @@ impl ExternalShapeResolverRegistry {
 
     /// Same as [`Self::with_resolver`], but accepts an `Arc` directly so the
     /// caller can share a single resolver across registries.
+    #[must_use]
     pub fn with_resolver_arc(mut self, r: Arc<dyn ExternalShapeResolver>) -> Self {
         self.resolvers.insert(0, r);
         self

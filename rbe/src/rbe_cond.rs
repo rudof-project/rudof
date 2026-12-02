@@ -244,6 +244,7 @@ where
     /// open indicates if we allow extra symbols
     /// `controlled` contains the list of symbols controlled by the `rbe` that should not be assumed as extra symbols
     /// `pending`
+    #[must_use]
     pub fn deriv(
         &self,
         symbol: &K,

@@ -69,11 +69,13 @@ impl ServiceDescription {
         }
     }
 
+    #[must_use]
     pub fn with_endpoint(mut self, endpoint: Option<IriS>) -> Self {
         self.endpoint = endpoint;
         self
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: Option<PrefixMap>) -> Self {
         self.prefixmap = prefixmap;
         self
@@ -139,11 +141,13 @@ impl ServiceDescription {
         self.result_format.extend(result_formats);
     }
 
+    #[must_use]
     pub fn with_default_dataset(mut self, default_dataset: Option<Dataset>) -> Self {
         self.default_dataset = default_dataset;
         self
     }
 
+    #[must_use]
     pub fn with_available_graphs(mut self, available_graphs: Vec<GraphCollection>) -> Self {
         self.available_graphs = available_graphs;
         self

@@ -71,11 +71,13 @@ impl ResultShapeMap {
         self.config.shapes_prefixmap()
     }
 
+    #[must_use]
     pub fn with_nodes_prefixmap(mut self, prefixmap: &PrefixMap) -> Self {
         self.config = self.config.with_nodes_prefixmap(prefixmap.clone());
         self
     }
 
+    #[must_use]
     pub fn with_shapes_prefixmap(mut self, prefixmap: &PrefixMap) -> Self {
         self.config = self.config.with_shapes_prefixmap(prefixmap.clone());
         self

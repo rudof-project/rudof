@@ -75,17 +75,20 @@ impl EndpointDescription {
     ///
     /// # Returns
     /// The modified `EndpointDescription` with the new prefix map.
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: PrefixMap) -> Self {
         self.prefixmap = prefixmap;
         self
     }
 
+    #[must_use]
     pub fn with_update_query(mut self, iri: Option<IriS>) -> Self {
         self.update_url = iri;
         self
     }
 
     /// Sets the request limits of this endpoint.
+    #[must_use]
     pub fn with_limits(mut self, limits: EndpointLimits) -> Self {
         self.limits = limits;
         self

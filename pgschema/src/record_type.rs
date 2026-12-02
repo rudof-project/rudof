@@ -31,6 +31,7 @@ impl RecordType {
         }
     }
 
+    #[must_use]
     pub fn with_open(mut self) -> Self {
         self.open = true;
         self
@@ -42,6 +43,7 @@ impl RecordType {
     }
 
     /// Creates a RecordType with a single key-value pair.
+    #[must_use]
     pub fn with_key_value(mut self, key: &str, value_type: ValueType) -> Self {
         self.map.insert(Key::new(key), value_type);
         self
@@ -91,6 +93,7 @@ impl RecordType {
         Either::Right(vec![])
     }
 
+    #[must_use]
     pub fn combine(&self, other: &RecordType) -> Self {
         let mut result = RecordType::new();
         for (key, value_type) in &self.map {

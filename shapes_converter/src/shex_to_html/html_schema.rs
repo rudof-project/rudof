@@ -26,6 +26,7 @@ impl HtmlSchema {
         Default::default()
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: PrefixMap) -> Self {
         self.prefixmap = prefixmap;
         self

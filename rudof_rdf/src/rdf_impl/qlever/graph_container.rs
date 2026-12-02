@@ -191,6 +191,7 @@ impl QleverGraphContainer {
     }
 
     /// Replace the prefix map.
+    #[must_use]
     pub fn with_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.prefixmap = Arc::new(pm.clone());
         self.sparql = self.sparql.with_prefixmap(pm);

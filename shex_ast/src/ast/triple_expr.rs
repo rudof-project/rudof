@@ -139,6 +139,7 @@ impl TripleExpr {
         }
     }
 
+    #[must_use]
     pub fn with_id(mut self, id: Option<TripleExprLabel>) -> Self {
         self = match self {
             TripleExpr::EachOf {
@@ -199,6 +200,7 @@ impl TripleExpr {
         self
     }
 
+    #[must_use]
     pub fn with_min(mut self, new_min: Option<i32>) -> Self {
         self = match self {
             TripleExpr::EachOf {
@@ -259,6 +261,7 @@ impl TripleExpr {
         self
     }
 
+    #[must_use]
     pub fn with_max(mut self, new_max: Option<i32>) -> Self {
         self = match self {
             TripleExpr::EachOf {
@@ -319,6 +322,7 @@ impl TripleExpr {
         self
     }
 
+    #[must_use]
     pub fn with_sem_acts(mut self, new_sem_acts: Option<Vec<SemAct>>) -> Self {
         self = match self {
             TripleExpr::EachOf {
@@ -379,6 +383,7 @@ impl TripleExpr {
         self
     }
 
+    #[must_use]
     pub fn with_annotations(mut self, new_annotations: Option<Vec<Annotation>>) -> Self {
         self = match self {
             TripleExpr::EachOf {

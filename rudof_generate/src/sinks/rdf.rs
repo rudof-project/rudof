@@ -329,11 +329,13 @@ impl GenerationStatistics {
         }
     }
 
+    #[must_use]
     pub fn with_timing(mut self, duration: Duration) -> Self {
         self.generation_time = Some(format!("{}ms", duration.as_millis()));
         self
     }
 
+    #[must_use]
     pub fn with_conformance_metrics(mut self, metrics: ConformanceMetrics) -> Self {
         self.conformance_metrics = Some(metrics);
         self

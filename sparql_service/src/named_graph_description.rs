@@ -28,6 +28,7 @@ impl NamedGraphDescription {
         }
     }
 
+    #[must_use]
     pub fn with_graphs(mut self, graphs: Vec<GraphDescription>) -> Self {
         self.graphs = graphs;
         self

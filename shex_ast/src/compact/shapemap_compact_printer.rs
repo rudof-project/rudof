@@ -22,24 +22,29 @@ pub struct ShapemapFormatter {
 }
 
 impl ShapemapFormatter {
+    #[must_use]
     pub fn with_keyword_color(mut self, color: Option<Color>) -> Self {
         self.keyword_color = color;
         self
     }
+    #[must_use]
     pub fn with_qualify_prefix_color(mut self, color: Option<Color>) -> Self {
         self.qualify_prefix_color = color;
         self
     }
+    #[must_use]
     pub fn with_semicolon_prefix_color(mut self, color: Option<Color>) -> Self {
         self.qualify_semicolon_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_qualify_localname_color(mut self, color: Option<Color>) -> Self {
         self.qualify_localname_color = color;
         self
     }
 
+    #[must_use]
     pub fn without_colors(mut self) -> Self {
         self.keyword_color = None;
         self.qualify_localname_color = None;

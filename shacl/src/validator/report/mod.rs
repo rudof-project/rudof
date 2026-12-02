@@ -40,22 +40,26 @@ impl ValidationReport {
     /// the underlying violations are retained in [`Self::results`]. Needed
     /// because "no errors" mode intentionally leaves `results` empty while
     /// still needing to report `conforms` correctly.
+    #[must_use]
     pub fn with_conforms(mut self, conforms: bool) -> Self {
         self.conforms = conforms;
         self
     }
 
+    #[must_use]
     pub fn with_results(mut self, results: Vec<ValidationResult>) -> Self {
         self.results = results;
         self
     }
 
+    #[must_use]
     pub fn with_evidences(mut self, evidences: Vec<Evidence>) -> Self {
         self.evidences = evidences;
         self
     }
 
     /// Sets the same prefixmap for nodes and shapes
+    #[must_use]
     pub fn with_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.shapes_pm = pm.clone();
         self.nodes_pm = pm;
@@ -63,12 +67,14 @@ impl ValidationReport {
     }
 
     /// Sets the prefixmap for nodes
+    #[must_use]
     pub fn with_nodes_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.nodes_pm = pm;
         self
     }
 
     /// Sets the prefixmap for shapes
+    #[must_use]
     pub fn with_shapes_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.shapes_pm = pm;
         self
@@ -77,6 +83,7 @@ impl ValidationReport {
     /// The same report with every result's nested `sh:detail` results
     /// dropped. The SHACL test suite compares reports this way, since
     /// `sh:detail` is optional and processors differ in what they put there.
+    #[must_use]
     pub fn without_details(mut self) -> Self {
         self.results = self
             .results

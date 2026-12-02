@@ -67,6 +67,7 @@ impl IRSchema {
         Self::from_reader(&mut Cursor::new(data), "String", format, base, reader_mode)
     }
 
+    #[must_use]
     pub fn with_base(mut self, base: Option<IriS>) -> Self {
         self.base = base;
         self

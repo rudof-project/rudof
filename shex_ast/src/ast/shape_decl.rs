@@ -43,6 +43,7 @@ impl ShapeDecl {
         }
     }
 
+    #[must_use]
     pub fn with_is_abstract(mut self, is_abstract: bool) -> Self {
         self.is_abstract = is_abstract;
         self

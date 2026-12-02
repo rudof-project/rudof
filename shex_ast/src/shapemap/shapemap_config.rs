@@ -38,36 +38,43 @@ impl ShapemapConfig {
         }
     }
 
+    #[must_use]
     pub fn with_nodes_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.nodes_prefixmap = pm;
         self
     }
 
+    #[must_use]
     pub fn with_shapes_prefixmap(mut self, pm: PrefixMap) -> Self {
         self.shapes_prefixmap = pm;
         self
     }
 
+    #[must_use]
     pub fn with_ok_text(mut self, text: String) -> Self {
         self.ok_text = text;
         self
     }
 
+    #[must_use]
     pub fn with_fail_text(mut self, text: String) -> Self {
         self.fail_text = text;
         self
     }
 
+    #[must_use]
     pub fn with_ok_color(mut self, color: Color) -> Self {
         self.ok_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_fail_color(mut self, color: Color) -> Self {
         self.fail_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_pending_color(mut self, color: Color) -> Self {
         self.pending_color = color;
         self

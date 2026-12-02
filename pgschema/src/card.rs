@@ -27,6 +27,7 @@ impl Card {
         }
     }
 
+    #[must_use]
     pub fn intersection(&self, other: &Card) -> Card {
         match (self, other) {
             (Card::ZeroOrOne, _) | (_, Card::ZeroOrOne) => Card::ZeroOrOne,
@@ -57,6 +58,7 @@ pub enum Max {
 }
 
 impl Max {
+    #[must_use]
     pub fn min(&self, other: &Max) -> Max {
         match (self, other) {
             (Max::Unbounded, _) | (_, Max::Unbounded) => Max::Unbounded,

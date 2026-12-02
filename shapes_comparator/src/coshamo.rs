@@ -19,6 +19,7 @@ impl CoShaMo {
         }
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: Option<PrefixMap>) -> Self {
         self.prefixmap = prefixmap;
         self
@@ -87,11 +88,13 @@ impl ValueDescription {
         }
     }
 
+    #[must_use]
     pub fn with_value_constraint(mut self, vc: ValueConstraint) -> Self {
         self.value_constraint = vc;
         self
     }
 
+    #[must_use]
     pub fn with_percentage(mut self, percentage: Percentage) -> Self {
         self.percentage = Some(percentage);
         self

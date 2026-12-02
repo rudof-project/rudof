@@ -20,6 +20,7 @@ impl FlatMap {
         }
     }
 
+    #[must_use]
     pub fn with_nodes(mut self, nodes: Option<IRNodeExpr>) -> Self {
         self.nodes = nodes.into();
         self

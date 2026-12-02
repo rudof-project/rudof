@@ -40,6 +40,7 @@ impl Cardinality {
         n >= self.min.value && self.max.greater_or_equal(n)
     }
 
+    #[must_use]
     pub fn minus(&self, n: usize) -> Cardinality {
         let min = self.min.value.saturating_sub(n);
         /*if self.min.value > n {

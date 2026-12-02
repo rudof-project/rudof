@@ -248,6 +248,7 @@ impl OxigraphEndpoint {
 
     /// Selects how this endpoint answers lookups — SPARQL queries or HTTP
     /// dereferencing. See [`EndpointStrategy`].
+    #[must_use]
     pub fn with_strategy(mut self, strategy: EndpointStrategy) -> OxigraphEndpoint {
         self.strategy = strategy;
         self
@@ -280,6 +281,7 @@ impl OxigraphEndpoint {
     /// Sets the minimum interval (in milliseconds) enforced between requests
     /// to this endpoint. `0` disables the proactive rate limiter; a `429 Too
     /// Many Requests` response still raises it adaptively afterwards.
+    #[must_use]
     pub fn with_min_request_interval_ms(self, ms: u64) -> OxigraphEndpoint {
         self.set_min_request_interval_ms(ms);
         self
@@ -308,6 +310,7 @@ impl OxigraphEndpoint {
 
     /// Sets how many requests [`Self::prefetch_outgoing_arcs`] may keep in
     /// flight at once (at least 1).
+    #[must_use]
     pub fn with_max_concurrent_requests(mut self, n: usize) -> OxigraphEndpoint {
         self.max_concurrent_requests = n.max(1);
         self
@@ -320,6 +323,7 @@ impl OxigraphEndpoint {
 
     /// Sets how many subjects one query of [`Self::prefetch_outgoing_arcs`] may
     /// ask about (at least 1; `1` disables batching).
+    #[must_use]
     pub fn with_max_nodes_per_query(mut self, n: usize) -> OxigraphEndpoint {
         self.max_nodes_per_query = n.max(1);
         self
@@ -331,6 +335,7 @@ impl OxigraphEndpoint {
     }
 
     /// Applies every limit `limits` sets, leaving the others unchanged.
+    #[must_use]
     pub fn with_limits(self, limits: &EndpointLimits) -> OxigraphEndpoint {
         let mut endpoint = self;
         if let Some(ms) = limits.min_request_interval_ms {
@@ -546,6 +551,7 @@ impl OxigraphEndpoint {
     /// Sets where SPARQL Updates are sent, for a server whose update service
     /// is at a different path from its query service (`rudof.toml`'s
     /// `update_url`). `None` leaves them going to the query IRI.
+    #[must_use]
     pub fn with_update_iri(mut self, iri: Option<IriS>) -> OxigraphEndpoint {
         self.update_iri = iri;
         self
@@ -603,6 +609,7 @@ impl OxigraphEndpoint {
     /// let custom_prefixmap = PrefixMap::new();
     /// let endpoint = endpoint.unwrap().with_prefixmap(custom_prefixmap);
     /// ```
+    #[must_use]
     pub fn with_prefixmap(mut self, pm: PrefixMap) -> OxigraphEndpoint {
         self.prefixmap = Arc::new(pm);
         self

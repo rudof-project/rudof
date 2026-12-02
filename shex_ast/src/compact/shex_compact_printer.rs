@@ -64,31 +64,37 @@ impl ShExFormatter {
         self.localname_color
     }
 
+    #[must_use]
     pub fn with_keyword_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.keyword_color = color;
         self
     }
+    #[must_use]
     pub fn with_prefix_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.prefix_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_semicolon_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.semicolon_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_string_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.string_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_localname_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.localname_color = color;
         self
     }
 
     /// Changes the formatter to avoid showing colors
+    #[must_use]
     pub fn without_colors(self) -> ShExFormatter {
         self.with_keyword_color(None)
             .with_localname_color(None)

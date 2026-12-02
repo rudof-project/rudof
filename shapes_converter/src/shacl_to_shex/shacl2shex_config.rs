@@ -36,22 +36,26 @@ impl Shacl2ShExConfig {
         }
     }
 
+    #[must_use]
     pub fn with_starting_shapes_mode(mut self, mode: StartShapeMode) -> Self {
         self.starting_shapes_mode = mode;
         self
     }
 
+    #[must_use]
     pub fn with_embed_bnodes(mut self, flag: bool) -> Self {
         self.embed_bnodes = flag;
         self
     }
 
     #[cfg(not(target_family = "wasm"))]
+    #[must_use]
     pub fn with_shacl(mut self, cfg: ShaclConfig) -> Self {
         self.shacl = cfg;
         self
     }
 
+    #[must_use]
     pub fn with_add_target_class(mut self, flag: bool) -> Self {
         self.add_target_class = flag;
         self
