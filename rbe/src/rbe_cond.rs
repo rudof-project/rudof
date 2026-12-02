@@ -486,7 +486,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             RbeCond::Fail { error } => write!(dest, "Fail {{{error:?}}}"),
             RbeCond::Empty => write!(dest, "Empty"),
@@ -508,7 +508,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             RbeCond::Fail { error } => write!(dest, "Fail {{{error}}}"),
             RbeCond::Empty => write!(dest, "Empty"),

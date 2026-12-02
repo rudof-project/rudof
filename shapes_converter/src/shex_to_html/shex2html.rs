@@ -382,7 +382,7 @@ fn mk_card(min: &Option<i32>, max: &Option<i32>) -> Result<Cardinality, ShEx2Htm
 #[expect(clippy::result_large_err)]
 fn generate_shape_page(
     shape: &HtmlShape,
-    template: &Template,
+    template: &Template<'_, '_>,
     _config: &ShEx2HtmlConfig,
 ) -> Result<(), ShEx2HtmlError> {
     let name = shape.name();

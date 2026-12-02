@@ -144,7 +144,7 @@ struct ShapeMapStatementIterator<'a> {
 }
 
 impl ShapeMapStatementIterator<'_> {
-    pub fn new(src: Span) -> Result<ShapeMapStatementIterator> {
+    pub fn new(src: Span<'_>) -> Result<ShapeMapStatementIterator<'_>> {
         match tws0(src) {
             Ok((left, _)) => Ok(ShapeMapStatementIterator { src: left, done: false }),
             Err(Err::Incomplete(_)) => Ok(ShapeMapStatementIterator { src, done: false }),

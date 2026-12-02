@@ -8,7 +8,7 @@ struct IriRefVisitor;
 impl<'de> Visitor<'de> for IriRefVisitor {
     type Value = IriRef;
 
-    fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str("a valid IRI or a prefixed name")
     }
 

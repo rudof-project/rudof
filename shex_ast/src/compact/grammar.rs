@@ -67,7 +67,7 @@ where
 
 /// A combinator that recognises a comment, starting at a `#`
 /// character and ending at the end of the line.
-fn comment(input: Span) -> IRes<()> {
+fn comment(input: Span<'_>) -> IRes<'_, ()> {
     alt((
         value((), pair(tag("#"), is_not("\n\r"))),
         // a comment that immediately precedes the end of the line –
@@ -78,7 +78,7 @@ fn comment(input: Span) -> IRes<()> {
     .parse(input)
 }
 
-fn multi_comment(i: Span) -> IRes<()> {
+fn multi_comment(i: Span<'_>) -> IRes<'_, ()> {
     // take_until, not is_not: is_not treats "*/" as a character set, so any '*' or '/'
     // inside the comment body (e.g. a /** doc comment */) would end the match early
     value((), delimited(tag("/*"), take_until("*/"), tag("*/"))).parse(i)
@@ -86,7 +86,7 @@ fn multi_comment(i: Span) -> IRes<()> {
 
 /// A combinator that recognises an arbitrary amount of whitespace and
 /// comments.
-pub(crate) fn tws0(input: Span) -> IRes<()> {
+pub(crate) fn tws0(input: Span<'_>) -> IRes<'_, ()> {
     value((), many0(alt((value((), multispace1), comment)))).parse(input)
 }
 

@@ -355,7 +355,7 @@ where
         U: Into<Cow<'a, str>>,
     {
         if let Some(color) = self.keyword_color {
-            let data: Cow<str> = s.into();
+            let data: Cow<'_, str> = s.into();
             let s: String = match data {
                 Cow::Owned(t) => t,
                 Cow::Borrowed(t) => t.into(),

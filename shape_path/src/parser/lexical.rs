@@ -20,14 +20,14 @@ use nom::{
 use prefixmap::IriRef;
 
 /// `[136s] iri ::= IRIREF | prefixedName`, as written: it is resolved once the path is parsed.
-pub(super) fn iri(i: Span) -> IRes<IriRef> {
+pub(super) fn iri(i: Span<'_>) -> IRes<'_, IriRef> {
     preceded(ws, iri_terminal::iri).parse(i)
 }
 
 /// `[19t] INTEGER ::= [+-]? [0-9]+`
-pub(super) fn integer(i: Span) -> IRes<i64> {
+pub(super) fn integer(i: Span<'_>) -> IRes<'_, i64> {
     map_error(
-        map_res(preceded(ws, recognize(pair(opt(one_of("+-")), digit1))), |n: Span| {
+        map_res(preceded(ws, recognize(pair(opt(one_of("+-")), digit1))), |n: Span<'_>| {
             n.fragment().trim_start_matches('+').parse::<i64>()
         }),
         || ParseError::Integer,
@@ -36,7 +36,7 @@ pub(super) fn integer(i: Span) -> IRes<i64> {
 
 /// A case sensitive keyword, which is a whole word.
 pub(super) fn keyword<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
-    map_error(verify(word, move |w: &Span| *w.fragment() == keyword), move || {
+    map_error(verify(word, move |w: &Span<'_>| *w.fragment() == keyword), move || {
         ParseError::ExpectedToken(keyword.to_owned())
     })
 }
@@ -44,14 +44,14 @@ pub(super) fn keyword<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes
 /// A keyword matched without regard to case, which is a whole word.
 pub(super) fn keyword_no_case<'a>(keyword: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
     map_error(
-        verify(word, move |w: &Span| w.fragment().eq_ignore_ascii_case(keyword)),
+        verify(word, move |w: &Span<'_>| w.fragment().eq_ignore_ascii_case(keyword)),
         move || ParseError::ExpectedToken(keyword.to_owned()),
     )
 }
 
 /// A word, the unit keywords are read in: letters, digits, `_` and `-`, optionally after an `@`
 /// (for `@context`).
-pub(super) fn word(i: Span) -> IRes<Span> {
+pub(super) fn word(i: Span<'_>) -> IRes<'_, Span<'_>> {
     preceded(
         ws,
         recognize(pair(
@@ -74,14 +74,14 @@ pub(super) fn token<'a>(token: &'static str) -> impl FnMut(Span<'a>) -> IRes<'a,
 /// `COMMENT ::= '#' [^#x0a#x0d]* | '<!--' ([^-] | '-' [^-] | '--' [^>])* '-->'`
 ///
 /// ShExC's `/* */` comments are not ShExPath comments: `/*` is a separator and a star.
-pub(super) fn ws(i: Span) -> IRes<()> {
+pub(super) fn ws(i: Span<'_>) -> IRes<'_, ()> {
     value((), many0(alt((value((), multispace1), line_comment, xml_comment)))).parse(i)
 }
 
-fn line_comment(i: Span) -> IRes<()> {
+fn line_comment(i: Span<'_>) -> IRes<'_, ()> {
     value((), pair(char('#'), opt(is_not("\n\r")))).parse(i)
 }
 
-fn xml_comment(i: Span) -> IRes<()> {
+fn xml_comment(i: Span<'_>) -> IRes<'_, ()> {
     value((), (tag("<!--"), take_until("-->"), tag("-->"))).parse(i)
 }

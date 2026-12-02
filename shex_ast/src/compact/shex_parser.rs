@@ -107,7 +107,7 @@ struct StatementIterator<'a> {
 }
 
 impl StatementIterator<'_> {
-    pub fn new(src: Span) -> Result<StatementIterator> {
+    pub fn new(src: Span<'_>) -> Result<StatementIterator<'_>> {
         match tws0(src) {
             Ok((left, _)) => Ok(StatementIterator { src: left, done: false }),
             Err(Err::Incomplete(_)) => Ok(StatementIterator { src, done: false }),
@@ -181,7 +181,7 @@ fn check_schema(schema: &Schema) -> Result<()> {
         }
     }
     let mut result = Ok(());
-    let mut check = |item: Item| {
+    let mut check = |item: Item<'_>| {
         if result.is_err() {
             return;
         }
@@ -288,7 +288,7 @@ enum Item<'a> {
     NodeConstraint(&'a NodeConstraint),
 }
 
-fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item)) {
+fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item<'_>)) {
     match se {
         ShapeExpr::ShapeOr { shape_exprs } | ShapeExpr::ShapeAnd { shape_exprs } => {
             for se in shape_exprs {
@@ -306,7 +306,7 @@ fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item)) {
     }
 }
 
-fn visit_triple_expr(te: &TripleExpr, f: &mut impl FnMut(Item)) {
+fn visit_triple_expr(te: &TripleExpr, f: &mut impl FnMut(Item<'_>)) {
     match te {
         TripleExpr::EachOf { id, expressions, .. } | TripleExpr::OneOf { id, expressions, .. } => {
             if let Some(id) = id {

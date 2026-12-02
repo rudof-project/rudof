@@ -44,7 +44,7 @@ pub(crate) fn shex_statement<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExState
 }
 
 /// `[2] directive ::= baseDecl | prefixDecl | importDecl`
-fn directive(i: Span) -> IRes<ShExStatement> {
+fn directive(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
     alt((base_decl(), prefix_decl(), import_decl())).parse(i)
 }
 
@@ -91,7 +91,7 @@ fn import_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
 }
 /*
 /// `[5] notStartAction	::= start | shapeExprDecl`
-fn not_start_action(i: Span) -> IRes<ShExStatement> {
+fn not_start_action(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
     alt((start(), shape_expr_decl()))(i)
 }
 */
@@ -114,13 +114,13 @@ fn start<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
 }
 
 /// `[7] startActions ::= codeDecl+`
-fn start_actions(i: Span) -> IRes<ShExStatement> {
+fn start_actions(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
     let (i, cs) = many1(code_decl()).parse(i)?;
     Ok((i, ShExStatement::StartActions { actions: cs }))
 }
 /*
 /// `[8]   	statement	   ::=   	directive | notStartAction`
-fn statement(i: Span) -> IRes<ShExStatement> {
+fn statement(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
     alt((directive, not_start_action))(i)
 }
 */
@@ -156,7 +156,7 @@ fn shape_expr_or_external<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
     )
 }
 
-fn external(i: Span) -> IRes<ShapeExpr> {
+fn external(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, _) = keyword_no_case("EXTERNAL")(i)?;
     Ok((i, ShapeExpr::external()))
 }
@@ -185,12 +185,12 @@ fn make_shape_or(ses: Vec<ShapeExpr>) -> ShapeExpr {
 }
 
 /// `[13] inlineShapeOr ::= inlineShapeAnd ("OR" inlineShapeAnd)*`
-fn inline_shape_or(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_or(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     many1_sep(inline_shape_and, symbol("OR"), make_shape_or, i)
 }
 
 /// `[14] shapeAnd ::= shapeNot ("AND" shapeNot)*`
-fn shape_and(i: Span) -> IRes<ShapeExpr> {
+fn shape_and(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     many1_sep(shape_not, symbol("AND"), make_shape_and, i)
 }
 
@@ -203,12 +203,12 @@ fn make_shape_and(ses: Vec<ShapeExpr>) -> ShapeExpr {
 }
 
 /// `[15] inlineShapeAnd ::= inlineShapeNot ("AND" inlineShapeNot)*`
-fn inline_shape_and(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_and(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     many1_sep(inline_shape_not, symbol("AND"), make_shape_and, i)
 }
 
 /// `[16] shapeNot ::= "NOT"? shapeAtom`
-fn shape_not(i: Span) -> IRes<ShapeExpr> {
+fn shape_not(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, maybe) = opt(symbol("NOT")).parse(i)?;
     let (i, se) = shape_atom()(i)?;
     match maybe {
@@ -218,7 +218,7 @@ fn shape_not(i: Span) -> IRes<ShapeExpr> {
 }
 
 /// `[17] inlineShapeNot ::= "NOT"? inlineShapeAtom`
-fn inline_shape_not(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_not(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, maybe) = opt(symbol("NOT")).parse(i)?;
     let (i, se) = inline_shape_atom()(i)?;
     match maybe {
@@ -277,7 +277,7 @@ fn non_lit_opt_shape_or_ref<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr>
 }
 
 /// `From [18] `shape_opt_non_lit ::= shapeOrRef nonLitNodeConstraint?`
-fn shape_opt_non_lit(i: Span) -> IRes<ShapeExpr> {
+fn shape_opt_non_lit(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, se) = shape_or_ref()(i)?;
     let (i, maybe_non_lit) = opt(non_lit_node_constraint).parse(i)?;
     match maybe_non_lit {
@@ -324,7 +324,7 @@ fn non_lit_inline_opt_shape_or_ref<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Sha
 }
 
 /// `from [20] `inline_shape_or_ref_opt_non_lit ::= inlineShapeOrRef nonLitNodeConstraint?`
-fn inline_shape_or_ref_opt_non_lit(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_or_ref_opt_non_lit(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, se) = inline_shape_or_ref(i)?;
     let (i, maybe_non_lit) = opt(non_lit_node_constraint).parse(i)?;
     match maybe_non_lit {
@@ -360,17 +360,17 @@ fn lit_node_constraint_annotated_shape_expr<'a>() -> impl FnMut(Span<'a>) -> IRe
 
 /// Parses the optional `annotation* semanticActions` that may follow a
 /// top-level node constraint and attaches them to it.
-fn node_constraint_annotations_sem_acts(nc: NodeConstraint, i: Span) -> IRes<NodeConstraint> {
+fn node_constraint_annotations_sem_acts(nc: NodeConstraint, i: Span<'_>) -> IRes<'_, NodeConstraint> {
     let (i, (_, annotations, _, sem_actions)) = (tws0, annotations, tws0, semantic_actions).parse(i)?;
     Ok((i, nc.with_annotations(Some(annotations)).with_sem_acts(sem_actions)))
 }
 
-fn paren_shape_expr(i: Span) -> IRes<ShapeExpr> {
+fn paren_shape_expr(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, (_, _, se, _, _)) = (char('('), tws0, shape_expression(), tws0, char(')')).parse(i)?;
     Ok((i, se))
 }
 
-fn dot(i: Span) -> IRes<ShapeExpr> {
+fn dot(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, (_, _)) = (tws0, char('.')).parse(i)?;
     Ok((i, ShapeExpr::any()))
 }
@@ -384,16 +384,16 @@ fn shape_or_ref<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
 }
 
 /// `[22] inlineShapeOrRef ::= inlineShapeDefinition | shapeRef`
-fn inline_shape_or_ref(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_or_ref(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     alt((inline_shape_definition, map(shape_ref, ShapeExpr::Ref))).parse(i)
 }
 
 /// `[23] shapeRef ::= ATPNAME_LN | ATPNAME_NS | '@' shapeExprLabel`
-fn shape_ref(i: Span) -> IRes<ShapeExprLabel> {
+fn shape_ref(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     alt((at_pname_ln, at_pname_ns, at_shape_expr_label)).parse(i)
 }
 
-fn at_shape_expr_label(i: Span) -> IRes<ShapeExprLabel> {
+fn at_shape_expr_label(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, (_, label)) = (char('@'), shape_expr_label).parse(i)?;
     Ok((i, label))
 }
@@ -442,7 +442,7 @@ fn value_set_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
 }
 
 /// `from [24] numeric_facets = numericFacet+`
-fn numeric_facets(i: Span) -> IRes<NodeConstraint> {
+fn numeric_facets(i: Span<'_>) -> IRes<'_, NodeConstraint> {
     map(many1(numeric_facet()), |ns| NodeConstraint::new().with_xsfacets(ns)).parse(i)
 }
 
@@ -451,12 +451,12 @@ fn facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Vec<XsFacet>> {
 }
 
 /// `[25] nonLitNodeConstraint ::= nonLiteralKind stringFacet* | stringFacet+`
-fn non_lit_node_constraint(i: Span) -> IRes<NodeConstraint> {
+fn non_lit_node_constraint(i: Span<'_>) -> IRes<'_, NodeConstraint> {
     alt((non_literal_kind_string_facets, string_facets)).parse(i)
 }
 
 /// `from [25] non_literal_kind_string-facets = nonLiteralKind stringFacet* `
-fn non_literal_kind_string_facets(i: Span) -> IRes<NodeConstraint> {
+fn non_literal_kind_string_facets(i: Span<'_>) -> IRes<'_, NodeConstraint> {
     let (i, (kind, facets)) = (non_literal_kind, many0(string_facet)).parse(i)?;
     let mut nc = NodeConstraint::new().with_node_kind(kind);
     if !facets.is_empty() {
@@ -466,13 +466,13 @@ fn non_literal_kind_string_facets(i: Span) -> IRes<NodeConstraint> {
 }
 
 /// `from [25] string_facets = string_facet+`
-fn string_facets(i: Span) -> IRes<NodeConstraint> {
+fn string_facets(i: Span<'_>) -> IRes<'_, NodeConstraint> {
     let (i, facets) = many1(string_facet).parse(i)?;
     Ok((i, NodeConstraint::new().with_xsfacets(facets)))
 }
 
 /// `[26] nonLiteralKind ::= "IRI" | "BNODE" | "NONLITERAL"`
-fn non_literal_kind(i: Span) -> IRes<NodeKind> {
+fn non_literal_kind(i: Span<'_>) -> IRes<'_, NodeKind> {
     alt((
         map(token_tws_no_case("IRI"), |_| NodeKind::Iri),
         map(token_tws_no_case("BNODE"), |_| NodeKind::BNode),
@@ -487,7 +487,7 @@ fn xs_facet<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, XsFacet> {
 }
 
 /// `[28] stringFacet ::= stringLength INTEGER | REGEXP`
-fn string_facet(i: Span) -> IRes<XsFacet> {
+fn string_facet(i: Span<'_>) -> IRes<'_, XsFacet> {
     preceded(
         tws0,
         alt((
@@ -499,26 +499,26 @@ fn string_facet(i: Span) -> IRes<XsFacet> {
 }
 
 // `[29]   	stringLength	   ::=   	"LENGTH" | "MINLENGTH" | "MAXLENGTH"`
-fn string_length(i: Span) -> IRes<XsFacet> {
+fn string_length(i: Span<'_>) -> IRes<'_, XsFacet> {
     alt((min_length, max_length, length)).parse(i)
 }
 
-fn min_length(i: Span) -> IRes<XsFacet> {
+fn min_length(i: Span<'_>) -> IRes<'_, XsFacet> {
     let (i, (_, _, n)) = (keyword_no_case("MINLENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::min_length(n)))
 }
 
-fn max_length(i: Span) -> IRes<XsFacet> {
+fn max_length(i: Span<'_>) -> IRes<'_, XsFacet> {
     let (i, (_, _, n)) = (keyword_no_case("MAXLENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::max_length(n)))
 }
 
-fn length(i: Span) -> IRes<XsFacet> {
+fn length(i: Span<'_>) -> IRes<'_, XsFacet> {
     let (i, (_, _, n)) = (keyword_no_case("LENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::length(n)))
 }
 
-fn pos_integer(i: Span) -> IRes<usize> {
+fn pos_integer(i: Span<'_>) -> IRes<'_, usize> {
     let (i, n) = integer()(i)?;
     let u: usize;
     if n < 0 {
@@ -560,7 +560,7 @@ fn numeric_length_int<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, XsFacet> {
     }
 }
 
-fn numeric_length(i: Span) -> IRes<NumericLength> {
+fn numeric_length(i: Span<'_>) -> IRes<'_, NumericLength> {
     alt((
         map(token_tws_no_case("TOTALDIGITS"), |_| NumericLength::TotalDigits),
         map(token_tws_no_case("FRACTIONDIGITS"), |_| NumericLength::FractionDigits),
@@ -569,7 +569,7 @@ fn numeric_length(i: Span) -> IRes<NumericLength> {
 }
 
 /// `[31] numericRange ::= "MININCLUSIVE" | "MINEXCLUSIVE" | "MAXINCLUSIVE" | "MAXEXCLUSIVE"`
-fn numeric_range(i: Span) -> IRes<NumericRange> {
+fn numeric_range(i: Span<'_>) -> IRes<'_, NumericRange> {
     alt((
         map(token_tws_no_case("MININCLUSIVE"), |_| NumericRange::MinInclusive),
         map(token_tws_no_case("MAXINCLUSIVE"), |_| NumericRange::MaxInclusive),
@@ -634,7 +634,7 @@ fn shape_definition<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
 }
 
 /// `[34] inlineShapeDefinition ::= qualifiers '{' tripleExpression? '}'`
-fn inline_shape_definition(i: Span) -> IRes<ShapeExpr> {
+fn inline_shape_definition(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, (qualifiers, _, maybe_triple_expr, _)) =
         (qualifiers(), token_tws("{"), maybe_triple_expr(), token_tws("}")).parse(i)?;
     let closed = if qualifiers.contains(&Qualifier::Closed) {
@@ -664,7 +664,7 @@ fn maybe_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<TripleExpr
     move |i| alt((map(triple_expression(), Some), map(tws0, |_| None))).parse(i)
 }
 
-fn annotations(i: Span) -> IRes<Vec<Annotation>> {
+fn annotations(i: Span<'_>) -> IRes<'_, Vec<Annotation>> {
     many0(annotation()).parse(i)
 }
 
@@ -742,7 +742,7 @@ fn multi_element_one_of<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 }
 
 /// From [38] rest_group_triple_expr = ('|' groupTripleExpr)+
-fn rest_group_triple_expr(i: Span) -> IRes<Vec<TripleExpr>> {
+fn rest_group_triple_expr(i: Span<'_>) -> IRes<'_, Vec<TripleExpr>> {
     let (i, vs) = many1((token_tws("|"), group_triple_expr())).parse(i)?;
     let mut tes = Vec::new();
     for v in vs {
@@ -758,13 +758,13 @@ fn group_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 }
 
 /// `[41] singleElementGroup ::= unaryTripleExpr ';'?`
-fn single_element_group(i: Span) -> IRes<TripleExpr> {
+fn single_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
     let (i, (te, _, _)) = (unary_triple_expr(), tws0, opt(char(';'))).parse(i)?;
     Ok((i, te))
 }
 
 /// `[42] multiElementGroup ::= unaryTripleExpr (';' unaryTripleExpr)+ ';'?`
-fn multi_element_group(i: Span) -> IRes<TripleExpr> {
+fn multi_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
     let (i, (te1, _, tes, _, _)) =
         (unary_triple_expr(), tws0, rest_unary_triple_expr, tws0, opt(char(';'))).parse(i)?;
     let mut rs = vec![te1];
@@ -776,7 +776,7 @@ fn multi_element_group(i: Span) -> IRes<TripleExpr> {
 }
 
 /// From [42] rest_unary_triple_expr = (';' unaryTripleExpr)+
-fn rest_unary_triple_expr(i: Span) -> IRes<Vec<TripleExpr>> {
+fn rest_unary_triple_expr(i: Span<'_>) -> IRes<'_, Vec<TripleExpr>> {
     let (i, vs) = many1((token_tws(";"), unary_triple_expr())).parse(i)?;
     let mut tes = Vec::new();
     for v in vs {
@@ -796,7 +796,7 @@ fn unary_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 }
 
 /// From [41] unary_triple_expr_opt1 = ('$' tripleExprLabel)? (tripleConstraint | bracketedTripleExpr)
-fn unary_triple_expr_opt1(i: Span) -> IRes<TripleExpr> {
+fn unary_triple_expr_opt1(i: Span<'_>) -> IRes<'_, TripleExpr> {
     let (i, (id, _, te)) = (
         triple_expr_label_opt,
         tws0,
@@ -811,7 +811,7 @@ fn unary_triple_expr_opt1(i: Span) -> IRes<TripleExpr> {
 }
 
 // From unary_triple_expr_opt1
-fn triple_expr_label_opt(i: Span) -> IRes<Option<TripleExprLabel>> {
+fn triple_expr_label_opt(i: Span<'_>) -> IRes<'_, Option<TripleExprLabel>> {
     let (i, maybe_ts) = opt((char('$'), tws0, triple_expr_label)).parse(i)?;
     let maybe_label = maybe_ts.map(|(_, _, r)| r);
     Ok((i, maybe_label))
@@ -893,19 +893,19 @@ fn triple_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     )
 }
 
-fn sense_flags(i: Span) -> IRes<SenseFlags> {
+fn sense_flags(i: Span<'_>) -> IRes<'_, SenseFlags> {
     alt((sense_flags_negated, sense_flags_inverse)).parse(i)
 }
 
-fn negated(i: Span) -> IRes<Span> {
+fn negated(i: Span<'_>) -> IRes<'_, Span<'_>> {
     token_tws("!")(i)
 }
 
-fn inverse(i: Span) -> IRes<Span> {
+fn inverse(i: Span<'_>) -> IRes<'_, Span<'_>> {
     token_tws("^")(i)
 }
 
-fn sense_flags_negated(i: Span) -> IRes<SenseFlags> {
+fn sense_flags_negated(i: Span<'_>) -> IRes<'_, SenseFlags> {
     let (i, (_, maybe_inverse)) = (negated, opt(inverse)).parse(i)?;
     let inverse = maybe_inverse.map(|_| true);
     Ok((
@@ -917,7 +917,7 @@ fn sense_flags_negated(i: Span) -> IRes<SenseFlags> {
     ))
 }
 
-fn sense_flags_inverse(i: Span) -> IRes<SenseFlags> {
+fn sense_flags_inverse(i: Span<'_>) -> IRes<'_, SenseFlags> {
     let (i, (_, maybe_negated)) = (inverse, opt(negated)).parse(i)?;
     let negated = maybe_negated.map(|_| true);
     Ok((
@@ -937,17 +937,17 @@ fn cardinality<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Cardinality> {
     )
 }
 
-fn plus(i: Span) -> IRes<Cardinality> {
+fn plus(i: Span<'_>) -> IRes<'_, Cardinality> {
     let (i, _) = char('+')(i)?;
     Ok((i, Cardinality::plus()))
 }
 
-fn star(i: Span) -> IRes<Cardinality> {
+fn star(i: Span<'_>) -> IRes<'_, Cardinality> {
     let (i, _) = char('*')(i)?;
     Ok((i, Cardinality::star()))
 }
 
-fn optional(i: Span) -> IRes<Cardinality> {
+fn optional(i: Span<'_>) -> IRes<'_, Cardinality> {
     let (i, _) = char('?')(i)?;
     Ok((i, Cardinality::optional()))
 }
@@ -1001,7 +1001,7 @@ fn exclusion_plus<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
 }
 
 /// `[51] iriRange ::= iri ('~' exclusion*)?`
-fn iri_range(i: Span) -> IRes<ValueSetValue> {
+fn iri_range(i: Span<'_>) -> IRes<'_, ValueSetValue> {
     let (i, (iri, _, maybe_stem)) = (iri, tws0, opt(tilde_iri_exclusion)).parse(i)?;
     let value = match maybe_stem {
         None => ValueSetValue::iri(iri),
@@ -1019,18 +1019,18 @@ fn iri_range(i: Span) -> IRes<ValueSetValue> {
     Ok((i, value))
 }
 
-fn tilde_iri_exclusion(i: Span) -> IRes<Vec<IriExclusion>> {
+fn tilde_iri_exclusion(i: Span<'_>) -> IRes<'_, Vec<IriExclusion>> {
     let (i, (_, _, es)) = (char('~'), tws0, many0(iri_exclusion)).parse(i)?;
     Ok((i, es))
 }
 
-fn tilde_literal_exclusion(i: Span) -> IRes<Vec<LiteralExclusion>> {
+fn tilde_literal_exclusion(i: Span<'_>) -> IRes<'_, Vec<LiteralExclusion>> {
     let (i, (_, es)) = (token_tws("~"), many0(literal_exclusion)).parse(i)?;
     Ok((i, es))
 }
 
 /// `[52] exclusion ::= '-' (iri | literal | LANGTAG) '~'?`
-fn iri_exclusion(i: Span) -> IRes<IriExclusion> {
+fn iri_exclusion(i: Span<'_>) -> IRes<'_, IriExclusion> {
     let (i, (_, iri, _, maybe_tilde)) = (token_tws("-"), iri, tws0, opt(token_tws("~"))).parse(i)?;
     let iri_exc = match maybe_tilde {
         None => IriExclusion::Iri(iri),
@@ -1076,7 +1076,7 @@ fn dash<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Span<'a>> {
 }
 
 /// `[54] literalExclusion ::= '-' literal '~'?`
-fn literal_exclusion(i: Span) -> IRes<LiteralExclusion> {
+fn literal_exclusion(i: Span<'_>) -> IRes<'_, LiteralExclusion> {
     let (i, (_, literal, maybe_tilde)) = (dash(), literal(), opt(tilde())).parse(i)?;
     let le = match maybe_tilde {
         Some(_) => LiteralExclusion::LiteralStem(literal.lexical_form()),
@@ -1141,12 +1141,12 @@ fn language_range2<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
 }
 
 /// `from [55] language_exclusions = languageExclusion*`
-fn language_exclusions(i: Span) -> IRes<Vec<LanguageExclusion>> {
+fn language_exclusions(i: Span<'_>) -> IRes<'_, Vec<LanguageExclusion>> {
     many0(language_exclusion).parse(i)
 }
 
 /// `[56] languageExclusion ::= '-' LANGTAG '~'?`
-fn language_exclusion(i: Span) -> IRes<LanguageExclusion> {
+fn language_exclusion(i: Span<'_>) -> IRes<'_, LanguageExclusion> {
     let (i, (_, lang, _, maybe_tilde)) = (token_tws("-"), lang_tag, tws0, opt(token_tws("~"))).parse(i)?;
     let lang_exc = match maybe_tilde {
         None => LanguageExclusion::Language(lang),
@@ -1186,7 +1186,7 @@ fn iri_or_literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ObjectValue> {
 }
 
 /// `[59] semanticActions ::= codeDecl*`
-fn semantic_actions(i: Span) -> IRes<Option<Vec<SemAct>>> {
+fn semantic_actions(i: Span<'_>) -> IRes<'_, Option<Vec<SemAct>>> {
     let (i, sas) = many0(code_decl()).parse(i)?;
     if sas.is_empty() {
         Ok((i, None))
@@ -1207,12 +1207,12 @@ fn code_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, SemAct> {
     )
 }
 
-fn code_or_percent(i: Span) -> IRes<Option<String>> {
+fn code_or_percent(i: Span<'_>) -> IRes<'_, Option<String>> {
     let (i, maybe_code) = alt((code(), percent_code)).parse(i)?;
     Ok((i, maybe_code))
 }
 
-fn percent_code(i: Span) -> IRes<Option<String>> {
+fn percent_code(i: Span<'_>) -> IRes<'_, Option<String>> {
     let (i, _) = char('%')(i)?;
     Ok((i, None))
 }
@@ -1227,11 +1227,11 @@ pub fn literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ConcreteLiteral> {
 
 /// Parse a numeric literal as a DatatypeLiteral, preserving the original lexical form.
 /// Order matters: try double before decimal before integer to avoid partial matches.
-fn numeric_literal_datatype(i: Span) -> IRes<ConcreteLiteral> {
+fn numeric_literal_datatype(i: Span<'_>) -> IRes<'_, ConcreteLiteral> {
     alt((double_raw, decimal_raw, integer_raw)).parse(i)
 }
 
-fn double_raw(i: Span) -> IRes<ConcreteLiteral> {
+fn double_raw(i: Span<'_>) -> IRes<'_, ConcreteLiteral> {
     let (i, s) = recognize(preceded(
         opt(sign),
         alt((
@@ -1250,7 +1250,7 @@ fn double_raw(i: Span) -> IRes<ConcreteLiteral> {
     ))
 }
 
-fn decimal_raw(i: Span) -> IRes<ConcreteLiteral> {
+fn decimal_raw(i: Span<'_>) -> IRes<'_, ConcreteLiteral> {
     let (i, s) = recognize((opt(sign), digit0, char('.'), digit1)).parse(i)?;
     Ok((
         i,
@@ -1261,7 +1261,7 @@ fn decimal_raw(i: Span) -> IRes<ConcreteLiteral> {
     ))
 }
 
-fn integer_raw(i: Span) -> IRes<ConcreteLiteral> {
+fn integer_raw(i: Span<'_>) -> IRes<'_, ConcreteLiteral> {
     let (i, s) = recognize((opt(one_of("+-")), digit1)).parse(i)?;
     Ok((
         i,
@@ -1312,11 +1312,11 @@ fn integer_literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NumericLiteral> {
     )
 }
 
-fn boolean_literal(i: Span) -> IRes<ConcreteLiteral> {
+fn boolean_literal(i: Span<'_>) -> IRes<'_, ConcreteLiteral> {
     map(boolean_value, ConcreteLiteral::boolean).parse(i)
 }
 
-fn boolean_value(i: Span) -> IRes<bool> {
+fn boolean_value(i: Span<'_>) -> IRes<'_, bool> {
     alt((map(token_tws("true"), |_| true), map(token_tws("false"), |_| false))).parse(i)
 }
 
@@ -1345,7 +1345,7 @@ fn rdf_literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ConcreteLiteral> {
 }
 
 /// ``
-fn datatype_iri(i: Span) -> IRes<IriRef> {
+fn datatype_iri(i: Span<'_>) -> IRes<'_, IriRef> {
     iri(i)
 }
 
@@ -1366,7 +1366,7 @@ pub fn string<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, String> {
     )
 }
 
-fn string_literal2(i: Span) -> IRes<String> {
+fn string_literal2(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = delimited(
         token(r#"""#),
         cut(many0(alt((none_of(REQUIRES_ESCAPE), echar, uchar)))),
@@ -1395,7 +1395,7 @@ fn single_quote_char<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, char> {
 }
 
 /// `[158s] <STRING_LITERAL_LONG1> ::= "'''" ( ("'" | "''")? ([^\\'\\] | ECHAR | UCHAR) )* "'''"`
-fn string_literal_long1(i: Span) -> IRes<String> {
+fn string_literal_long1(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = delimited(
         token("'''"),
         cut(many0(alt((none_of(r"'\"), echar, uchar)))),
@@ -1407,7 +1407,7 @@ fn string_literal_long1(i: Span) -> IRes<String> {
 }
 
 /// `[159s] <STRING_LITERAL_LONG2> ::= '"""' ( ('"' | '""')? ([^\"\\] | ECHAR | UCHAR) )* '"""'`
-fn string_literal_long2(i: Span) -> IRes<String> {
+fn string_literal_long2(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = delimited(
         token(r#"""""#),
         cut(many0(alt((none_of(r#""\"#), echar, uchar)))),
@@ -1418,19 +1418,19 @@ fn string_literal_long2(i: Span) -> IRes<String> {
     Ok((i, str))
 }
 
-pub fn hex(input: Span) -> IRes<Span> {
+pub fn hex(input: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize(one_of(HEXDIGIT)).parse(input)
 }
 
 pub static HEX: &Lazy<Regex> = regex!("[0123456789ABCDEFabcdef]");
 
-pub fn hex_refactor(input: Span) -> IRes<Span> {
+pub fn hex_refactor(input: Span<'_>) -> IRes<'_, Span<'_>> {
     re_find(HEX)(input)
 }
 
 use rudof_rdf::rdf_core::vocabs::RdfVocab;
 
-pub fn re_find(re: &Lazy<Regex>) -> impl Fn(Span) -> IRes<Span> {
+pub fn re_find(re: &Lazy<Regex>) -> impl Fn(Span<'_>) -> IRes<'_, Span<'_>> {
     move |i| {
         let str = i.fragment();
         if let Some(m) = re.find(str) {
@@ -1459,7 +1459,7 @@ const REQUIRES_ESCAPE_SINGLE_QUOTE: &str = "\u{27}\u{5C}\u{0A}\u{0D}";
 
 /// `[26t] <UCHAR> ::= "\\u" HEX HEX HEX HEX`
 /// `          | "\\U" HEX HEX HEX HEX HEX HEX HEX HEX`
-fn uchar(i: Span) -> IRes<char> {
+fn uchar(i: Span<'_>) -> IRes<'_, char> {
     let (i, str) = recognize(alt((
         preceded(token(r"\u"), count(hex, 4)),
         preceded(token(r"\U"), count(hex, 8)),
@@ -1471,7 +1471,7 @@ fn uchar(i: Span) -> IRes<char> {
 
 /// `[160s] <ECHAR> ::= "\\" [tbnrf\\\"\\']`
 /// Escaped chars. The unicode chars come from Turtle https://www.w3.org/TR/turtle/#string
-fn echar(i: Span) -> IRes<char> {
+fn echar(i: Span<'_>) -> IRes<'_, char> {
     let (i, c) = preceded(token(r"\"), one_of(r#"tbnrf"'\"#)).parse(i)?;
     let c = match c {
         't' => '\t',
@@ -1488,7 +1488,7 @@ fn echar(i: Span) -> IRes<char> {
 }
 
 /// `[145s] <LANGTAG> ::= "@" ([a-zA-Z])+ ("-" ([a-zA-Z0-9])+)*`
-fn lang_tag(i: Span) -> IRes<Lang> {
+fn lang_tag(i: Span<'_>) -> IRes<'_, Lang> {
     let (i, lang_str) = preceded(
         token("@"),
         recognize((alpha1, many0(preceded(token("-"), alphanumeric1)))),
@@ -1504,33 +1504,33 @@ fn lang_tag(i: Span) -> IRes<Lang> {
 }
 
 /// `[61] predicate ::= iri | RDF_TYPE`
-fn predicate(i: Span) -> IRes<IriRef> {
+fn predicate(i: Span<'_>) -> IRes<'_, IriRef> {
     alt((iri, rdf_type)).parse(i)
 }
 
 /// `[62] datatype ::= iri`
-fn datatype(i: Span) -> IRes<NodeConstraint> {
+fn datatype(i: Span<'_>) -> IRes<'_, NodeConstraint> {
     let (i, iri_ref) = iri(i)?;
     Ok((i, NodeConstraint::new().with_datatype(iri_ref)))
 }
 
 /// `[63] shapeExprLabel ::= iri | blankNode`
-pub(crate) fn shape_expr_label(i: Span) -> IRes<ShapeExprLabel> {
+pub(crate) fn shape_expr_label(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, ref_) = alt((iri_as_ref, blank_node_ref)).parse(i)?;
     Ok((i, ref_))
 }
-fn iri_as_ref(i: Span) -> IRes<ShapeExprLabel> {
+fn iri_as_ref(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, iri_ref) = iri(i)?;
     Ok((i, ShapeExprLabel::iri_ref(iri_ref)))
 }
 
-fn blank_node_ref(i: Span) -> IRes<ShapeExprLabel> {
+fn blank_node_ref(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, bn) = blank_node(i)?;
     Ok((i, ShapeExprLabel::bnode(bn)))
 }
 
 /// `[64] tripleExprLabel ::= iri | blankNode`
-fn triple_expr_label(i: Span) -> IRes<TripleExprLabel> {
+fn triple_expr_label(i: Span<'_>) -> IRes<'_, TripleExprLabel> {
     alt((
         map(iri, |value| TripleExprLabel::IriRef { value }),
         map(blank_node, |value| TripleExprLabel::BNode { value }),
@@ -1601,7 +1601,7 @@ fn code<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<String>> {
 }*/
 
 /// from [67] code_str = ([^%\\] | "\\" [%\\] | UCHAR)*
-fn code_str(i: Span) -> IRes<String> {
+fn code_str(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = many0(alt((none_of(REQUIRES_ESCAPE_CODE), escaped_code, uchar))).parse(i)?;
     let str = chars.iter().collect();
     Ok((i, str))
@@ -1612,7 +1612,7 @@ fn code_str(i: Span) -> IRes<String> {
 const REQUIRES_ESCAPE_CODE: &str = "%\u{5C}";
 
 /// from [67] escaped_code = "\\" [%\\]
-fn escaped_code(i: Span) -> IRes<char> {
+fn escaped_code(i: Span<'_>) -> IRes<'_, char> {
     let (i, c) = preceded(token(r"\"), one_of(r#"%\"#)).parse(i)?;
     Ok((i, c))
 }
@@ -1649,26 +1649,26 @@ fn rest_range<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<i32>> {
 }
 
 /// From rest_range, integer_or_star = INTEGER | "*"
-fn integer_or_star(i: Span) -> IRes<i32> {
+fn integer_or_star(i: Span<'_>) -> IRes<'_, i32> {
     alt((map(integer(), |n| n as i32), map(token_tws("*"), |_| -1))).parse(i)
 }
 
 /// `[69] <RDF_TYPE> ::= "a"`
-fn rdf_type(i: Span) -> IRes<IriRef> {
+fn rdf_type(i: Span<'_>) -> IRes<'_, IriRef> {
     let (i, _) = tag("a")(i)?;
     let rdf_type = IriRef::iri(RdfVocab::rdf_type());
     Ok((i, rdf_type))
 }
 
 /// `[70] <ATPNAME_NS> ::= "@" PNAME_NS`
-fn at_pname_ns(i: Span) -> IRes<ShapeExprLabel> {
+fn at_pname_ns(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, (_, _, pname)) = (char('@'), tws0, pname_ns_iri_ref).parse(i)?;
     let label = ShapeExprLabel::iri_ref(pname);
     Ok((i, label))
 }
 
 /// `[71] <ATPNAME_LN> ::= "@" PNAME_LN`
-fn at_pname_ln(i: Span) -> IRes<ShapeExprLabel> {
+fn at_pname_ln(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
     let (i, (_, _, pname_ln)) = (char('@'), tws0, pname_ln).parse(i)?;
     Ok((i, ShapeExprLabel::iri_ref(pname_ln)))
 }
@@ -1677,7 +1677,7 @@ fn at_pname_ln(i: Span) -> IRes<ShapeExprLabel> {
 /// | '\\' [nrt\\|.?*+(){}$-\[\]^/]
 /// | UCHAR
 /// )+ '/' [smix]*`
-fn regexp(i: Span) -> IRes<Pattern> {
+fn regexp(i: Span<'_>) -> IRes<'_, Pattern> {
     let (i, (_, str, _, flags)) = (char('/'), pattern, cut(char('/')), flags).parse(i)?;
     let flags = flags.fragment();
     let flags = if flags.is_empty() {
@@ -1742,7 +1742,7 @@ fn unescape_pattern(str: &str) -> String {
 }
 
 /// [72b] from [72] pattern = ([^/\\\n\r] | '\\' [nrt\\|.?*+(){}$-\[\]^/] | UCHAR) +
-fn pattern(i: Span) -> IRes<String> {
+fn pattern(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = many1(alt((
         map(none_of(REQUIRES_ESCAPE_PATTERN), |c| vec![c]),
         escaped_pattern,
@@ -1754,7 +1754,7 @@ fn pattern(i: Span) -> IRes<String> {
 }
 
 /// from [72b] escaped_pattern = '\\' [nrt\\|.?*+(){}$-\[\]^/]
-fn escaped_pattern(i: Span) -> IRes<Vec<char>> {
+fn escaped_pattern(i: Span<'_>) -> IRes<'_, Vec<char>> {
     let (i, c) = preceded(token(r"\"), one_of(r#"nrt\|.?*+(){}$-[]^/"#)).parse(i)?;
     Ok((i, vec!['\\', c]))
 }
@@ -1764,16 +1764,16 @@ fn escaped_pattern(i: Span) -> IRes<Vec<char>> {
 const REQUIRES_ESCAPE_PATTERN: &str = "\u{2F}\u{5C}\u{0A}\u{0D}";
 
 /// `from [72] flags = [smix]*`
-fn flags(i: Span) -> IRes<Span> {
+fn flags(i: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize(many0(alt((char('s'), char('m'), char('i'), char('x'))))).parse(i)
 }
 
 /// `[136s] iri ::= IRIREF | prefixedName`
-pub(crate) fn iri(i: Span) -> IRes<IriRef> {
+pub(crate) fn iri(i: Span<'_>) -> IRes<'_, IriRef> {
     alt((iri_ref_s, prefixed_name())).parse(i)
 }
 
-fn iri_ref_s(i: Span) -> IRes<IriRef> {
+fn iri_ref_s(i: Span<'_>) -> IRes<'_, IriRef> {
     let (i, iri) = iri_ref(i)?;
     Ok((i, iri.into()))
 }
@@ -1805,13 +1805,13 @@ fn prefixed_name_refactor<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, IriRef> {
 }
 */
 
-fn pname_ns_iri_ref(i: Span) -> IRes<IriRef> {
+fn pname_ns_iri_ref(i: Span<'_>) -> IRes<'_, IriRef> {
     let (i, pname_ns) = pname_ns(i)?;
     Ok((i, IriRef::prefixed(*pname_ns.fragment(), "")))
 }
 
 /// `[138s] blankNode ::= BLANK_NODE_LABEL`
-pub(crate) fn blank_node(i: Span) -> IRes<BNode> {
+pub(crate) fn blank_node(i: Span<'_>) -> IRes<'_, BNode> {
     map(blank_node_label, BNode::new).parse(i)
 }
 
@@ -1835,14 +1835,14 @@ fn is_pn_chars_or_dot(c: char) -> bool {
 /// The rest of a blank node label: `PN_CHARS` and dots, but not ending with a
 /// dot. The dots at the end are not part of the label (in `_:b. `, the label is
 /// `b`), so they are given back to the input.
-fn blank_node_label2(src: Span) -> IRes<()> {
+fn blank_node_label2(src: Span<'_>) -> IRes<'_, ()> {
     let (_, m) = blank_node_label3(src)?;
     let keep = m.fragment().trim_end_matches('.').len();
     let (left, _label) = src.take_split(keep);
     Ok((left, ()))
 }
 
-fn blank_node_label3(i: Span) -> IRes<Span> {
+fn blank_node_label3(i: Span<'_>) -> IRes<'_, Span<'_>> {
     take_while(is_pn_chars_or_dot)(i)
 }
 
@@ -1863,7 +1863,7 @@ fn integer<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, i128> {
 }
 
 /// `[20t] <DECIMAL> ::= [+-]? [0-9]* "." [0-9]+`
-fn decimal(i: Span) -> IRes<NumericLiteral> {
+fn decimal(i: Span<'_>) -> IRes<'_, NumericLiteral> {
     map_res(
         pair(recognize(preceded(opt(sign), digit0)), preceded(token("."), digit1)),
         |(whole, fraction)| {
@@ -1882,7 +1882,7 @@ fn decimal(i: Span) -> IRes<NumericLiteral> {
 }
 
 /// `[21t] <DOUBLE> ::= [+-]? ([0-9]+ "." [0-9]* EXPONENT | "."? [0-9]+ EXPONENT)`
-fn double(i: Span) -> IRes<f64> {
+fn double(i: Span<'_>) -> IRes<'_, f64> {
     map_res(
         recognize(preceded(
             opt(sign),
@@ -1897,20 +1897,20 @@ fn double(i: Span) -> IRes<f64> {
     .parse(i)
 }
 
-fn exponent(input: Span) -> IRes<Span> {
+fn exponent(input: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize((one_of("eE"), opt(sign), digit1)).parse(input)
 }
 
-fn sign(input: Span) -> IRes<Span> {
+fn sign(input: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize(one_of("+-")).parse(input)
 }
 
-fn digits(i: Span) -> IRes<i128> {
-    map_res(digit1, |number: Span| number.parse::<i128>()).parse(i)
+fn digits(i: Span<'_>) -> IRes<'_, i128> {
+    map_res(digit1, |number: Span<'_>| number.parse::<i128>()).parse(i)
 }
 
 /// `[141s] <PNAME_LN> ::= PNAME_NS PN_LOCAL`
-fn pname_ln(i: Span) -> IRes<IriRef> {
+fn pname_ln(i: Span<'_>) -> IRes<'_, IriRef> {
     // This code is different here: https://github.com/vandenoever/rome/blob/047cf54def2aaac75ac4b9adbef08a9d010689bd/src/io/turtle/grammar.rs#L293
     let (i, (prefix, local)) = (pname_ns, pn_local).parse(i)?;
     Ok((i, IriRef::prefixed(*prefix.fragment(), local)))
@@ -1926,7 +1926,7 @@ fn is_pn_local_start(c: char) -> bool {
     c == ':' || is_digit(c) || is_pn_chars_u(c)
 }
 
-fn pn_local2(src: Span) -> IRes<()> {
+fn pn_local2(src: Span<'_>) -> IRes<'_, ()> {
     match pn_local3(src) {
         Ok((left, m)) => {
             // if last is a '.', remove that
@@ -1944,11 +1944,11 @@ fn pn_local2(src: Span) -> IRes<()> {
     }
 }
 
-fn pn_local3(i: Span) -> IRes<Span> {
+fn pn_local3(i: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize(many0(alt((pn_chars_colon, plx, char_dot)))).parse(i)
 }
 
-fn pn_chars_colon(i: Span) -> IRes<Span> {
+fn pn_chars_colon(i: Span<'_>) -> IRes<'_, Span<'_>> {
     take_while1(is_pn_chars_colon)(i)
 }
 
@@ -1956,18 +1956,18 @@ fn is_pn_chars_colon(c: char) -> bool {
     c == ':' || is_pn_chars(c)
 }
 
-fn plx(i: Span) -> IRes<Span> {
+fn plx(i: Span<'_>) -> IRes<'_, Span<'_>> {
     alt((percent, pn_local_esc)).parse(i)
 }
 
 /// ShEx rule
 /// `[173s] <PN_LOCAL_ESC> ::= "\\" ( "_" | "~" | "." | "-" | "!" | "$" | "&" | "'" |
 ///             "(" | ")" | "*" | "+" | "," | ";" | "=" | "/" | "?" | "#" | "@" | "%" )``
-fn pn_local_esc(i: Span) -> IRes<Span> {
+fn pn_local_esc(i: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize((char('\\'), one_if(|c| "_~.-!$&'()*+,;=/?#@%".contains(c)))).parse(i)
 }
 
-fn percent(i: Span) -> IRes<Span> {
+fn percent(i: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize((char('%'), one_if(is_hex), one_if(is_hex))).parse(i)
 }
 
@@ -1977,7 +1977,7 @@ fn is_hex(c: char) -> bool {
 
 /// `[18t] <IRIREF> ::= "<" ([^#0000- <>\"{}|^`\\] | UCHAR)* ">"`
 /// iri_chars = ([^#0000- <>\"{}|^`\\] | UCHAR)*
-fn iri_ref(i: Span) -> IRes<IriS> {
+fn iri_ref(i: Span<'_>) -> IRes<'_, IriS> {
     let (i, str) = delimited(
         char('<'),
         // take_while(is_iri_ref),
@@ -1991,7 +1991,7 @@ fn iri_ref(i: Span) -> IRes<IriS> {
 /*
 /// `[18t] <IRIREF> ::= "<" ([^#0000- <>\"{}|^`\\] | UCHAR)* ">"`
 /// iri_chars = ([^#0000- <>\"{}|^`\\] | UCHAR)*
-fn iri_ref_or_str(i: Span) -> IRes<IriOrStr> {
+fn iri_ref_or_str(i: Span<'_>) -> IRes<'_, IriOrStr> {
     let (i, str) = delimited(
         char('<'),
         // take_while(is_iri_ref),
@@ -2002,14 +2002,14 @@ fn iri_ref_or_str(i: Span) -> IRes<IriOrStr> {
 }*/
 
 /// `iri_chars = ([^#0000- <>\"{}|^`\\] | UCHAR)*`
-fn iri_chars(i: Span) -> IRes<String> {
+fn iri_chars(i: Span<'_>) -> IRes<'_, String> {
     let (i, chars) = many0(iri_char).parse(i)?;
     let s: String = chars.iter().collect();
     Ok((i, s))
 }
 
 /// `iri_chars = [^#0000- <>\"{}|^`\\] | UCHAR`
-fn iri_char(i: Span) -> IRes<char> {
+fn iri_char(i: Span<'_>) -> IRes<'_, char> {
     let (i, char) = alt((iri_chr, uchar)).parse(i)?;
     Ok((i, char))
 }
@@ -2074,7 +2074,7 @@ fn unescape_uchar(str: &str) -> Result<char, UCharError> {
 }
 
 /// `iri_chr = [^#0000- <>\"{}|^`\\]`
-fn iri_chr(i: Span) -> IRes<char> {
+fn iri_chr(i: Span<'_>) -> IRes<'_, char> {
     satisfy(is_iri_ref)(i)
 }
 
@@ -2084,13 +2084,13 @@ fn is_iri_ref(chr: char) -> bool {
 }
 
 /// [140s] `<PNAME_NS> ::= PN_PREFIX? ":"`
-fn pname_ns(i: Span) -> IRes<Span> {
+fn pname_ns(i: Span<'_>) -> IRes<'_, Span<'_>> {
     let (i, (maybe_pn_prefix, _)) = (opt(pn_prefix), char(':')).parse(i)?;
     Ok((i, maybe_pn_prefix.unwrap_or(Span::from(""))))
 }
 
 /// [168s] `<PN_PREFIX> ::= PN_CHARS_BASE ( (PN_CHARS | ".")* PN_CHARS )?`
-fn pn_prefix(i: Span) -> IRes<Span> {
+fn pn_prefix(i: Span<'_>) -> IRes<'_, Span<'_>> {
     /*let (i, (pn_chars_base, maybe_rest)) = tuple((pn_chars_base, opt(rest_pn_prefix)))(i)?;
     let mut s: String = pn_chars_base.to_string();
     Ok((i, s.as_str()))*/
@@ -2102,11 +2102,11 @@ fn pn_prefix(i: Span) -> IRes<Span> {
     .parse(i)
 }
 
-fn rest_pn_chars(i: Span) -> IRes<Vec<Span>> {
+fn rest_pn_chars(i: Span<'_>) -> IRes<'_, Vec<Span<'_>>> {
     let (i, vs) = fold_many0(
         (char_dot, take_while1(is_pn_chars)),
         Vec::new,
-        |mut cs: Vec<Span>, (c, rs)| {
+        |mut cs: Vec<Span<'_>>, (c, rs)| {
             cs.push(c);
             cs.push(rs);
             cs
@@ -2116,22 +2116,22 @@ fn rest_pn_chars(i: Span) -> IRes<Vec<Span>> {
     Ok((i, vs))
 }
 
-/*fn pn_chars_base(i: Span) -> IRes<char> {
+/*fn pn_chars_base(i: Span<'_>) -> IRes<'_, char> {
     satisfy(is_pn_chars_base)(i)
 }
 
 /// From [168s] rest_pn_prefix = (PN_CHARS | ".")* PN_CHARS )
-fn rest_pn_prefix(i: Span) -> IRes<&str> {
+fn rest_pn_prefix(i: Span<'_>) -> IRes<'_, &str> {
     let (i, (vs, cs)) = tuple((many0(alt((pn_chars, char_dot))), pn_chars))(i)?;
     // TODO...collect vs
     Ok((i, cs.fragment()))
 }*/
 
-fn char_dot(i: Span) -> IRes<Span> {
+fn char_dot(i: Span<'_>) -> IRes<'_, Span<'_>> {
     recognize(char('.')).parse(i)
 }
 
-/*fn pn_chars(i: Span) -> IRes<Span> {
+/*fn pn_chars(i: Span<'_>) -> IRes<'_, Span<'_>> {
     one_if(is_pn_chars)(i)
 }*/
 

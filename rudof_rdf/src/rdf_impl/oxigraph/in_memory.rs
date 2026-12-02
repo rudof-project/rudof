@@ -1329,7 +1329,7 @@ fn rdf_type() -> OxNamedNode {
 /// # Returns
 ///
 /// A quad representing the triple in the specified graph.
-fn triple_to_quad(t: TripleRef, graph_name: GraphName) -> Quad {
+fn triple_to_quad(t: TripleRef<'_>, graph_name: GraphName) -> Quad {
     let subj: oxrdf::NamedOrBlankNode = t.subject.into();
     let pred: oxrdf::NamedNode = t.predicate.into();
     let obj: oxrdf::Term = t.object.into();
@@ -1352,7 +1352,7 @@ fn triple_to_quad(t: TripleRef, graph_name: GraphName) -> Quad {
 /// * `Ok(Some(value))` - Parsing succeeded
 /// * `Ok(None)` - Parsing failed in lax mode (skip this item)
 /// * `Err(error)` - Parsing failed in strict mode
-fn validate_triple_iris(triple: TripleRef) -> Result<(), String> {
+fn validate_triple_iris(triple: TripleRef<'_>) -> Result<(), String> {
     if let oxrdf::NamedOrBlankNodeRef::NamedNode(n) = triple.subject {
         OxNamedNode::new(n.as_str()).map_err(|e| e.to_string())?;
     }
@@ -1606,7 +1606,7 @@ impl QueryRDF for OxigraphInMemory {
 /// A vector of query solutions.
 #[cfg(feature = "sparql")]
 fn cnv_query_results(
-    query_results: QueryResults,
+    query_results: QueryResults<'_>,
 ) -> Result<Vec<QuerySolution<OxigraphInMemory>>, OxigraphInMemoryError> {
     let QueryResults::Solutions(solutions) = query_results else {
         return Ok(Vec::new());

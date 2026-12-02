@@ -125,7 +125,7 @@ impl<'de> Deserialize<'de> for Exclusion {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str("field of exclusion: `type` or `stem`")
                     }
 
@@ -152,7 +152,7 @@ impl<'de> Deserialize<'de> for Exclusion {
         impl<'de> Visitor<'de> for ExclusionVisitor {
             type Value = Exclusion;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("Exclusion value")
             }
 

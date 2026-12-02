@@ -91,7 +91,7 @@ impl<'de> Deserialize<'de> for Annotation {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str("`type` or `predicate` or `object` for annotation")
                     }
 
@@ -117,7 +117,7 @@ impl<'de> Deserialize<'de> for Annotation {
         impl<'de> Visitor<'de> for AnnotationVisitor {
             type Value = Annotation;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("struct Annotation")
             }
 

@@ -385,7 +385,7 @@ impl<'de> Deserialize<'de> for Stem {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str("stem value or wildcard with `type`")
                     }
 
@@ -411,7 +411,7 @@ impl<'de> Deserialize<'de> for Stem {
         impl<'de> Visitor<'de> for StemVisitor {
             type Value = Stem;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("stem value")
             }
 
@@ -498,7 +498,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str(
                             "field of value set value: `type` or `value` or `language` or `stem` or `exclusions`",
                         )
@@ -531,7 +531,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
         impl<'de> Visitor<'de> for ValueSetValueVisitor {
             type Value = ValueSetValue;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("ValueSet value")
             }
 

@@ -33,7 +33,7 @@ impl<'de> Deserialize<'de> for ContextEntryValue {
         impl<'de> de::Visitor<'de> for ContextEntryValueVisitor {
             type Value = ContextEntryValue;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("ContextEntryValue")
             }
 

@@ -103,7 +103,7 @@ pub(crate) fn run_cypher_query(conn_info: &PgDbConnection, cypher: &str) -> Resu
 // rudof_cli/src/commands/pg_mapping.rs)
 // ============================================================================
 
-fn apply_ddl<W: Write>(conn: &Connection, model: &PgSchemaModel, writer: &mut W) -> Result<()> {
+fn apply_ddl<W: Write>(conn: &Connection<'_>, model: &PgSchemaModel, writer: &mut W) -> Result<()> {
     for table in model.node_tables.values() {
         let sql = format!(
             "CREATE NODE TABLE IF NOT EXISTS {} ({}, PRIMARY KEY(id));",
@@ -140,7 +140,7 @@ fn apply_ddl<W: Write>(conn: &Connection, model: &PgSchemaModel, writer: &mut W)
     Ok(())
 }
 
-fn insert_nodes(conn: &Connection, triples: &[OxTriple], model: &PgSchemaModel) -> Result<usize> {
+fn insert_nodes(conn: &Connection<'_>, triples: &[OxTriple], model: &PgSchemaModel) -> Result<usize> {
     let mut subject_triples: HashMap<String, Vec<&OxTriple>> = HashMap::new();
     for triple in triples {
         let s = subject_str(&triple.subject);
@@ -207,7 +207,7 @@ fn insert_nodes(conn: &Connection, triples: &[OxTriple], model: &PgSchemaModel) 
 }
 
 fn insert_rels<W: Write>(
-    conn: &Connection,
+    conn: &Connection<'_>,
     triples: &[OxTriple],
     model: &PgSchemaModel,
     writer: &mut W,

@@ -583,7 +583,7 @@ impl<A> Debug for Rbe<A>
 where
     A: Debug + Hash + Eq + Display,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             Rbe::Fail { error } => write!(dest, "Fail {{{error:?}}}"),
             Rbe::Empty => write!(dest, "Empty"),
@@ -619,7 +619,7 @@ impl<A> Display for Rbe<A>
 where
     A: Display + Hash + Eq,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             Rbe::Fail { error } => write!(dest, "Fail {{{error}}}"),
             Rbe::Empty => write!(dest, "Empty"),

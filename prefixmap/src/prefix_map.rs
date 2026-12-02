@@ -73,7 +73,7 @@ impl<'de> Deserialize<'de> for PrefixMap {
         impl<'de> Visitor<'de> for PrefixMapVisitor {
             type Value = PrefixMap;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("a map of prefix to IRI")
             }
 

@@ -251,7 +251,7 @@ impl<'de> Deserialize<'de> for ObjectValue {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str("`value` for object value")
                     }
 
@@ -278,7 +278,7 @@ impl<'de> Deserialize<'de> for ObjectValue {
         impl<'de> Visitor<'de> for ObjectValueVisitor {
             type Value = ObjectValue;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("object value")
             }
 

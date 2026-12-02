@@ -137,7 +137,7 @@ impl From<isize> for Max {
 }
 
 impl fmt::Display for Max {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             Max::Unbounded => write!(dest, "*"),
             Max::IntMax(max) => write!(dest, "{max}"),
@@ -163,7 +163,7 @@ struct MaxVisitor;
 impl Visitor<'_> for MaxVisitor {
     type Value = Max;
 
-    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a positive integer or -1")
     }
 

@@ -329,7 +329,7 @@ impl<'de> Deserialize<'de> for NodeConstraint {
                 impl Visitor<'_> for FieldVisitor {
                     type Value = Field;
 
-                    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                         formatter.write_str("`type` or `nodeKind` or `datatype` or some xsfacet or `values` ")
                     }
 
@@ -369,7 +369,7 @@ impl<'de> Deserialize<'de> for NodeConstraint {
         impl<'de> Visitor<'de> for NodeConstraintVisitor {
             type Value = NodeConstraint;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("struct NodeConstraint")
             }
 
