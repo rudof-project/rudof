@@ -31,7 +31,7 @@ Data management:
 
 | Tool | Description |
 |------|-------------|
-| `load_rdf_data_from_sources` | Load RDF data from URLs, files, raw text, or SPARQL endpoints. With `data_format: "html"`, it reads the RDF of the microdata and the RDFa in HTML pages. `html_extraction` selects `microdata`, `rdfa` or `both` |
+| `load_rdf_data_from_sources` | Load RDF data from URLs, files, raw text, or SPARQL endpoints. With `data_format: "html"`, it reads the RDF of the microdata, the RDFa and the JSON-LD in HTML pages. `html_extraction` selects `microdata`, `rdfa`, `jsonld` or `any` |
 | `export_rdf_data` | Serialize RDF data to a format such as Turtle, JSON-LD or N-Triples |
 | `export_plantuml` | Generate a PlantUML diagram of the RDF graph |
 | `export_image` | Generate an SVG or PNG visualization of the RDF graph |

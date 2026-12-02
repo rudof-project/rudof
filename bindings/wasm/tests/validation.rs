@@ -529,7 +529,7 @@ fn session_converts_between_rdf_formats() {
     }
 }
 
-// HTML data: rudof validates the RDF of the microdata in the page.
+// HTML data: rudof validates the RDF of the microdata, RDFa and JSON-LD in the page.
 
 const HTML: &str = r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
   <span itemprop="name">Alice</span> <data itemprop="age" value="23">23</data>

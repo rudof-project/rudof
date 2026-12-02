@@ -82,6 +82,7 @@ graph TD;
  rudof_lib --> rudof_config;
  rudof_lib --> rudof_microdata;
  rudof_lib --> rudof_rdfa;
+ rudof_lib --> rudof_jsonld;
  rudof_generate --> shacl;
  rudof_generate --> shex_ast;
  rudof_generate --> pgschema;

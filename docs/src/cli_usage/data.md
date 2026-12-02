@@ -61,10 +61,12 @@ rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/mast
 ```
 
 ## Data embedded in HTML
-Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html) and with [RDFa](https://www.w3.org/TR/rdfa-primer/).
-With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata and its RDFa.
+Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html), with [RDFa](https://www.w3.org/TR/rdfa-primer/) and with JSON-LD `<script>` elements.
+With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata, its RDFa and its JSON-LD.
 The conversion of microdata follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
 The conversion of RDFa follows [RDFa Core 1.1](https://www.w3.org/TR/rdfa-core/) and [HTML+RDFa 1.1](https://www.w3.org/TR/rdfa-in-html/).
+The extraction of JSON-LD follows the [HTML content algorithms](https://www.w3.org/TR/json-ld11-api/#html-content-algorithms) of JSON-LD 1.1.
+rudof reads all the `<script>` elements with the type `application/ld+json`.
 
 The file `people.html` contains this page:
 
@@ -120,16 +122,21 @@ The age of Bob is the string `"unknown"`, so the validation fails:
   <http://example.org/people#bob> does not conform to :Person: property schema:age: Datatype error: found rdf:langString, expected xsd:integer, lexical form "unknown"@en (at @:Person~schema:age)
 ```
 
-### Microdata, RDFa or both
+### Microdata, RDFa, JSON-LD or any
 
-By default, rudof reads the microdata and the RDFa of a page, and merges the two in one graph.
-The `--html-extract` option selects the RDF to read: `microdata`, `rdfa` or `both`.
+By default, rudof reads the microdata, the RDFa and the JSON-LD of a page, and merges them in one graph.
+The `--html-extract` option selects the RDF to read: `microdata`, `rdfa`, `jsonld` or `any`.
 
-The file `people_mixed.html` has Alice in microdata and Bob in RDFa:
+The file `people_mixed.html` has Alice in microdata, Bob in RDFa and Carol in JSON-LD:
 
 ```html
 <!DOCTYPE html>
 <html>
+<head>
+  <script type="application/ld+json">
+  {"@id": "#carol", "@type": "http://schema.org/Person", "http://schema.org/name": "Carol"}
+  </script>
+</head>
 <body>
   <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
     <span itemprop="name">Alice</span>
@@ -141,25 +148,22 @@ The file `people_mixed.html` has Alice in microdata and Bob in RDFa:
 </html>
 ```
 
-This command reads only the RDFa of the page:
+This command reads only the JSON-LD of the page:
 
 ```sh
-rudof data --data-format html --html-extract rdfa --base http://example.org/people -r ntriples people_mixed.html
+rudof data --data-format html --html-extract jsonld --base http://example.org/people -r ntriples people_mixed.html
 ```
 
-The output has only Bob:
+The output has only Carol:
 
 ```text
-<http://example.org/people#bob> <http://schema.org/name> "Bob" .
-<http://example.org/people#bob> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
+<http://example.org/people#carol> <http://schema.org/name> "Carol" .
+<http://example.org/people#carol> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
 ```
 
-Without `--html-extract`, the output has Alice and Bob.
+Without `--html-extract`, the output has Alice, Bob and Carol.
 To change the default, set `html_extraction` in the `[rdf]` section of the configuration.
 See [Configuration](../references/config.md).
-
-> [!NOTE]
-> rudof ignores the JSON-LD `<script>` elements of the page.
 
 ## Merging RDF data
 `data` can also read several RDF files, merge them, and write the result in any supported RDF format.
@@ -302,9 +306,9 @@ Options:
           Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
 
       --html-extract <MODE>
-          RDF to read from HTML data: microdata, rdfa or both (default: the config, else both)
+          RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)
 
-          [possible values: microdata, rdfa, both]
+          [possible values: microdata, rdfa, jsonld, any]
 
   -h, --help
           Print help (see a summary with '-h')

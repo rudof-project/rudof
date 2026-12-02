@@ -54,7 +54,7 @@ pub fn default_config() -> RudofConfig {
 /// such as `{FOCUS :name _}@:Person`).
 ///
 /// * `data_format` - format of `data` (`turtle`, `ntriples`, `rdfxml`,
-///   `trig`, `n3`, `nquads`, `jsonld`, or `html` for the microdata of an
+///   `trig`, `n3`, `nquads`, `jsonld`, or `html` for the microdata, RDFa and JSON-LD of an
 ///   HTML page); defaults to Turtle.
 /// * `base` - base IRI used to resolve relative IRIs in the data, the schema
 ///   and the shapemap.
