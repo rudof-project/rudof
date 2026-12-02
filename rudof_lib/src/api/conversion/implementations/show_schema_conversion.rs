@@ -20,7 +20,7 @@ use std::{
 #[cfg(feature = "dctap")]
 use {crate::api::dctap::implementations::load_dctap, shapes_converter::Tap2ShEx};
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 pub fn show_schema_conversion<W: io::Write>(
     rudof: &mut Rudof,
     schema: &InputSpec,
@@ -254,7 +254,7 @@ fn show_schema_conversion_shex_to_uml<W: io::Write>(
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
     uml_converter: ShEx2Uml,
     maybe_shape: Option<&str>,

@@ -112,7 +112,7 @@ impl ShapemapConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl ShapemapConfig {
     #[inline] fn default_nodes_prefixmap() -> PrefixMap { PrefixMap::new() }

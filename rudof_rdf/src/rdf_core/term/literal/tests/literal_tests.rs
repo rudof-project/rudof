@@ -702,11 +702,11 @@ mod edge_case_tests {
     fn test_float_special_values() {
         // NaN and infinity should not be allowed by our filter
         // but let's test that finite values work
-        #[allow(clippy::approx_constant)]
+        #[expect(clippy::approx_constant)]
         let lit = ConcreteLiteral::float(3.14_f32);
         assert!(lit.numeric_value().is_some());
 
-        #[allow(clippy::approx_constant)]
+        #[expect(clippy::approx_constant)]
         let lit2 = ConcreteLiteral::double(2.718);
         assert!(lit2.numeric_value().is_some());
     }

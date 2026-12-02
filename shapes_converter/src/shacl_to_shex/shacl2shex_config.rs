@@ -82,7 +82,7 @@ impl Shacl2ShExConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl Shacl2ShExConfig {
     #[inline] fn default_starting_shapes_mode() -> StartShapeMode { StartShapeMode::default() }

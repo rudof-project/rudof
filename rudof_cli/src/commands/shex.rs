@@ -31,7 +31,7 @@ impl Command for ShexCommand {
     /// re-serializes whatever schema is already loaded in the session
     /// (useful in the interactive shell, where state persists across
     /// commands).
-    #[allow(clippy::unnecessary_fallible_conversions)]
+    #[expect(clippy::unnecessary_fallible_conversions)]
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         let schema_format = self.args.schema_format.into();
         let reader_mode = self.args.reader_mode.into();

@@ -241,7 +241,7 @@ where
 pub struct SeqAccessError;
 
 // This is just an unfinished attempt...
-#[allow(dead_code)]
+#[expect(dead_code)]
 pub fn deserialize_vec_box_string_or_struct<'de, T, D>(d: D) -> Result<Vec<Box<T>>, D::Error>
 where
     T: Deserialize<'de> + FromStr,
@@ -297,7 +297,7 @@ where
 }
 
 /// Like `serialize_string_or_struct`, but can also handle missing values.
-#[allow(dead_code)]
+#[expect(dead_code)]
 pub fn serialize_vec_box_string_or_struct<T, S>(_value: &[Box<T>], serializer: S) -> Result<S::Ok, S::Error>
 where
     T: SerializeStringOrStruct,

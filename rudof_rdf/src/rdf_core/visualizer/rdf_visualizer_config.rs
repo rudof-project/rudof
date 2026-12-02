@@ -102,7 +102,7 @@ pub struct RDFVisualizationConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl RDFVisualizationConfig {
     #[inline] fn default_uri_style() -> NodeStyle {

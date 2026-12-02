@@ -458,7 +458,7 @@ enum StemType {
 }
 
 #[derive(Debug)]
-#[allow(dead_code)]
+#[expect(dead_code)]
 struct StemTypeError {
     stem_type: String,
 }

@@ -300,7 +300,7 @@ enum StemValue {
 } */
 
 #[derive(Debug)]
-#[allow(dead_code)]
+#[expect(dead_code)]
 struct ExclusionTypeError {
     value: String,
 }

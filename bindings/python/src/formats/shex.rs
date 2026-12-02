@@ -123,7 +123,7 @@ impl PyShExValidationEntry {
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen_derive::gen_stub_pyclass)]
 #[pyclass(frozen, name = "ShExValidationReport", module = "pyrudof._pyrudof")]
 pub struct PyShExValidationReport {
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     pub(crate) inner: ResultShapeMap,
     pub(crate) entries: Vec<PyShExValidationEntry>,
     pub(crate) recorded: RecordedTriples,

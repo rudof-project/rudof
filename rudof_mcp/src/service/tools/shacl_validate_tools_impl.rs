@@ -267,7 +267,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[allow(clippy::redundant_closure_for_method_calls)]
+    #[expect(clippy::redundant_closure_for_method_calls)]
     async fn a_violation_carries_its_focus_node_path_and_value() {
         let service = RudofMcpService::new();
         let response = validate(&service, SHAPES_AND_DATA).await;

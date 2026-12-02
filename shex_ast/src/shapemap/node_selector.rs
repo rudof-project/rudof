@@ -174,7 +174,7 @@ impl NodeSelect for NodeSelector {
     }
 }
 
-#[allow(dead_code)]
+#[expect(dead_code)]
 trait NodeSelect {
     fn select<S>(&self, rdf: S) -> Result<Vec<S::Term>, NodeSelectorError>
     where

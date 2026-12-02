@@ -222,7 +222,7 @@ impl From<&ShaclValidationResult> for PyShaclValidationEntry {
 pub struct PyShaclValidationReport {
     // Kept so the report can serialize itself once `rudof_lib` grows the standalone
     // serializers; iteration goes through `entries`, which a `#[pyclass]` iterator can own.
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     pub(crate) inner: ShaclValidationReport,
     pub(crate) conforms: bool,
     pub(crate) entries: Vec<PyShaclValidationEntry>,

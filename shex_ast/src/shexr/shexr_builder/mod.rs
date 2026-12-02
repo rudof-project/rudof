@@ -278,7 +278,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     fn triple_expr_group_to_rdf(
         &mut self,
         ty: IriS,

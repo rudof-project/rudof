@@ -160,7 +160,7 @@ pub trait Literal: Debug + Clone + Display + PartialEq + Eq + Hash {
 /// floating-point values or literals with different datatypes). Use [`PartialOrd`]
 /// when comparing arbitrary literals to avoid panics.
 #[derive(PartialEq, Eq, Hash, Debug, Serialize, Deserialize, JsonSchema, Clone)]
-#[allow(clippy::enum_variant_names)]
+#[expect(clippy::enum_variant_names)]
 pub enum ConcreteLiteral {
     /// A plain string literal, optionally with a language tag and, with one, a base
     /// direction.
@@ -1000,7 +1000,7 @@ impl Default for ConcreteLiteral {
 /// If two literals are not comparable under these rules, `None` is returned.
 ///
 /// See: <https://www.w3.org/TR/sparql11-query/#OperatorMapping>
-#[allow(clippy::non_canonical_partial_ord_impl)]
+#[expect(clippy::non_canonical_partial_ord_impl)]
 impl PartialOrd for ConcreteLiteral {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         match (self, other) {

@@ -509,7 +509,7 @@ impl SchemaIR {
         }
     }
 
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     fn cnv_closed(closed: &Option<bool>) -> bool {
         match closed {
             None => false,
@@ -517,7 +517,7 @@ impl SchemaIR {
         }
     }
 
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     fn cnv_extra(&self, extra: &Option<Vec<IriRef>>) -> CResult<Vec<IriS>> {
         extra
             .as_ref()

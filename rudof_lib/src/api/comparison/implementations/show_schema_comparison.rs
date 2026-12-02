@@ -13,7 +13,7 @@ use std::io;
 #[cfg(not(target_family = "wasm"))]
 use url::Url;
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 pub fn show_schema_comparison<W: io::Write>(
     rudof: &mut Rudof,
     schema1: &InputSpec,

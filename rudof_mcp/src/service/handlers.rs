@@ -32,7 +32,7 @@ impl ServerHandler for RudofMcpService {
     /// - **completions**: Enabled for argument suggestions
     // `enable_logging_with` is deprecated by SEP-2577; the protocol still
     // supports it and there is no replacement API, so it stays in use.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     fn get_info(&self) -> ServerConfig {
         tracing::debug!("Generating ServerConfig");
 
@@ -116,7 +116,7 @@ impl ServerHandler for RudofMcpService {
 
     /// Handle MCP initialization, logging HTTP context if available, and return server info
     // `LoggingLevel` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn initialize(
         &self,
         request: InitializeRequestParams,
@@ -147,7 +147,7 @@ impl ServerHandler for RudofMcpService {
     /// This updates the MCP logging notification level, controlling which log messages
     /// are sent to the client via MCP notifications.
     // `SetLevelRequestParams` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn set_level(
         &self,
         request: SetLevelRequestParams,
@@ -168,7 +168,7 @@ impl ServerHandler for RudofMcpService {
 
     // Construct a ToolCallContext and delegate to the generated router
     // `LoggingLevel` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn call_tool(
         &self,
         request: CallToolRequestParams,

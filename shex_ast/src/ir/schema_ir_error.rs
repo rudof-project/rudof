@@ -85,7 +85,7 @@ pub enum SchemaIRError {
         expected: IriS,
     },
 
-    #[allow(clippy::redundant_closure_for_method_calls)]
+    #[expect(clippy::redundant_closure_for_method_calls)]
     #[error("Datatype expected {expected} but found literal {node} which has datatype: {}", (*node).datatype().map(|d| d.to_string()).unwrap_or("None".to_owned()))]
     DatatypeNoLiteral { expected: Box<IriS>, node: Box<Node> },
 

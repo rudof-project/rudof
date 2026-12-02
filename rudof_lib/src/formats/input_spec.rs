@@ -1,4 +1,4 @@
-#[allow(unused_imports)]
+#[expect(unused_imports)]
 use crate::errors::InputSpecError;
 use crate::formats::UrlSpec;
 #[cfg(target_family = "wasm")]

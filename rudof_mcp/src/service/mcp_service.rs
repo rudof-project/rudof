@@ -10,7 +10,7 @@ use crate::service::tools::helpers::RDF_FORMAT_LIST;
 use crate::service::{logging::LogRateLimiter, state};
 // `LoggingLevel` is deprecated by SEP-2577; the protocol still supports
 // MCP logging and there is no replacement API, so it stays in use here.
-#[allow(deprecated)]
+#[expect(deprecated)]
 use rmcp::{
     handler::server::router::{prompt::PromptRouter, tool::ToolRouter},
     model::LoggingLevel,
@@ -81,7 +81,7 @@ pub struct RudofMcpService {
     ///
     /// Set via `logging/setLevel` requests. Only log messages at or
     /// above this severity level are sent to the client.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     pub current_min_log_level: Arc<RwLock<Option<LoggingLevel>>>,
 
     /// Rate limiter for outbound MCP logging notifications.

@@ -225,7 +225,7 @@ impl<'de> Deserialize<'de> for Exclusion {
 }
 
 #[derive(Debug, PartialEq)]
-#[allow(clippy::enum_variant_names)]
+#[expect(clippy::enum_variant_names)]
 enum ExclusionType {
     IriStem,
     LiteralStem,
@@ -241,7 +241,7 @@ enum StemValue {
 }
 
 #[derive(Debug)]
-#[allow(dead_code)]
+#[expect(dead_code)]
 struct ExclusionTypeError {
     value: String,
 }

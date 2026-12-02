@@ -536,7 +536,7 @@ impl Debug for Object {
 // Trait Implementations - Ordering
 // ============================================================================
 
-#[allow(clippy::non_canonical_partial_ord_impl)]
+#[expect(clippy::non_canonical_partial_ord_impl)]
 impl PartialOrd for Object {
     /// Implements partial ordering for objects.
     ///

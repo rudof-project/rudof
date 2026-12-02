@@ -198,7 +198,7 @@ impl ShEx2HtmlConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl ShEx2HtmlConfig {
     #[inline] fn default_title() -> String { "ShEx schema".to_owned() }

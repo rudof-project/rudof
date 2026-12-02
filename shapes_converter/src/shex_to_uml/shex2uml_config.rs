@@ -136,7 +136,7 @@ impl ShEx2UmlConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl ShEx2UmlConfig {
     #[inline] fn default_plantuml_path() -> PathBuf { discover_puml_path(None) }

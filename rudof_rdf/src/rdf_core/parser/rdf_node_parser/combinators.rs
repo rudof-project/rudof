@@ -710,7 +710,7 @@ where
 /// * `RDF` - The RDF graph type.
 /// * `P` - The predicate function type.
 #[derive(Clone)]
-#[allow(dead_code)]
+#[expect(dead_code)]
 pub struct SatisfyParser<RDF, P> {
     /// The validation predicate.
     predicate: P,
@@ -731,7 +731,7 @@ where
     ///
     /// * `predicate` - The validation function.
     /// * `condition_name` - A descriptive name for the condition used in error messages.
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     pub fn new(predicate: P, condition_name: impl Into<String>) -> Self {
         Self {
             predicate,

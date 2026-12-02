@@ -12,7 +12,7 @@ pub struct ShEx2SparqlConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl ShEx2SparqlConfig {
     #[inline] fn default_this_variable_name() -> String { "this".to_owned() }

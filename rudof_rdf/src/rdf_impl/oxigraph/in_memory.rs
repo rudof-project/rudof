@@ -1612,7 +1612,7 @@ fn cnv_query_results(
         return Ok(Vec::new());
     };
 
-    #[allow(clippy::unused_enumerate_index)]
+    #[expect(clippy::unused_enumerate_index)]
     solutions
         .enumerate()
         .map(|(_, solution_result)| {

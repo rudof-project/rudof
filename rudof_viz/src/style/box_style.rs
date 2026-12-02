@@ -82,7 +82,7 @@ impl BoxStyle {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl BoxStyle {
     #[inline] fn default_line_color() -> Color { Color::Black }

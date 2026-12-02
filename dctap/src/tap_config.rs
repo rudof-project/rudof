@@ -164,7 +164,7 @@ impl TapConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl TapConfig {
     #[inline] fn default_delimiter() -> char { ',' }

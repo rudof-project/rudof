@@ -231,7 +231,7 @@ impl RdfDataConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl RdfDataConfig {
     #[inline]

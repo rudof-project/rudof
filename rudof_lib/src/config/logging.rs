@@ -55,7 +55,7 @@ impl LoggingConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[rustfmt::skip]
 impl LoggingConfig {
     #[inline] fn default_level() -> String { String::new() }

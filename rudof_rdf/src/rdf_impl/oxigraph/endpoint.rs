@@ -1563,7 +1563,7 @@ const STUB_ONLY_PREDICATES: &[&str] = &[
 /// document. Appropriate for [`EndpointStrategy::Dereference`]: `body` is a
 /// page we don't control, and getting the triples that *do* parse is more
 /// useful than discarding all of them over one bad one.
-#[allow(clippy::redundant_closure_for_method_calls)]
+#[expect(clippy::redundant_closure_for_method_calls)]
 fn parse_turtle_lenient(body: &str, base: &str) -> std::result::Result<Vec<OxTriple>, String> {
     let parser = oxttl::TurtleParser::new()
         .lenient()

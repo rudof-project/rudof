@@ -24,7 +24,7 @@ pub(crate) struct PgNodeTable {
     /// Not needed for DDL emission itself, but kept so the model can be
     /// bridged to/from a `PropertyGraphSchema` (keyed by full IRIs) without
     /// losing information.
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     pub type_iri: String,
     /// Table name in the target database.
     pub name: String,

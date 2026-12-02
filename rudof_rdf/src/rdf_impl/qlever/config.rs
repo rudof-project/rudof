@@ -36,7 +36,7 @@ pub(crate) const DEFAULT_SERVER_READINESS_TIMEOUT_SECS: u64 = 60;
 /// the few non-optional fields hardcoded defaults.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
-#[allow(clippy::struct_excessive_bools)]
+#[expect(clippy::struct_excessive_bools)]
 pub struct QleverConfig {
     /// Docker image name. Default: `adfreiburg/qlever`.
     pub image_name: String,

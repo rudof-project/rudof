@@ -2,7 +2,7 @@ use crate::service::{errors::*, mcp_service::*};
 // `CreateMessageRequestParams`/`SamplingMessage` (MCP sampling) are
 // deprecated by SEP-2577; the protocol still supports sampling and there
 // is no replacement API, so they stay in use here.
-#[allow(deprecated)]
+#[expect(deprecated)]
 use rmcp::{
     ErrorData as McpError, Peer, RoleServer,
     handler::server::wrapper::Parameters,
@@ -59,7 +59,7 @@ pub struct QueryExecutionResponse {
 
 /// The typed half of a query result: the bindings of a SELECT, or the answer of an ASK.
 /// A CONSTRUCT has neither, and reaches the caller as the rendered graph.
-#[allow(clippy::redundant_closure_for_method_calls)]
+#[expect(clippy::redundant_closure_for_method_calls)]
 fn query_outcome(results: &QueryResult) -> Result<(Option<Bindings>, Option<bool>), String> {
     match results {
         QueryResult::Select(solutions) => {
@@ -77,7 +77,7 @@ fn query_outcome(results: &QueryResult) -> Result<(Option<Bindings>, Option<bool
 /// converting natural language to SPARQL.
 // MCP sampling is deprecated by SEP-2577; the protocol still supports it
 // and there is no replacement API, so it stays in use here.
-#[allow(deprecated)]
+#[expect(deprecated)]
 async fn generate_sparql_from_natural_language(
     natural_language: &str,
     peer: &Peer<RoleServer>,
