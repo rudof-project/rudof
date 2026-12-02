@@ -21,7 +21,8 @@ pub struct LoadRdfDataFromSourcesRequest {
     /// Optional — omit or pass [] when using `endpoint` only.
     pub data: Option<Vec<String>>,
 
-    /// RDF serialization format of the data sources. Default: turtle.
+    /// Format of the data sources. Default: turtle. With `html`, rudof reads the
+    /// RDF of the microdata in HTML pages; relative URLs in them resolve against `base`.
     pub data_format: Option<DataFormatParam>,
 
     /// Base IRI for resolving relative IRIs in the data. Example: "http://example.org/"

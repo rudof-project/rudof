@@ -59,7 +59,8 @@ macro_rules! mcp_param {
 }
 
 mcp_param!(
-    /// RDF serialization the data sources are parsed as.
+    /// Format the data sources are parsed as: an RDF serialization, or `html`
+    /// to read the RDF of the microdata in HTML pages.
     DataFormatParam,
     DataFormat,
     {
@@ -70,6 +71,7 @@ mcp_param!(
         TriG => "trig",
         NQuads => "nquads",
         N3 => "n3",
+        Html => "html",
     }
 );
 

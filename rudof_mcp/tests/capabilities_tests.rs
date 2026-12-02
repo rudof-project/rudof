@@ -237,3 +237,44 @@ async fn test_current_data_is_readable_in_every_documented_format() {
 
     let _ = client.cancel().await;
 }
+
+/// `load_rdf_data_from_sources` reads the RDF of the microdata in HTML data,
+/// and its input schema advertises `html` as a data format.
+#[cfg(not(target_family = "wasm"))]
+#[tokio::test]
+async fn test_load_html_data() {
+    let tools = RudofMcpService::new().tool_router.list_all();
+    let load = tools
+        .iter()
+        .find(|t| t.name == "load_rdf_data_from_sources")
+        .expect("the load tool should exist");
+    let schema = serde_json::to_string(&load.input_schema).unwrap();
+    assert!(schema.contains("\"html\""), "html should be a data format: {schema}");
+
+    let (server_transport, client_transport) = tokio::io::duplex(4096);
+    tokio::spawn(async move {
+        if let Ok(server) = RudofMcpService::new().serve(server_transport).await {
+            let _ = server.waiting().await;
+        }
+    });
+    let client = ClientConfig::new(ClientCapabilities::default(), Implementation::from_build_env())
+        .serve(client_transport)
+        .await
+        .expect("the handshake should succeed");
+
+    let html = r#"<div itemscope itemid="http://example.org/alice" itemtype="http://schema.org/Person">
+      <span itemprop="name">Alice</span></div>"#;
+    let mut arguments = serde_json::Map::new();
+    arguments.insert("data".to_string(), serde_json::json!([html]));
+    arguments.insert("data_format".to_string(), serde_json::json!("html"));
+    let result = client
+        .call_tool(CallToolRequestParams::new("load_rdf_data_from_sources").with_arguments(arguments))
+        .await
+        .expect("loading inline HTML should succeed");
+    assert_ne!(result.is_error, Some(true), "{result:?}");
+    let structured = result.structured_content.expect("the load should report its result");
+    assert_eq!(structured["format"], "html");
+    assert_eq!(structured["triple_count"], 2);
+
+    let _ = client.cancel().await;
+}
