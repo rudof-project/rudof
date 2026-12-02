@@ -5,6 +5,7 @@
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use rudof_wasm::{QueryResults, Session, ShExValidationReport, validate_shacl, validate_shex};
+use std::str::FromStr;
 
 const DATA: &str = r#"
 prefix : <http://example.org/>
@@ -555,4 +556,19 @@ fn shex_validation_of_html_data() {
     .unwrap();
     assert_eq!(status_of(&report, "http://example.org/people#alice"), "conformant");
     assert_eq!(status_of(&report, "http://example.org/people#bob"), "nonconformant");
+}
+
+/// `[rdf] html_extraction` in the configuration selects the RDF of HTML data.
+#[test]
+fn html_extraction_from_the_configuration() {
+    let mixed = r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+      <span itemprop="name">Alice</span></div>
+      <div resource="#bob" typeof="http://schema.org/Person">
+      <span property="http://schema.org/name">Bob</span></div>"##;
+    let toml = "base_iri = \"http://example.org/people\"\n[rdf]\nhtml_extraction = \"rdfa\"";
+    let mut session = Session::new(Some(rudof_lib::RudofConfig::from_str(toml).unwrap()));
+    session.read_data(mixed, Some("html"), None, None, None).unwrap();
+    let ntriples = session.serialize_data(Some("ntriples")).unwrap();
+    assert!(ntriples.contains("people#bob"), "{ntriples}");
+    assert!(!ntriples.contains("people#alice"), "{ntriples}");
 }
