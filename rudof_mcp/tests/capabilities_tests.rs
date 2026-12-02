@@ -279,16 +279,24 @@ async fn test_load_html_data() {
     let _ = client.cancel().await;
 }
 
-/// `html_extraction` selects the microdata, the RDFa, or both (the default).
+/// `html_extraction` selects the microdata, the RDFa, the JSON-LD, or any of them (the default).
 #[cfg(not(target_family = "wasm"))]
 #[tokio::test]
 async fn test_load_html_data_with_html_extraction() {
-    // Alice is in microdata (2 triples) and Bob is in RDFa (2 triples).
+    // Alice is in microdata, Bob in RDFa and Carol in JSON-LD, with 2 triples each.
     let html = r#"<div itemscope itemid="http://example.org/alice" itemtype="http://schema.org/Person">
       <span itemprop="name">Alice</span></div>
       <div resource="http://example.org/bob" typeof="http://schema.org/Person">
-      <span property="http://schema.org/name">Bob</span></div>"#;
-    for (extraction, triples) in [(None, 4), (Some("both"), 4), (Some("microdata"), 2), (Some("rdfa"), 2)] {
+      <span property="http://schema.org/name">Bob</span></div>
+      <script type="application/ld+json">{"@id": "http://example.org/carol",
+        "@type": "http://schema.org/Person", "http://schema.org/name": "Carol"}</script>"#;
+    for (extraction, triples) in [
+        (None, 6),
+        (Some("any"), 6),
+        (Some("microdata"), 2),
+        (Some("rdfa"), 2),
+        (Some("jsonld"), 2),
+    ] {
         let (server_transport, client_transport) = tokio::io::duplex(4096);
         tokio::spawn(async move {
             if let Ok(server) = RudofMcpService::new().serve(server_transport).await {

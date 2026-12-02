@@ -60,7 +60,7 @@ macro_rules! mcp_param {
 
 mcp_param!(
     /// Format the data sources are parsed as: an RDF serialization, or `html`
-    /// to read the RDF of the microdata in HTML pages.
+    /// to read the RDF of the microdata, the RDFa and the JSON-LD in HTML pages.
     DataFormatParam,
     DataFormat,
     {
@@ -76,13 +76,15 @@ mcp_param!(
 );
 
 mcp_param!(
-    /// The RDF to read from HTML data: the microdata, the RDFa, or both merged in one graph.
+    /// The RDF to read from HTML data: the microdata, the RDFa, the JSON-LD script
+    /// elements, or any of them merged in one graph.
     HtmlExtractionParam,
     HtmlExtraction,
     {
         Microdata => "microdata",
         Rdfa => "rdfa",
-        Both => "both",
+        JsonLd => "jsonld",
+        Any => "any",
     }
 );
 

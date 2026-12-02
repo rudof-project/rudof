@@ -22,14 +22,15 @@ pub struct LoadRdfDataFromSourcesRequest {
     pub data: Option<Vec<String>>,
 
     /// Format of the data sources. Default: turtle. With `html`, rudof reads the
-    /// RDF of the microdata in HTML pages; relative URLs in them resolve against `base`.
+    /// RDF of the microdata, the RDFa and the JSON-LD in HTML pages; relative URLs in
+    /// them resolve against `base`.
     pub data_format: Option<DataFormatParam>,
 
     /// Base IRI for resolving relative IRIs in the data. Example: "http://example.org/"
     pub base: Option<String>,
 
-    /// The RDF to read from HTML data (`data_format: "html"`): `microdata`, `rdfa`, or
-    /// `both`, which merges them. Default: the server configuration, else `both`.
+    /// The RDF to read from HTML data (`data_format: "html"`): `microdata`, `rdfa`,
+    /// `jsonld`, or `any`, which merges them. Default: the server configuration, else `any`.
     pub html_extraction: Option<HtmlExtractionParam>,
 
     /// SPARQL endpoint URL to query live (e.g. "https://dbpedia.org/sparql").
