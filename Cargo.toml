@@ -19,6 +19,7 @@ members = [
     "rudof_lib",
     "rudof_mcp",
     "rudof_microdata",
+    "rudof_rdfa",
     "rudof_generate",
     "shacl",
     "shacl_testsuite",
@@ -347,6 +348,7 @@ rudof_generate = { version = "0.3.42", path = "./rudof_generate" }
 rudof_lib = { version = "0.3.42", path = "./rudof_lib" }
 rudof_mcp = { version = "0.3.42", path = "./rudof_mcp" }
 rudof_microdata = { version = "0.3.42", path = "./rudof_microdata" }
+rudof_rdfa = { version = "0.3.42", path = "./rudof_rdfa" }
 rustemo = { version = "0.9.1", default-features = false }
 rust_decimal = "1.38"
 rust_decimal_macros = "1.38"

@@ -4683,6 +4683,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rudof_rdfa"
+version = "0.3.42"
+dependencies = [
+ "prefixmap",
+ "regex",
+ "rudof_iri",
+ "rudof_rdf",
+ "scraper",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "rudof_typing"
 version = "0.3.42"
 dependencies = [
