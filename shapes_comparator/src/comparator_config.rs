@@ -13,7 +13,6 @@ pub struct ComparatorConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ComparatorConfig {
     #[inline] fn default_prefixes_equivalences() -> HashSet<(IriS, IriS)> { HashSet::new() }

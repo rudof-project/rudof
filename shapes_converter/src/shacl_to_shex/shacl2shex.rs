@@ -11,7 +11,6 @@ use shex_ast::{
 };
 use tracing::debug;
 
-#[expect(dead_code)] // TODO: only for config...
 pub struct Shacl2ShEx {
     config: Shacl2ShExConfig,
     current_shex: ShExSchema,

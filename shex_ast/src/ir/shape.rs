@@ -24,7 +24,6 @@ pub struct Shape {
 }
 
 impl Shape {
-    #[expect(clippy::too_many_arguments)]
     pub fn new(
         closed: bool,
         extra: Vec<Pred>,

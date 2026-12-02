@@ -121,7 +121,6 @@ impl PyRudof {
     ///     DataError: If an input cannot be parsed or its format is not an RDF format.
     #[pyo3(signature = (data1, data2, format1 = None, format2 = None, base1 = None, base2 = None,
                         reader_mode = None, mode = None))]
-    #[expect(clippy::too_many_arguments)]
     fn compare_data(
         &self,
         py: Python<'_>,
@@ -319,7 +318,6 @@ impl PyRudof {
     ///     InputError: If ``other`` cannot be resolved.
     #[pyo3(signature = (other, format = None, base = None, reader_mode = None, mode = None,
                         exact_search_limit = None))]
-    #[expect(clippy::too_many_arguments)]
     fn diff_loaded_data(
         &self,
         py: Python<'_>,

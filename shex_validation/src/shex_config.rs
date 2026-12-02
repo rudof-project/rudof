@@ -46,7 +46,6 @@ pub struct ShExConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ShExConfig {
     #[inline] fn default_show_extends() -> bool { true }

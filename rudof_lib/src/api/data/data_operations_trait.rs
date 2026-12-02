@@ -33,7 +33,6 @@ pub trait DataOperations {
     /// # Errors
     ///
     /// Returns an error if the data cannot be parsed or loaded.
-    #[expect(clippy::too_many_arguments)]
     fn load_data(
         &mut self,
         data: Option<&[InputSpec]>,
@@ -384,7 +383,6 @@ pub trait DataOperations {
     /// # Errors
     ///
     /// Returns an error if an input cannot be read or parsed, or its format is not an RDF format.
-    #[expect(clippy::too_many_arguments)]
     fn compare_data(
         &self,
         data1: Option<&InputSpec>,
@@ -409,7 +407,6 @@ pub trait DataOperations {
     /// # Errors
     ///
     /// Returns an error if an input cannot be read or parsed, or its format is not an RDF format.
-    #[expect(clippy::too_many_arguments)]
     fn diff_data(
         &self,
         data1: Option<&InputSpec>,

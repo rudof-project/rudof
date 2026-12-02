@@ -65,7 +65,6 @@ impl ArrowStyle {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ArrowStyle {
     #[inline] fn default_line_color() -> Color { Color::Black }

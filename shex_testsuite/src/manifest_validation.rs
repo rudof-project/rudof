@@ -49,7 +49,6 @@ use tracing::{debug, trace};
 #[cfg(not(target_family = "wasm"))]
 use url::Url;
 
-#[expect(unused)]
 #[derive(Deserialize, Debug)]
 #[serde(from = "ManifestValidationJson")]
 pub struct ManifestValidation {

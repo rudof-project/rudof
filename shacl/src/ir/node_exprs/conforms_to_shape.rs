@@ -63,7 +63,6 @@ impl ConformsToShape {
     }
 
     /// The only output node of `expr`, which is an evaluation failure if it has more than one.
-    #[expect(clippy::too_many_arguments)]
     fn single<Rdf: NeighsRDF + Debug>(
         &self,
         expr: &IRNodeExpr,

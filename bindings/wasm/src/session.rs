@@ -106,7 +106,6 @@ impl Session {
     /// Returns `isomorphic`, `equivalent` (each contained in the other, not
     /// isomorphic), `subgraph` (the first contained in the second),
     /// `supergraph` or `different`.
-    #[expect(clippy::too_many_arguments)]
     pub fn compare_data(
         &self,
         data1: &str,
@@ -179,7 +178,6 @@ impl Session {
     /// the triples of each graph that the other one does not have. When neither
     /// graph is contained in the other, the search for the best blank node
     /// mapping takes at most `exact_search_limit` steps (100 000 by default).
-    #[expect(clippy::too_many_arguments)]
     pub fn diff_data(
         &self,
         data1: &str,
@@ -1050,7 +1048,6 @@ impl Session {
     /// `shex`, `dctap` to `shex`). Conversions that write to a folder (HTML)
     /// or render images are not available on `wasm`.
     #[cfg(feature = "conversion")]
-    #[expect(clippy::too_many_arguments)]
     pub fn convert_schemas(
         &mut self,
         schema: &str,

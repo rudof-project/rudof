@@ -73,7 +73,6 @@ impl Tap2ShExConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl Tap2ShExConfig {
     #[inline] fn default_base_iri() -> Option<IriS> { Some(IriS::new_unchecked("http://default/")) }
@@ -83,8 +82,6 @@ impl Tap2ShExConfig {
 }
 
 impl Tap2ShExConfig {
-    // TODO: Refactor Tap2ShExError to reduce its size and avoid the result_large_err warning
-    #[expect(clippy::result_large_err)]
     pub fn resolve_iri(&self, str: &str, line: u64) -> Result<IriS, Tap2ShExError> {
         if let Some((prefix, localname)) = prefix_local_name(str) {
             match self

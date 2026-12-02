@@ -32,7 +32,6 @@ impl ServiceConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ServiceConfig {
     #[inline] fn default_iri() -> Option<IriS> { None }

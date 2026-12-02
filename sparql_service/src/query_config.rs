@@ -31,7 +31,6 @@ impl QueryConfig {
     }
 }
 
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl QueryConfig {
     #[inline] fn default_data_config() -> RdfDataConfig { RdfDataConfig::default() }

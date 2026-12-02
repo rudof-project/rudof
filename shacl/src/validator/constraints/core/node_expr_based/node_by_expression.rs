@@ -48,7 +48,6 @@ impl<S: NeighsRDF + Debug> Validator<S> for NodeByExpression {
 }
 
 impl NodeByExpression {
-    #[expect(clippy::too_many_arguments)]
     fn validate_value_nodes<S: NeighsRDF + Debug>(
         &self,
         outcome: &mut ValidationOutcome,

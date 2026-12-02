@@ -254,7 +254,6 @@ fn show_schema_conversion_shex_to_uml<W: io::Write>(
     )
 }
 
-#[expect(clippy::too_many_arguments)]
 fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
     uml_converter: ShEx2Uml,
     maybe_shape: Option<&str>,

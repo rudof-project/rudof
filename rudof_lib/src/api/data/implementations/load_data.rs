@@ -20,7 +20,6 @@ use sparql_service::RdfData;
 use std::io::Read;
 use std::{io, str::FromStr};
 
-#[expect(clippy::too_many_arguments)]
 pub fn load_data(
     rudof: &mut Rudof,
     data: Option<&[InputSpec]>,

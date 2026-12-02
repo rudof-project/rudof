@@ -72,7 +72,6 @@ impl Display for ShapeLabel {
 impl TryFrom<&str> for ShapeLabel {
     type Error = ShapeLabelError;
 
-    #[expect(irrefutable_let_patterns)]
     fn try_from(s: &str) -> Result<Self, Self::Error> {
         if s == "Start" {
             Ok(ShapeLabel::Start)

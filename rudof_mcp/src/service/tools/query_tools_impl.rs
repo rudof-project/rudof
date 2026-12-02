@@ -59,7 +59,6 @@ pub struct QueryExecutionResponse {
 
 /// The typed half of a query result: the bindings of a SELECT, or the answer of an ASK.
 /// A CONSTRUCT has neither, and reaches the caller as the rendered graph.
-#[expect(clippy::redundant_closure_for_method_calls)]
 fn query_outcome(results: &QueryResult) -> Result<(Option<Bindings>, Option<bool>), String> {
     match results {
         QueryResult::Select(solutions) => {

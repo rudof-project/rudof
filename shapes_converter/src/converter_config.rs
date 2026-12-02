@@ -97,7 +97,6 @@ impl ConverterConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ConverterConfig {
     #[inline] fn default_dctap() -> TapConfig { TapConfig::default() }

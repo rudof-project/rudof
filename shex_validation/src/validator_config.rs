@@ -295,7 +295,6 @@ impl ValidatorConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl ValidatorConfig {
     #[inline] fn default_max_steps() -> Option<usize> { None }

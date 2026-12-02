@@ -373,7 +373,6 @@ impl RudofConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl RudofConfig {
     #[inline] fn default_version() -> Option<Version> { Some(Self::current_version()) }

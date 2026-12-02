@@ -15,7 +15,7 @@ use std::path::Path;
 /// `rudof.validate_shacl()` rather than re-implementing SHACL validation --
 /// notably, `load_shacl_shapes()` already falls back to shapes embedded in
 /// the data itself when `shapes` is not given.
-#[expect(clippy::too_many_arguments, clippy::too_many_lines)]
+#[expect(clippy::too_many_arguments)]
 pub fn load_pg_db<W: Write>(
     rudof: &mut Rudof,
     data: &[InputSpec],

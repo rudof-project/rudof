@@ -12,7 +12,6 @@ pub trait PgDbOperations {
     /// Opens (creating if necessary) a property graph database and stores
     /// the connection info in `Rudof`'s state, so `load_pg_db`/`query_cypher`
     /// can reuse it without repeating the path.
-    #[expect(clippy::too_many_arguments)]
     fn connect_pg_db(
         &mut self,
         path: Option<&Path>,
@@ -23,7 +22,6 @@ pub trait PgDbOperations {
 
     /// Derives a property graph schema from `data` and emits it as DDL for
     /// `dialect`. Does not touch any loaded RDF data or database connection.
-    #[expect(clippy::too_many_arguments)]
     fn pg_db_ddl(
         &self,
         data: &[InputSpec],

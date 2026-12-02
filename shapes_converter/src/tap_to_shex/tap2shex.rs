@@ -21,8 +21,6 @@ impl Tap2ShEx {
         Tap2ShEx { config: config.clone() }
     }
 
-    // TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-    #[expect(clippy::result_large_err)]
     pub fn convert(&self, tap: &DCTap) -> Result<Schema, Tap2ShExError> {
         let mut schema = Schema::new(&iri!("http://default/")).with_prefixmap(Some(self.config.prefixmap().clone()));
         for tap_shape in tap.shapes() {
@@ -33,8 +31,6 @@ impl Tap2ShEx {
     }
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn tapshape_to_shape(tap_shape: &TapShape, config: &Tap2ShExConfig) -> Result<ShapeDecl, Tap2ShExError> {
     if let Some(shape_id) = tap_shape.shape_id() {
         let id = shape_id2iri(&shape_id, config)?;
@@ -52,29 +48,21 @@ fn tapshape_to_shape(tap_shape: &TapShape, config: &Tap2ShExConfig) -> Result<Sh
     }
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn _shape_id2shape_expr<'a>(shape_id: &'a ShapeId, config: &'a Tap2ShExConfig) -> Result<IriS, Tap2ShExError> {
     let iri = config.resolve_iri(shape_id.str(), shape_id.line())?;
     Ok(iri)
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn shape_id2iri<'a>(shape_id: &'a ShapeId, config: &'a Tap2ShExConfig) -> Result<IriS, Tap2ShExError> {
     let iri = config.resolve_iri(shape_id.str(), shape_id.line())?;
     Ok(iri)
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn extends_id2iri<'a>(extends_id: &'a ExtendsId, config: &'a Tap2ShExConfig) -> Result<IriS, Tap2ShExError> {
     let iri = config.resolve_iri(extends_id.str(), extends_id.line())?;
     Ok(iri)
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn tapshape_to_shape_expr(tap_shape: &TapShape, config: &Tap2ShExConfig) -> Result<ShapeExpr, Tap2ShExError> {
     let mut tes = Vec::new();
     for statement in tap_shape.statements() {
@@ -96,8 +84,6 @@ fn tapshape_to_shape_expr(tap_shape: &TapShape, config: &Tap2ShExConfig) -> Resu
     Ok(ShapeExpr::shape(shape))
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn statement_to_triple_expr(statement: &TapStatement, config: &Tap2ShExConfig) -> Result<TripleExpr, Tap2ShExError> {
     let pred = property_id2iri(&statement.property_id(), config)?;
     let min = get_min(statement.mandatory());
@@ -111,7 +97,6 @@ fn statement_to_triple_expr(statement: &TapStatement, config: &Tap2ShExConfig) -
     Ok(te)
 }
 
-#[expect(clippy::result_large_err)]
 fn statement_to_value_expr(
     statement: &TapStatement,
     config: &Tap2ShExConfig,
@@ -122,7 +107,6 @@ fn statement_to_value_expr(
     Ok(se)
 }
 
-#[expect(clippy::result_large_err)]
 fn parse_shape_ref(
     statement: &TapStatement,
     shape_expr: &mut Option<ShapeExpr>,
@@ -174,21 +158,16 @@ fn get_max(repeatable: Option<bool>) -> Option<i32> {
     }
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn datatype_id2iri<'a>(datatype_id: &'a DatatypeId, config: &'a Tap2ShExConfig) -> Result<IriS, Tap2ShExError> {
     let iri = config.resolve_iri(datatype_id.str(), datatype_id.line())?;
     Ok(iri)
 }
 
-// TODO: Added the following to make clippy happy...should we refactor Tap2ShExError ?
-#[expect(clippy::result_large_err)]
 fn property_id2iri<'a>(property_id: &'a PropertyId, config: &'a Tap2ShExConfig) -> Result<IriS, Tap2ShExError> {
     let iri = config.resolve_iri(property_id.str(), property_id.line())?;
     Ok(iri)
 }
 
-#[expect(clippy::result_large_err)]
 fn parse_node_constraint(
     statement: &TapStatement,
     shape_expr: &mut Option<ShapeExpr>,
@@ -228,7 +207,6 @@ fn parse_node_constraint(
     Ok(())
 }
 
-#[expect(clippy::result_large_err)]
 fn parse_constraint(
     constraint: &ValueConstraint,
     config: &Tap2ShExConfig,
@@ -252,7 +230,6 @@ fn parse_constraint(
     }
 }
 
-#[expect(clippy::result_large_err)]
 fn parse_value_set_value(value: &Value, config: &Tap2ShExConfig, line: u64) -> Result<ValueSetValue, Tap2ShExError> {
     match value {
         Value::Str(str) => {
@@ -265,7 +242,6 @@ fn parse_value_set_value(value: &Value, config: &Tap2ShExConfig, line: u64) -> R
     }
 }
 
-#[expect(clippy::result_large_err)]
 fn parse_single_shape_ref(s: &ShapeId, config: &Tap2ShExConfig) -> Result<IriRef, Tap2ShExError> {
     let iri = shape_id2iri(s, config).map_err(|e| Tap2ShExError::ParsingValueShape {
         line: 0,

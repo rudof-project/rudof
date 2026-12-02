@@ -65,7 +65,6 @@ impl CommonConfig {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl CommonConfig {
     #[inline] fn default_base() -> Option<IriS> { None }

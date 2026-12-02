@@ -18,7 +18,6 @@ use std::io::{Cursor, Read};
 /// With no `data1`, the first graph is the currently loaded data, which must
 /// be an in-memory graph; `format1` and `base1` are then ignored. The loaded
 /// data is never modified.
-#[expect(clippy::too_many_arguments)]
 pub fn compare_data(
     rudof: &Rudof,
     data1: Option<&InputSpec>,
@@ -37,7 +36,6 @@ pub fn compare_data(
 /// Like [`compare_data`], but also returns the triples of each graph that the
 /// other one does not have. `exact_search_limit` bounds the search for the
 /// best blank node mapping ([`DEFAULT_EXACT_SEARCH_LIMIT`] if None).
-#[expect(clippy::too_many_arguments)]
 pub fn diff_data(
     rudof: &Rudof,
     data1: Option<&InputSpec>,
@@ -76,7 +74,6 @@ fn merged_prefixes(first: &PrefixMap, second: &PrefixMap) -> PrefixMap {
     merged
 }
 
-#[expect(clippy::too_many_arguments)]
 fn read_graphs<'r>(
     rudof: &'r Rudof,
     data1: Option<&InputSpec>,

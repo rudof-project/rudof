@@ -1,5 +1,4 @@
 mod box_id;
-#[expect(clippy::module_inception)]
 mod diagram;
 
 pub use box_id::BoxId;

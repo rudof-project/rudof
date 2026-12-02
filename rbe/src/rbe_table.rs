@@ -128,7 +128,6 @@ where
     /// original error's `Display` text as a best-effort fallback.
     /// Only called once matching has already failed, so the extra lookups
     /// here don't cost anything on the success path.
-    #[expect(clippy::type_complexity)]
     pub fn cardinality_violations(
         &self,
         err: &DerivError<Component>,
@@ -166,7 +165,6 @@ where
     /// The cardinality violations of matching no values at all: the components that need at
     /// least one value, each with its key, its cardinality and 0. `Err` as in
     /// [`Self::cardinality_violations`], and `Ok` with none if the expression accepts no values.
-    #[expect(clippy::type_complexity)]
     pub fn violations_without_values(&self) -> Result<Vec<(Component, K, Cardinality, usize)>, String> {
         match self.rbe.match_bag_interval(&Bag::new(), self.open) {
             Ok(()) => Ok(Vec::new()),
@@ -643,7 +641,6 @@ where
     }
 }
 
-#[expect(clippy::type_complexity)]
 pub fn show_candidate<K, V, R, Ctx, P>(candidate: &[(K, V, Ctx, Component, MatchCond<K, V, R, Ctx, P>)]) -> String
 where
     K: Key + Display,

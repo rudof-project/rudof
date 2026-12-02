@@ -43,7 +43,6 @@ pub struct EndpointDescription {
 }
 
 /// Serde stuff
-#[expect(dead_code)]
 #[rustfmt::skip]
 impl EndpointDescription {
     #[inline]
