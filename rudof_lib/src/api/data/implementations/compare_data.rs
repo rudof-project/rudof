@@ -133,7 +133,8 @@ fn read_graph(
                 })
             })?;
         let mut graph = OxigraphInMemory::empty();
-        merge_html(&mut graph, &mut reader, &source_name, &base)?;
+        let extraction = rudof.config.rdf_data().html_extraction();
+        merge_html(&mut graph, &mut reader, &source_name, &base, extraction)?;
         return Ok(graph);
     }
     let rdf_format = format.try_into()?;

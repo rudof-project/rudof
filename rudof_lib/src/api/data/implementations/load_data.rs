@@ -208,8 +208,9 @@ fn read_rdf_data<R: Read>(
     }
 
     if matches!(data_format, DataFormat::Html) {
+        let extraction = rudof.config.rdf_data().html_extraction();
         let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
-        return merge_html(rdf_data, data_reader, source_name, base);
+        return merge_html(rdf_data, data_reader, source_name, base, extraction);
     }
 
     // Only Turtle uses `@prefix` declarations that default prefixes can

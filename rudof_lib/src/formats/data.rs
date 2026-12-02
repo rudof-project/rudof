@@ -3,6 +3,9 @@ use crate::errors::DataError;
 use rudof_generate::config::OutputFormat;
 use rudof_iri::MimeType;
 use rudof_rdf::{rdf_core::RDFFormat, rdf_impl::ReaderMode};
+
+/// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, or both.
+pub use rudof_rdf::rdf_core::HtmlExtraction;
 use rudof_viz::ImageFormat;
 use std::{
     fmt::{Display, Formatter},

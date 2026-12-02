@@ -1,7 +1,7 @@
 use crate::{
     Result, Rudof,
     api::data::DataOperations,
-    formats::{BackendSpec, DataFormat, DataReaderMode, InputSpec},
+    formats::{BackendSpec, DataFormat, DataReaderMode, HtmlExtraction, InputSpec},
 };
 use rudof_rdf::rdf_core::EndpointLimits;
 use rudof_rdf::rdf_impl::EndpointStrategy;
@@ -27,6 +27,8 @@ pub struct LoadDataBuilder<'a> {
     /// Request limits for a `BackendSpec::Endpoint`, overriding the configured
     /// ones where set. Ignored for every other backend.
     endpoint_limits: EndpointLimits,
+    /// The kinds of RDF to extract from HTML data in this load. `None` uses the configuration.
+    html_extraction: Option<&'a HtmlExtraction>,
 }
 
 impl<'a> LoadDataBuilder<'a> {
@@ -46,6 +48,7 @@ impl<'a> LoadDataBuilder<'a> {
             backend: BackendSpec::default(),
             endpoint_strategy: EndpointStrategy::default(),
             endpoint_limits: EndpointLimits::default(),
+            html_extraction: None,
         }
     }
 
@@ -124,8 +127,27 @@ impl<'a> LoadDataBuilder<'a> {
         self
     }
 
+    /// Sets the kinds of RDF to extract from HTML data in this load: microdata, RDFa, or
+    /// both. Without it, the load uses `html_extraction` of the configuration.
+    pub fn with_html_extraction(mut self, html_extraction: &'a HtmlExtraction) -> Self {
+        self.html_extraction = Some(html_extraction);
+        self
+    }
+
     /// Executes the data loading operation with the configured parameters.
-    pub fn execute(self) -> Result<()> {
+    pub fn execute(mut self) -> Result<()> {
+        // The override applies to this load only, so the configuration gets its value back.
+        let previous = self
+            .html_extraction
+            .map(|extraction| replace_html_extraction(self.rudof, *extraction));
+        let result = self.load();
+        if let Some(previous) = previous {
+            replace_html_extraction(self.rudof, previous);
+        }
+        result
+    }
+
+    fn load(&mut self) -> Result<()> {
         match &self.backend {
             BackendSpec::Memory => <Rudof as DataOperations>::load_data(
                 self.rudof,
@@ -169,7 +191,7 @@ impl<'a> LoadDataBuilder<'a> {
     }
 
     #[cfg(feature = "qlever")]
-    fn execute_qlever(self) -> Result<()> {
+    fn execute_qlever(&mut self) -> Result<()> {
         crate::api::data::implementations::load_data_via_qlever(
             self.rudof,
             self.data,
@@ -180,7 +202,7 @@ impl<'a> LoadDataBuilder<'a> {
     }
 
     #[cfg(not(feature = "qlever"))]
-    fn execute_qlever(self) -> Result<()> {
+    fn execute_qlever(&mut self) -> Result<()> {
         Err(Box::new(crate::errors::DataError::DataSourceSpec {
             message: "--backend qlever was passed but this rudof binary was built without the \
                       `qlever` feature. Rebuild with `cargo install rudof_cli --features qlever`."
@@ -204,3 +226,14 @@ fn set_endpoint_limits(rudof: &mut Rudof, name: &str, limits: &EndpointLimits) {
 /// could be reached.
 #[cfg(all(target_family = "wasm", not(feature = "jspi")))]
 fn set_endpoint_limits(_rudof: &mut Rudof, _name: &str, _limits: &EndpointLimits) {}
+
+/// Sets `html_extraction` in the configuration of `rudof`, and returns the previous value.
+fn replace_html_extraction(rudof: &mut Rudof, extraction: HtmlExtraction) -> HtmlExtraction {
+    let rdf_data = rudof.config.rdf_data().clone();
+    let previous = rdf_data.html_extraction();
+    rudof.config = rudof
+        .config
+        .clone()
+        .with_rdf_data(rdf_data.with_html_extraction(extraction));
+    previous
+}

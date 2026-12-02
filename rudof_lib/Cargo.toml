@@ -56,6 +56,8 @@ oxrdf = { workspace = true, features = ["oxsdatatypes"] }
 rudof_iri.workspace = true
 # Extracts the RDF of the microdata in HTML data.
 rudof_microdata.workspace = true
+# Extracts the RDF of the RDFa in HTML data.
+rudof_rdfa.workspace = true
 prefixmap.workspace = true
 pgschema = { workspace = true, optional = true }
 rdf_config = { workspace = true, optional = true }

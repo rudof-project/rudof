@@ -100,8 +100,9 @@ pub fn dereference(
                 error: error.to_string(),
             })
         })?;
+        let extraction = rudof.config.rdf_data().html_extraction();
         let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
-        return merge_html(rdf_data, &mut body.as_bytes(), &final_url, &base);
+        return merge_html(rdf_data, &mut body.as_bytes(), &final_url, &base, extraction);
     }
 
     rudof
