@@ -52,7 +52,7 @@ fn directive(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
 fn base_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
     map_error(
         move |i| {
-            let (i, (_, _, iri_ref)) = (keyword_no_case("BASE"), tws0, cut(iri_ref)).parse(i)?;
+            let (i, (_, (), iri_ref)) = (keyword_no_case("BASE"), tws0, cut(iri_ref)).parse(i)?;
             Ok((i, ShExStatement::BaseDecl { iri: iri_ref }))
         },
         || ShExParseError::ExpectedBaseDecl,
@@ -63,7 +63,7 @@ fn base_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
 fn prefix_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
     map_error(
         move |i| {
-            let (i, (_, _, pname_ns, _, iri_ref)) =
+            let (i, (_, (), pname_ns, (), iri_ref)) =
                 (keyword_no_case("PREFIX"), tws0, cut(pname_ns), tws0, cut(iri_ref)).parse(i)?;
             Ok((
                 i,
@@ -82,7 +82,7 @@ fn prefix_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
 fn import_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
     map_error(
         move |i| {
-            let (i, (_, _, iri)) = (keyword_no_case("IMPORT"), tws0, cut(iri)).parse(i)?;
+            let (i, (_, (), iri)) = (keyword_no_case("IMPORT"), tws0, cut(iri)).parse(i)?;
             tracing::debug!("grammar: Import {iri:?}");
             Ok((i, ShExStatement::ImportDecl { iri }))
         },
@@ -99,7 +99,7 @@ fn not_start_action(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
 fn start<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
     map_error(
         move |i| {
-            let (i, (_, _, _, _, se)) = (
+            let (i, (_, (), _, (), se)) = (
                 keyword_no_case("START"),
                 tws0,
                 cut(char('=')),
@@ -128,7 +128,7 @@ fn statement(i: Span<'_>) -> IRes<'_, ShExStatement<'_>> {
 fn shape_expr_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShExStatement<'a>> {
     map_error(
         move |i| {
-            let (i, (maybe_abstract, shape_label, _, shape_expr)) = (
+            let (i, (maybe_abstract, shape_label, (), shape_expr)) = (
                 opt(tag_no_case_tws("abstract")),
                 shape_expr_label,
                 tws0,
@@ -213,7 +213,7 @@ fn shape_not(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, se) = shape_atom()(i)?;
     match maybe {
         None => Ok((i, se)),
-        Some(_) => Ok((i, ShapeExpr::shape_not(se))),
+        Some(()) => Ok((i, ShapeExpr::shape_not(se))),
     }
 }
 
@@ -223,7 +223,7 @@ fn inline_shape_not(i: Span<'_>) -> IRes<'_, ShapeExpr> {
     let (i, se) = inline_shape_atom()(i)?;
     match maybe {
         None => Ok((i, se)),
-        Some(_) => Ok((i, ShapeExpr::shape_not(se))),
+        Some(()) => Ok((i, ShapeExpr::shape_not(se))),
     }
 }
 
@@ -251,7 +251,7 @@ fn shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
 fn non_lit_opt_shape_or_ref<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
     map_error(
         move |i| {
-            let (i, (non_lit, _, maybe_se)) = (non_lit_node_constraint, tws0, cut(opt(shape_or_ref()))).parse(i)?;
+            let (i, (non_lit, (), maybe_se)) = (non_lit_node_constraint, tws0, cut(opt(shape_or_ref()))).parse(i)?;
             let (i, non_lit) = match maybe_se {
                 None => node_constraint_annotations_sem_acts(non_lit, i)?,
                 Some(_) => (i, non_lit),
@@ -311,7 +311,7 @@ fn inline_shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
 fn non_lit_inline_opt_shape_or_ref<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
     map_error(
         move |i| {
-            let (i, (non_lit, _, maybe_se)) = (non_lit_node_constraint, tws0, opt(inline_shape_or_ref)).parse(i)?;
+            let (i, (non_lit, (), maybe_se)) = (non_lit_node_constraint, tws0, opt(inline_shape_or_ref)).parse(i)?;
             let nc = ShapeExpr::node_constraint(non_lit);
             let se_result = match maybe_se {
                 None => nc,
@@ -361,17 +361,17 @@ fn lit_node_constraint_annotated_shape_expr<'a>() -> impl FnMut(Span<'a>) -> IRe
 /// Parses the optional `annotation* semanticActions` that may follow a
 /// top-level node constraint and attaches them to it.
 fn node_constraint_annotations_sem_acts(nc: NodeConstraint, i: Span<'_>) -> IRes<'_, NodeConstraint> {
-    let (i, (_, annotations, _, sem_actions)) = (tws0, annotations, tws0, semantic_actions).parse(i)?;
+    let (i, ((), annotations, (), sem_actions)) = (tws0, annotations, tws0, semantic_actions).parse(i)?;
     Ok((i, nc.with_annotations(Some(annotations)).with_sem_acts(sem_actions)))
 }
 
 fn paren_shape_expr(i: Span<'_>) -> IRes<'_, ShapeExpr> {
-    let (i, (_, _, se, _, _)) = (char('('), tws0, shape_expression(), tws0, char(')')).parse(i)?;
+    let (i, (_, (), se, (), _)) = (char('('), tws0, shape_expression(), tws0, char(')')).parse(i)?;
     Ok((i, se))
 }
 
 fn dot(i: Span<'_>) -> IRes<'_, ShapeExpr> {
-    let (i, (_, _)) = (tws0, char('.')).parse(i)?;
+    let (i, ((), _)) = (tws0, char('.')).parse(i)?;
     Ok((i, ShapeExpr::any()))
 }
 
@@ -411,7 +411,7 @@ fn lit_node_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint>
 
 fn literal_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
     move |i| {
-        let (i, (_, _, facets)) = (keyword_no_case("LITERAL"), tws0, facets()).parse(i)?;
+        let (i, (_, (), facets)) = (keyword_no_case("LITERAL"), tws0, facets()).parse(i)?;
         Ok((
             i,
             NodeConstraint::new()
@@ -424,7 +424,7 @@ fn literal_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
 fn datatype_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
     map_error(
         move |i| {
-            let (i, (dt, _, facets)) = (datatype, tws0, facets()).parse(i)?;
+            let (i, (dt, (), facets)) = (datatype, tws0, facets()).parse(i)?;
             Ok((i, dt.with_xsfacets(facets)))
         },
         || ShExParseError::DatatypeFacets,
@@ -434,7 +434,7 @@ fn datatype_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
 fn value_set_facets<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
     map_error(
         move |i| {
-            let (i, (vs, _, facets)) = (value_set(), tws0, facets()).parse(i)?;
+            let (i, (vs, (), facets)) = (value_set(), tws0, facets()).parse(i)?;
             Ok((i, vs.with_xsfacets(facets)))
         },
         || ShExParseError::ValueSetFacets,
@@ -504,17 +504,17 @@ fn string_length(i: Span<'_>) -> IRes<'_, XsFacet> {
 }
 
 fn min_length(i: Span<'_>) -> IRes<'_, XsFacet> {
-    let (i, (_, _, n)) = (keyword_no_case("MINLENGTH"), tws0, pos_integer).parse(i)?;
+    let (i, (_, (), n)) = (keyword_no_case("MINLENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::min_length(n)))
 }
 
 fn max_length(i: Span<'_>) -> IRes<'_, XsFacet> {
-    let (i, (_, _, n)) = (keyword_no_case("MAXLENGTH"), tws0, pos_integer).parse(i)?;
+    let (i, (_, (), n)) = (keyword_no_case("MAXLENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::max_length(n)))
 }
 
 fn length(i: Span<'_>) -> IRes<'_, XsFacet> {
-    let (i, (_, _, n)) = (keyword_no_case("LENGTH"), tws0, pos_integer).parse(i)?;
+    let (i, (_, (), n)) = (keyword_no_case("LENGTH"), tws0, pos_integer).parse(i)?;
     Ok((i, XsFacet::length(n)))
 }
 
@@ -584,7 +584,7 @@ fn numeric_range(i: Span<'_>) -> IRes<'_, NumericRange> {
 fn shape_definition<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
     map_error(
         move |i| {
-            let (i, (qualifiers, _, maybe_triple_expr, _, annotations, _, sem_actions)) = (
+            let (i, (qualifiers, _, maybe_triple_expr, _, annotations, (), sem_actions)) = (
                 qualifiers(),
                 token_tws("{"),
                 maybe_triple_expr(),
@@ -661,7 +661,7 @@ fn inline_shape_definition(i: Span<'_>) -> IRes<'_, ShapeExpr> {
 }
 
 fn maybe_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<TripleExpr>> {
-    move |i| alt((map(triple_expression(), Some), map(tws0, |_| None))).parse(i)
+    move |i| alt((map(triple_expression(), Some), map(tws0, |()| None))).parse(i)
 }
 
 fn annotations(i: Span<'_>) -> IRes<'_, Vec<Annotation>> {
@@ -708,7 +708,7 @@ fn extra_property_set<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Qualifier> {
     map_error(
         move |i| {
             let (i, (_, ps)) = (token_tws_no_case("EXTRA"), cut(many1((predicate, tws0)))).parse(i)?;
-            let ps = ps.into_iter().map(|(p, _)| p).collect();
+            let ps = ps.into_iter().map(|(p, ())| p).collect();
             Ok((i, Qualifier::Extra(ps)))
         },
         || ShExParseError::ExpectedEXTRAPropertySet,
@@ -731,7 +731,7 @@ fn one_of_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 /// `[38] multiElementOneOf ::= groupTripleExpr ('|' groupTripleExpr)+`
 fn multi_element_one_of<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     move |i| {
-        let (i, (te1, _, tes)) = (group_triple_expr(), tws0, rest_group_triple_expr).parse(i)?;
+        let (i, (te1, (), tes)) = (group_triple_expr(), tws0, rest_group_triple_expr).parse(i)?;
         let mut rs = vec![te1];
         for te in tes {
             rs.push(te);
@@ -759,13 +759,13 @@ fn group_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 
 /// `[41] singleElementGroup ::= unaryTripleExpr ';'?`
 fn single_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
-    let (i, (te, _, _)) = (unary_triple_expr(), tws0, opt(char(';'))).parse(i)?;
+    let (i, (te, (), _)) = (unary_triple_expr(), tws0, opt(char(';'))).parse(i)?;
     Ok((i, te))
 }
 
 /// `[42] multiElementGroup ::= unaryTripleExpr (';' unaryTripleExpr)+ ';'?`
 fn multi_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
-    let (i, (te1, _, tes, _, _)) =
+    let (i, (te1, (), tes, (), _)) =
         (unary_triple_expr(), tws0, rest_unary_triple_expr, tws0, opt(char(';'))).parse(i)?;
     let mut rs = vec![te1];
     for t in tes {
@@ -797,7 +797,7 @@ fn unary_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 
 /// From [41] unary_triple_expr_opt1 = ('$' tripleExprLabel)? (tripleConstraint | bracketedTripleExpr)
 fn unary_triple_expr_opt1(i: Span<'_>) -> IRes<'_, TripleExpr> {
-    let (i, (id, _, te)) = (
+    let (i, (id, (), te)) = (
         triple_expr_label_opt,
         tws0,
         alt((bracketed_triple_expr(), triple_constraint())),
@@ -813,7 +813,7 @@ fn unary_triple_expr_opt1(i: Span<'_>) -> IRes<'_, TripleExpr> {
 // From unary_triple_expr_opt1
 fn triple_expr_label_opt(i: Span<'_>) -> IRes<'_, Option<TripleExprLabel>> {
     let (i, maybe_ts) = opt((char('$'), tws0, triple_expr_label)).parse(i)?;
-    let maybe_label = maybe_ts.map(|(_, _, r)| r);
+    let maybe_label = maybe_ts.map(|(_, (), r)| r);
     Ok((i, maybe_label))
 }
 
@@ -821,7 +821,7 @@ fn triple_expr_label_opt(i: Span<'_>) -> IRes<'_, Option<TripleExprLabel>> {
 fn bracketed_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     map_error(
         move |i| {
-            let (i, (_, te, _, maybe_card, _, annotations, _, sem_acts)) = (
+            let (i, (_, te, _, maybe_card, (), annotations, (), sem_acts)) = (
                 token_tws("("),
                 cut(triple_expression()),
                 cut(token_tws(")")),
@@ -859,7 +859,7 @@ fn bracketed_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 fn triple_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     map_error(
         move |i| {
-            let (i, (maybe_sense_flags, _, predicate, _, se, _, maybe_card, _, annotations, _, sem_acts)) = (
+            let (i, (maybe_sense_flags, (), predicate, (), se, (), maybe_card, (), annotations, (), sem_acts)) = (
                 opt(sense_flags),
                 tws0,
                 predicate,
@@ -1002,7 +1002,7 @@ fn exclusion_plus<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
 
 /// `[51] iriRange ::= iri ('~' exclusion*)?`
 fn iri_range(i: Span<'_>) -> IRes<'_, ValueSetValue> {
-    let (i, (iri, _, maybe_stem)) = (iri, tws0, opt(tilde_iri_exclusion)).parse(i)?;
+    let (i, (iri, (), maybe_stem)) = (iri, tws0, opt(tilde_iri_exclusion)).parse(i)?;
     let value = match maybe_stem {
         None => ValueSetValue::iri(iri),
         Some(excs) => {
@@ -1020,7 +1020,7 @@ fn iri_range(i: Span<'_>) -> IRes<'_, ValueSetValue> {
 }
 
 fn tilde_iri_exclusion(i: Span<'_>) -> IRes<'_, Vec<IriExclusion>> {
-    let (i, (_, _, es)) = (char('~'), tws0, many0(iri_exclusion)).parse(i)?;
+    let (i, (_, (), es)) = (char('~'), tws0, many0(iri_exclusion)).parse(i)?;
     Ok((i, es))
 }
 
@@ -1031,7 +1031,7 @@ fn tilde_literal_exclusion(i: Span<'_>) -> IRes<'_, Vec<LiteralExclusion>> {
 
 /// `[52] exclusion ::= '-' (iri | literal | LANGTAG) '~'?`
 fn iri_exclusion(i: Span<'_>) -> IRes<'_, IriExclusion> {
-    let (i, (_, iri, _, maybe_tilde)) = (token_tws("-"), iri, tws0, opt(token_tws("~"))).parse(i)?;
+    let (i, (_, iri, (), maybe_tilde)) = (token_tws("-"), iri, tws0, opt(token_tws("~"))).parse(i)?;
     let iri_exc = match maybe_tilde {
         None => IriExclusion::Iri(iri),
         Some(_) => IriExclusion::IriStem(iri),
@@ -1043,7 +1043,7 @@ fn iri_exclusion(i: Span<'_>) -> IRes<'_, IriExclusion> {
 fn literal_range<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
     map_error(
         move |i| {
-            let (i, (literal, _, maybe_exc)) = (literal(), tws0, opt(tilde_literal_exclusion)).parse(i)?;
+            let (i, (literal, (), maybe_exc)) = (literal(), tws0, opt(tilde_literal_exclusion)).parse(i)?;
             let vs = match maybe_exc {
                 None => ValueSetValue::ObjectValue(ObjectValue::Literal(literal)),
                 Some(excs) => {
@@ -1098,7 +1098,7 @@ fn language_range<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
 fn language_range1<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
     map_error(
         move |i| {
-            let (i, (lang_tag, _, maybe_stem_exclusions)) =
+            let (i, (lang_tag, (), maybe_stem_exclusions)) =
                 (lang_tag, tws0, opt((token_tws("~"), language_exclusions))).parse(i)?;
             let value: ValueSetValue = match maybe_stem_exclusions {
                 None => ValueSetValue::language(lang_tag),
@@ -1147,7 +1147,7 @@ fn language_exclusions(i: Span<'_>) -> IRes<'_, Vec<LanguageExclusion>> {
 
 /// `[56] languageExclusion ::= '-' LANGTAG '~'?`
 fn language_exclusion(i: Span<'_>) -> IRes<'_, LanguageExclusion> {
-    let (i, (_, lang, _, maybe_tilde)) = (token_tws("-"), lang_tag, tws0, opt(token_tws("~"))).parse(i)?;
+    let (i, (_, lang, (), maybe_tilde)) = (token_tws("-"), lang_tag, tws0, opt(token_tws("~"))).parse(i)?;
     let lang_exc = match maybe_tilde {
         None => LanguageExclusion::Language(lang),
         Some(_) => LanguageExclusion::LanguageStem(lang),
@@ -1170,7 +1170,7 @@ fn include_<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 fn annotation<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Annotation> {
     map_error(
         move |i| {
-            let (i, (_, p, _, o)) = (token_tws("//"), cut(predicate), tws0, cut(iri_or_literal())).parse(i)?;
+            let (i, (_, p, (), o)) = (token_tws("//"), cut(predicate), tws0, cut(iri_or_literal())).parse(i)?;
             Ok((i, Annotation::new(p, o)))
         },
         || ShExParseError::ExpectedAnnotation,
@@ -1199,7 +1199,7 @@ fn semantic_actions(i: Span<'_>) -> IRes<'_, Option<Vec<SemAct>>> {
 fn code_decl<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, SemAct> {
     map_error(
         move |i| {
-            let (i, (_, _, iri, _, code, _)) =
+            let (i, (_, (), iri, (), code, ())) =
                 (char('%'), tws0, cut(iri), tws0, cut(code_or_percent), tws0).parse(i)?;
             Ok((i, SemAct::new(iri, code)))
         },
@@ -1543,7 +1543,7 @@ fn triple_expr_label(i: Span<'_>) -> IRes<'_, TripleExprLabel> {
 fn code<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<String>> {
     map_error(
         move |i| {
-            let (i, (_, str, _, _, _)) = (char('{'), cut(code_str), cut(char('%')), tws0, cut(char('}'))).parse(i)?;
+            let (i, (_, str, _, (), _)) = (char('{'), cut(code_str), cut(char('%')), tws0, cut(char('}'))).parse(i)?;
             // let str = unescape_code(str.fragment());
             Ok((i, Some(str)))
         },
@@ -1662,14 +1662,14 @@ fn rdf_type(i: Span<'_>) -> IRes<'_, IriRef> {
 
 /// `[70] <ATPNAME_NS> ::= "@" PNAME_NS`
 fn at_pname_ns(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
-    let (i, (_, _, pname)) = (char('@'), tws0, pname_ns_iri_ref).parse(i)?;
+    let (i, (_, (), pname)) = (char('@'), tws0, pname_ns_iri_ref).parse(i)?;
     let label = ShapeExprLabel::iri_ref(pname);
     Ok((i, label))
 }
 
 /// `[71] <ATPNAME_LN> ::= "@" PNAME_LN`
 fn at_pname_ln(i: Span<'_>) -> IRes<'_, ShapeExprLabel> {
-    let (i, (_, _, pname_ln)) = (char('@'), tws0, pname_ln).parse(i)?;
+    let (i, (_, (), pname_ln)) = (char('@'), tws0, pname_ln).parse(i)?;
     Ok((i, ShapeExprLabel::iri_ref(pname_ln)))
 }
 
@@ -2203,7 +2203,7 @@ fn one_if<'a, F: Fn(char) -> bool>(f: F) -> impl Fn(Span<'a>) -> IRes<'a, Span<'
 
 fn symbol<'a>(value: &'a str) -> impl FnMut(Span<'a>) -> IRes<'a, ()> {
     move |i| {
-        let (i, (_, _, _)) = (tws0, keyword_no_case(value), tws0).parse(i)?;
+        let (i, ((), _, ())) = (tws0, keyword_no_case(value), tws0).parse(i)?;
         Ok((i, ()))
     }
 }
@@ -2217,7 +2217,7 @@ where
     let mut vs = Vec::new();
 
     // skip tws
-    if let Ok((left, _)) = tws0(i) {
+    if let Ok((left, ())) = tws0(i) {
         i = left;
     }
     match parser_many(i) {
@@ -2228,18 +2228,18 @@ where
         Err(e) => return Err(e),
     }
     loop {
-        if let Ok((left, _)) = tws0(i) {
+        if let Ok((left, ())) = tws0(i) {
             i = left;
         }
 
         match sep(i) {
-            Ok((left, _)) => {
+            Ok((left, ())) => {
                 i = left;
             },
             _ => return Ok((i, maker(vs))),
         }
 
-        if let Ok((left, _)) = tws0(i) {
+        if let Ok((left, ())) = tws0(i) {
             i = left;
         }
 

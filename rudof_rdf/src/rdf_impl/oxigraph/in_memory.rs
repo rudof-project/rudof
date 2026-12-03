@@ -271,7 +271,7 @@ impl OxigraphInMemory {
                         error: format!("Invalid IRI in triple: {e}"),
                     }
                 })? {
-                    Some(_) => unreachable!(),
+                    Some(()) => unreachable!(),
                     None => continue,
                 }
             }
@@ -337,7 +337,7 @@ impl OxigraphInMemory {
             let triple_ref = TripleRef::from(quad.as_ref());
             if let Err(e) = validate_triple_iris(triple_ref) {
                 match handle_parse_error(Err::<(), _>(format!("Invalid IRI in triple: {e}")), reader_mode, error)? {
-                    Some(_) => unreachable!(),
+                    Some(()) => unreachable!(),
                     None => continue,
                 }
             }
@@ -400,7 +400,7 @@ impl OxigraphInMemory {
             };
             if let Err(e) = validate_triple_iris(triple.as_ref()) {
                 match handle_parse_error(Err::<(), _>(format!("Invalid IRI in triple: {e}")), reader_mode, error)? {
-                    Some(_) => unreachable!(),
+                    Some(()) => unreachable!(),
                     None => continue,
                 }
             }

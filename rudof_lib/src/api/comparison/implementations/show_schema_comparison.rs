@@ -151,7 +151,7 @@ fn source_iri(source_name: &str, _base: &IriS) -> Result<IriS> {
     let cwd = env::current_dir().map_err(|e| ComparisonError::CurrentDirError { error: format!("{e}") })?;
     // Note: we use from_directory_path to convert a directory to a file URL that ends with a trailing slash
     // from_url_path would not add the trailing slash and would fail when resolving relative IRIs
-    let url = Url::from_directory_path(&cwd).map_err(|_| ComparisonError::CurrentDirError {
+    let url = Url::from_directory_path(&cwd).map_err(|()| ComparisonError::CurrentDirError {
         error: "Failed to convert current directory to URL".into(),
     })?;
     let source_iri = IriS::from_str_base(source_name, Some(url.as_str())).map_err(|e| IriError::ParseError {

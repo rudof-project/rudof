@@ -164,7 +164,7 @@ where
 
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         SingleValuePropertyParser::new(self.property.clone())
-            .then(|node| SetFocusParser::new(node).then(|_| ListParser::new()))
+            .then(|node| SetFocusParser::new(node).then(|()| ListParser::new()))
             .parse_focused(rdf)
     }
 }

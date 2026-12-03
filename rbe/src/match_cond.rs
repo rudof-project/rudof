@@ -116,7 +116,7 @@ where
             },
             MatchCond::And(cs) => {
                 write!(f, "And(")?;
-                cs.iter().try_fold((), |_, c| write!(f, "|{c}"))?;
+                cs.iter().try_fold((), |(), c| write!(f, "|{c}"))?;
                 write!(f, ")")
             },
         }

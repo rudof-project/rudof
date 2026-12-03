@@ -78,7 +78,7 @@ impl InputSpec {
                     error: err,
                 })?;
                 let url = Url::from_file_path(path_absolute)
-                    .map_err(|_| InputSpecError::FromFilePath { path: path.clone() })?;
+                    .map_err(|()| InputSpecError::FromFilePath { path: path.clone() })?;
                 Ok(IriS::new_unchecked(url.as_str()))
             },
             #[cfg(target_family = "wasm")]
@@ -172,7 +172,7 @@ impl InputSpec {
                     path: path.to_string_lossy().to_string(),
                     error: err,
                 })?;
-                let url: Url = Url::from_file_path(absolute_path).map_err(|_| InputSpecError::GuessBaseFromPath {
+                let url: Url = Url::from_file_path(absolute_path).map_err(|()| InputSpecError::GuessBaseFromPath {
                     path: path.to_path_buf(),
                 })?;
                 Ok(url.to_string())

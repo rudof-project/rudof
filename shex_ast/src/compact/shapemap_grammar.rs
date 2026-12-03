@@ -28,7 +28,7 @@ pub(crate) enum ShapeMapStatement {
 pub(crate) fn shapemap_statement<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Vec<ShapeMapStatement>> {
     map_error(
         move |i| {
-            let (i, (a, _, ass, _, _, _)) =
+            let (i, (a, (), ass, (), _, ())) =
                 all_consuming((association, tws0, rest_associations, tws0, opt(char(',')), tws0)).parse(i)?;
             let mut rs = vec![a];
             for a in ass {
@@ -52,7 +52,7 @@ fn association(i: Span<'_>) -> IRes<'_, ShapeMapStatement> {
 
 fn rest_associations(i: Span<'_>) -> IRes<'_, Vec<ShapeMapStatement>> {
     let (i, ass) = many0((token_tws(","), tws0, association)).parse(i)?;
-    let r = ass.into_iter().map(|(_, _, a)| a).collect();
+    let r = ass.into_iter().map(|(_, (), a)| a).collect();
     Ok((i, r))
 }
 
@@ -86,7 +86,7 @@ fn object_value<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ObjectValue> {
 }
 
 fn triple_pattern(i: Span<'_>) -> IRes<'_, NodeSelector> {
-    let (i, (_, _, triple, _, _)) = (open_curly, tws0, triple_pattern_inner, tws0, close_curly).parse(i)?;
+    let (i, (_, (), triple, (), _)) = (open_curly, tws0, triple_pattern_inner, tws0, close_curly).parse(i)?;
     Ok((i, triple))
 }
 
@@ -103,7 +103,7 @@ fn node_or_wildcard(i: Span<'_>) -> IRes<'_, Pattern> {
 }
 
 fn focus_object(i: Span<'_>) -> IRes<'_, NodeSelector> {
-    let (i, (_, _, path, _, pattern)) = (focus, tws0, shacl_path, tws0, node_or_wildcard).parse(i)?;
+    let (i, (_, (), path, (), pattern)) = (focus, tws0, shacl_path, tws0, node_or_wildcard).parse(i)?;
     Ok((
         i,
         NodeSelector::TriplePattern {
@@ -115,7 +115,7 @@ fn focus_object(i: Span<'_>) -> IRes<'_, NodeSelector> {
 }
 
 fn subject_focus(i: Span<'_>) -> IRes<'_, NodeSelector> {
-    let (i, (pattern, _, path, _, _)) = (node_or_wildcard, tws0, shacl_path, tws0, focus).parse(i)?;
+    let (i, (pattern, (), path, (), _)) = (node_or_wildcard, tws0, shacl_path, tws0, focus).parse(i)?;
     Ok((
         i,
         NodeSelector::TriplePattern {
@@ -146,7 +146,7 @@ fn focus(i: Span<'_>) -> IRes<'_, Pattern> {
 }
 
 fn extended(i: Span<'_>) -> IRes<'_, NodeSelector> {
-    let (i, (_keyword, _, query)) = (tag_no_case_tws("SPARQL"), tws0, string()).parse(i)?;
+    let (i, (_keyword, (), query)) = (tag_no_case_tws("SPARQL"), tws0, string()).parse(i)?;
     Ok((i, NodeSelector::Sparql { query }))
 }
 

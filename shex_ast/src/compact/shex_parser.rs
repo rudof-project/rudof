@@ -109,7 +109,7 @@ struct StatementIterator<'a> {
 impl StatementIterator<'_> {
     pub fn new(src: Span<'_>) -> Result<StatementIterator<'_>> {
         match tws0(src) {
-            Ok((left, _)) => Ok(StatementIterator { src: left, done: false }),
+            Ok((left, ())) => Ok(StatementIterator { src: left, done: false }),
             Err(Err::Incomplete(_)) => Ok(StatementIterator { src, done: false }),
             Err(e) => Err(ParseError::Custom {
                 msg: format!("cannot start parsing. Error: {e}"),
@@ -148,7 +148,7 @@ impl<'a> Iterator for StatementIterator<'a> {
 
         // Skip extra whitespace
         match tws0(self.src) {
-            Ok((left, _)) => {
+            Ok((left, ())) => {
                 self.src = left;
             },
             Err(Err::Incomplete(needed)) => {

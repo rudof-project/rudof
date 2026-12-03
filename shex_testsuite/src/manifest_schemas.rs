@@ -205,7 +205,7 @@ impl SchemasEntry {
                 base: base.as_os_str().to_os_string(),
                 error: err,
             })?;
-            let base_url = Url::from_file_path(&base_absolute).map_err(|_| ManifestError::BasePathError {
+            let base_url = Url::from_file_path(&base_absolute).map_err(|()| ManifestError::BasePathError {
                 base: base_absolute.as_os_str().to_os_string(),
             })?;
             let base_iri = IriS::new_unchecked(base_url.as_str());

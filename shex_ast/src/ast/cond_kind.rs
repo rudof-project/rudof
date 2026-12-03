@@ -61,51 +61,51 @@ impl MatchKind<Pred, Node, ShapeLabelIdx, SemanticActionContext> for CondKind {
         match self {
             CondKind::Any => empty(),
             CondKind::NodeKind(nk) => match check_node_node_kind(v, nk) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("NodeKind error: {e}")),
             },
             CondKind::Datatype { iri, .. } => match check_node_datatype(v, iri) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => Err(datatype_error_to_rbe(v, &e)),
             },
             CondKind::Length(n) => match check_node_length(v, *n) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("Length error: {e}")),
             },
             CondKind::MinLength(n) => match check_node_min_length(v, *n) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MinLength error: {e}")),
             },
             CondKind::MaxLength(n) => match check_node_max_length(v, *n) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MaxLength error: {e}")),
             },
             CondKind::Pattern { regex, flags, base } => match check_pattern(v, regex, flags.as_deref(), base) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("Pattern error: {e}")),
             },
             CondKind::MinInclusive(n) => match check_node_min_inclusive(v, n.clone()) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MinInclusive error: {e}")),
             },
             CondKind::MinExclusive(n) => match check_node_min_exclusive(v, n.clone()) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MinExclusive error: {e}")),
             },
             CondKind::MaxInclusive(n) => match check_node_max_inclusive(v, n.clone()) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MaxInclusive error: {e}")),
             },
             CondKind::MaxExclusive(n) => match check_node_max_exclusive(v, n.clone()) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("MaxExclusive error: {e}")),
             },
             CondKind::TotalDigits(n) => match check_node_total_digits(v, *n) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("TotalDigits error: {e}")),
             },
             CondKind::FractionDigits(n) => match check_node_fraction_digits(v, *n) {
-                Ok(_) => empty(),
+                Ok(()) => empty(),
                 Err(e) => error(format!("FractionDigits error: {e}")),
             },
             CondKind::ValueSet { vs, prefixmap } => {

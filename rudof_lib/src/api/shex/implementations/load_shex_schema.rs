@@ -118,7 +118,7 @@ fn source_iri(schema: &InputSpec) -> Result<IriS> {
         error: format!("Error resolving source IRI. Failed to get current directory: {e}"),
     })?;
 
-    let url = Url::from_directory_path(&cwd).map_err(|_| IriError::PathConversionError {
+    let url = Url::from_directory_path(&cwd).map_err(|()| IriError::PathConversionError {
         path: cwd.to_string_lossy().to_string(),
         error: "Error resolving source IRI. Cannot convert current directory to a file URL".to_owned(),
     })?;

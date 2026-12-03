@@ -461,7 +461,7 @@ pub(crate) fn path_to_iri(path: &Path) -> Result<IriS, Box<ManifestError>> {
             error: err,
         })
     })?;
-    let url = Url::from_file_path(canonical).map_err(|_| ManifestError::FromFilePath {
+    let url = Url::from_file_path(canonical).map_err(|()| ManifestError::FromFilePath {
         path: path.to_path_buf(),
     })?;
     let iri = IriS::new_unchecked(url.as_str());

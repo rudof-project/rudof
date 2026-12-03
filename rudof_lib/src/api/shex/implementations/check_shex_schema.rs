@@ -29,7 +29,7 @@ pub fn check_shex_schema<W: io::Write>(
         base_schema,
         Some(&DataReaderMode::Lax),
     ) {
-        Ok(_) => true,
+        Ok(()) => true,
         Err(e) => {
             writeln!(writer, "Schema is malformed. Error during parsing:\n{e}\n")
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;

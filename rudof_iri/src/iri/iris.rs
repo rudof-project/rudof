@@ -214,7 +214,7 @@ impl IriS {
             "file" => {
                 let path = url
                     .to_file_path()
-                    .map_err(|_| IriSError::ConvertingFileUrlToPath { url: url.to_string() })?;
+                    .map_err(|()| IriSError::ConvertingFileUrlToPath { url: url.to_string() })?;
                 let path_name = path.to_string_lossy().to_string();
                 let body = fs::read_to_string(path).map_err(|e| IriSError::IOErrorFile {
                     path: path_name,
@@ -331,7 +331,7 @@ impl TryFrom<&Path> for IriS {
             })
         }?;
 
-        let url = Url::from_file_path(&abs_path).map_err(|_| IriSError::ConvertingPathToIri {
+        let url = Url::from_file_path(&abs_path).map_err(|()| IriSError::ConvertingPathToIri {
             path: abs_path.to_string_lossy().to_string(),
             error: String::from("Cannot convert path to file URL"),
         })?;

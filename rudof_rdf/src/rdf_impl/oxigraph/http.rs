@@ -99,8 +99,8 @@ mod native {
     pub(crate) async fn sleep(duration: Duration) -> Result<(), OxigraphEndpointError> {
         tokio::select! {
             biased;
-            _ = cancellation::cancelled() => Err(OxigraphEndpointError::Cancelled),
-            _ = tokio::time::sleep(duration) => Ok(()),
+            () = cancellation::cancelled() => Err(OxigraphEndpointError::Cancelled),
+            () = tokio::time::sleep(duration) => Ok(()),
         }
     }
 
@@ -127,7 +127,7 @@ mod native {
             // waiting out the full `REQUEST_TIMEOUT`.
             let sent = tokio::select! {
                 biased;
-                _ = cancellation::cancelled() => return Err(SendError::Fatal(OxigraphEndpointError::Cancelled)),
+                () = cancellation::cancelled() => return Err(SendError::Fatal(OxigraphEndpointError::Cancelled)),
                 sent = self.client.get(url.as_str()).timeout(REQUEST_TIMEOUT).send() => sent,
             };
             let response = match sent {
@@ -163,7 +163,7 @@ mod native {
         ) -> Result<HttpResponse, SendError> {
             let sent = tokio::select! {
                 biased;
-                _ = cancellation::cancelled() => return Err(SendError::Fatal(OxigraphEndpointError::Cancelled)),
+                () = cancellation::cancelled() => return Err(SendError::Fatal(OxigraphEndpointError::Cancelled)),
                 sent = self
                     .client
                     .post(url.as_str())

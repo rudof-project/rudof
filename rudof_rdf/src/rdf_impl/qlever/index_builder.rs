@@ -366,7 +366,7 @@ pub(crate) async fn run_one_shot_with_stdin(
         };
         tokio::select! {
             biased;
-            _ = stdin_cancel.cancelled() => Ok(()),
+            () = stdin_cancel.cancelled() => Ok(()),
             res = pump => match res {
                 Ok(()) => Ok(()),
                 Err(e) if matches!(e.kind(), std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::WriteZero) => {

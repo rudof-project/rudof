@@ -96,7 +96,7 @@ pub(crate) fn session_base_iri(rudof: &Rudof) -> Result<Option<IriS>> {
             error: format!("Error resolving base IRI. Failed to get current directory: {e}"),
         })?;
 
-        let url = Url::from_directory_path(&cwd).map_err(|_| IriError::PathConversionError {
+        let url = Url::from_directory_path(&cwd).map_err(|()| IriError::PathConversionError {
             path: cwd.to_string_lossy().to_string(),
             error: "Error resolving base IRI. Cannot convert current directory to a file URL".to_owned(),
         })?;
