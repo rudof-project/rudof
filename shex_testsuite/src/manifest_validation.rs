@@ -522,7 +522,8 @@ impl Manifest for ManifestValidation {
 }
 
 /* This test is flaky as it contains a hardcoded number
-#[cfg(all(not(target_family = "wasm"), test))]
+#[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;

@@ -75,67 +75,72 @@ fn ring(n: usize) -> (String, Vec<String>) {
     (data, (0..n).map(|i| format!("n{i}")).collect())
 }
 
-#[test]
-fn a_long_cycle_is_validated_in_a_bounded_number_of_steps() {
-    // Before memoising results that depend on hypotheses, 28 nodes took about
-    // 20 s and the number of steps grew by about 1.5x per node.
-    let (data, nodes) = ring(60);
-    let config = ValidatorConfig::default().with_max_steps(Some(50 * nodes.len()));
-    assert_eq!(conforming(KNOWS, &data, &nodes, config), nodes);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn one_broken_node_fails_every_node_that_reaches_it() {
-    let (mut data, nodes) = ring(30);
-    // n7 also knows a literal, which matches no constraint (no EXTRA).
-    data.push_str(":n7 :knows 1 .\n");
-    let config = ValidatorConfig::default().with_max_steps(Some(50 * nodes.len()));
-    assert!(conforming(KNOWS, &data, &nodes, config).is_empty());
-}
+    #[test]
+    fn a_long_cycle_is_validated_in_a_bounded_number_of_steps() {
+        // Before memoising results that depend on hypotheses, 28 nodes took about
+        // 20 s and the number of steps grew by about 1.5x per node.
+        let (data, nodes) = ring(60);
+        let config = ValidatorConfig::default().with_max_steps(Some(50 * nodes.len()));
+        assert_eq!(conforming(KNOWS, &data, &nodes, config), nodes);
+    }
 
-#[test]
-fn a_result_proved_under_a_hypothesis_that_fails_is_not_kept() {
-    // :b is proved assuming :a holds while :a is checked; :a then fails (no :p),
-    // so :b must fail too when it is validated afterwards.
-    let schema = "prefix : <http://example.org/>\n:P { :knows @:P ; :p [1] }";
-    let data = "prefix : <http://example.org/>\n:a :knows :b .\n:b :knows :a ; :p 1 .\n";
-    let order = ["a".to_owned(), "b".to_owned()];
-    assert!(conforming(schema, data, &order, ValidatorConfig::default()).is_empty());
-    let reversed = ["b".to_owned(), "a".to_owned()];
-    assert!(conforming(schema, data, &reversed, ValidatorConfig::default()).is_empty());
-}
+    #[test]
+    fn one_broken_node_fails_every_node_that_reaches_it() {
+        let (mut data, nodes) = ring(30);
+        // n7 also knows a literal, which matches no constraint (no EXTRA).
+        data.push_str(":n7 :knows 1 .\n");
+        let config = ValidatorConfig::default().with_max_steps(Some(50 * nodes.len()));
+        assert!(conforming(KNOWS, &data, &nodes, config).is_empty());
+    }
 
-#[test]
-fn a_cycle_next_to_a_failing_branch_keeps_its_conforming_nodes() {
-    // :a :b :c form a valid cycle; :d knows :c and :e, and :e fails, so :d fails.
-    let schema = "prefix : <http://example.org/>\n:P { :knows @:P {1,2} ; :p [1] }";
-    let data = "prefix : <http://example.org/>
-:a :knows :b ; :p 1 .
-:b :knows :c ; :p 1 .
-:c :knows :a ; :p 1 .
-:d :knows :c, :e ; :p 1 .
-:e :knows :d .
-";
-    let nodes: Vec<String> = ["d", "a", "b", "c", "e"].map(String::from).to_vec();
-    assert_eq!(
-        conforming(schema, data, &nodes, ValidatorConfig::default()),
-        ["a", "b", "c"]
-    );
-}
+    #[test]
+    fn a_result_proved_under_a_hypothesis_that_fails_is_not_kept() {
+        // :b is proved assuming :a holds while :a is checked; :a then fails (no :p),
+        // so :b must fail too when it is validated afterwards.
+        let schema = "prefix : <http://example.org/>\n:P { :knows @:P ; :p [1] }";
+        let data = "prefix : <http://example.org/>\n:a :knows :b .\n:b :knows :a ; :p 1 .\n";
+        let order = ["a".to_owned(), "b".to_owned()];
+        assert!(conforming(schema, data, &order, ValidatorConfig::default()).is_empty());
+        let reversed = ["b".to_owned(), "a".to_owned()];
+        assert!(conforming(schema, data, &reversed, ValidatorConfig::default()).is_empty());
+    }
 
-#[test]
-fn a_cycle_of_thousands_of_nodes_does_not_overflow_the_stack() {
-    // The proof follows the chain of references, so its depth is the length of the
-    // cycle; with a fixed thread stack this overflowed at about a thousand nodes,
-    // or not, depending on the order a hash set handed out the dependencies.
-    // Run on a thread with the main thread's stack on Windows (1 MiB).
-    let handle = std::thread::Builder::new()
-        .stack_size(1024 * 1024)
-        .spawn(|| {
-            let (data, nodes) = ring(2000);
-            let first = vec![nodes[0].clone()];
-            conforming(KNOWS, &data, &first, ValidatorConfig::default())
-        })
-        .unwrap();
-    assert_eq!(handle.join().expect("no stack overflow"), ["n0"]);
+    #[test]
+    fn a_cycle_next_to_a_failing_branch_keeps_its_conforming_nodes() {
+        // :a :b :c form a valid cycle; :d knows :c and :e, and :e fails, so :d fails.
+        let schema = "prefix : <http://example.org/>\n:P { :knows @:P {1,2} ; :p [1] }";
+        let data = "prefix : <http://example.org/>
+    :a :knows :b ; :p 1 .
+    :b :knows :c ; :p 1 .
+    :c :knows :a ; :p 1 .
+    :d :knows :c, :e ; :p 1 .
+    :e :knows :d .
+    ";
+        let nodes: Vec<String> = ["d", "a", "b", "c", "e"].map(String::from).to_vec();
+        assert_eq!(
+            conforming(schema, data, &nodes, ValidatorConfig::default()),
+            ["a", "b", "c"]
+        );
+    }
+
+    #[test]
+    fn a_cycle_of_thousands_of_nodes_does_not_overflow_the_stack() {
+        // The proof follows the chain of references, so its depth is the length of the
+        // cycle; with a fixed thread stack this overflowed at about a thousand nodes,
+        // or not, depending on the order a hash set handed out the dependencies.
+        // Run on a thread with the main thread's stack on Windows (1 MiB).
+        let handle = std::thread::Builder::new()
+            .stack_size(1024 * 1024)
+            .spawn(|| {
+                let (data, nodes) = ring(2000);
+                let first = vec![nodes[0].clone()];
+                conforming(KNOWS, &data, &first, ValidatorConfig::default())
+            })
+            .unwrap();
+        assert_eq!(handle.join().expect("no stack overflow"), ["n0"]);
+    }
 }

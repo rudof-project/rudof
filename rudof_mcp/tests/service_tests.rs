@@ -19,6 +19,7 @@ use rudof_mcp::service::RudofMcpService;
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod initialization_tests {
     use super::*;
 
@@ -47,6 +48,7 @@ mod initialization_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tool_router_tests {
     use super::*;
 
@@ -233,6 +235,7 @@ mod tool_router_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod prompt_router_tests {
     use super::*;
 
@@ -286,6 +289,7 @@ mod prompt_router_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod completion_tests {
     use super::*;
 
@@ -380,6 +384,7 @@ mod completion_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 #[expect(deprecated)]
 mod log_level_tests {
     use super::*;

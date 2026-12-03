@@ -1,4 +1,5 @@
-#[cfg(all(not(target_family = "wasm"), test))]
+#[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tests {
     use crate::error::ValidationError;
     use crate::ir::IRSchema;

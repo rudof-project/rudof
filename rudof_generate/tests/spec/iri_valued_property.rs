@@ -48,13 +48,17 @@ fn objects_of(graph: &OxigraphInMemory, predicate_suffix: &str) -> Vec<String> {
         .collect()
 }
 
-#[tokio::test]
-async fn a_required_iri_property_is_emitted() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "iri.ttl",
-        r#"
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_required_iri_property_is_emitted() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "iri.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix ex:  <http://example.org/> .
 @prefix :    <http://weso.es/shapes/> .
@@ -63,52 +67,22 @@ async fn a_required_iri_property_is_emitted() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:seeAlso ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] .
 "#,
-    );
-
-    let graph = generate(&schema, dir.path().join("out.ttl")).await?;
-    let values = objects_of(&graph, "seeAlso");
-
-    assert_eq!(values.len(), 4, "every entity must carry the required property");
-    Ok(())
-}
-
-#[tokio::test]
-async fn the_value_of_an_iri_property_is_an_iri_not_a_literal() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "iri_kind.ttl",
-        r#"
-@prefix sh:  <http://www.w3.org/ns/shacl#> .
-@prefix ex:  <http://example.org/> .
-@prefix :    <http://weso.es/shapes/> .
-
-:Widget a sh:NodeShape ;
-    sh:targetClass ex:Widget ;
-    sh:property [ sh:path ex:seeAlso ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] .
-"#,
-    );
-
-    let graph = generate(&schema, dir.path().join("out.ttl")).await?;
-    let values = objects_of(&graph, "seeAlso");
-
-    assert!(!values.is_empty(), "expected generated values");
-    for value in &values {
-        assert!(
-            value.starts_with('<') && value.ends_with('>'),
-            "an sh:nodeKind sh:IRI property must not be given a literal, got {value}"
         );
-    }
-    Ok(())
-}
 
-#[tokio::test]
-async fn minted_iris_are_distinct_per_subject() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "distinct.ttl",
-        r#"
+        let graph = generate(&schema, dir.path().join("out.ttl")).await?;
+        let values = objects_of(&graph, "seeAlso");
+
+        assert_eq!(values.len(), 4, "every entity must carry the required property");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn the_value_of_an_iri_property_is_an_iri_not_a_literal() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "iri_kind.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix ex:  <http://example.org/> .
 @prefix :    <http://weso.es/shapes/> .
@@ -117,31 +91,61 @@ async fn minted_iris_are_distinct_per_subject() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:seeAlso ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] .
 "#,
-    );
+        );
 
-    let graph = generate(&schema, dir.path().join("out.ttl")).await?;
-    let mut values = objects_of(&graph, "seeAlso");
-    let total = values.len();
-    values.sort();
-    values.dedup();
+        let graph = generate(&schema, dir.path().join("out.ttl")).await?;
+        let values = objects_of(&graph, "seeAlso");
 
-    assert_eq!(
-        values.len(),
-        total,
-        "each subject should get its own minted IRI, not a shared one"
-    );
-    Ok(())
-}
+        assert!(!values.is_empty(), "expected generated values");
+        for value in &values {
+            assert!(
+                value.starts_with('<') && value.ends_with('>'),
+                "an sh:nodeKind sh:IRI property must not be given a literal, got {value}"
+            );
+        }
+        Ok(())
+    }
 
-/// A property that declares a datatype keeps producing a literal; the IRI
-/// branch must not capture it.
-#[tokio::test]
-async fn a_datatype_property_still_produces_a_literal() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "literal.ttl",
-        r#"
+    #[tokio::test]
+    async fn minted_iris_are_distinct_per_subject() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "distinct.ttl",
+            r#"
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix ex:  <http://example.org/> .
+@prefix :    <http://weso.es/shapes/> .
+
+:Widget a sh:NodeShape ;
+    sh:targetClass ex:Widget ;
+    sh:property [ sh:path ex:seeAlso ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] .
+"#,
+        );
+
+        let graph = generate(&schema, dir.path().join("out.ttl")).await?;
+        let mut values = objects_of(&graph, "seeAlso");
+        let total = values.len();
+        values.sort();
+        values.dedup();
+
+        assert_eq!(
+            values.len(),
+            total,
+            "each subject should get its own minted IRI, not a shared one"
+        );
+        Ok(())
+    }
+
+    /// A property that declares a datatype keeps producing a literal; the IRI
+    /// branch must not capture it.
+    #[tokio::test]
+    async fn a_datatype_property_still_produces_a_literal() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "literal.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:  <http://example.org/> .
@@ -151,17 +155,18 @@ async fn a_datatype_property_still_produces_a_literal() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:label ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
 "#,
-    );
-
-    let graph = generate(&schema, dir.path().join("out.ttl")).await?;
-    let values = objects_of(&graph, "label");
-
-    assert!(!values.is_empty(), "expected generated values");
-    for value in &values {
-        assert!(
-            value.starts_with('"'),
-            "a datatype property must still yield a literal, got {value}"
         );
+
+        let graph = generate(&schema, dir.path().join("out.ttl")).await?;
+        let values = objects_of(&graph, "label");
+
+        assert!(!values.is_empty(), "expected generated values");
+        for value in &values {
+            assert!(
+                value.starts_with('"'),
+                "a datatype property must still yield a literal, got {value}"
+            );
+        }
+        Ok(())
     }
-    Ok(())
 }

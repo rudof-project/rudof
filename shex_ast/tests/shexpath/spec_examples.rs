@@ -21,6 +21,7 @@ fn issue_constraint(n: usize) -> String {
     format!("{ISSUE_SHAPE}/expression/expressions/{n}")
 }
 
+#[cfg(test)]
 mod simple_access {
     use super::*;
 
@@ -79,6 +80,7 @@ mod simple_access {
     }
 }
 
+#[cfg(test)]
 mod long_forms {
     use super::*;
 
@@ -121,6 +123,7 @@ mod long_forms {
     }
 }
 
+#[cfg(test)]
 mod filters_and_term_types {
     use super::*;
 
@@ -198,6 +201,7 @@ mod filters_and_term_types {
     }
 }
 
+#[cfg(test)]
 mod junctions {
     use super::*;
 
@@ -226,6 +230,7 @@ mod junctions {
     }
 }
 
+#[cfg(test)]
 mod extended_shape_expressions {
     use super::*;
 
@@ -261,6 +266,7 @@ mod extended_shape_expressions {
     }
 }
 
+#[cfg(test)]
 mod disambiguation {
     use super::*;
 
@@ -294,6 +300,7 @@ mod disambiguation {
     }
 }
 
+#[cfg(test)]
 mod relative_shexpaths {
     use super::*;
 

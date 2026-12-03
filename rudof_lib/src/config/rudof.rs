@@ -474,7 +474,8 @@ impl FromStr for RudofConfig {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod tests {
     use super::*;
     use rudof_iri::IriS;

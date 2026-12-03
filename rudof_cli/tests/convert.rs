@@ -42,33 +42,38 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 }
 "#;
 
-#[test]
-fn convert_to_html_accepts_target_folder_flag() {
-    let dir = tempfile::tempdir().expect("failed to create temp dir for convert test");
-    std::fs::write(dir.path().join("schema.shex"), SCHEMA_SHEX).expect("failed to write schema fixture");
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let out = rudof_in(
-        dir.path(),
-        &[
-            "convert",
-            "-s",
-            "schema.shex",
-            "-m",
-            "shex",
-            "-x",
-            "html",
-            "-t",
-            "html_output",
-        ],
-    );
+    #[test]
+    fn convert_to_html_accepts_target_folder_flag() {
+        let dir = tempfile::tempdir().expect("failed to create temp dir for convert test");
+        std::fs::write(dir.path().join("schema.shex"), SCHEMA_SHEX).expect("failed to write schema fixture");
 
-    // Whether or not this environment has PlantUML available for diagram
-    // rendering, `-t` must be recognized as the output folder: the specific
-    // "must be specified" error is what regresses if `-t` gets ignored again.
-    assert!(
-        !out.stderr.contains("Output folder must be specified"),
-        "expected -t/--target-folder to be honored, got stdout:\n{}\nstderr:\n{}",
-        out.stdout,
-        out.stderr
-    );
+        let out = rudof_in(
+            dir.path(),
+            &[
+                "convert",
+                "-s",
+                "schema.shex",
+                "-m",
+                "shex",
+                "-x",
+                "html",
+                "-t",
+                "html_output",
+            ],
+        );
+
+        // Whether or not this environment has PlantUML available for diagram
+        // rendering, `-t` must be recognized as the output folder: the specific
+        // "must be specified" error is what regresses if `-t` gets ignored again.
+        assert!(
+            !out.stderr.contains("Output folder must be specified"),
+            "expected -t/--target-folder to be honored, got stdout:\n{}\nstderr:\n{}",
+            out.stdout,
+            out.stderr
+        );
+    }
 }

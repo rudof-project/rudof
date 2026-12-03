@@ -70,17 +70,22 @@ fn app_info_entries(node: &str) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn errors_show_shape_labels_and_prefixed_names() {
-    let errors = app_info_entries("ko");
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(errors[0].starts_with(":ko does not conform to :T"), "{errors:?}");
-    assert!(errors[0].contains("value :y does not conform to :U"), "{errors:?}");
-    assert!(!errors[0].contains("http://"), "{errors:?}");
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn reasons_show_shape_labels_and_prefixed_names() {
-    let reasons = app_info_entries("ok");
-    assert_eq!(reasons, vec!["Shape passed :ok@:T".to_owned()]);
+    #[test]
+    fn errors_show_shape_labels_and_prefixed_names() {
+        let errors = app_info_entries("ko");
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].starts_with(":ko does not conform to :T"), "{errors:?}");
+        assert!(errors[0].contains("value :y does not conform to :U"), "{errors:?}");
+        assert!(!errors[0].contains("http://"), "{errors:?}");
+    }
+
+    #[test]
+    fn reasons_show_shape_labels_and_prefixed_names() {
+        let reasons = app_info_entries("ok");
+        assert_eq!(reasons, vec!["Shape passed :ok@:T".to_owned()]);
+    }
 }

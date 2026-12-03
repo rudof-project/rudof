@@ -66,24 +66,29 @@ fn sorted_triples(sink: &GraphSink) -> Vec<String> {
     triples
 }
 
-#[test]
-fn the_sink_receives_the_outgoing_and_incoming_arcs_read() {
-    let sink = validate_alice(1);
-    let sink = sink.lock().unwrap();
-    assert_eq!(
-        sorted_triples(&sink),
-        vec![
-            r#"<http://a.example/alice> <http://a.example/name> "Alice""#.to_owned(),
-            "<http://a.example/bob> <http://a.example/knows> <http://a.example/alice>".to_owned(),
-        ]
-    );
-    assert_eq!(sink.report().triples, 2);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn the_report_counts_every_read_and_the_graph_keeps_one_copy() {
-    let sink = validate_alice(2);
-    let sink = sink.lock().unwrap();
-    assert_eq!(sink.report().triples, 4);
-    assert_eq!(sink.graph().len(), 2);
+    #[test]
+    fn the_sink_receives_the_outgoing_and_incoming_arcs_read() {
+        let sink = validate_alice(1);
+        let sink = sink.lock().unwrap();
+        assert_eq!(
+            sorted_triples(&sink),
+            vec![
+                r#"<http://a.example/alice> <http://a.example/name> "Alice""#.to_owned(),
+                "<http://a.example/bob> <http://a.example/knows> <http://a.example/alice>".to_owned(),
+            ]
+        );
+        assert_eq!(sink.report().triples, 2);
+    }
+
+    #[test]
+    fn the_report_counts_every_read_and_the_graph_keeps_one_copy() {
+        let sink = validate_alice(2);
+        let sink = sink.lock().unwrap();
+        assert_eq!(sink.report().triples, 4);
+        assert_eq!(sink.graph().len(), 2);
+    }
 }

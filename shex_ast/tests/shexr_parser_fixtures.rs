@@ -24,83 +24,88 @@ use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use shex_ast::shexr::shexr_builder::ShExRBuilder;
 use shex_ast::shexr::shexr_parser::ShExRParser;
 
-#[test]
-fn shexr_parser_matches_shextest_schemas_corpus() {
-    let dir = schemas_dir();
-    let entries = read_manifest(&dir);
-    assert!(
-        entries.len() > 400,
-        "expected the full shexTest schemas corpus, found {}",
-        entries.len()
-    );
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let mut supported: Vec<String> = Vec::new();
-    let mut skipped = 0_usize;
-    let mut unverifiable_imports = 0_usize;
-
-    for entry in &entries {
-        let ttl_path = dir.join(&entry.ttl);
-        let ttl = std::fs::read_to_string(&ttl_path)
-            .unwrap_or_else(|e| panic!("[{}] failed to read {}: {e}", entry.name, ttl_path.display()));
-
-        if ttl.contains("sx:imports") {
-            // `sx:imports` entries can be relative IRI references (e.g.
-            // `<1dot>`), which a conformant Turtle parser refuses to parse
-            // without *some* base — matching the same limitation
-            // `shexr_builder_fixtures.rs` documents for the write direction.
-            unverifiable_imports += 1;
-            continue;
-        }
-
-        let expected =
-            OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap_or_else(|e| {
-                panic!(
-                    "[{}] failed to parse fixture ttl {}: {e}",
-                    entry.name,
-                    ttl_path.display()
-                )
-            });
-
-        // A fresh graph each time: `ShExRParser` consumes/mutates the one
-        // it's given (moving its focus around), so re-parse from the text
-        // rather than reusing `expected`.
-        let parse_graph =
-            OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("re-parsing ttl");
-        let schema = match ShExRParser::new(parse_graph).parse() {
-            Ok(schema) => schema,
-            Err(e) => {
-                skipped += 1;
-                eprintln!("SKIP [{}]: {e}", entry.name);
-                continue;
-            },
-        };
-
-        let mut actual = OxigraphInMemory::empty();
-        match ShExRBuilder::schema_to_rdf(&schema, &mut actual) {
-            Ok(_) => {},
-            Err(e) => panic!(
-                "[{}] parser recovered a Schema the builder can't re-serialize: {e}",
-                entry.name
-            ),
-        }
-
-        let a_root = schema_root(&actual);
-        let e_root = schema_root(&expected);
-        let mut visited = std::collections::HashSet::new();
-        assert_same_node(&actual, a_root, &expected, e_root, &entry.name, &mut visited);
-        supported.push(entry.name.clone());
-    }
-
-    eprintln!(
-        "shexr_parser: {} supported (round-tripped exactly), {skipped} not yet implemented, \
-         {unverifiable_imports} imports (base-IRI resolution not verifiable here), {} total",
-        supported.len(),
-        entries.len()
-    );
-    for must_be_supported in ["0", "1dot"] {
+    #[test]
+    fn shexr_parser_matches_shextest_schemas_corpus() {
+        let dir = schemas_dir();
+        let entries = read_manifest(&dir);
         assert!(
-            supported.iter().any(|n| n == must_be_supported),
-            "expected '{must_be_supported}' to be supported; supported so far: {supported:?}"
+            entries.len() > 400,
+            "expected the full shexTest schemas corpus, found {}",
+            entries.len()
         );
+
+        let mut supported: Vec<String> = Vec::new();
+        let mut skipped = 0_usize;
+        let mut unverifiable_imports = 0_usize;
+
+        for entry in &entries {
+            let ttl_path = dir.join(&entry.ttl);
+            let ttl = std::fs::read_to_string(&ttl_path)
+                .unwrap_or_else(|e| panic!("[{}] failed to read {}: {e}", entry.name, ttl_path.display()));
+
+            if ttl.contains("sx:imports") {
+                // `sx:imports` entries can be relative IRI references (e.g.
+                // `<1dot>`), which a conformant Turtle parser refuses to parse
+                // without *some* base — matching the same limitation
+                // `shexr_builder_fixtures.rs` documents for the write direction.
+                unverifiable_imports += 1;
+                continue;
+            }
+
+            let expected =
+                OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap_or_else(|e| {
+                    panic!(
+                        "[{}] failed to parse fixture ttl {}: {e}",
+                        entry.name,
+                        ttl_path.display()
+                    )
+                });
+
+            // A fresh graph each time: `ShExRParser` consumes/mutates the one
+            // it's given (moving its focus around), so re-parse from the text
+            // rather than reusing `expected`.
+            let parse_graph =
+                OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("re-parsing ttl");
+            let schema = match ShExRParser::new(parse_graph).parse() {
+                Ok(schema) => schema,
+                Err(e) => {
+                    skipped += 1;
+                    eprintln!("SKIP [{}]: {e}", entry.name);
+                    continue;
+                },
+            };
+
+            let mut actual = OxigraphInMemory::empty();
+            match ShExRBuilder::schema_to_rdf(&schema, &mut actual) {
+                Ok(_) => {},
+                Err(e) => panic!(
+                    "[{}] parser recovered a Schema the builder can't re-serialize: {e}",
+                    entry.name
+                ),
+            }
+
+            let a_root = schema_root(&actual);
+            let e_root = schema_root(&expected);
+            let mut visited = std::collections::HashSet::new();
+            assert_same_node(&actual, a_root, &expected, e_root, &entry.name, &mut visited);
+            supported.push(entry.name.clone());
+        }
+
+        eprintln!(
+            "shexr_parser: {} supported (round-tripped exactly), {skipped} not yet implemented, \
+             {unverifiable_imports} imports (base-IRI resolution not verifiable here), {} total",
+            supported.len(),
+            entries.len()
+        );
+        for must_be_supported in ["0", "1dot"] {
+            assert!(
+                supported.iter().any(|n| n == must_be_supported),
+                "expected '{must_be_supported}' to be supported; supported so far: {supported:?}"
+            );
+        }
     }
 }

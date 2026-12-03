@@ -9,6 +9,7 @@ const URI_REGEX: &str = r"https?://[a-zA-Z0-9]{3,}(\.[a-zA-Z0-9]{3,})+(\/[a-zA-Z
 const PATH_REGEX: &str = r"([a-zA-Z0-9_\-]{3,5}/){1,10}";
 const FILE_REGEX: &str = concat!("file:///", r"([a-zA-Z0-9_\-]{3,5}/){1,10}");
 
+#[cfg(test)]
 mod tests {
     use super::*;
     use oxrdf::NamedNode;
@@ -86,6 +87,7 @@ mod tests_macros_static {
     }
 }
 
+#[cfg(test)]
 mod tests_macros {
     use super::*;
 

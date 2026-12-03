@@ -536,7 +536,8 @@ proptest! {
     }
 }
 
-#[cfg(all(not(target_arch = "wasm32"), test))]
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
 mod edge_case_tests {
     use super::*;
 

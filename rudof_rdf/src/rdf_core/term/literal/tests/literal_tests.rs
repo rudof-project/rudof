@@ -587,7 +587,8 @@ proptest! {
     }
 }
 
-#[cfg(all(not(target_arch = "wasm32"), test))]
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
 mod edge_case_tests {
     use super::*;
 
@@ -726,7 +727,8 @@ mod edge_case_tests {
 
 /// A base direction is the third component of a directional language-tagged string,
 /// so it has to survive into the term model, be rendered, and tell two terms apart.
-#[cfg(all(not(target_arch = "wasm32"), test))]
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
 mod base_direction_tests {
     use super::*;
     use prefixmap::PrefixMap;

@@ -83,143 +83,148 @@ const NESTED_SCHEMA: &str = r#"
 const NESTED_DATA: &str = r#"<http://a.example/n1> <http://a.example/p> <http://a.example/n2> .
 <http://a.example/n2> <http://a.example/q> "x" ."#;
 
-#[test]
-fn observer_sees_dependency_result_before_the_shape_that_needed_it() {
-    let _guard = serialize();
-    let observer = Arc::new(RecordingObserver::default());
-    let config = ValidatorConfig::default().with_typing_observer(observer.clone());
-    let compiled = compile(NESTED_SCHEMA, &config);
-    let mut validator = Validator::new(&compiled, &config).expect("validator");
-    let graph =
-        OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
-    let node = Node::parse("http://a.example/n1", None).expect("parse focus");
-    let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let result = validator
-        .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
-        .expect("validate");
-    assert!(result.get_info(&node, &shape).expect("status").is_conformant());
+    #[test]
+    fn observer_sees_dependency_result_before_the_shape_that_needed_it() {
+        let _guard = serialize();
+        let observer = Arc::new(RecordingObserver::default());
+        let config = ValidatorConfig::default().with_typing_observer(observer.clone());
+        let compiled = compile(NESTED_SCHEMA, &config);
+        let mut validator = Validator::new(&compiled, &config).expect("validator");
+        let graph =
+            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let node = Node::parse("http://a.example/n1", None).expect("parse focus");
+        let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 
-    let seen = observer.seen.lock().unwrap();
-    // n2@T (S's dependency) is cached before n1@S (the shape that depends on it).
-    assert_eq!(
-        seen.len(),
-        2,
-        "expected one cached result per (node, shape) pair: {seen:?}"
-    );
-    assert_eq!(seen[0].0, "http://a.example/n2");
-    assert_eq!(seen[1].0, "http://a.example/n1");
-    assert!(matches!(seen[0].1, Either::Right(_)), "n2@T should conform");
-    assert!(matches!(seen[1].1, Either::Right(_)), "n1@S should conform");
-}
+        let result = validator
+            .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
+            .expect("validate");
+        assert!(result.get_info(&node, &shape).expect("status").is_conformant());
 
-#[test]
-fn show_intermediate_results_auto_installs_a_default_observer() {
-    let _guard = serialize();
-    // No `with_typing_observer` call at all: `show_intermediate_results(true)`
-    // alone must be enough for `Validator::new` to install a default
-    // (console-printing) observer, and validation must still succeed.
-    let config = ValidatorConfig::default().with_show_intermediate_results(true);
-    let compiled = compile(NESTED_SCHEMA, &config);
-    let mut validator = Validator::new(&compiled, &config).expect("validator");
-    let graph =
-        OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
-    let node = Node::parse("http://a.example/n1", None).expect("parse focus");
-    let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
+        let seen = observer.seen.lock().unwrap();
+        // n2@T (S's dependency) is cached before n1@S (the shape that depends on it).
+        assert_eq!(
+            seen.len(),
+            2,
+            "expected one cached result per (node, shape) pair: {seen:?}"
+        );
+        assert_eq!(seen[0].0, "http://a.example/n2");
+        assert_eq!(seen[1].0, "http://a.example/n1");
+        assert!(matches!(seen[0].1, Either::Right(_)), "n2@T should conform");
+        assert!(matches!(seen[1].1, Either::Right(_)), "n1@S should conform");
+    }
 
-    let result = validator
-        .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
-        .expect("validate");
-    assert!(result.get_info(&node, &shape).expect("status").is_conformant());
-}
+    #[test]
+    fn show_intermediate_results_auto_installs_a_default_observer() {
+        let _guard = serialize();
+        // No `with_typing_observer` call at all: `show_intermediate_results(true)`
+        // alone must be enough for `Validator::new` to install a default
+        // (console-printing) observer, and validation must still succeed.
+        let config = ValidatorConfig::default().with_show_intermediate_results(true);
+        let compiled = compile(NESTED_SCHEMA, &config);
+        let mut validator = Validator::new(&compiled, &config).expect("validator");
+        let graph =
+            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let node = Node::parse("http://a.example/n1", None).expect("parse focus");
+        let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 
-#[test]
-fn explicit_observer_wins_over_show_intermediate_results() {
-    let _guard = serialize();
-    // When both are set, the explicitly-supplied observer must be the one
-    // that's actually notified, not silently replaced by the default one.
-    let observer = Arc::new(RecordingObserver::default());
-    let config = ValidatorConfig::default()
-        .with_show_intermediate_results(true)
-        .with_typing_observer(observer.clone());
-    let compiled = compile(NESTED_SCHEMA, &config);
-    let mut validator = Validator::new(&compiled, &config).expect("validator");
-    let graph =
-        OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
-    let node = Node::parse("http://a.example/n1", None).expect("parse focus");
-    let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
+        let result = validator
+            .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
+            .expect("validate");
+        assert!(result.get_info(&node, &shape).expect("status").is_conformant());
+    }
 
-    validator
-        .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
-        .expect("validate");
+    #[test]
+    fn explicit_observer_wins_over_show_intermediate_results() {
+        let _guard = serialize();
+        // When both are set, the explicitly-supplied observer must be the one
+        // that's actually notified, not silently replaced by the default one.
+        let observer = Arc::new(RecordingObserver::default());
+        let config = ValidatorConfig::default()
+            .with_show_intermediate_results(true)
+            .with_typing_observer(observer.clone());
+        let compiled = compile(NESTED_SCHEMA, &config);
+        let mut validator = Validator::new(&compiled, &config).expect("validator");
+        let graph =
+            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let node = Node::parse("http://a.example/n1", None).expect("parse focus");
+        let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 
-    assert_eq!(
-        observer.seen.lock().unwrap().len(),
-        2,
-        "explicit observer should still be notified"
-    );
-}
+        validator
+            .validate_node_shape(&node, &shape, &graph, &compiled, &Some(graph.prefixmap().clone()))
+            .expect("validate");
 
-const INDEPENDENT_SCHEMA: &str = r#"
+        assert_eq!(
+            observer.seen.lock().unwrap().len(),
+            2,
+            "explicit observer should still be notified"
+        );
+    }
+
+    const INDEPENDENT_SCHEMA: &str = r#"
 <http://a.example/S1> { <http://a.example/p1> . }
 <http://a.example/S2> { <http://a.example/p2> . }
 "#;
-const INDEPENDENT_DATA: &str = r#"<http://a.example/n1> <http://a.example/p1> "x" .
+    const INDEPENDENT_DATA: &str = r#"<http://a.example/n1> <http://a.example/p1> "x" .
 <http://a.example/n2> <http://a.example/p2> "y" ."#;
 
-#[derive(Debug)]
-struct CancelAfterFirstInsert;
+    #[derive(Debug)]
+    struct CancelAfterFirstInsert;
 
-impl rudof_typing::TypingObserver<Node, shex_ast::ShapeLabelIdx, ValidatorError, Reason> for CancelAfterFirstInsert {
-    fn on_insert(&self, _key: &(Node, shex_ast::ShapeLabelIdx), _value: &ValidationResult) {
-        rudof_rdf::cancellation::request_cancellation();
+    impl rudof_typing::TypingObserver<Node, shex_ast::ShapeLabelIdx, ValidatorError, Reason> for CancelAfterFirstInsert {
+        fn on_insert(&self, _key: &(Node, shex_ast::ShapeLabelIdx), _value: &ValidationResult) {
+            rudof_rdf::cancellation::request_cancellation();
+        }
     }
-}
 
-#[test]
-fn cancelling_mid_validation_still_returns_results_for_finished_independent_pairs() {
-    let _guard = serialize();
-    rudof_rdf::cancellation::reset();
+    #[test]
+    fn cancelling_mid_validation_still_returns_results_for_finished_independent_pairs() {
+        let _guard = serialize();
+        rudof_rdf::cancellation::reset();
 
-    let config = ValidatorConfig::default().with_typing_observer(Arc::new(CancelAfterFirstInsert));
-    let compiled = compile(INDEPENDENT_SCHEMA, &config);
-    let validator = Validator::new(&compiled, &config).expect("validator");
-    let graph = OxigraphInMemory::from_str(INDEPENDENT_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict)
-        .expect("parse graph");
+        let config = ValidatorConfig::default().with_typing_observer(Arc::new(CancelAfterFirstInsert));
+        let compiled = compile(INDEPENDENT_SCHEMA, &config);
+        let validator = Validator::new(&compiled, &config).expect("validator");
+        let graph = OxigraphInMemory::from_str(INDEPENDENT_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+            .expect("parse graph");
 
-    let n1 = Node::parse("http://a.example/n1", None).expect("parse n1");
-    let n2 = Node::parse("http://a.example/n2", None).expect("parse n2");
-    let s1 = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S1"));
-    let s2 = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S2"));
+        let n1 = Node::parse("http://a.example/n1", None).expect("parse n1");
+        let n2 = Node::parse("http://a.example/n2", None).expect("parse n2");
+        let s1 = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S1"));
+        let s2 = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S2"));
 
-    let sm = shapemap(&[
-        ("http://a.example/n1", "http://a.example/S1"),
-        ("http://a.example/n2", "http://a.example/S2"),
-    ]);
+        let sm = shapemap(&[
+            ("http://a.example/n1", "http://a.example/S1"),
+            ("http://a.example/n2", "http://a.example/S2"),
+        ]);
 
-    // Cancellation is requested from inside the observer once the first pair
-    // is cached, simulating a user interrupting the run mid-way. The engine
-    // should still hand back a result: the pair proved before cancellation
-    // was requested, and `Pending` for the one it never got to.
-    let result = validator
-        .validate_shapemap(&sm, &graph, &compiled, &Some(graph.prefixmap().clone()))
-        .expect("validate_shapemap should succeed with partial results, not error out");
+        // Cancellation is requested from inside the observer once the first pair
+        // is cached, simulating a user interrupting the run mid-way. The engine
+        // should still hand back a result: the pair proved before cancellation
+        // was requested, and `Pending` for the one it never got to.
+        let result = validator
+            .validate_shapemap(&sm, &graph, &compiled, &Some(graph.prefixmap().clone()))
+            .expect("validate_shapemap should succeed with partial results, not error out");
 
-    rudof_rdf::cancellation::reset();
+        rudof_rdf::cancellation::reset();
 
-    let status1 = result.get_info(&n1, &s1).expect("status for n1@S1");
-    let status2 = result.get_info(&n2, &s2).expect("status for n2@S2");
-    let statuses = [status1.is_conformant(), status2.is_conformant()];
-    let pendings = [status1.is_pending(), status2.is_pending()];
+        let status1 = result.get_info(&n1, &s1).expect("status for n1@S1");
+        let status2 = result.get_info(&n2, &s2).expect("status for n2@S2");
+        let statuses = [status1.is_conformant(), status2.is_conformant()];
+        let pendings = [status1.is_pending(), status2.is_pending()];
 
-    assert_eq!(
-        statuses.iter().filter(|c| **c).count(),
-        1,
-        "exactly one pair should have finished before cancellation: {status1:?} / {status2:?}"
-    );
-    assert_eq!(
-        pendings.iter().filter(|p| **p).count(),
-        1,
-        "exactly one pair should be left pending: {status1:?} / {status2:?}"
-    );
+        assert_eq!(
+            statuses.iter().filter(|c| **c).count(),
+            1,
+            "exactly one pair should have finished before cancellation: {status1:?} / {status2:?}"
+        );
+        assert_eq!(
+            pendings.iter().filter(|p| **p).count(),
+            1,
+            "exactly one pair should be left pending: {status1:?} / {status2:?}"
+        );
+    }
 }

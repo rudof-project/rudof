@@ -38,36 +38,41 @@ fn compile(schema_src: &str, config: &ValidatorConfig) -> SchemaIR {
 /// inverse `^<asserts>` constraint against that triple-term node requires
 /// converting the focus node back into an RDF term to look up its incoming
 /// arcs -- the exact step that previously hit `todo!()`.
-#[test]
-fn validates_shape_on_triple_term_focus_node() {
-    let data = r#"
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_shape_on_triple_term_focus_node() {
+        let data = r#"
         @prefix : <http://a.example/> .
         :x :asserts <<( :s :p "o" )>> .
     "#;
-    let schema = r#"
+        let schema = r#"
         BASE <http://a.example/>
         <M> { ^<asserts> [<http://a.example/x>] }
     "#;
 
-    let config = ValidatorConfig::default();
-    let compiled = compile(schema, &config);
-    let mut validator = Validator::new(&compiled, &config).expect("validator");
-    let graph = OxigraphInMemory::from_str(data, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let config = ValidatorConfig::default();
+        let compiled = compile(schema, &config);
+        let mut validator = Validator::new(&compiled, &config).expect("validator");
+        let graph = OxigraphInMemory::from_str(data, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
 
-    let triple_term = Object::Triple {
-        subject: Box::new(IriOrBlankNode::Iri(IriS::new_unchecked("http://a.example/s"))),
-        predicate: IriS::new_unchecked("http://a.example/p"),
-        object: Box::new(Object::str("o")),
-    };
-    let node = Node::new(triple_term);
-    let shape_label = ShapeLabel::iri(IriS::new_unchecked("http://a.example/M"));
+        let triple_term = Object::Triple {
+            subject: Box::new(IriOrBlankNode::Iri(IriS::new_unchecked("http://a.example/s"))),
+            predicate: IriS::new_unchecked("http://a.example/p"),
+            object: Box::new(Object::str("o")),
+        };
+        let node = Node::new(triple_term);
+        let shape_label = ShapeLabel::iri(IriS::new_unchecked("http://a.example/M"));
 
-    let result = validator
-        .validate_node_shape(&node, &shape_label, &graph, &compiled, &Some(graph.prefixmap().clone()))
-        .expect("validate");
+        let result = validator
+            .validate_node_shape(&node, &shape_label, &graph, &compiled, &Some(graph.prefixmap().clone()))
+            .expect("validate");
 
-    assert!(
-        result.get_info(&node, &shape_label).expect("status").is_conformant(),
-        "triple-term focus node should conform to <M>"
-    );
+        assert!(
+            result.get_info(&node, &shape_label).expect("status").is_conformant(),
+            "triple-term focus node should conform to <M>"
+        );
+    }
 }

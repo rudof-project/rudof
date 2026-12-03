@@ -31,7 +31,8 @@ pub mod iri;
 pub mod prefix_map;
 
 mod show;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod test;
 
 pub use crate::error::*;

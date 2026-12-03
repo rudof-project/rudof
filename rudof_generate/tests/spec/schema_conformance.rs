@@ -259,54 +259,59 @@ const MIXED_SCHEMA: &str = r#"
     sh:property [ sh:path ex:tag       ; sh:datatype xsd:string  ; sh:minCount 1 ; sh:maxCount 3 ] .
 "#;
 
-#[tokio::test]
-async fn generated_data_conforms_to_the_schema_it_came_from() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let graph = generate(&schema, dir.path().join("out.ttl"), 40).await?;
-    let result = conformance_failures(&graph, &parse_shapes(MIXED_SCHEMA));
+    #[tokio::test]
+    async fn generated_data_conforms_to_the_schema_it_came_from() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
 
-    assert_conforms(&result, "generated data must satisfy its own schema");
-    Ok(())
-}
+        let graph = generate(&schema, dir.path().join("out.ttl"), 40).await?;
+        let result = conformance_failures(&graph, &parse_shapes(MIXED_SCHEMA));
 
-/// The same property, checked twice: the linking phase owns shape-valued
-/// properties, so the value phase must not also emit one.
-#[tokio::test]
-async fn a_shape_valued_property_is_emitted_exactly_once() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
+        assert_conforms(&result, "generated data must satisfy its own schema");
+        Ok(())
+    }
 
-    let graph = generate(&schema, dir.path().join("out.ttl"), 40).await?;
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    for triple in graph.triples().expect("graph should be readable") {
-        if triple.predicate.to_string().contains("worksFor") {
-            *counts.entry(triple.subject.to_string()).or_insert(0) += 1;
+    /// The same property, checked twice: the linking phase owns shape-valued
+    /// properties, so the value phase must not also emit one.
+    #[tokio::test]
+    async fn a_shape_valued_property_is_emitted_exactly_once() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
+
+        let graph = generate(&schema, dir.path().join("out.ttl"), 40).await?;
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        for triple in graph.triples().expect("graph should be readable") {
+            if triple.predicate.to_string().contains("worksFor") {
+                *counts.entry(triple.subject.to_string()).or_insert(0) += 1;
+            }
         }
+
+        assert!(!counts.is_empty(), "expected the shape-valued property to be emitted");
+        let over: Vec<_> = counts.iter().filter(|(_, n)| **n > 1).collect();
+        assert!(
+            over.is_empty(),
+            "sh:maxCount 1 must mean one value, found subjects with more: {over:?}"
+        );
+        Ok(())
     }
 
-    assert!(!counts.is_empty(), "expected the shape-valued property to be emitted");
-    let over: Vec<_> = counts.iter().filter(|(_, n)| **n > 1).collect();
-    assert!(
-        over.is_empty(),
-        "sh:maxCount 1 must mean one value, found subjects with more: {over:?}"
-    );
-    Ok(())
-}
+    /// Conformance must not depend on the entity count, which decides how many
+    /// targets the linking phase has to choose from.
+    #[tokio::test]
+    async fn conformance_holds_at_several_scales() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
+        let shapes = parse_shapes(MIXED_SCHEMA);
 
-/// Conformance must not depend on the entity count, which decides how many
-/// targets the linking phase has to choose from.
-#[tokio::test]
-async fn conformance_holds_at_several_scales() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(&dir, "mixed.ttl", MIXED_SCHEMA);
-    let shapes = parse_shapes(MIXED_SCHEMA);
-
-    for entities in [2, 9, 50] {
-        let graph = generate(&schema, dir.path().join(format!("out{entities}.ttl")), entities).await?;
-        let result = conformance_failures(&graph, &shapes);
-        assert_conforms(&result, &format!("at {entities} entities"));
+        for entities in [2, 9, 50] {
+            let graph = generate(&schema, dir.path().join(format!("out{entities}.ttl")), entities).await?;
+            let result = conformance_failures(&graph, &shapes);
+            assert_conforms(&result, &format!("at {entities} entities"));
+        }
+        Ok(())
     }
-    Ok(())
 }

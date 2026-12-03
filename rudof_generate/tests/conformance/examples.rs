@@ -70,15 +70,20 @@ async fn assert_generates_valid_data(schema_path: &Path) {
     }
 }
 
-#[tokio::test]
-async fn every_shipped_schema_generates_valid_data() {
-    let schemas = shipped_schemas();
-    assert!(
-        schemas.len() >= 30,
-        "expected the shipped schemas, found {}",
-        schemas.len()
-    );
-    for schema in &schemas {
-        assert_generates_valid_data(schema).await;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn every_shipped_schema_generates_valid_data() {
+        let schemas = shipped_schemas();
+        assert!(
+            schemas.len() >= 30,
+            "expected the shipped schemas, found {}",
+            schemas.len()
+        );
+        for schema in &schemas {
+            assert_generates_valid_data(schema).await;
+        }
     }
 }

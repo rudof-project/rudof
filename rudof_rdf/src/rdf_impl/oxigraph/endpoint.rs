@@ -1971,7 +1971,8 @@ fn get_iri_solution(solution: &OxQuerySolution, name: &str) -> Result<OxNamedNod
         })
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod rate_limit_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -2066,7 +2067,8 @@ mod rate_limit_tests {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod prefetch_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -2216,7 +2218,8 @@ mod prefetch_tests {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod update_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Read, Write};
