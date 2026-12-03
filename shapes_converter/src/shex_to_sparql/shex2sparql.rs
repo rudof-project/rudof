@@ -125,14 +125,13 @@ fn triple_expr2patterns(
             // TODO: check min and max cardinalities
             if let Some(true) = inverse {
                 todo!()
-            } else {
-                // TODO: check if value_expr is a single valuevalueset
-                let subj = Var::new(config.this_variable_name.as_str());
-                let pred = predicate;
-                let obj = var_from_predicate(predicate, schema, var_builder);
-                let tp = TriplePattern::new(&subj, pred, &obj);
-                ps.push(tp)
             }
+            // TODO: check if value_expr is a single valuevalueset
+            let subj = Var::new(config.this_variable_name.as_str());
+            let pred = predicate;
+            let obj = var_from_predicate(predicate, schema, var_builder);
+            let tp = TriplePattern::new(&subj, pred, &obj);
+            ps.push(tp)
         },
         TripleExpr::Ref(_) => todo!(),
     }

@@ -71,24 +71,21 @@ impl RecordType {
                 let result = value_type.conforms(value_set);
                 if result.is_left() {
                     return result;
-                } else {
-                    // If the value type conforms, we can collect evidence
-                    // let evidence = result.right().unwrap();
-                    continue;
                 }
-            } else {
-                // In principle, this should not happen as the keys are checked first
-                // but we handle it anyway
-                if !self.open {
-                    return Left(vec![PgsError::KeyNotFoundClosedRecordType {
-                        key: key.clone(),
-                        record_type: self.to_string(),
-                    }]); // Key not found in RecordType and open is false
-                } else {
-                    // If open, we can ignore keys not in RecordType
-                    continue;
-                }
+                // If the value type conforms, we can collect evidence
+                // let evidence = result.right().unwrap();
+                continue;
             }
+            // In principle, this should not happen as the keys are checked first
+            // but we handle it anyway
+            if !self.open {
+                return Left(vec![PgsError::KeyNotFoundClosedRecordType {
+                    key: key.clone(),
+                    record_type: self.to_string(),
+                }]); // Key not found in RecordType and open is false
+            }
+            // If open, we can ignore keys not in RecordType
+            continue;
         }
         Either::Right(vec![])
     }
@@ -136,9 +133,8 @@ fn compare_keys(record_type_keys: &HashSet<&Key>, record_keys: &HashSet<&Key>) -
     for key in record_type_keys {
         if record_keys.contains(key) {
             continue;
-        } else {
-            missing_record_type_keys.insert((*key).clone());
         }
+        missing_record_type_keys.insert((*key).clone());
     }
     for key in record_keys {
         if !record_type_keys.contains(key) {

@@ -266,10 +266,9 @@ where
                         },
                     };
                     break;
-                } else {
-                    processed.insert((*x).clone());
-                    current = deriv;
                 }
+                processed.insert((*x).clone());
+                current = deriv;
             }
             if matches!(current, Rbe::Fail { .. }) {
                 break;

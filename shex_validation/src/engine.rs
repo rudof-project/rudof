@@ -1306,16 +1306,15 @@ impl Engine {
                         shape: Box::new(shape.clone()),
                         reasons: Reasons::new(reasons_in_loop),
                     });
-                } else {
-                    // debug!(" Part {npart}| Partition failed",);
-                    errors_in_partitions.push(ValidatorError::PartitionFailed {
-                        node: Box::new(node.clone()),
-                        shape: Box::new(shape.clone()),
-                        idx: *idx,
-                        partition: partition_display.clone(),
-                        errors: ValidatorErrors::new(errors_in_loop),
-                    });
                 }
+                // debug!(" Part {npart}| Partition failed",);
+                errors_in_partitions.push(ValidatorError::PartitionFailed {
+                    node: Box::new(node.clone()),
+                    shape: Box::new(shape.clone()),
+                    idx: *idx,
+                    partition: partition_display.clone(),
+                    errors: ValidatorErrors::new(errors_in_loop),
+                });
             }
             // If we exhaust all partitions, the shape fails
             // debug!(" Failed shape {idx}. All partitions failed",);
@@ -1604,15 +1603,14 @@ impl Engine {
             if ok_partition {
                 reasons.extend(reasons_in_loop);
                 return Ok(Either::Right(reasons));
-            } else {
-                errors_in_partitions.push(ValidatorError::PartitionFailed {
-                    node: Box::new(node.clone()),
-                    shape: Box::new(shape.clone()),
-                    idx: *idx,
-                    partition: partition_display.clone(),
-                    errors: ValidatorErrors::new(errors_in_loop),
-                });
             }
+            errors_in_partitions.push(ValidatorError::PartitionFailed {
+                node: Box::new(node.clone()),
+                shape: Box::new(shape.clone()),
+                idx: *idx,
+                partition: partition_display.clone(),
+                errors: ValidatorErrors::new(errors_in_loop),
+            });
         }
         Ok(Either::Left(errors_in_partitions))
     }
@@ -2427,18 +2425,17 @@ fn check_expr_neigh(
                                 refs: pending_values.iter_vr().map(|(n, idx, _)| (n.clone(), *idx)).collect(),
                             },
                         });
-                    } else {
-                        /*tracing::trace!(
-                            "Failed pending values: {}",
-                            failed_pending
-                                .iter()
-                                .map(|(n, idx, _ks)| format!("{n}@{idx}"))
-                                .join(", ")
-                        );*/
-                        errors.push(ValidatorError::FailedPending {
-                            failed_pending: failed_pending.clone(),
-                        })
                     }
+                    /*tracing::trace!(
+                        "Failed pending values: {}",
+                        failed_pending
+                            .iter()
+                            .map(|(n, idx, _ks)| format!("{n}@{idx}"))
+                            .join(", ")
+                    );*/
+                    errors.push(ValidatorError::FailedPending {
+                        failed_pending: failed_pending.clone(),
+                    })
                 } else {
                     // No Pending values
                     return pass(Reason::Shape {

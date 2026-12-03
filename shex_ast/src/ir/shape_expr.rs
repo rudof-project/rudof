@@ -201,10 +201,9 @@ impl ShapeExpr {
                         let expr = info.expr();
                         if visited.contains(&expr) {
                             continue;
-                        } else {
-                            visited.push(expr);
-                            expr.add_edges(source, graph, pos_neg, schema, visited);
                         }
+                        visited.push(expr);
+                        expr.add_edges(source, graph, pos_neg, schema, visited);
                     }
                 }
             },

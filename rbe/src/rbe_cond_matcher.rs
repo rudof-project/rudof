@@ -111,11 +111,10 @@ where
                     },
                 };
                 break;
-            } else {
-                debug!("Processing: {key}/{value}\ncurrent:{current}\nderiv:{deriv}");
-                processed.push((key.clone(), value.clone(), ctx.clone()));
-                current = deriv;
             }
+            debug!("Processing: {key}/{value}\ncurrent:{current}\nderiv:{deriv}");
+            processed.push((key.clone(), value.clone(), ctx.clone()));
+            current = deriv;
         }
         current
     }
