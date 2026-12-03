@@ -5,3 +5,12 @@
 [submodule "shacl/tests/data-shapes"]
 	path = shacl/tests/data-shapes
 	url = https://github.com/w3c/data-shapes.git
+[submodule "rudof_microdata/tests/microdata-rdf"]
+	path = rudof_microdata/tests/microdata-rdf
+	url = https://github.com/w3c/microdata-rdf
+[submodule "rudof_rdfa/tests/rdfa-website"]
+	path = rudof_rdfa/tests/rdfa-website
+	url = https://github.com/rdfa/rdfa-website
+[submodule "rudof_jsonld/tests/json-ld-api"]
+	path = rudof_jsonld/tests/json-ld-api
+	url = https://github.com/w3c/json-ld-api

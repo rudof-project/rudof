@@ -305,7 +305,7 @@ Options:
           RDF Data format
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --base-data <IRI>
           Base IRI (used to resolve relative IRIs in RDF data)
@@ -375,7 +375,7 @@ Options:
           RDF format of the --visited file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --valid <FILE>
           Write the valid subgraph to FILE: the triples that the validation reads for the conformant focus node/shape pairs
@@ -384,7 +384,7 @@ Options:
           RDF format of the --valid file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
       --invalid <FILE>
           Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid
@@ -393,7 +393,7 @@ Options:
           RDF format of the --invalid file
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
   -c, --config-file <FILE>
           Config file name
@@ -427,6 +427,11 @@ Options:
           Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
 
           Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)
+
+          [possible values: microdata, rdfa, jsonld, any]
 
   -h, --help
           Print help (see a summary with '-h')

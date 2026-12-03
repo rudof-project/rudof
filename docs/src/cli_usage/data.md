@@ -60,6 +60,111 @@ It is also possible to get RDF data from files which are remotely available thro
 rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
 ```
 
+## Data embedded in HTML
+Web pages can embed RDF data with [microdata](https://html.spec.whatwg.org/multipage/microdata.html), with [RDFa](https://www.w3.org/TR/rdfa-primer/) and with JSON-LD `<script>` elements.
+With `--data-format html`, rudof reads an HTML page and extracts the RDF of its microdata, its RDFa and its JSON-LD.
+The conversion of microdata follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
+The conversion of RDFa follows [RDFa Core 1.1](https://www.w3.org/TR/rdfa-core/) and [HTML+RDFa 1.1](https://www.w3.org/TR/rdfa-in-html/).
+The extraction of JSON-LD follows the [HTML content algorithms](https://www.w3.org/TR/json-ld11-api/#html-content-algorithms) of JSON-LD 1.1.
+rudof reads all the `<script>` elements with the type `application/ld+json`.
+
+The file `people.html` contains this page:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<body>
+  <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+    <span itemprop="name">Alice</span>
+    <data itemprop="age" value="23">twenty-three</data>
+  </div>
+  <div itemscope itemid="#bob" itemtype="http://schema.org/Person">
+    <span itemprop="name">Bob</span>
+    <span itemprop="age">unknown</span>
+  </div>
+</body>
+</html>
+```
+
+The following command shows the RDF of the page:
+
+```sh
+rudof data --data-format html --base http://example.org/people people.html
+```
+
+The output is similar to this:
+
+```turtle
+<http://example.org/people#bob> <http://schema.org/name> "Bob"@en ;
+	<http://schema.org/age> "unknown"@en ;
+	a <http://schema.org/Person> .
+<http://example.org/people#alice> <http://schema.org/name> "Alice"@en ;
+	<http://schema.org/age> 23 ;
+	a <http://schema.org/Person> .
+```
+
+The base IRI resolves the relative URLs of the page, such as `itemid="#alice"`.
+Without `--base`, rudof uses the base IRI of the configuration, or the current directory.
+
+The extracted data is ordinary RDF data.
+Every command that reads data accepts `--data-format html`, for example `shex-validate`, `shacl-validate`, `query` and `node`.
+You can also merge HTML data with data in other formats.
+For example, this command validates Bob against a ShEx schema:
+
+```sh
+rudof shex-validate --data-format html --base-data http://example.org/people -s people.shex -n "http://example.org/people#bob" -l "http://example.org/Person" people.html
+```
+
+The age of Bob is the string `"unknown"`, so the validation fails:
+
+```text
+<http://example.org/people#bob>@:Person FAIL
+  <http://example.org/people#bob> does not conform to :Person: property schema:age: Datatype error: found rdf:langString, expected xsd:integer, lexical form "unknown"@en (at @:Person~schema:age)
+```
+
+### Microdata, RDFa, JSON-LD or any
+
+By default, rudof reads the microdata, the RDFa and the JSON-LD of a page, and merges them in one graph.
+The `--html-extract` option selects the RDF to read: `microdata`, `rdfa`, `jsonld` or `any`.
+
+The file `people_mixed.html` has Alice in microdata, Bob in RDFa and Carol in JSON-LD:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <script type="application/ld+json">
+  {"@id": "#carol", "@type": "http://schema.org/Person", "http://schema.org/name": "Carol"}
+  </script>
+</head>
+<body>
+  <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+    <span itemprop="name">Alice</span>
+  </div>
+  <div resource="#bob" typeof="http://schema.org/Person">
+    <span property="http://schema.org/name">Bob</span>
+  </div>
+</body>
+</html>
+```
+
+This command reads only the JSON-LD of the page:
+
+```sh
+rudof data --data-format html --html-extract jsonld --base http://example.org/people -r ntriples people_mixed.html
+```
+
+The output has only Carol:
+
+```text
+<http://example.org/people#carol> <http://schema.org/name> "Carol" .
+<http://example.org/people#carol> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
+```
+
+Without `--html-extract`, the output has Alice, Bob and Carol.
+To change the default, set `html_extraction` in the `[rdf]` section of the configuration.
+See [Configuration](../references/config.md).
+
 ## Merging RDF data
 `data` can also read several RDF files, merge them, and write the result in any supported RDF format.
 
@@ -144,7 +249,7 @@ Options:
           RDF Data format
 
           [default: turtle]
-          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
 
   -b, --base <IRI>
           Base IRI
@@ -199,6 +304,11 @@ Options:
           Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
 
           Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)
+
+          [possible values: microdata, rdfa, jsonld, any]
 
   -h, --help
           Print help (see a summary with '-h')

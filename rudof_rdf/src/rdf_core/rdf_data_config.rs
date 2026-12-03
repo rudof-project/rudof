@@ -1,6 +1,6 @@
 use crate::rdf_core::RDFError;
 use crate::rdf_core::visualizer::RDFVisualizationConfig;
-use crate::rdf_core::{EndpointDescription, EndpointLimits};
+use crate::rdf_core::{EndpointDescription, EndpointLimits, HtmlExtraction};
 use include_dir::{Dir, include_dir};
 use std::{collections::HashMap, path::Path};
 
@@ -53,6 +53,10 @@ pub struct RdfDataConfig {
     #[serde(rename = "colorize_json")]
     pub(crate) colorize_json: bool,
 
+    /// The kinds of RDF that rudof extracts from HTML data: microdata, RDFa, JSON-LD, or any.
+    #[serde(rename = "html_extraction")]
+    pub(crate) html_extraction: HtmlExtraction,
+
     /// Optional QLever backend configuration. Reading this section from TOML only records the user's preferences, the QLever container is not started
     /// until the caller explicitly invokes [`QleverGraphContainer::from_path`](crate::rdf_impl::QleverGraphContainer::from_path) or `from_reader`.
     #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
@@ -74,6 +78,7 @@ impl RdfDataConfig {
             rdf_visualization: Self::default_rdf_visualization(),
             pretty_json: Self::default_pretty_json(),
             colorize_json: Self::default_colorize_json(),
+            html_extraction: HtmlExtraction::default(),
             #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
             qlever: Self::default_qlever(),
         }
@@ -146,6 +151,11 @@ impl RdfDataConfig {
         self
     }
 
+    pub fn with_html_extraction(mut self, html_extraction: HtmlExtraction) -> Self {
+        self.html_extraction = html_extraction;
+        self
+    }
+
     pub fn with_pretty_json(mut self, flag: bool) -> Self {
         self.pretty_json = flag;
         self
@@ -203,6 +213,11 @@ impl RdfDataConfig {
     /// or the default configuration if none is specified.
     pub fn rdf_visualization_config(&self) -> &RDFVisualizationConfig {
         &self.rdf_visualization
+    }
+
+    /// The kinds of RDF that rudof extracts from HTML data.
+    pub fn html_extraction(&self) -> HtmlExtraction {
+        self.html_extraction
     }
 
     /// Whether JSON/JSON-LD data output should be indented ("pretty-printed") instead of compact single-line JSON.

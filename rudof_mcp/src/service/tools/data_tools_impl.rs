@@ -4,13 +4,13 @@ use rmcp::{
     handler::server::wrapper::Parameters,
     model::{CallToolResult, ContentBlock},
 };
-use rudof_lib::formats::{DataFormat, InputSpec, ResultDataFormat};
+use rudof_lib::formats::{DataFormat, HtmlExtraction, InputSpec, ResultDataFormat};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::helpers::*;
-use super::params::{DataFormatParam, ImageFormatParam, ResultDataFormatParam};
+use super::params::{DataFormatParam, HtmlExtractionParam, ImageFormatParam, ResultDataFormatParam};
 use crate::service::{errors::*, mcp_service::RudofMcpService};
 
 /// Request parameters for loading RDF data from various sources.
@@ -21,11 +21,17 @@ pub struct LoadRdfDataFromSourcesRequest {
     /// Optional — omit or pass [] when using `endpoint` only.
     pub data: Option<Vec<String>>,
 
-    /// RDF serialization format of the data sources. Default: turtle.
+    /// Format of the data sources. Default: turtle. With `html`, rudof reads the
+    /// RDF of the microdata, the RDFa and the JSON-LD in HTML pages; relative URLs in
+    /// them resolve against `base`.
     pub data_format: Option<DataFormatParam>,
 
     /// Base IRI for resolving relative IRIs in the data. Example: "http://example.org/"
     pub base: Option<String>,
+
+    /// The RDF to read from HTML data (`data_format: "html"`): `microdata`, `rdfa`,
+    /// `jsonld`, or `any`, which merges them. Default: the server configuration, else `any`.
+    pub html_extraction: Option<HtmlExtractionParam>,
 
     /// SPARQL endpoint URL to query live (e.g. "https://dbpedia.org/sparql").
     /// Results are NOT merged into the store; queried on demand by execute_sparql_query.
@@ -120,6 +126,7 @@ pub async fn load_rdf_data_from_sources_impl(
         data,
         data_format,
         base,
+        html_extraction,
         endpoint,
     }) = params;
     let mut rudof = service.rudof.lock().await;
@@ -155,6 +162,7 @@ pub async fn load_rdf_data_from_sources_impl(
 
     let data_format = data_format.unwrap_or(DataFormatParam::Turtle);
     let parsed_data_format: DataFormat = data_format.into();
+    let html_extraction: Option<HtmlExtraction> = html_extraction.map(Into::into);
 
     let mut data_loading = rudof
         .load_data()
@@ -165,6 +173,9 @@ pub async fn load_rdf_data_from_sources_impl(
     }
     if let Some(base) = base.as_deref() {
         data_loading = data_loading.with_base(base);
+    }
+    if let Some(extraction) = &html_extraction {
+        data_loading = data_loading.with_html_extraction(extraction);
     }
     data_loading.execute().map_err(|e| {
         internal_error(

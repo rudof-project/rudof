@@ -241,6 +241,87 @@ rudof.rollback_staging().execute().unwrap();
 assert_eq!(rudof.triples().execute().unwrap().count(), 2);
 ```
 
+## HTML data
+
+`DataFormat::Html` reads HTML pages.
+Rudof extracts the RDF of the [microdata](https://html.spec.whatwg.org/multipage/microdata.html), the [RDFa](https://www.w3.org/TR/rdfa-primer/) and the JSON-LD `<script>` elements in each page.
+The conversion of microdata follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification.
+The conversion of RDFa follows [RDFa Core 1.1](https://www.w3.org/TR/rdfa-core/) and [HTML+RDFa 1.1](https://www.w3.org/TR/rdfa-in-html/).
+The extraction of JSON-LD follows the [HTML content algorithms](https://www.w3.org/TR/json-ld11-api/#html-content-algorithms) of JSON-LD 1.1.
+Then you can validate, query and serialize this data in the same way as other RDF data.
+
+```rust
+use rudof_lib::{Rudof, RudofConfig};
+use rudof_lib::formats::{DataFormat, InputSpec, ResultDataFormat};
+use std::str::FromStr;
+
+let mut rudof = Rudof::new(RudofConfig::default());
+let html_input = vec![InputSpec::from_str(
+    r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+          <span itemprop="name">Alice</span>
+        </div>"##,
+).unwrap()];
+
+// Load the RDF of the microdata in the page into Rudof's state
+rudof.load_data()
+    .with_data(&html_input)
+    .with_data_format(&DataFormat::Html)
+    .with_base("http://example.org/people")
+    .execute()
+    .unwrap();
+
+// Serialize the loaded data to standard output
+rudof.serialize_data(&mut std::io::stdout())
+    .with_result_data_format(&ResultDataFormat::NTriples)
+    .execute()
+    .unwrap();
+```
+
+The output is as follows. The order of the triples can change.
+
+```text
+<http://example.org/people#alice> <http://schema.org/name> "Alice" .
+<http://example.org/people#alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person> .
+```
+
+The base IRI resolves the relative URLs of the page, such as `itemid="#alice"`.
+If you do not set a base IRI, rudof uses the base IRI of the configuration.
+If the configuration has no base IRI, rudof uses the current directory.
+
+By default, rudof reads the microdata, the RDFa and the JSON-LD of a page, and merges them in one graph.
+`with_html_extraction` selects the RDF to read in one load: `HtmlExtraction::Microdata`, `HtmlExtraction::Rdfa`, `HtmlExtraction::JsonLd` or `HtmlExtraction::Any`.
+
+```rust
+use rudof_lib::{Rudof, RudofConfig};
+use rudof_lib::formats::{DataFormat, HtmlExtraction, InputSpec};
+use std::str::FromStr;
+
+let mut rudof = Rudof::new(RudofConfig::default());
+let html_input = vec![InputSpec::from_str(
+    r#"<div itemscope itemid="http://example.org/alice"><span itemprop="http://schema.org/name">Alice</span></div>
+    <p about="http://example.org/bob" property="http://schema.org/name">Bob</p>"#,
+).unwrap()];
+
+// Load only the RDFa of the page
+rudof.load_data()
+    .with_data(&html_input)
+    .with_data_format(&DataFormat::Html)
+    .with_html_extraction(&HtmlExtraction::Rdfa)
+    .execute()
+    .unwrap();
+```
+
+The loaded data has only the triple of Bob:
+
+```text
+<http://example.org/bob> <http://schema.org/name> "Bob" .
+```
+
+To set the default for a session, set `html_extraction` in the `[rdf]` section of the configuration.
+
+To add the triples of a page to your own graph, use the [`rudof_microdata`](https://crates.io/crates/rudof_microdata), [`rudof_rdfa`](https://crates.io/crates/rudof_rdfa) and [`rudof_jsonld`](https://crates.io/crates/rudof_jsonld) crates.
+Their `parse_into` methods write into any graph that implements the `BuildRDF` trait.
+
 ## Property graph data
 
 ```rust

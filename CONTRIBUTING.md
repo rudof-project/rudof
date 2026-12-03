@@ -36,7 +36,7 @@ cargo test --workspace
 
 Maintainers clone `rudof-project/rudof` directly and need no `upstream` remote.
 
-The test suites for ShEx and SHACL are git submodules. If you cloned without `--recurse-submodules`,
+The test suites for ShEx, SHACL, microdata, RDFa and JSON-LD are git submodules. If you cloned without `--recurse-submodules`,
 run `git submodule update --init --recursive`.
 
 The full test run needs two extra tools that CI also installs:

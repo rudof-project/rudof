@@ -36,6 +36,7 @@ impl Command for NodeCommand {
             !self.args.data.is_empty() || matches!(backend, BackendSpec::Endpoint(_) | BackendSpec::Lbug);
 
         if has_data_source {
+            let html_extraction = self.args.common.html_extraction();
             let mut loading = ctx
                 .rudof
                 .load_data()
@@ -48,6 +49,9 @@ impl Command for NodeCommand {
             }
             if let Some(base) = self.args.base.as_deref() {
                 loading = loading.with_base(base);
+            }
+            if let Some(extraction) = &html_extraction {
+                loading = loading.with_html_extraction(extraction);
             }
             loading.execute()?;
         } else if !ctx.rudof.has_data()

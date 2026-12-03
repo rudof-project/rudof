@@ -26,6 +26,7 @@ __all__ = [
     "GeneratorConfig",
     "GraphDiff",
     "GraphRelation",
+    "HtmlExtraction",
     "InputError",
     "InternalError",
     "IriError",
@@ -860,7 +861,7 @@ class Rudof:
             InputError: If the schema cannot be resolved.
             ConversionError: If the conversion fails.
         """
-    def read_data(self, input: typing.Optional[builtins.str | os.PathLike[str]] = None, format: typing.Optional[RDFFormat] = None, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, merge: typing.Optional[builtins.bool] = None, endpoint: typing.Optional[builtins.str] = None, min_request_interval_ms: typing.Optional[builtins.int] = None, max_concurrent_requests: typing.Optional[builtins.int] = None, max_nodes_per_query: typing.Optional[builtins.int] = None) -> None:
+    def read_data(self, input: typing.Optional[builtins.str | os.PathLike[str]] = None, format: typing.Optional[RDFFormat] = None, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, merge: typing.Optional[builtins.bool] = None, endpoint: typing.Optional[builtins.str] = None, min_request_interval_ms: typing.Optional[builtins.int] = None, max_concurrent_requests: typing.Optional[builtins.int] = None, max_nodes_per_query: typing.Optional[builtins.int] = None, html_extraction: typing.Optional[HtmlExtraction] = None) -> None:
         r"""
         Loads RDF data from a string, file path or URL. If a SPARQL endpoint is
         specified, it loads data from the endpoint instead.
@@ -887,6 +888,10 @@ class Rudof:
             max_nodes_per_query (int, optional): Maximum nodes one query to ``endpoint`` fetches when
                 fetching the nodes of a shapemap ahead of validation. ``1`` disables batching.
                 Defaults to the configured value, else 20.
+            html_extraction (HtmlExtraction, optional): The RDF to read from HTML data
+                (``RDFFormat.Html``): the microdata, the RDFa, the JSON-LD script elements, or any
+                of them merged in one graph. Defaults to ``html_extraction`` of the configuration,
+                else ``HtmlExtraction.Any``.
         
         Raises:
             InputError: If the input string, file or URL cannot be resolved.
@@ -2657,6 +2662,39 @@ class GraphRelation(enum.Enum):
     def all(cls) -> builtins.list[GraphRelation]: ...
 
 @typing.final
+class HtmlExtraction(enum.Enum):
+    r"""
+    The kinds of RDF that rudof reads from HTML data (``RDFFormat.Html``).
+    """
+    Microdata = ...
+    r"""
+    Only the microdata of the page.
+    """
+    Rdfa = ...
+    r"""
+    Only the RDFa of the page.
+    """
+    JsonLd = ...
+    r"""
+    Only the JSON-LD script elements of the page.
+    """
+    Any = ...
+    r"""
+    The microdata, the RDFa and the JSON-LD of the page, merged in one graph.
+    """
+
+    def __new__(cls) -> HtmlExtraction: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @classmethod
+    def all(cls) -> builtins.list[HtmlExtraction]: ...
+    @classmethod
+    def from_str(cls, s: builtins.str) -> HtmlExtraction:
+        r"""
+        Parses a variant from its name, case-insensitively.
+        """
+
+@typing.final
 class OutputFormat(enum.Enum):
     r"""
     RDF serialization used for generated data.
@@ -2826,6 +2864,10 @@ class RDFFormat(enum.Enum):
     Pg = ...
     r"""
     Property Graph format - nodes and edges (non-RDF).
+    """
+    Html = ...
+    r"""
+    HTML - rudof extracts the RDF of its microdata, RDFa and JSON-LD script elements.
     """
 
     def __new__(cls) -> RDFFormat: ...

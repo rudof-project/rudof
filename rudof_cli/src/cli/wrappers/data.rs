@@ -1,6 +1,6 @@
 use crate::cli_wrapper;
 use clap::ValueEnum;
-use rudof_lib::formats::{DataFormat, DataReaderMode, ResultDataFormat};
+use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, ResultDataFormat};
 use rudof_lib::types::SubgraphMode;
 use std::fmt::{Display, Formatter, Result};
 
@@ -24,7 +24,19 @@ cli_wrapper!(
         N3,
         NQuads,
         JsonLd,
-        Pg
+        Pg,
+        Html
+    }
+);
+
+cli_wrapper!(
+    HtmlExtractionCli,
+    HtmlExtraction,
+    {
+        Microdata,
+        Rdfa,
+        JsonLd,
+        Any
     }
 );
 

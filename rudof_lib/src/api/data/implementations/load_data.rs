@@ -1,6 +1,7 @@
 use crate::errors::{InputSpecError, RudofError};
 use crate::{
     Result, Rudof,
+    api::data::implementations::merge_html,
     api::data::staging::journal_snapshot,
     errors::DataError,
     formats::{DataFormat, DataReaderMode, InputSpec},
@@ -206,6 +207,12 @@ fn read_rdf_data<R: Read>(
         rudof.data = Some(rdf_data);
     }
 
+    if matches!(data_format, DataFormat::Html) {
+        let extraction = rudof.config.rdf_data().html_extraction();
+        let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
+        return merge_html(rdf_data, data_reader, source_name, base, extraction);
+    }
+
     // Only Turtle uses `@prefix` declarations that default prefixes can
     // usefully supplement; other formats either have no textual prefix
     // syntax (N-Triples, N-Quads) or aren't implemented (TriG, N3) or
@@ -391,10 +398,10 @@ pub fn load_data_via_qlever(
     // As in `load_data`: the graph is replaced wholesale, so an open frame snapshots.
     journal_snapshot(rudof);
 
-    // Pg is the only non-RDF DataFormat; reject it before we try anything.
-    if matches!(data_format, Some(DataFormat::Pg)) {
+    // QLever indexes files in an RDF syntax, so PG and HTML data are rejected up front.
+    if let Some(format @ (DataFormat::Pg | DataFormat::Html)) = data_format {
         return Err(Box::new(DataError::NonRdfFormat {
-            format: "pg".to_string(),
+            format: format.to_string(),
         })
         .into());
     }

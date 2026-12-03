@@ -388,6 +388,10 @@ RDF data
    :members:
    :undoc-members:
 
+.. autoclass:: HtmlExtraction
+   :members:
+   :undoc-members:
+
 ShEx
 ~~~~
 

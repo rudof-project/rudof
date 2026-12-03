@@ -4,7 +4,7 @@
 //! enum, narrowed to the values this server actually implements.
 
 use rudof_lib::formats::{
-    DataFormat, NodeInspectionMode, ResultDataFormat, ResultQueryFormat, ResultShExValidationFormat,
+    DataFormat, HtmlExtraction, NodeInspectionMode, ResultDataFormat, ResultQueryFormat, ResultShExValidationFormat,
     ResultShaclValidationFormat, ShExFormat, ShExValidationSortByMode, ShaclFormat, ShaclValidationMode,
     ShaclValidationSortByMode,
 };
@@ -59,7 +59,8 @@ macro_rules! mcp_param {
 }
 
 mcp_param!(
-    /// RDF serialization the data sources are parsed as.
+    /// Format the data sources are parsed as: an RDF serialization, or `html`
+    /// to read the RDF of the microdata, the RDFa and the JSON-LD in HTML pages.
     DataFormatParam,
     DataFormat,
     {
@@ -70,6 +71,20 @@ mcp_param!(
         TriG => "trig",
         NQuads => "nquads",
         N3 => "n3",
+        Html => "html",
+    }
+);
+
+mcp_param!(
+    /// The RDF to read from HTML data: the microdata, the RDFa, the JSON-LD script
+    /// elements, or any of them merged in one graph.
+    HtmlExtractionParam,
+    HtmlExtraction,
+    {
+        Microdata => "microdata",
+        Rdfa => "rdfa",
+        JsonLd => "jsonld",
+        Any => "any",
     }
 );
 

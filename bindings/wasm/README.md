@@ -68,12 +68,12 @@ images or write HTML to a folder fail too.
 
 Inputs are strings. Formats and modes are strings too, with the names used by
 the command line interface: e.g. `turtle`, `ntriples`, `rdfxml`, `trig`, `n3`,
-`nquads` or `jsonld` for RDF, `shexc` or `shexj` for ShEx, `native` or `sparql`
+`nquads` or `jsonld` for RDF, `html` for the microdata, RDFa and JSON-LD of an HTML page, `shexc` or `shexj` for ShEx, `native` or `sparql`
 for SHACL validation, `strict` or `lax` for the reader mode. Optional arguments
 can be omitted or passed as `undefined`/`null`.
 
 `new RudofConfig()` gives the default configuration, and
-`RudofConfig.fromToml(toml)` reads one with the keys of `rudof.toml`. There is
+`RudofConfig.fromToml(toml)` reads one with the keys of `rudof.toml`. For example, `RudofConfig.fromToml('[rdf]\nhtml_extraction = "rdfa"')` reads only the RDFa of `html` data. The other values are `microdata`, `jsonld` and `any`. The default is `any`, which merges the microdata, the RDFa and the JSON-LD. There is
 no current directory to derive a base IRI from, so the default configuration
 enables `auto_base`: relative IRIs are resolved against `http://base` unless a
 base is given, either as an argument or with `base_iri` in the configuration.

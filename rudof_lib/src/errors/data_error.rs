@@ -51,6 +51,14 @@ pub enum DataError {
         error: String,
     },
 
+    /// Failed to extract the RDF of HTML data.
+    #[error("Failed to extract RDF from the HTML data in '{source_name}' with base '{base}': {error}")]
+    FailedParsingHtmlData {
+        source_name: String,
+        base: String,
+        error: String,
+    },
+
     /// Failed to parse Property Graph data.
     #[error("Failed to parse PG data from '{source_name}': {error}")]
     FailedParsingPgData { source_name: String, error: String },

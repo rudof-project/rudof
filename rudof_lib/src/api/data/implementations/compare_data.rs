@@ -1,5 +1,6 @@
 use crate::{
     Result, Rudof,
+    api::data::implementations::merge_html,
     errors::DataError,
     formats::{DataFormat, DataReaderMode, InputSpec},
     types::{DEFAULT_EXACT_SEARCH_LIMIT, DataDiff, DiffOptions, GraphRelation, SubgraphMode},
@@ -7,6 +8,7 @@ use crate::{
 };
 use prefixmap::PrefixMap;
 use rudof_iri::{IriS, MimeType};
+use rudof_rdf::rdf_core::BuildRDF;
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 use std::borrow::Cow;
 use std::io::{Cursor, Read};
@@ -121,8 +123,21 @@ fn read_graph(
     reader_mode: DataReaderMode,
 ) -> Result<OxigraphInMemory> {
     let base: IriS = get_base_iri(rudof, base)?;
-    let rdf_format = format.try_into()?;
     let source_name = input.source_name();
+    if matches!(format, DataFormat::Html) {
+        let mut reader = input
+            .open_read(Some(format.mime_type()), "HTML data")
+            .map_err(|error| {
+                Box::new(DataError::DataSourceSpec {
+                    message: format!("Failed to open data source '{source_name}': {error}"),
+                })
+            })?;
+        let mut graph = OxigraphInMemory::empty();
+        let extraction = rudof.config.rdf_data().html_extraction();
+        merge_html(&mut graph, &mut reader, &source_name, &base, extraction)?;
+        return Ok(graph);
+    }
+    let rdf_format = format.try_into()?;
     let parse_error = |error: String| {
         Box::new(DataError::FailedParsingRdfData {
             source_name: source_name.clone(),
