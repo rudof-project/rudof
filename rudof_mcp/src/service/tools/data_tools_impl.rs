@@ -93,9 +93,10 @@ pub struct ExportPlantUmlResponse {
 ///
 /// `deny_unknown_fields` makes the input schema a closed object, which is what
 /// the specification recommends for a tool that takes no parameters.
+#[expect(clippy::empty_structs_with_brackets)] // Do not remove or serde won't serialize the struct without brackets
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct EmptyRequest;
+pub struct EmptyRequest {}
 
 /// Load RDF data from various sources into the server's datastore.
 ///
