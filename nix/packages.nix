@@ -13,7 +13,7 @@
       };
 
       pname = "rudof-workspace";
-      version = "0.3.42";
+      version = "0.3.43";
       strictDeps = true;
       doCheck = false;
 
