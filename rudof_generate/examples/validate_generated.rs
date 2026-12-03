@@ -91,17 +91,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // shape that generated it); otherwise one query association per shape
             // with a target class, which also checks a node typed with several
             // classes against every one of their shapes.
-            let shapemap = match type_map.as_ref().filter(|p| p.exists()) {
-                Some(path) => tokio::fs::read_to_string(path).await?,
-                None => {
-                    let (model, _) = ShExToUnified.convert_schema(schema_text.clone()).await?;
-                    model
-                        .shapes
-                        .values()
-                        .filter_map(|s| s.target_class.as_ref().map(|c| format!("{{FOCUS a <{c}>}}@<{}>", s.id)))
-                        .collect::<Vec<_>>()
-                        .join(",\n")
-                },
+            let shapemap = if let Some(path) = type_map.as_ref().filter(|p| p.exists()) {
+                tokio::fs::read_to_string(path).await?
+            } else {
+                let (model, _) = ShExToUnified.convert_schema(schema_text.clone()).await?;
+                model
+                    .shapes
+                    .values()
+                    .filter_map(|s| s.target_class.as_ref().map(|c| format!("{{FOCUS a <{c}>}}@<{}>", s.id)))
+                    .collect::<Vec<_>>()
+                    .join(",\n")
             };
             rudof
                 .load_shex_schema(&InputSpec::str(&schema_text))

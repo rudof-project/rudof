@@ -195,20 +195,19 @@ fn build_argv_and_binds(
             .ok_or_else(|| QleverError::PreFlight(format!("input has no parent dir: {}", input.host_path.display())))?
             .to_path_buf();
 
-        let container_dir = match dir_mounts.get(&parent) {
-            Some(d) => d.clone(),
-            None => {
-                let mount_name = if parent == index_dir {
-                    CONTAINER_WORKING_DIR.to_owned()
-                } else {
-                    let n = dir_mounts.len();
-                    let d = format!("/inputs/{n}");
-                    binds.push(format!("{}:{}:ro", parent.display(), d));
-                    d
-                };
-                dir_mounts.insert(parent.clone(), mount_name.clone());
-                mount_name
-            },
+        let container_dir = if let Some(d) =  dir_mounts.get(&parent) {
+            d.clone()
+        } else {
+            let mount_name = if parent == index_dir {
+                CONTAINER_WORKING_DIR.to_owned()
+            } else {
+                let n = dir_mounts.len();
+                let d = format!("/inputs/{n}");
+                binds.push(format!("{}:{}:ro", parent.display(), d));
+                d
+            };
+            dir_mounts.insert(parent.clone(), mount_name.clone());
+            mount_name
         };
 
         let file_name = input

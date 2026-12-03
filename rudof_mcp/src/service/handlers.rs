@@ -195,33 +195,30 @@ impl ServerHandler for RudofMcpService {
         let result = self.tool_router.call(ctx).await;
 
         // Log tool completion (respects log level filtering)
-        match &result {
-            Ok(_) => {
-                let log_data = LogData::new("Tool executed successfully").with_field("tool_name", tool_name.clone());
-                send_log(
-                    LoggingLevel::Debug,
-                    Some("tools".to_owned()),
-                    log_data,
-                    self.current_min_log_level.clone(),
-                    self.log_rate_limiter.clone(),
-                    &context.peer,
-                )
-                .await;
-            },
-            Err(_) => {
-                let log_data = LogData::new("Tool execution failed")
-                    .with_field("tool_name", tool_name.clone())
-                    .with_field("error", "[redacted]");
-                send_log(
-                    LoggingLevel::Error,
-                    Some("tools".to_owned()),
-                    log_data,
-                    self.current_min_log_level.clone(),
-                    self.log_rate_limiter.clone(),
-                    &context.peer,
-                )
-                .await;
-            },
+        if result.is_ok() {
+            let log_data = LogData::new("Tool executed successfully").with_field("tool_name", tool_name.clone());
+            send_log(
+                LoggingLevel::Debug,
+                Some("tools".to_owned()),
+                log_data,
+                self.current_min_log_level.clone(),
+                self.log_rate_limiter.clone(),
+                &context.peer,
+            )
+            .await;
+        } else {
+            let log_data = LogData::new("Tool execution failed")
+                .with_field("tool_name", tool_name.clone())
+                .with_field("error", "[redacted]");
+            send_log(
+                LoggingLevel::Error,
+                Some("tools".to_owned()),
+                log_data,
+                self.current_min_log_level.clone(),
+                self.log_rate_limiter.clone(),
+                &context.peer,
+            )
+            .await;
         }
 
         result

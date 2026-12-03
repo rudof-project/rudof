@@ -210,39 +210,36 @@ impl IriS {
         use std::fs;
 
         let url = self.dereference_url(base)?;
-        match url.scheme() {
-            "file" => {
-                let path = url
-                    .to_file_path()
-                    .map_err(|()| IriSError::ConvertingFileUrlToPath { url: url.to_string() })?;
-                let path_name = path.to_string_lossy().to_string();
-                let body = fs::read_to_string(path).map_err(|e| IriSError::IOErrorFile {
-                    path: path_name,
-                    url: url.to_string(),
-                    error: e.to_string(),
-                })?;
-                Ok(body)
-            },
-            _ => {
-                let mut headers = HeaderMap::new();
-                /* TODO: Add a parameter with the Accept header ?
-                headers.insert(
-                    ACCEPT,
-                    header::HeaderValue::from_static(""),
-                );*/
-                headers.insert(USER_AGENT, header::HeaderValue::from_static("rudof"));
-                let client = Client::builder()
-                    .default_headers(headers)
-                    .build()
-                    .map_err(|e| IriSError::ReqwestClientCreation { error: e.to_string() })?;
-                let res = client
-                    .get(url)
-                    .send()
-                    .map_err(|e| IriSError::ReqwestError { error: e.to_string() })?
-                    .text()
-                    .map_err(|e| IriSError::ReqwestTextError { error: e.to_string() })?;
-                Ok(res)
-            },
+        if "file" == url.scheme() {
+            let path = url
+                .to_file_path()
+                .map_err(|()| IriSError::ConvertingFileUrlToPath { url: url.to_string() })?;
+            let path_name = path.to_string_lossy().to_string();
+            let body = fs::read_to_string(path).map_err(|e| IriSError::IOErrorFile {
+                path: path_name,
+                url: url.to_string(),
+                error: e.to_string(),
+            })?;
+            Ok(body)
+        } else {
+            let mut headers = HeaderMap::new();
+            /* TODO: Add a parameter with the Accept header ?
+            headers.insert(
+                ACCEPT,
+                header::HeaderValue::from_static(""),
+            );*/
+            headers.insert(USER_AGENT, header::HeaderValue::from_static("rudof"));
+            let client = Client::builder()
+                .default_headers(headers)
+                .build()
+                .map_err(|e| IriSError::ReqwestClientCreation { error: e.to_string() })?;
+            let res = client
+                .get(url)
+                .send()
+                .map_err(|e| IriSError::ReqwestError { error: e.to_string() })?
+                .text()
+                .map_err(|e| IriSError::ReqwestTextError { error: e.to_string() })?;
+            Ok(res)
         }
     }
 

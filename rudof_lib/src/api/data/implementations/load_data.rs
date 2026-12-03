@@ -297,41 +297,40 @@ fn load_data_from_endpoint(rudof: &mut Rudof, endpoint_str: &str, endpoint_strat
 fn get_endpoint_name(rudof: &mut Rudof, endpoint_str: &str) -> Result<OxigraphEndpoint> {
     let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
 
-    match rdf_data.find_endpoint(endpoint_str) {
-        Some(endpoint) => Ok(endpoint),
-        None => {
-            let normalized_endpoint = normalize_endpoint_id(endpoint_str);
-            if let Some(endpoint) = rdf_data.endpoints().iter().find_map(|(name, endpoint)| {
-                let endpoint_iri = endpoint.iri().as_str();
-                let matches_name = normalize_endpoint_id(name) == normalized_endpoint;
-                let matches_iri = normalize_endpoint_id(endpoint_iri) == normalized_endpoint;
-                if matches_name || matches_iri {
-                    Some(endpoint.clone())
-                } else {
-                    None
-                }
-            }) {
-                return Ok(endpoint);
-            }
-
-            let iri = IriS::from_str(endpoint_str).map_err(|error| {
-                Box::new(DataError::InvalidEndpoint {
-                    endpoint: (endpoint_str.to_owned()),
-                    error: (error.to_string()),
-                })
-            })?;
-
-            let endpoint = OxigraphEndpoint::new(&iri, &PrefixMap::new()).map_err(|error| {
-                Box::new(DataError::InvalidEndpoint {
-                    endpoint: endpoint_str.to_owned(),
-                    error: error.to_string(),
-                })
-            })?;
-
-            // Not a registered endpoint, so only the config-wide defaults apply.
-            Ok(endpoint.with_limits(rudof.config.rdf_data().endpoint_limits()))
-        },
+    if let Some(endpoint) = rdf_data.find_endpoint(endpoint_str) {
+        return Ok(endpoint);
     }
+
+    let normalized_endpoint = normalize_endpoint_id(endpoint_str);
+    if let Some(endpoint) = rdf_data.endpoints().iter().find_map(|(name, endpoint)| {
+        let endpoint_iri = endpoint.iri().as_str();
+        let matches_name = normalize_endpoint_id(name) == normalized_endpoint;
+        let matches_iri = normalize_endpoint_id(endpoint_iri) == normalized_endpoint;
+        if matches_name || matches_iri {
+            Some(endpoint.clone())
+        } else {
+            None
+        }
+    }) {
+        return Ok(endpoint);
+    }
+
+    let iri = IriS::from_str(endpoint_str).map_err(|error| {
+        Box::new(DataError::InvalidEndpoint {
+            endpoint: (endpoint_str.to_owned()),
+            error: (error.to_string()),
+        })
+    })?;
+
+    let endpoint = OxigraphEndpoint::new(&iri, &PrefixMap::new()).map_err(|error| {
+        Box::new(DataError::InvalidEndpoint {
+            endpoint: endpoint_str.to_owned(),
+            error: error.to_string(),
+        })
+    })?;
+
+    // Not a registered endpoint, so only the config-wide defaults apply.
+    Ok(endpoint.with_limits(rudof.config.rdf_data().endpoint_limits()))
 }
 
 #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]

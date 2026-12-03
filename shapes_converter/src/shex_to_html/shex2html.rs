@@ -222,12 +222,9 @@ impl ShEx2Html {
                                 } else {
                                     ValueConstraint::default()
                                 };
-                                match value_constraint {
-                                    ValueConstraint::None => {},
-                                    _ => {
-                                        let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
-                                        html_shape.add_entry(entry)
-                                    },
+                                if value_constraint != ValueConstraint::None {
+                                    let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
+                                    html_shape.add_entry(entry)
                                 }
                             },
                             _ => todo!(),
@@ -251,13 +248,10 @@ impl ShEx2Html {
                     } else {
                         ValueConstraint::default()
                     };
-                    match value_constraint {
-                        ValueConstraint::None => {},
-                        _ => {
-                            let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
-                            html_shape.add_entry(entry);
-                        },
-                    };
+                    if value_constraint != ValueConstraint::None {
+                        let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
+                        html_shape.add_entry(entry);
+                    }
                     Ok(())
                 },
                 TripleExpr::Ref(tref) => Err(ShEx2HtmlError::not_implemented(

@@ -129,12 +129,11 @@ impl PgSchemaToUnified {
             metrics.represented_constraints_in_unified += 1;
             let mut properties = Vec::new();
             for (key, value_type, required) in &parts.keys {
-                match key_property(key, value_type, *required) {
-                    Some(property) => {
-                        metrics.represented_constraints_in_unified += 1;
-                        properties.push(property);
-                    },
-                    None => tracing::warn!("PG-Schema key {type_name}.{key} has an unsupported value type"),
+                if let Some(property) = key_property(key, value_type, *required) {
+                    metrics.represented_constraints_in_unified += 1;
+                    properties.push(property);
+                } else {
+                    tracing::warn!("PG-Schema key {type_name}.{key} has an unsupported value type");
                 }
             }
             parts.labels.dedup();

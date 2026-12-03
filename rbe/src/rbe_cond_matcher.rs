@@ -99,25 +99,22 @@ where
         let mut current = self.rbe.clone();
         for (key, value, ctx) in iter {
             let deriv = current.deriv(&key, &value, &ctx, 1, self.open, &self.controlled, pending);
-            match deriv {
-                RbeCond::Fail { error } => {
-                    current = RbeCond::Fail {
-                        error: RbeError::DerivIterError {
-                            error_msg: format!("{error}"),
-                            processed: processed.clone(),
-                            expr: Box::new(self.rbe.clone()),
-                            current: Box::new(current.clone()),
-                            key: key.clone(),
-                            open: self.open,
-                        },
-                    };
-                    break;
-                },
-                _ => {
-                    debug!("Processing: {key}/{value}\ncurrent:{current}\nderiv:{deriv}");
-                    processed.push((key.clone(), value.clone(), ctx.clone()));
-                    current = deriv;
-                },
+            if let RbeCond::Fail { error } = deriv {
+                current = RbeCond::Fail {
+                    error: RbeError::DerivIterError {
+                        error_msg: format!("{error}"),
+                        processed: processed.clone(),
+                        expr: Box::new(self.rbe.clone()),
+                        current: Box::new(current.clone()),
+                        key: key.clone(),
+                        open: self.open,
+                    },
+                };
+                break;
+            } else {
+                debug!("Processing: {key}/{value}\ncurrent:{current}\nderiv:{deriv}");
+                processed.push((key.clone(), value.clone(), ctx.clone()));
+                current = deriv;
             }
         }
         current

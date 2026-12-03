@@ -63,15 +63,14 @@ pub fn described(items: &[ShExPathItem<'_>]) -> Vec<String> {
         .map(|item| {
             let value = item.value();
             let short = |v: &serde_json::Value| v.as_str().map(|s| s.replace("http://a.example/", ":"));
-            match value.as_str() {
-                Some(s) => format!("{:?}", s.replace("http://a.example/", ":")),
-                None => {
-                    let ty = value["type"].as_str().unwrap_or("?").to_owned();
-                    match short(&value["predicate"]).or_else(|| short(&value["id"])) {
-                        Some(name) => format!("{ty}({name})"),
-                        None => ty,
-                    }
-                },
+            if let Some(s) = value.as_str() {
+                format!("{:?}", s.replace("http://a.example/", ":"))
+            } else {
+                let ty = value["type"].as_str().unwrap_or("?").to_owned();
+                match short(&value["predicate"]).or_else(|| short(&value["id"])) {
+                    Some(name) => format!("{ty}({name})"),
+                    None => ty,
+                }
             }
         })
         .collect()

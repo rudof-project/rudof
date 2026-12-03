@@ -734,14 +734,12 @@ impl SchemaIR {
     pub fn dependencies(&self) -> Vec<(ShapeLabel, PosNeg, ShapeLabel)> {
         let mut deps = Vec::new();
         for (source, posneg, target) in self.dependency_graph().all_edges() {
-            match (self.shape_label_from_idx(&source), self.shape_label_from_idx(&target)) {
-                (Some(source_label), Some(target_label)) => {
-                    deps.push((source_label.clone(), posneg, target_label.clone()));
-                },
-                _ => {
-                    // We ignore dependencies between shapes that have no labels
-                },
+            if let (Some(source_label), Some(target_label)) =
+                (self.shape_label_from_idx(&source), self.shape_label_from_idx(&target))
+            {
+                deps.push((source_label.clone(), posneg, target_label.clone()));
             }
+            // else: we ignore dependencies between shapes that have no labels
         }
         deps
     }

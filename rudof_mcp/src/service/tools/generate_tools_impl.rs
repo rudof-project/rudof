@@ -287,18 +287,17 @@ fn schema_path(schema: &str, format: GenerationSchemaFormatParam, dir: &Path) ->
 /// The generator configuration: the TOML in `config`, overridden by the other
 /// parameters, with every output written to `dir`.
 fn config(request: &GenerateDataRequest, dir: &Path) -> ToolResult<GeneratorConfig> {
-    let mut config = match &request.config {
-        Some(toml) => GeneratorConfig::from_toml_str(toml).map_err(|e| {
+    let mut config = if let Some(toml) = &request.config {
+        GeneratorConfig::from_toml_str(toml).map_err(|e| {
             ToolExecutionError::with_hint(
                 format!("Invalid generator configuration: {e}"),
                 "Pass a TOML configuration as accepted by `rudof generate --generator-config` (format v2), or omit `config`",
             )
-        })?,
-        None => {
-            let mut config = GeneratorConfig::default();
-            config.generation.entity_count = DEFAULT_ENTITIES;
-            config
-        },
+        })?
+    } else {
+        let mut config = GeneratorConfig::default();
+        config.generation.entity_count = DEFAULT_ENTITIES;
+        config
     };
     if let Some(entities) = request.entities {
         config.generation.entity_count = entities;

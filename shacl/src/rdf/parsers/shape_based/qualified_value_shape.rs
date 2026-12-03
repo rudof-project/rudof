@@ -35,27 +35,22 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for QualifiedValueShapeSiblings<RDF> {
             Some(focus) => {
                 let mut siblings = Vec::new();
                 let maybe_disjoint = rdf.object_for(focus, &ShaclVocab::sh_qualified_value_shapes_disjoint().into())?;
-                if let Some(disjoint) = maybe_disjoint {
-                    match disjoint {
-                        Object::Literal(ConcreteLiteral::BooleanLiteral(true)) => {
-                            let qvs = rdf.objects_for(focus, &ShaclVocab::sh_qualified_value_shape().into())?;
-                            if !qvs.is_empty() {
-                                let ps = rdf.subjects_for(&ShaclVocab::sh_property().into(), focus)?;
-                                for property_parent in ps {
-                                    let candidate_siblings = rdf.objects_for_shacl_path(
-                                        &property_parent,
-                                        &self.property_qualified_value_shape_path,
-                                    )?;
-                                    for sibling in candidate_siblings {
-                                        if !qvs.contains(&sibling) {
-                                            let sibling_node = RDF::term_as_object(&sibling)?;
-                                            siblings.push(sibling_node);
-                                        }
-                                    }
+                if let Some(Object::Literal(ConcreteLiteral::BooleanLiteral(true))) = maybe_disjoint {
+                    let qvs = rdf.objects_for(focus, &ShaclVocab::sh_qualified_value_shape().into())?;
+                    if !qvs.is_empty() {
+                        let ps = rdf.subjects_for(&ShaclVocab::sh_property().into(), focus)?;
+                        for property_parent in ps {
+                            let candidate_siblings = rdf.objects_for_shacl_path(
+                                &property_parent,
+                                &self.property_qualified_value_shape_path,
+                            )?;
+                            for sibling in candidate_siblings {
+                                if !qvs.contains(&sibling) {
+                                    let sibling_node = RDF::term_as_object(&sibling)?;
+                                    siblings.push(sibling_node);
                                 }
                             }
-                        },
-                        _ => { /* TODO - Raise error */ },
+                        }
                     }
                 }
                 Ok(siblings)

@@ -82,12 +82,11 @@ impl SemanticActionExtension for TestActionExtension {
                     variable: particle.to_string(),
                 })?
                 .to_string()*/
-            match binding {
-                Some(str) => str.to_string(),
-                None => {
-                    eprintln!("Warning: Unresolved variable {particle} in Test semact: no binding provided");
-                    String::new()
-                },
+            if let Some(str) = binding {
+                str.to_string()
+            } else {
+                eprintln!("Warning: Unresolved variable {particle} in Test semact: no binding provided");
+                String::new()
             }
         };
 

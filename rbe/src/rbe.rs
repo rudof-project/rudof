@@ -253,25 +253,22 @@ where
             for _ in 0..count {
                 let deriv = current.deriv(x, 1, open, controlled);
                 // trace!("Deriv of RBE {current} with symbol {x} and open={open} is {deriv}");
-                match deriv {
-                    Rbe::Fail { error } => {
-                        current = Rbe::Fail {
-                            error: DerivError::DerivBagError {
-                                error_msg: format!("{error}"),
-                                processed: Box::new(processed.clone()),
-                                bag: Box::new((*bag).clone()),
-                                expr: Box::new((*self).clone()),
-                                current: Box::new(current.clone()),
-                                value: (*x).clone(),
-                                open,
-                            },
-                        };
-                        break;
-                    },
-                    _ => {
-                        processed.insert((*x).clone());
-                        current = deriv;
-                    },
+                if let Rbe::Fail { error } = deriv {
+                    current = Rbe::Fail {
+                        error: DerivError::DerivBagError {
+                            error_msg: format!("{error}"),
+                            processed: Box::new(processed.clone()),
+                            bag: Box::new((*bag).clone()),
+                            expr: Box::new((*self).clone()),
+                            current: Box::new(current.clone()),
+                            value: (*x).clone(),
+                            open,
+                        },
+                    };
+                    break;
+                } else {
+                    processed.insert((*x).clone());
+                    current = deriv;
                 }
             }
             if matches!(current, Rbe::Fail { .. }) {

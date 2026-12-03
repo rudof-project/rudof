@@ -712,13 +712,11 @@ impl Iterator for PrefixMap {
     type Item = (String, IriS);
 
     fn next(&mut self) -> Option<Self::Item> {
-        match self.map.is_empty() {
-            true => None,
-            false => {
-                let (k, v) = self.map.shift_remove_index(0).unwrap();
-                Some((k, v))
-            },
+        if !self.map.is_empty() {
+            let (k, v) = self.map.shift_remove_index(0).unwrap();
+            return Some((k, v))
         }
+        None
     }
 }
 

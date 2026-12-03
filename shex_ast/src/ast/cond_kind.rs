@@ -257,35 +257,35 @@ fn check_literal_datatype(sliteral: &ConcreteLiteral, expected: &IriS, node: &No
             msg: format!("check_literal_datatype: into_checked_literal error: {e}"),
         })
     })?;
-    match checked_literal {
-        ConcreteLiteral::WrongDatatypeLiteral {
-            lexical_form,
-            datatype,
-            error,
-        } => Err(Box::new(SchemaIRError::WrongDatatypeLiteralMatch {
+    if let ConcreteLiteral::WrongDatatypeLiteral {
+        lexical_form,
+        datatype,
+        error,
+    } = checked_literal
+    {
+        Err(Box::new(SchemaIRError::WrongDatatypeLiteralMatch {
             datatype: datatype.clone(),
             error: error.clone(),
             expected: expected.clone(),
             lexical_form: lexical_form.to_string(),
-        })),
-        _ => {
-            let node_dt = checked_literal.datatype();
-            let node_dt_iri = node_dt.get_iri().map_err(|e| {
-                Box::new(SchemaIRError::CheckLiteralDatatypeCnvIriRef2IriError {
-                    iri_ref: node_dt.clone(),
-                    error: e.to_string(),
-                })
-            })?;
-            if node_dt_iri == expected {
-                Ok(())
-            } else {
-                Err(Box::new(SchemaIRError::DatatypeDontMatch {
-                    expected: expected.clone(),
-                    found: node_dt,
-                    lexical_form: node.to_string(),
-                }))
-            }
-        },
+        }))
+    } else {
+        let node_dt = checked_literal.datatype();
+        let node_dt_iri = node_dt.get_iri().map_err(|e| {
+            Box::new(SchemaIRError::CheckLiteralDatatypeCnvIriRef2IriError {
+                iri_ref: node_dt.clone(),
+                error: e.to_string(),
+            })
+        })?;
+        if node_dt_iri == expected {
+            Ok(())
+        } else {
+            Err(Box::new(SchemaIRError::DatatypeDontMatch {
+                expected: expected.clone(),
+                found: node_dt,
+                lexical_form: node.to_string(),
+            }))
+        }
     }
 }
 

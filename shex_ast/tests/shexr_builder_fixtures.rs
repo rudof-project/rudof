@@ -45,12 +45,9 @@ mod tests {
             // A handful of manifest entries (e.g. `_all`) exercise ShExJ corner
             // cases unrelated to this builder (parsing itself, not RDF output);
             // those are out of scope here and just tallied separately.
-            let schema = match Schema::parse_schema(&schema_path) {
-                Ok(schema) => schema,
-                Err(_) => {
-                    unparseable += 1;
-                    continue;
-                },
+            let Ok(schema) = Schema::parse_schema(&schema_path) else {
+                unparseable += 1;
+                continue;
             };
 
             let mut actual = OxigraphInMemory::empty();

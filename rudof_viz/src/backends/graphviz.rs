@@ -198,20 +198,17 @@ fn strip_links(s: &str) -> (String, Option<String>) {
     while let Some(start) = rest.find("[[") {
         result.push_str(&rest[..start]);
         let after_open = &rest[start + 2..];
-        match after_open.find("]]") {
-            Some(end) => {
-                let inner = &after_open[..end];
-                let (url, label) = inner.split_once(' ').unwrap_or(("", inner));
-                if first_href.is_none() && !url.is_empty() {
-                    first_href = Some(url.to_owned());
-                }
-                result.push_str(label);
-                rest = &after_open[end + 2..];
-            },
-            None => {
-                result.push_str("[[");
-                rest = after_open;
-            },
+        if let Some(end) = after_open.find("]]") {
+            let inner = &after_open[..end];
+            let (url, label) = inner.split_once(' ').unwrap_or(("", inner));
+            if first_href.is_none() && !url.is_empty() {
+                first_href = Some(url.to_owned());
+            }
+            result.push_str(label);
+            rest = &after_open[end + 2..];
+        } else {
+            result.push_str("[[");
+            rest = after_open;
         }
     }
     result.push_str(rest);

@@ -16,19 +16,18 @@ impl<'de> Visitor<'de> for IriRefVisitor {
     where
         E: serde::de::Error,
     {
-        match IriRef::from_str(v) {
-            Ok(iri_ref) => Ok(iri_ref),
-            Err(_) => {
-                // Try to parse as prefixed name
-                let parts: Vec<&str> = v.splitn(2, ':').collect();
-                if parts.len() == 2 {
-                    let prefix = parts[0].to_owned();
-                    let local = parts[1].to_owned();
-                    Ok(IriRef::Prefixed { prefix, local })
-                } else {
-                    Err(E::custom(format!("Invalid IRI or prefixed name: {v}")))
-                }
-            },
+        if let Ok(iri_ref) = IriRef::from_str(v) {
+            Ok(iri_ref)
+        } else {
+            // Try to parse as prefixed name
+            let parts: Vec<&str> = v.splitn(2, ':').collect();
+            if parts.len() == 2 {
+                let prefix = parts[0].to_owned();
+                let local = parts[1].to_owned();
+                Ok(IriRef::Prefixed { prefix, local })
+            } else {
+                Err(E::custom(format!("Invalid IRI or prefixed name: {v}")))
+            }
         }
     }
 }

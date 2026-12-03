@@ -34,19 +34,16 @@ where
         result.push_str(&rest[..start]);
         let block = &rest[start..];
 
-        match parse_variable_block(block) {
-            Some((name, block_len)) => {
-                match resolve(name) {
-                    Some(value) => result.push_str(&value),
-                    None => result.push_str(&block[..block_len]),
-                }
-                rest = &block[block_len..];
-            },
-            None => {
-                // This brace does not start a variable block. Keep it and continue after it.
-                result.push('{');
-                rest = &block[1..];
-            },
+        if let Some((name, block_len)) = parse_variable_block(block) {
+            match resolve(name) {
+                Some(value) => result.push_str(&value),
+                None => result.push_str(&block[..block_len]),
+            }
+            rest = &block[block_len..];
+        } else {
+            // This brace does not start a variable block. Keep it and continue after it.
+            result.push('{');
+            rest = &block[1..];
         }
     }
 

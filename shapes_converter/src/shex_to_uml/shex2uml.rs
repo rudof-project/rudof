@@ -168,12 +168,9 @@ impl ShEx2Uml {
                                 } else {
                                     ValueConstraint::default()
                                 };
-                                match value_constraint {
-                                    ValueConstraint::None => {},
-                                    _ => {
-                                        let entry = UmlEntry::new(pred_name, value_constraint, card);
-                                        uml_class.add_entry(entry)
-                                    },
+                                if value_constraint != ValueConstraint::None {
+                                    let entry = UmlEntry::new(pred_name, value_constraint, card);
+                                    uml_class.add_entry(entry)
                                 }
                             },
                             TripleExpr::EachOf { .. } => {
@@ -206,12 +203,9 @@ impl ShEx2Uml {
                     } else {
                         ValueConstraint::default()
                     };
-                    match value_constraint {
-                        ValueConstraint::None => {},
-                        _ => {
-                            let entry = UmlEntry::new(pred_name, value_constraint, card);
-                            uml_class.add_entry(entry)
-                        },
+                    if value_constraint != ValueConstraint::None {
+                        let entry = UmlEntry::new(pred_name, value_constraint, card);
+                        uml_class.add_entry(entry)
                     }
                 },
                 TripleExpr::Ref(_) => todo!(),
