@@ -271,9 +271,7 @@ impl ParallelGenerator {
         constraints.iter().any(|constraint| {
             matches!(
                 constraint,
-                UnifiedConstraint::NodeKind(NodeKind::Iri)
-                    | UnifiedConstraint::NodeKind(NodeKind::BlankNodeOrIri)
-                    | UnifiedConstraint::NodeKind(NodeKind::IriOrLiteral)
+                UnifiedConstraint::NodeKind(NodeKind::Iri | NodeKind::BlankNodeOrIri | NodeKind::IriOrLiteral)
             )
         })
     }

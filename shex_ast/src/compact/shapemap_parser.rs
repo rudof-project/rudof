@@ -177,7 +177,7 @@ impl Iterator for ShapeMapStatementIterator<'_> {
                 self.done = true;
                 r = None;
             },
-            Err(Err::Error(e)) | Err(Err::Failure(e)) => {
+            Err(Err::Error(e) | Err::Failure(e)) => {
                 r = Some(Err(ParseError::NomError { err: Box::new(e) }));
                 self.done = true;
             },

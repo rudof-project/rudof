@@ -224,9 +224,8 @@ pub(crate) fn check_pattern(node: &Node, regex: &str, flags: Option<&str>, base:
 pub(crate) fn check_node_node_kind(node: &Node, nk: &NodeKind) -> CResult<()> {
     match (nk, node.as_object()) {
         (NodeKind::Iri, Object::Iri { .. })
-        | (NodeKind::BNode, Object::BlankNode(_))
+        | (NodeKind::BNode | NodeKind::NonLiteral, Object::BlankNode(_))
         | (NodeKind::Literal, Object::Literal(_))
-        | (NodeKind::NonLiteral, Object::BlankNode(_))
         | (NodeKind::NonLiteral, Object::Iri { .. }) => Ok(()),
         (NodeKind::Iri, _) => Err(Box::new(SchemaIRError::NodeKindIri { node: node.clone() })),
         (NodeKind::BNode, _) => Err(Box::new(SchemaIRError::NodeKindBNode { node: node.clone() })),

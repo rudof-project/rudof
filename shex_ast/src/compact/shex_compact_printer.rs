@@ -576,8 +576,8 @@ where
         match (min, max) {
             (Some(1), Some(1)) | (None, None) => self.doc.nil(),
             (Some(0), Some(1)) => self.doc.space().append(self.doc.text("?")),
-            (Some(0), Some(-1)) | (None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
-            (Some(1), Some(-1)) | (Some(1), None) => self.doc.space().append(self.doc.text("+")),
+            (Some(0) | None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
+            (Some(1), Some(-1) | None) => self.doc.space().append(self.doc.text("+")),
             (Some(m), Some(n)) => self
                 .doc
                 .space()

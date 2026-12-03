@@ -220,7 +220,7 @@ impl RudofMcpService {
 
         match (prompt_name, argument_name) {
             // Base IRI suggestions
-            (_, "base") | (_, "base_iri") => {
+            (_, "base" | "base_iri") => {
                 vec![
                     "http://example.org/".to_owned(),
                     "https://schema.org/".to_owned(),
@@ -228,7 +228,7 @@ impl RudofMcpService {
                 ]
             },
             // Focus argument for analyze_rdf_data prompt
-            ("analyze_rdf_data", "focus") | (_, "focus") => {
+            ("analyze_rdf_data", "focus") => {
                 vec![
                     "all".to_owned(),
                     "structure".to_owned(),
@@ -237,7 +237,7 @@ impl RudofMcpService {
                 ]
             },
             // Technology argument for validation_guide prompt
-            ("validation_guide", "technology") | (_, "technology") => {
+            ("validation_guide", "technology") => {
                 vec!["shex".to_owned(), "shacl".to_owned()]
             },
             _ => vec![],

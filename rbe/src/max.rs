@@ -39,7 +39,7 @@ impl Max {
     pub fn greater_than(&self, other: &Max) -> bool {
         match (self, other) {
             (Max::Unbounded, Max::IntMax(_)) => true,
-            (Max::Unbounded, Max::Unbounded) | (Max::IntMax(_), Max::Unbounded) => false,
+            (Max::Unbounded | Max::IntMax(_), Max::Unbounded) => false,
             (Max::IntMax(m1), Max::IntMax(m2)) => m1 > m2,
         }
     }

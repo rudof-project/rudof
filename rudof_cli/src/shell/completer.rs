@@ -70,7 +70,7 @@ impl ShellHelper {
         let word_start = line[..pos].rfind(' ').map_or(0, |i| i + 1);
         let mut words = line[..word_start].split_whitespace();
         match (words.next(), words.next(), words.next()) {
-            (Some("config"), Some("get") | Some("set"), None) => Some(&line[word_start..pos]),
+            (Some("config"), Some("get" | "set"), None) => Some(&line[word_start..pos]),
             _ => None,
         }
     }

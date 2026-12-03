@@ -427,7 +427,7 @@ fn parse_node_type(str: &str, pos: &Position) -> Result<NodeType> {
 
 fn same_shape_id(shape_id: &Option<ShapeId>, new_shape_id: Option<ShapeId>) -> bool {
     match (shape_id, &new_shape_id) {
-        (None, None) | (Some(_), None) => true,
+        (None | Some(_), None) => true,
         (Some(_), Some(s2)) if s2.str().is_empty() => true,
         (Some(s1), Some(s2)) => s1.str() == s2.str(),
         (None, Some(_)) => false,
