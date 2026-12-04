@@ -9,9 +9,13 @@ fn bench_parse(c: &mut Criterion) {
 
     for size in [Size::Small, Size::Large] {
         let mut group = c.benchmark_group(format!("parse_{}", size.tag()));
-        for case in cases.iter().filter(|c| c.size == size) {
+        if size == Size::Large {
+            // Parsing the FHIR schema takes seconds.
+            group.sample_size(10);
+        }
+        for case in corpus::distinct_schemas(&cases).into_iter().filter(|c| c.size == size) {
             group.throughput(Throughput::Bytes(case.schema_src.len() as u64));
-            group.bench_with_input(BenchmarkId::from_parameter(&case.id), case, |b, case| {
+            group.bench_with_input(BenchmarkId::from_parameter(&case.schema_id), case, |b, case| {
                 b.iter(|| pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap());
             });
         }

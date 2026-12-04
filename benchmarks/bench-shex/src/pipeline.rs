@@ -54,14 +54,21 @@ pub fn validate(
 // -- Helpers used in bench setup (not measured) --
 
 pub fn load_rdf(data_src: &str, base: &IriS) -> Result<OxigraphInMemory> {
-    Ok(OxigraphInMemory::from_str(
+    let mut rdf = OxigraphInMemory::from_str(
         data_src,
         &RDFFormat::Turtle,
         Some(base.as_str()),
         &rudof_rdf::rdf_impl::ReaderMode::Strict,
-    )?)
+    )?;
+    // Shapemaps such as `{FOCUS a <T>}` select nodes with SPARQL, which finds nothing until
+    // the store is built.
+    rdf.ensure_store()?;
+    Ok(rdf)
 }
 
-pub fn parse_shapemap(src: &str) -> Result<QueryShapeMap> {
-    Ok(ShapeMapParser::parse(src, &None, &None, &None, &None)?)
+/// Relative IRIs in the shapemap, such as `@<Account>`, resolve against `base`, as they do in
+/// the schema. Without it, the shape label is not found.
+pub fn parse_shapemap(src: &str, base: &IriS) -> Result<QueryShapeMap> {
+    let base = Some(base.clone());
+    Ok(ShapeMapParser::parse(src, &None, &base, &None, &base)?)
 }
