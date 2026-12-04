@@ -45,8 +45,8 @@ fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
         None,
         &ReaderMode::Strict,
     )
-    .unwrap();
-    graph.ensure_store().unwrap();
+    .map_err(|e| e.to_string())?;
+    graph.ensure_store().map_err(|e| e.to_string())?;
     let solutions = graph
         .query_select(&format!("SELECT ?o WHERE {{ SERVICE <{endpoint}> {{ ?s ?p ?o }} }}"))
         .map_err(|e| e.to_string())?;

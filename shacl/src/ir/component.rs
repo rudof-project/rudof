@@ -485,7 +485,7 @@ fn register_integer<RDF: BuildRDF>(
     node: &Object,
     graph: &mut RDF,
 ) -> Result<(), IRError> {
-    let value: i128 = value.try_into().unwrap();
+    let value = value as i128;
     let literal: RDF::Literal = value.into();
     register_term(&literal.into(), predicate, node, graph)
 }

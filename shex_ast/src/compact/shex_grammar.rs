@@ -33,6 +33,7 @@ use rudof_rdf::rdf_core::{
     term::literal::{ConcreteLiteral, Lang, NumericLiteral},
 };
 use std::{collections::VecDeque, fmt::Debug};
+use std::num::ParseIntError;
 use thiserror::Error;
 
 /// `[1] shexDoc ::= directive* ((notStartAction | startActions) statement*)?`
@@ -1465,7 +1466,8 @@ fn uchar(i: Span<'_>) -> IRes<'_, char> {
         preceded(token(r"\U"), count(hex, 8)),
     )))
     .parse(i)?;
-    let c = unescape_uchar(str.fragment()).unwrap();
+    let c = unescape_uchar(str.fragment())
+        .map_err(|e| Err::Error(ShExParseError::Custom { msg: e.to_string() }.at(str)))?;
     Ok((i, c))
 }
 
@@ -2030,6 +2032,12 @@ enum UCharError {
 
     #[error("No character after \\")]
     NoCharAfterBackSlash,
+
+    #[error("Invalid hex digits {hex:?}: {error}")]
+    InvalidHex { hex: String, error: ParseIntError },
+
+    #[error("U+{0:X} is not a valid Unicode code point")]
+    InvalidCodePoint(u32),
 }
 
 fn unescape_uchar(str: &str) -> Result<char, UCharError> {
@@ -2050,8 +2058,8 @@ fn unescape_uchar(str: &str) -> Result<char, UCharError> {
                     }
                 }
 
-                let u = u32::from_str_radix(&s, 16).unwrap();
-                r = char::from_u32(u).unwrap();
+                let u = u32::from_str_radix(&s, 16).map_err(|error| UCharError::InvalidHex { hex: s, error })?;
+                r = char::from_u32(u).ok_or(UCharError::InvalidCodePoint(u))?;
             },
             Some('U') => {
                 let mut s = String::new();
@@ -2063,8 +2071,8 @@ fn unescape_uchar(str: &str) -> Result<char, UCharError> {
                     }
                 }
 
-                let u = u32::from_str_radix(&s, 16).unwrap();
-                r = char::from_u32(u).unwrap();
+                let u = u32::from_str_radix(&s, 16).map_err(|error| UCharError::InvalidHex { hex: s, error })?;
+                r = char::from_u32(u).ok_or(UCharError::InvalidCodePoint(u))?;
             },
             Some(c) => return Err(UCharError::UnexpectedCharacterAfterBackSlash { c }),
             None => return Err(UCharError::NoCharAfterBackSlash),

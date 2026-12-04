@@ -226,8 +226,8 @@ mod imp {
             other => return Err(Failed::from(format!("unexpected manifest entry @type: {other}"))),
         };
 
-        let schema_path = validation_dir.join(&entry.action.schema).canonicalize().unwrap();
-        let schema_text = std::fs::read_to_string(&schema_path).unwrap();
+        let schema_path = validation_dir.join(&entry.action.schema).canonicalize()?;
+        let schema_text = std::fs::read_to_string(&schema_path)?;
         // Unlike `base` (the `validation/` folder, used below for data and the
         // few schemas that have none of their own relative IRIs), a schema's
         // `IMPORT <...>` target resolves against the *schema file's own* path,
@@ -236,7 +236,7 @@ mod imp {
         // to the wrong directory entirely.
         let schema_base = format!("file://{}", schema_path.display());
         let base = format!("file://{}/", validation_dir.display());
-        let data_text = std::fs::read_to_string(validation_dir.join(&entry.action.data)).unwrap();
+        let data_text = std::fs::read_to_string(validation_dir.join(&entry.action.data))?;
         // Compact ShapeMap syntax takes a blank node bare (`_:label`, as in
         // Turtle) but an IRI bracketed (`<iri>`) -- shexTest fixture foci are
         // IRIs almost always, but a handful (e.g. `1focusBNODELength_dot_pass`)

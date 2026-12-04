@@ -1,4 +1,4 @@
-use std::{fmt::Display, str::FromStr};
+use std::{fmt::Display, str::FromStr, sync::LazyLock};
 
 use regex::Regex;
 use rudof_iri::IriS;
@@ -69,28 +69,29 @@ impl DerefIri for ShapeExprLabel {
     }
 }
 
+#[allow(clippy::unwrap_in_result)] // Valid regex
+static IRI_LABEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<(.*)>").unwrap());
+#[allow(clippy::unwrap_in_result)] // Valid regex
+static BNODE_LABEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"_:(.*)").unwrap());
+
 impl TryFrom<&str> for ShapeExprLabel {
     type Error = RefError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
-        let re_iri = Regex::new(r"<(.*)>").unwrap();
-        if let Some(iri_str) = re_iri.captures(s) {
+        if let Some(iri_str) = IRI_LABEL_RE.captures(s) {
             let iri_s = IriS::from_str(&iri_str[1])?;
             Ok(ShapeExprLabel::IriRef {
                 value: IriRef::iri(iri_s),
             })
+        } else if let Some(bnode_s) = BNODE_LABEL_RE.captures(s) {
+            Ok(ShapeExprLabel::BNode {
+                value: BNode::new(&bnode_s[1]),
+            })
         } else {
-            let re_bnode = Regex::new(r"_:(.*)").unwrap();
-            if let Some(bnode_s) = re_bnode.captures(s) {
-                Ok(ShapeExprLabel::BNode {
-                    value: BNode::new(&bnode_s[1]),
-                })
-            } else {
-                let iri_s = IriS::from_str(s)?;
-                Ok(ShapeExprLabel::IriRef {
-                    value: IriRef::iri(iri_s),
-                })
-            }
+            let iri_s = IriS::from_str(s)?;
+            Ok(ShapeExprLabel::IriRef {
+                value: IriRef::iri(iri_s),
+            })
         }
     }
 }

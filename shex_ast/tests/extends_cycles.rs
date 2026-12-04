@@ -9,7 +9,7 @@ use shex_ast::{ResolveMethod, ShExParser, ir::ast2ir::AST2IR};
 
 fn compile(schema_src: &str) -> Result<SchemaIR, String> {
     let base = IriS::new_unchecked("http://example.org/");
-    let ast = ShExParser::parse(schema_src, Some(base.clone()), &base).expect("parse schema");
+    let ast = ShExParser::parse(schema_src, Some(base.clone()), &base).map_err(|e| format!("parse schema: {e}"))?;
     let mut map_state = MapState::default();
     let registry = SemanticActionsRegistry::default();
     registry.set_map_state(&mut map_state);

@@ -7,6 +7,7 @@ use crate::{
     formats::{InputSpec, ShExFormat},
 };
 use std::io::Write;
+use crate::errors::RudofError;
 
 /// Compiles a sample schema to a precompiled `SchemaIR` cache file and
 /// returns an `InputSpec` pointing at it. The returned `NamedTempFile` must
@@ -45,7 +46,7 @@ fn serialize_to_string(rudof: &Rudof, format: Option<ShExFormat>) -> crate::Resu
         None,
         &mut buffer,
     )?;
-    Ok(String::from_utf8(buffer).unwrap())
+    String::from_utf8(buffer).map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 #[test]

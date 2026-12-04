@@ -108,8 +108,8 @@ impl CachedRdfData {
             return Ok(());
         }
         let todo: Vec<OxNamedNode> = {
-            let outgoing = self.outgoing.read().unwrap();
-            let all_outgoing = self.all_outgoing.read().unwrap();
+            let outgoing = self.outgoing.read().unwrap_or_else(|e| e.into_inner());
+            let all_outgoing = self.all_outgoing.read().unwrap_or_else(|e| e.into_inner());
             unique(subjects.iter().filter_map(|s| match s {
                 OxTerm::NamedNode(n) => Some(n.clone()),
                 _ => None,
@@ -134,7 +134,7 @@ impl CachedRdfData {
             let Some(rows) = self.run_prefetch(&query)? else {
                 continue;
             };
-            let mut outgoing = self.outgoing.write().unwrap();
+            let mut outgoing = self.outgoing.write().unwrap_or_else(|e| e.into_inner());
             for n in batch {
                 for p in &preds {
                     outgoing
@@ -158,7 +158,7 @@ impl CachedRdfData {
             return Ok(());
         }
         let todo: Vec<OxTerm> = {
-            let incoming = self.incoming.read().unwrap();
+            let incoming = self.incoming.read().unwrap_or_else(|e| e.into_inner());
             unique(objects.iter().filter(|o| !matches!(o, OxTerm::BlankNode(_))).cloned())
                 .into_iter()
                 .filter(|o| preds.iter().any(|p| !incoming.contains_key(&(o.clone(), p.clone()))))
@@ -174,7 +174,7 @@ impl CachedRdfData {
             let Some(rows) = self.run_prefetch(&query)? else {
                 continue;
             };
-            let mut incoming = self.incoming.write().unwrap();
+            let mut incoming = self.incoming.write().unwrap_or_else(|e| e.into_inner());
             for o in batch {
                 for p in &preds {
                     incoming.entry((o.clone(), p.clone())).or_default();
@@ -192,7 +192,7 @@ impl CachedRdfData {
     /// Fetches every triple whose subject is one of `subjects` (`s ?p ?o`).
     pub fn prefetch_all_outgoing(&self, subjects: &[OxTerm]) -> Result<(), RdfDataError> {
         let todo: Vec<OxNamedNode> = {
-            let all_outgoing = self.all_outgoing.read().unwrap();
+            let all_outgoing = self.all_outgoing.read().unwrap_or_else(|e| e.into_inner());
             unique(subjects.iter().filter_map(|s| match s {
                 OxTerm::NamedNode(n) => Some(n.clone()),
                 _ => None,
@@ -207,7 +207,7 @@ impl CachedRdfData {
             let Some(rows) = self.run_prefetch(&query)? else {
                 continue;
             };
-            let mut all_outgoing = self.all_outgoing.write().unwrap();
+            let mut all_outgoing = self.all_outgoing.write().unwrap_or_else(|e| e.into_inner());
             for n in batch {
                 all_outgoing.entry(OxSubject::NamedNode(n.clone())).or_default();
             }
@@ -251,7 +251,7 @@ impl CachedRdfData {
     ) -> Option<Vec<OxTriple>> {
         match (s, p, o) {
             (Some(s), Some(p), _) => {
-                if let Some(objects) = self.outgoing.read().unwrap().get(&(s.clone(), p.clone())) {
+                if let Some(objects) = self.outgoing.read().unwrap_or_else(|e| e.into_inner()).get(&(s.clone(), p.clone())) {
                     return Some(
                         objects
                             .iter()
@@ -260,14 +260,14 @@ impl CachedRdfData {
                             .collect(),
                     );
                 }
-                self.all_outgoing.read().unwrap().get(s).map(|arcs| {
+                self.all_outgoing.read().unwrap_or_else(|e| e.into_inner()).get(s).map(|arcs| {
                     arcs.iter()
                         .filter(|(pred, obj)| pred == p && o.is_none_or(|o| o == obj))
                         .map(|(pred, obj)| OxTriple::new(s.clone(), pred.clone(), obj.clone()))
                         .collect()
                 })
             },
-            (Some(s), None, _) => self.all_outgoing.read().unwrap().get(s).map(|arcs| {
+            (Some(s), None, _) => self.all_outgoing.read().unwrap_or_else(|e| e.into_inner()).get(s).map(|arcs| {
                 arcs.iter()
                     .filter(|(_, obj)| o.is_none_or(|o| o == obj))
                     .map(|(pred, obj)| OxTriple::new(s.clone(), pred.clone(), obj.clone()))
@@ -302,7 +302,7 @@ impl CachedRdfData {
         match (s, p, o) {
             (Some(s), Some(p), _) => {
                 let triples: Vec<OxTriple> = self.inner.triples_matching(&s_m, &p_m, &Any)?.collect();
-                self.outgoing.write().unwrap().insert(
+                self.outgoing.write().unwrap_or_else(|e| e.into_inner()).insert(
                     (s.clone(), p.clone()),
                     triples.iter().map(|t| t.object.clone()).collect(),
                 );
@@ -313,7 +313,7 @@ impl CachedRdfData {
             },
             (Some(s), None, _) => {
                 let triples: Vec<OxTriple> = self.inner.triples_matching(&s_m, &Any, &Any)?.collect();
-                self.all_outgoing.write().unwrap().insert(
+                self.all_outgoing.write().unwrap_or_else(|e| e.into_inner()).insert(
                     s.clone(),
                     triples
                         .iter()
@@ -328,7 +328,7 @@ impl CachedRdfData {
             (None, Some(p), Some(o)) => {
                 let o_m = AnyOr(Some(o.clone()));
                 let triples: Vec<OxTriple> = self.inner.triples_matching(&Any, &p_m, &o_m)?.collect();
-                self.incoming.write().unwrap().insert(
+                self.incoming.write().unwrap_or_else(|e| e.into_inner()).insert(
                     (o.clone(), p.clone()),
                     triples.iter().map(|t| t.subject.clone()).collect(),
                 );

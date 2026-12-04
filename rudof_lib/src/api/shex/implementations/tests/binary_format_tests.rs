@@ -9,6 +9,7 @@ use crate::{
     api::shex::implementations::serialize_shex_schema::serialize_shex_schema,
     formats::{InputSpec, ShExFormat},
 };
+use crate::errors::RudofError;
 
 fn serialize_to_bytes(rudof: &Rudof, format: ShExFormat) -> crate::Result<Vec<u8>> {
     let mut buffer = Vec::new();
@@ -28,7 +29,8 @@ fn serialize_to_bytes(rudof: &Rudof, format: ShExFormat) -> crate::Result<Vec<u8
 }
 
 fn serialize_to_string(rudof: &Rudof, format: ShExFormat) -> crate::Result<String> {
-    Ok(String::from_utf8(serialize_to_bytes(rudof, format)?).unwrap())
+    String::from_utf8(serialize_to_bytes(rudof, format)?)
+        .map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 #[test]

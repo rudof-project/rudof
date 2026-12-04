@@ -1034,7 +1034,7 @@ prefix : <http://example.org/>
 
     /// Parses, compiles and validates `graph`, returning the first error as a string.
     fn try_validate(graph: &str) -> Result<ValidationReport, String> {
-        let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).map_err(|e| e.to_string())?;
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().map_err(|e| e.to_string())?;
         let schema_ir =

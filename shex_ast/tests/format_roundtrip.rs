@@ -154,7 +154,7 @@ fn via_shexr(schema: &Schema) -> Result<Schema, String> {
     graph
         .serialize(&RDFFormat::Turtle, &mut turtle)
         .map_err(|e| format!("serialize Turtle: {e}"))?;
-    let turtle = String::from_utf8(turtle).unwrap();
+    let turtle = String::from_utf8(turtle).map_err(|e| format!("turtle is not UTF-8: {e}"))?;
     let graph = OxigraphInMemory::from_str(&turtle, &RDFFormat::Turtle, Some(BASE), &ReaderMode::Strict)
         .map_err(|e| format!("parse Turtle: {e}\n{turtle}"))?;
     ShExRParser::new(graph)
@@ -170,7 +170,8 @@ fn via_shexc(schema: &Schema) -> Result<Schema, String> {
 fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> Result<(), String> {
     let back = round_trip(schema)?;
     let mut defs = HashMap::new();
-    collect_triple_expr_defs(&serde_json::to_value(&back).unwrap(), &mut defs);
+    let back_json = serde_json::to_value(&back).map_err(|e| format!("serialize schema: {e}"))?;
+    collect_triple_expr_defs(&back_json, &mut defs);
     let mut twice: Vec<_> = defs
         .iter()
         .filter(|(_, (_, n))| *n > 1)
@@ -184,11 +185,9 @@ fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> 
     if expected == found {
         Ok(())
     } else {
-        Err(format!(
-            "different schema\nexpected: {}\nfound:    {}",
-            serde_json::to_string(&expected).unwrap(),
-            serde_json::to_string(&found).unwrap()
-        ))
+        let expected_json = serde_json::to_string(&expected).map_err(|e| format!("serialize schema: {e}"))?;
+        let found_json = serde_json::to_string(&found).map_err(|e| format!("serialize schema: {e}"))?;
+        Err(format!("different schema\nexpected: {expected_json}\nfound:    {found_json}"))
     }
 }
 

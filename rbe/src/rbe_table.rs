@@ -390,7 +390,7 @@ where
     fn next(&mut self) -> Option<Self::Item> {
         if self.current < self.table.component_counter {
             let c = Component::from(self.current);
-            let cond = self.table.component_cond.get(&c).unwrap().clone();
+            let cond = self.table.component_cond.get(&c)?.clone();
             let key = self.table.component_key[&c].clone();
             self.current += 1;
             Some((c, key, cond))

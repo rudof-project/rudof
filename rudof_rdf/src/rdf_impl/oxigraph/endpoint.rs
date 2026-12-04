@@ -372,7 +372,7 @@ impl OxigraphEndpoint {
         match self.strategy {
             EndpointStrategy::Dereference => {
                 let todo: Vec<OxSubject> = {
-                    let dereferenced = self.dereferenced_subjects.read().unwrap();
+                    let dereferenced = self.dereferenced_subjects.read().unwrap_or_else(|e| e.into_inner());
                     subjects.into_iter().filter(|s| !dereferenced.contains(s)).collect()
                 };
                 // A single subject costs the same fetched now or lazily.
@@ -393,7 +393,7 @@ impl OxigraphEndpoint {
                 // Blank nodes can't be named in another query, so only IRIs are
                 // batched; subjects whose predicates are all cached are skipped.
                 let todo: Vec<OxNamedNode> = {
-                    let cache = self.triple_cache.read().unwrap();
+                    let cache = self.triple_cache.read().unwrap_or_else(|e| e.into_inner());
                     subjects
                         .into_iter()
                         .filter(|s| {
@@ -749,11 +749,11 @@ impl OxigraphEndpoint {
 
     /// Retrieves or creates an HTTP client for the given `[[QueryResultFormat]]`
     fn get_construct_client(&self, format: &QueryResultFormat) -> Result<HttpClient> {
-        if let Some(client) = self.construct_clients.read().unwrap().get(format) {
+        if let Some(client) = self.construct_clients.read().unwrap_or_else(|e| e.into_inner()).get(format) {
             return Ok(client.clone());
         }
         let client = HttpClient::new(format.mime_type())?;
-        let mut map = self.construct_clients.write().unwrap();
+        let mut map = self.construct_clients.write().unwrap_or_else(|e| e.into_inner());
         Ok(map.entry(format.clone()).or_insert(client).clone())
     }
 
@@ -944,14 +944,14 @@ impl OxigraphEndpoint {
         subject: &OxSubject,
         preds: &[OxNamedNode],
     ) -> Result<(HashMap<OxNamedNode, HashSet<OxTerm>>, Vec<OxNamedNode>)> {
-        let already_fetched = self.dereferenced_subjects.read().unwrap().contains(subject);
+        let already_fetched = self.dereferenced_subjects.read().unwrap_or_else(|e| e.into_inner()).contains(subject);
         if !already_fetched {
             let this = self.clone();
             let subject = subject.clone();
             http::block_on(async move { this.dereference_subject(&subject).await })?;
         }
 
-        let cache = self.dereference_cache.read().unwrap();
+        let cache = self.dereference_cache.read().unwrap_or_else(|e| e.into_inner());
         let mut results: HashMap<OxNamedNode, HashSet<OxTerm>> = HashMap::new();
         if let Some(subject_data) = cache.get(subject) {
             for pred in preds {
@@ -1317,7 +1317,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let mut results: HashMap<OxNamedNode, HashSet<OxTerm>> = HashMap::new();
         let mut uncached: Vec<&OxNamedNode> = Vec::new();
         {
-            let cache = self.triple_cache.read().unwrap();
+            let cache = self.triple_cache.read().unwrap_or_else(|e| e.into_inner());
             if let Some(subject_data) = cache.get(subject) {
                 for pred in preds {
                     if let Some(objects) = subject_data.get(pred) {
@@ -1370,7 +1370,7 @@ impl NeighsRDF for OxigraphEndpoint {
         // --- Cache write pass ---
         // Write back all fetched predicates, including those with no results
         // (so we don't re-query them on the next call).
-        let mut cache = self.triple_cache.write().unwrap();
+        let mut cache = self.triple_cache.write().unwrap_or_else(|e| e.into_inner());
         let subject_entry = cache.entry(subject.clone()).or_default();
         // Pre-insert all fetched preds with empty sets to mark them as "queried".
         for pred in &uncached {
@@ -1424,7 +1424,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let mut results: HashMap<OxNamedNode, HashSet<OxSubject>> = HashMap::new();
         let mut uncached: Vec<&OxNamedNode> = Vec::new();
         {
-            let cache = self.incoming_triple_cache.read().unwrap();
+            let cache = self.incoming_triple_cache.read().unwrap_or_else(|e| e.into_inner());
             if let Some(object_data) = cache.get(object) {
                 for pred in preds {
                     if let Some(subjects) = object_data.get(pred) {
@@ -1467,7 +1467,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let solutions = self.query_select(&query)?;
 
         // --- Cache write pass ---
-        let mut cache = self.incoming_triple_cache.write().unwrap();
+        let mut cache = self.incoming_triple_cache.write().unwrap_or_else(|e| e.into_inner());
         let object_entry = cache.entry(object.clone()).or_default();
         for pred in &uncached {
             object_entry.entry((*pred).clone()).or_default();

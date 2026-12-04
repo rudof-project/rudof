@@ -19,6 +19,7 @@ use rudof_rdf::rdf_impl::OxigraphEndpoint;
 use sparql_service::RdfData;
 use std::io::Read;
 use std::{io, str::FromStr};
+use std::sync::LazyLock;
 
 pub fn load_data(
     rudof: &mut Rudof,
@@ -151,10 +152,11 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
         .map_err(|e| RudofError::InputSpec(InputSpecError::InvalidInput { error: e.to_string() }))?;
 
     // Maybe replace with https://www.w3.org/TR/turtle/#grammar-production-PN_PREFIX
-    let prefix_regex = Regex::new(r"^(.*) *: *<(.*)>$").unwrap();
+    #[allow(clippy::unwrap_in_result)] // Valid regex
+    static PREFIX_REGEX: LazyLock<Regex> = LazyLock::new(||Regex::new(r"^(.*) *: *<(.*)>$").unwrap());
 
     let mut add_prefix = |content: &str| {
-        if let Some(captures) = prefix_regex.captures(content) {
+        if let Some(captures) = PREFIX_REGEX.captures(content) {
             let prefix = captures.get(1).unwrap().as_str().trim();
             let iri = captures.get(2).unwrap().as_str().trim();
             pm.add_prefix(

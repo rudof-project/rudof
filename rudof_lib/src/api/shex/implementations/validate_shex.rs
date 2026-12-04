@@ -66,7 +66,7 @@ fn run_validation(rudof: &mut Rudof) -> Result<()> {
     if let Some(schema_ir) = &rudof.shex_schema_ir
         && let Some(arc) = schema_ir.get_map_state_arc()
     {
-        let state = arc.lock().unwrap().clone();
+        let state = arc.lock().unwrap_or_else(|e| e.into_inner()).clone();
         rudof.map_state = Some(state);
     }
 

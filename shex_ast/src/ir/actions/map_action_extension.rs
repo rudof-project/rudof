@@ -48,7 +48,7 @@ impl SemanticActionExtension for MapActionExtension {
             })?;
             if let Some(object) = context.o() {
                 trace!("Object from context: {}", object);
-                let mut st = self.state.lock().unwrap();
+                let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
                 st.insert(iri, object);
                 trace!("Updated state: {}", *st);
             } else {
