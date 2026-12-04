@@ -66,7 +66,7 @@ impl PatternGenerator {
             ));
         }
 
-        if pattern.contains("@") || pattern.contains("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}") {
+        if pattern.contains('@') || pattern.contains("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}") {
             // Email pattern
             let domains = ["example.com", "test.org", "sample.edu", "demo.net"];
             let usernames = ["user", "admin", "test", "demo", "john.doe", "jane.smith"];
@@ -162,7 +162,7 @@ impl PatternGenerator {
             ));
         }
 
-        if pattern.starts_with("^") && pattern.ends_with("$") {
+        if pattern.starts_with('^') && pattern.ends_with('$') {
             // Handle anchored patterns by removing anchors
             let inner_pattern = &pattern[1..pattern.len() - 1];
             return self.generate_from_pattern(inner_pattern, context);
@@ -453,8 +453,8 @@ mod tests {
         let result = generator.generate(&context).unwrap();
         println!("Generated email: {result}");
 
-        assert!(result.contains("@"));
-        assert!(result.contains("."));
+        assert!(result.contains('@'));
+        assert!(result.contains('.'));
     }
 
     #[test]
@@ -470,6 +470,6 @@ mod tests {
         println!("Generated heuristic phone: {result}");
 
         // Should generate phone-like format
-        assert!(result.contains("-"));
+        assert!(result.contains('-'));
     }
 }

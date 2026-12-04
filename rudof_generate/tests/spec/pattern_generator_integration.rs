@@ -175,7 +175,7 @@ mod tests {
                     assert!(result.len() >= 10, "Product code should have proper length: {result}");
                 },
                 "serialNumber" => {
-                    assert!(result.contains("-"), "Serial number should contain hyphens: {result}");
+                    assert!(result.contains('-'), "Serial number should contain hyphens: {result}");
                     let parts: Vec<&str> = result.split('-').collect();
                     assert!(parts.len() >= 3, "Serial number should have multiple parts: {result}");
                 },
@@ -252,7 +252,7 @@ mod tests {
         // Validate phone number formats
         for (name, result) in &all_results {
             if name.contains("Phone") || name.contains("Contacts") {
-                assert!(result.contains("-"), "Phone numbers should contain hyphens: {result}");
+                assert!(result.contains('-'), "Phone numbers should contain hyphens: {result}");
                 assert_eq!(result.len(), 12, "Phone numbers should be 12 chars: {result}");
             } else if name.contains("Tag") {
                 assert!(
@@ -381,11 +381,11 @@ mod tests {
                     assert!(result.len() >= 9, "Employee ID should have proper length: {result}");
                 },
                 "email" => {
-                    assert!(result.contains("@"), "Email should contain @: {result}");
-                    assert!(result.contains("."), "Email should contain .: {result}");
+                    assert!(result.contains('@'), "Email should contain @: {result}");
+                    assert!(result.contains('.'), "Email should contain .: {result}");
                 },
                 "phone" => {
-                    assert!(result.contains("-"), "Phone should contain -: {result}");
+                    assert!(result.contains('-'), "Phone should contain -: {result}");
                     assert_eq!(result.len(), 12, "Phone should be exactly 12 chars: {result}");
                 },
                 _ => {},

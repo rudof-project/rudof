@@ -243,7 +243,7 @@ ex:VariancePropsShape a sh:NodeShape ;
         let mut counts_per_subject: HashMap<String, usize> = HashMap::new();
 
         for line in output_content.lines() {
-            if line.is_empty() || line.starts_with("#") {
+            if line.is_empty() || line.starts_with('#') {
                 continue;
             }
             if line.contains("http://www.w3.org/1999/02/22-rdf-syntax-ns#type") {

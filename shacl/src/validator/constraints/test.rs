@@ -127,7 +127,7 @@ prefix : <http://example.org/>
             report
                 .evidences()
                 .iter()
-                .any(|e| e.focus_node().to_string().contains("e")
+                .any(|e| e.focus_node().to_string().contains('e')
                     && e.constraint_component().to_string().contains("PersonShape")),
             "{:?}",
             report.evidences()

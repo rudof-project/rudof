@@ -105,14 +105,14 @@ mod tests {
             println!("Generated email: {result}");
 
             // Basic email validation
-            assert!(result.contains("@"), "Email should contain @");
-            assert!(result.contains("."), "Email should contain .");
+            assert!(result.contains('@'), "Email should contain @");
+            assert!(result.contains('.'), "Email should contain .");
 
             let parts: Vec<&str> = result.split('@').collect();
             assert_eq!(parts.len(), 2, "Email should have exactly one @");
             assert!(!parts[0].is_empty(), "Local part should not be empty");
             assert!(!parts[1].is_empty(), "Domain part should not be empty");
-            assert!(parts[1].contains("."), "Domain should contain .");
+            assert!(parts[1].contains('.'), "Domain should contain .");
         }
     }
 
@@ -251,7 +251,7 @@ mod tests {
                 result.starts_with("http://") || result.starts_with("https://"),
                 "URL should start with http:// or https://: {result}"
             );
-            assert!(result.contains("."), "URL should contain domain separator");
+            assert!(result.contains('.'), "URL should contain domain separator");
 
             // Extract domain part
             let domain_part = if result.starts_with("https://") {
@@ -261,7 +261,7 @@ mod tests {
             };
 
             assert!(!domain_part.is_empty(), "Domain part should not be empty");
-            assert!(domain_part.contains("."), "Domain should have TLD separator");
+            assert!(domain_part.contains('.'), "Domain should have TLD separator");
         }
     }
 
@@ -280,7 +280,7 @@ mod tests {
         let phone_result = generator.generate(&phone_context).unwrap();
         println!("Heuristic phone: {phone_result}");
         assert!(
-            phone_result.contains("-"),
+            phone_result.contains('-'),
             "Phone heuristic should generate dash-separated format"
         );
 
@@ -293,8 +293,8 @@ mod tests {
 
         let email_result = generator.generate(&email_context).unwrap();
         println!("Heuristic email: {email_result}");
-        assert!(email_result.contains("@"), "Email heuristic should generate @ symbol");
-        assert!(email_result.contains("."), "Email heuristic should generate domain");
+        assert!(email_result.contains('@'), "Email heuristic should generate @ symbol");
+        assert!(email_result.contains('.'), "Email heuristic should generate domain");
 
         // Test URL heuristic
         let url_context = GenerationContext::new(
@@ -377,7 +377,7 @@ mod tests {
 
         let phone_result = pattern_gen.generate(&context).unwrap();
         println!("Generated phone in integration test: {phone_result}");
-        assert!(phone_result.contains("-"), "Should contain phone dashes");
+        assert!(phone_result.contains('-'), "Should contain phone dashes");
 
         // Test email heuristic
         let email_context = GenerationContext::new(
@@ -387,7 +387,7 @@ mod tests {
         );
         let email_result = pattern_gen.generate(&email_context).unwrap();
         println!("Generated email in integration test: {email_result}");
-        assert!(email_result.contains("@"), "Should contain email @ symbol");
+        assert!(email_result.contains('@'), "Should contain email @ symbol");
     }
 
     /// Test pattern generator with SHACL schema

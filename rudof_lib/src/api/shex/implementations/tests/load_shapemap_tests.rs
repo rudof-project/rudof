@@ -307,7 +307,7 @@ fn test_serialize_shapemap_json() {
     assert!(serialized.contains("alice"));
     assert!(serialized.contains("PersonShape"));
     // JSON format check
-    assert!(serialized.contains("{") && serialized.contains("}"));
+    assert!(serialized.contains('{') && serialized.contains('}'));
 
     println!("\n===== test_serialize_shapemap_json =====\n{serialized}\n============================================");
 }

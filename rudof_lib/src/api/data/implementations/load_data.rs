@@ -174,7 +174,7 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
 
     match input_spec {
         InputSpec::Path(_) | InputSpec::Url(_) => {
-            let lines = content.split("\n");
+            let lines = content.split('\n');
             for line in lines {
                 let line = line.trim();
                 if line.is_empty() {

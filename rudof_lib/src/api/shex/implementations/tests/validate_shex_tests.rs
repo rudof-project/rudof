@@ -321,8 +321,8 @@ fn test_serialize_validation_results_json() {
     // Test JSON format
     let serialized = serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Json));
 
-    assert!(serialized.contains("{"));
-    assert!(serialized.contains("}"));
+    assert!(serialized.contains('{'));
+    assert!(serialized.contains('}'));
 
     println!("\n===== test_serialize_validation_results_json =====\n{serialized}============================================");
 }
@@ -372,7 +372,7 @@ fn test_serialize_validation_results_csv() {
     let serialized = serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Csv));
 
     // CSV should have comma-separated values
-    assert!(serialized.contains(","));
+    assert!(serialized.contains(','));
 
     println!("\n===== test_serialize_validation_results_csv =====\n{serialized}============================================");
 }

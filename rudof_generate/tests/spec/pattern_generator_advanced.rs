@@ -124,7 +124,7 @@ mod tests {
                 "Hex color should match #RRGGBB format: {result}"
             );
             assert_eq!(result.len(), 7, "Hex color should be 7 characters including #");
-            assert!(result.starts_with("#"), "Should start with #");
+            assert!(result.starts_with('#'), "Should start with #");
 
             // Validate hex characters
             let hex_part = &result[1..];
@@ -222,7 +222,7 @@ mod tests {
                 version_regex.is_match(&result),
                 "Version should match vX.Y.Z format: {result}"
             );
-            assert!(result.starts_with("v"), "Should start with v");
+            assert!(result.starts_with('v'), "Should start with v");
 
             // Count dots
             let dot_count = result.matches('.').count();
@@ -440,7 +440,7 @@ mod tests {
         println!("No pattern fallback: {no_pattern_result}");
         assert!(!no_pattern_result.is_empty(), "Should generate fallback for no pattern");
         assert!(
-            no_pattern_result.contains("@"),
+            no_pattern_result.contains('@'),
             "Email heuristic should work without pattern"
         );
     }
@@ -469,7 +469,7 @@ mod tests {
         let mut generated_count = 0;
         for (pattern, description) in &test_patterns {
             let mut context = GenerationContext::new(
-                format!("http://example.org/{}", description.replace(" ", "_")),
+                format!("http://example.org/{}", description.replace(' ', "_")),
                 "http://www.w3.org/2001/XMLSchema#string".to_owned(),
                 "test_subject".to_owned(),
             );
