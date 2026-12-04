@@ -38,6 +38,9 @@ fn bench_end_to_end(c: &mut Criterion) {
                     rudof
                         .load_shapemap(&InputSpec::path(&case.shapemap_path))
                         .with_shapemap_format(&ShapeMapFormat::Compact)
+                        // Relative shape labels such as `@<Account>` resolve against the schema folder.
+                        .with_base_nodes(case.base.as_str())
+                        .with_base_shapes(case.base.as_str())
                         .execute()
                         .unwrap();
 
