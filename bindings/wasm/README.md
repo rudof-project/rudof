@@ -42,13 +42,13 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 | Area | Methods |
 |------|---------|
 | Session | `new Rudof(config?)`, `updateConfig(config)`, `getVersion()` |
-| RDF data | `readData(data, format?, base?, readerMode?, merge?)`, `serializeData(format?)`, `addTriple(subject, predicate, object, strictIris?)`, `removeTriple(subject, predicate, object, strictIris?)`, `addTriples(triples, strictIris?)`, `removeTriples(triples, strictIris?)`, `triples(subject?, predicate?, object?, strictIris?, limit?)`, `dereference(uri, readerMode?, merge?)`, `listEndpoints()` |
+| RDF data | `readData(data, format?, base?, readerMode?, merge?)`, `serializeData(format?, vizEngine?)`, `addTriple(subject, predicate, object, strictIris?)`, `removeTriple(subject, predicate, object, strictIris?)`, `addTriples(triples, strictIris?)`, `removeTriples(triples, strictIris?)`, `triples(subject?, predicate?, object?, strictIris?, limit?)`, `dereference(uri, readerMode?, merge?)`, `listEndpoints()` |
 | Staging | `beginStaging()`, `commitStaging()`, `rollbackStaging()`, `stagingDepth()` — stage changes to the data, then keep or discard them. Only the data is staged: the schemas stay loaded either way, while a rollback clears the validation results, the query results and the loaded query |
 | Nodes | `nodeInfo(nodeSelector, predicates?, mode?, showColors?, depth?)`, `nodeNeighborhood(nodeSelector, predicates?, mode?, depth?, strictIris?, limit?)` |
-| ShEx | `readShex(schema, format?, base?, readerMode?)`, `checkShex(schema, format?, base?)`, `serializeCurrentShex(format?, shapeLabel?)`, `evaluateShexPath(path)`, `readShapemap(shapemap, format?, baseNodes?, baseShapes?)`, `serializeShapemap(format?)`, `validateShex(readTriples?, readTriplesFormat?, subgraphs?)`, `serializeShexValidationResults(format?, sortMode?)`, `materialize(format?, node?)`, `addExternalResolver(spec)`, `clearExternalResolvers()`, `Rudof.listExternalResolvers()` |
+| ShEx | `readShex(schema, format?, base?, readerMode?)`, `checkShex(schema, format?, base?)`, `serializeCurrentShex(format?, shapeLabel?, vizEngine?)`, `evaluateShexPath(path)`, `readShapemap(shapemap, format?, baseNodes?, baseShapes?)`, `serializeShapemap(format?)`, `validateShex(readTriples?, readTriplesFormat?, subgraphs?)`, `serializeShexValidationResults(format?, sortMode?)`, `materialize(format?, node?)`, `addExternalResolver(spec)`, `clearExternalResolvers()`, `Rudof.listExternalResolvers()` |
 | SHACL | `readShacl(shapes?, format?, base?, readerMode?)` (without `shapes`, they are taken from the data), `serializeShacl(format?)`, `validateShacl(mode?, fetchStrategy?, readTriples?, readTriplesFormat?, subgraphs?)` (`readTriples` and `subgraphs` need the `native` mode), `serializeShaclValidationResults(format?, sortMode?)` |
 | SPARQL | `readQuery(query, queryType?)`, `runQuery()`, `serializeQueryResults(format?)` |
-| Schemas | `convertSchemas(schema, inputMode, outputMode, inputFormat, outputFormat, base?, readerMode?, shape?)`, `compareSchemas(schema1, schema2, mode1, mode2, format1, format2, base1?, base2?, label1?, label2?, readerMode?)` |
+| Schemas | `convertSchemas(schema, inputMode, outputMode, inputFormat, outputFormat, base?, readerMode?, shape?, vizEngine?)`, `compareSchemas(schema1, schema2, mode1, mode2, format1, format2, base1?, base2?, label1?, label2?, readerMode?)` |
 | DCTAP | `readDctap(dctap, format?)`, `serializeDctap(format?)` |
 | rdf-config | `readRdfConfig(rdfConfig, format?)`, `serializeRdfConfig(format?)` |
 | Service descriptions | `readServiceDescription(serviceDescription, format?, base?, readerMode?)`, `serializeServiceDescription(format?)` |
@@ -64,7 +64,10 @@ is the free function `generate` (see [One-shot functions](#one-shot-functions)).
 it needs blocking network access. `listEndpoints` returns `[]` unless the
 module is built with the `endpoints` feature (see
 [Remote SPARQL endpoints](#remote-sparql-endpoints)). Conversions that render
-images or write HTML to a folder fail too.
+images or write HTML to a folder fail too. Interactive diagrams work: the `html`
+format of `serializeData`, `serializeCurrentShex` and `convertSchemas` (with the
+`uml` mode) returns a web page. `vizEngine` selects `d3` (the default),
+`cytoscape` or `jointjs`.
 
 Inputs are strings. Formats and modes are strings too, with the names used by
 the command line interface: e.g. `turtle`, `ntriples`, `rdfxml`, `trig`, `n3`,

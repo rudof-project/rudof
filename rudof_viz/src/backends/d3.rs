@@ -1,0 +1,272 @@
+//! Renders a [`Diagram`] as a standalone HTML page that draws it with [D3](https://d3js.org).
+//! The user can drag the boxes, zoom and pan. The page loads D3 from a CDN.
+
+use crate::backends::web::{PageSpec, write_page};
+use crate::model::Diagram;
+use crate::render::{DiagramRenderer, RenderError};
+use std::io::Write;
+
+/// The D3 script that the page loads by default.
+pub const D3_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js";
+
+/// Renders a [`Diagram`] as an interactive HTML page that uses D3.
+#[derive(Debug, Clone)]
+pub struct D3Backend {
+    script_url: String,
+}
+
+impl D3Backend {
+    /// Creates a backend whose pages load D3 from `script_url`, for example a local copy.
+    pub fn new(script_url: impl Into<String>) -> Self {
+        D3Backend {
+            script_url: script_url.into(),
+        }
+    }
+
+    /// The URL the pages load D3 from.
+    pub fn script_url(&self) -> &str {
+        &self.script_url
+    }
+}
+
+impl Default for D3Backend {
+    fn default() -> Self {
+        D3Backend::new(D3_SCRIPT_URL)
+    }
+}
+
+impl DiagramRenderer for D3Backend {
+    fn render<W: Write>(&self, diagram: &Diagram, writer: &mut W) -> Result<(), RenderError> {
+        let spec = PageSpec {
+            library: "D3",
+            script_urls: &[&self.script_url],
+            style: STYLE,
+            script: SCRIPT,
+        };
+        write_page(diagram, &spec, writer)
+    }
+}
+
+const STYLE: &str = r#"svg { display: block; }
+svg text { font: 12px Helvetica, Arial, sans-serif; }
+.node { cursor: grab; }
+.node:active { cursor: grabbing; }
+.node a text { fill: #0645ad; text-decoration: underline; }
+.edge-label, .edge-decoration { font-size: 11px; paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round; }"#;
+
+// A force layout that starts from layered positions. A node stays where the user drops it.
+const SCRIPT: &str = r#"const container = document.getElementById("diagram");
+const svg = d3.select(container).append("svg").attr("width", "100%").attr("height", "100%");
+const defs = svg.append("defs");
+const markers = new Map();
+function marker(edge) {
+  const key = edge.kind + "-" + edge.color;
+  if (!markers.has(key)) {
+    const id = "arrow-" + markers.size;
+    markers.set(key, id);
+    defs.append("marker").attr("id", id).attr("viewBox", "0 -5 10 10").attr("refX", 10).attr("refY", 0)
+      .attr("markerWidth", 12).attr("markerHeight", 12).attr("markerUnits", "userSpaceOnUse").attr("orient", "auto")
+      .append("path").attr("d", "M0,-5L10,0L0,5Z")
+      .attr("fill", edge.kind === "generalization" ? "white" : edge.color).attr("stroke", edge.color);
+  }
+  return "url(#" + markers.get(key) + ")";
+}
+const root = svg.append("g");
+const zoom = d3.zoom().scaleExtent([0.05, 8]).on("zoom", event => root.attr("transform", event.transform));
+svg.call(zoom).on("dblclick.zoom", null);
+
+const start = layeredLayout(diagram.nodes, diagram.edges, diagram.direction);
+const nodes = diagram.nodes.map(n => {
+  const p = start.get(n.id);
+  return Object.assign({}, n, nodeSize(n), { x: p.x, y: p.y, startX: p.x, startY: p.y });
+});
+const byId = new Map(nodes.map(n => [n.id, n]));
+const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
+// Connectors between the same boxes get different curves, so that they don't overlap.
+const pairs = new Map();
+links.forEach(l => {
+  const key = [l.source, l.target].sort().join(" ");
+  if (!pairs.has(key)) { pairs.set(key, []); }
+  pairs.get(key).push(l);
+});
+pairs.forEach(group => group.forEach((l, i) => {
+  l.index = i;
+  l.bend = (i - (group.length - 1) / 2) * 40 * (l.source < l.target ? 1 : -1);
+}));
+
+// The point where the line from the center of `n` toward (px, py) leaves its box.
+function boundary(n, px, py) {
+  const dx = px - n.x, dy = py - n.y;
+  if (dx === 0 && dy === 0) { return { x: n.x, y: n.y }; }
+  let t;
+  if (n.shape === "cloud") {
+    const a = n.width / 2, b = n.height / 2;
+    t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
+  } else {
+    t = Math.min((n.width / 2) / Math.abs(dx), (n.height / 2) / Math.abs(dy));
+  }
+  return { x: n.x + dx * t, y: n.y + dy * t };
+}
+function geometry(l) {
+  const s = byId.get(l.source), t = byId.get(l.target);
+  if (s === t) {
+    const k = 30 + 15 * l.index;
+    const a = { x: s.x + s.width / 4, y: s.y - s.height / 2 };
+    const b = { x: s.x + s.width / 2, y: s.y - s.height / 4 };
+    return {
+      path: `M${a.x},${a.y}C${a.x},${a.y - k} ${b.x + k},${b.y} ${b.x},${b.y}`,
+      label: { x: b.x + k * 0.6, y: a.y - k * 0.6 },
+      decoration: { x: b.x + 14, y: b.y - 8 }
+    };
+  }
+  const dx = t.x - s.x, dy = t.y - s.y, len = Math.hypot(dx, dy) || 1;
+  const c = { x: (s.x + t.x) / 2 - dy / len * l.bend, y: (s.y + t.y) / 2 + dx / len * l.bend };
+  const a = boundary(s, c.x, c.y), b = boundary(t, c.x, c.y);
+  const at = u => ({
+    x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * c.x + u * u * b.x,
+    y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * c.y + u * u * b.y
+  });
+  const d = at(0.85);
+  return { path: `M${a.x},${a.y}Q${c.x},${c.y} ${b.x},${b.y}`, label: at(0.5), decoration: { x: d.x + 8, y: d.y - 8 } };
+}
+
+const edgeLayer = root.append("g").attr("class", "edges");
+const nodeLayer = root.append("g").attr("class", "nodes");
+const edge = edgeLayer.selectAll("g").data(links).join("g").attr("class", "edge");
+edge.append("path").attr("fill", "none").attr("stroke", d => d.color).attr("stroke-width", d => lineWidth(d.lineStyle))
+  .attr("stroke-dasharray", d => dashArray(d.lineStyle)).attr("marker-end", d => marker(d));
+edge.filter(d => d.label).append("text").attr("class", "edge-label").attr("text-anchor", "middle")
+  .attr("dominant-baseline", "central").attr("fill", d => d.textColor).text(d => d.label)
+  .on("dblclick", (event, d) => openLink(d.href));
+edge.filter(d => d.decoration).append("text").attr("class", "edge-decoration").attr("text-anchor", "middle")
+  .attr("dominant-baseline", "central").attr("fill", d => d.textColor).text(d => d.decoration);
+
+function addText(parent, text, href) {
+  const target = href ? parent.append("a").attr("href", href).attr("target", "_blank") : parent;
+  return target.append("text").text(text);
+}
+const node = nodeLayer.selectAll("g").data(nodes).join("g").attr("class", "node")
+  .on("dblclick", (event, d) => openLink(d.href));
+node.append("title").text(d => d.href || d.label);
+node.each(function (d) {
+  const g = d3.select(this);
+  const shape = d.shape === "cloud"
+    ? g.append("ellipse").attr("rx", d.width / 2).attr("ry", d.height / 2)
+    : g.append("rect").attr("x", -d.width / 2).attr("y", -d.height / 2).attr("width", d.width).attr("height", d.height)
+      .attr("rx", d.shape === "class" ? 0 : 4);
+  shape.attr("fill", d.fill).attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth);
+  if (d.shape !== "class") {
+    g.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").text(d.label);
+    return;
+  }
+  const top = -d.height / 2 + PADDING;
+  g.append("text").attr("text-anchor", "middle").attr("y", top + LINE_HEIGHT / 2)
+    .attr("dominant-baseline", "central").attr("font-weight", "bold").text(d.label);
+  if (d.compartments.length > 0) {
+    const line = top + LINE_HEIGHT + PADDING / 2;
+    g.append("line").attr("x1", -d.width / 2).attr("x2", d.width / 2).attr("y1", line).attr("y2", line)
+      .attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth);
+  }
+  d.compartments.forEach((c, i) => {
+    addText(g, c.text, c.href).attr("x", -d.width / 2 + PADDING)
+      .attr("y", top + LINE_HEIGHT + PADDING + LINE_HEIGHT * i + LINE_HEIGHT / 2).attr("dominant-baseline", "central");
+  });
+});
+
+const simulation = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links.filter(l => l.source !== l.target).map(l => ({ source: l.source, target: l.target })))
+    .id(d => d.id)
+    .distance(l => (Math.hypot(l.source.width, l.source.height) + Math.hypot(l.target.width, l.target.height)) / 2 + 80))
+  .force("charge", d3.forceManyBody().strength(-800))
+  .force("collide", d3.forceCollide().radius(d => Math.hypot(d.width, d.height) / 2 + 10))
+  .force("x", d3.forceX(d => d.startX).strength(0.05))
+  .force("y", d3.forceY(d => d.startY).strength(0.05))
+  .stop();
+
+function ticked() {
+  node.attr("transform", d => `translate(${d.x},${d.y})`);
+  edge.each(function (l) {
+    const geo = geometry(l);
+    const g = d3.select(this);
+    g.select("path").attr("d", geo.path);
+    g.select(".edge-label").attr("x", geo.label.x).attr("y", geo.label.y);
+    g.select(".edge-decoration").attr("x", geo.decoration.x).attr("y", geo.decoration.y);
+  });
+}
+function fit() {
+  const box = root.node().getBBox();
+  if (box.width === 0 || box.height === 0) { return; }
+  const width = container.clientWidth, height = container.clientHeight;
+  const scale = Math.min(2, 0.9 * Math.min(width / box.width, height / box.height));
+  svg.call(zoom.transform, d3.zoomIdentity
+    .translate(width / 2 - scale * (box.x + box.width / 2), height / 2 - scale * (box.y + box.height / 2))
+    .scale(scale));
+}
+
+node.call(d3.drag()
+  .on("start", (event, d) => {
+    if (!event.active) { simulation.alphaTarget(0.3).restart(); }
+    d.fx = d.x;
+    d.fy = d.y;
+  })
+  .on("drag", (event, d) => {
+    d.fx = event.x;
+    d.fy = event.y;
+  })
+  .on("end", event => {
+    if (!event.active) { simulation.alphaTarget(0); }
+  }));
+
+for (let i = 0; i < 300; i++) { simulation.tick(); }
+ticked();
+fit();
+simulation.on("tick", ticked);"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backends::web::test_support::{check_page, sample_diagram};
+
+    fn render_to_string(backend: &D3Backend, diagram: &Diagram) -> String {
+        let mut out = Vec::new();
+        backend.render(diagram, &mut out).expect("render should succeed");
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn writes_a_standalone_page_that_loads_the_library() {
+        let html = render_to_string(&D3Backend::default(), &sample_diagram());
+        check_page(&html, D3_SCRIPT_URL);
+    }
+
+    #[test]
+    fn loads_the_library_from_a_custom_url() {
+        let backend = D3Backend::new("lib/d3.js");
+        let html = render_to_string(&backend, &sample_diagram());
+        check_page(&html, "lib/d3.js");
+    }
+
+    #[test]
+    fn embeds_the_whole_diagram() {
+        let html = render_to_string(&D3Backend::default(), &sample_diagram());
+        let json = check_page(&html, D3_SCRIPT_URL);
+        assert_eq!(json["nodes"].as_array().unwrap().len(), 4);
+        assert_eq!(json["edges"].as_array().unwrap().len(), 3);
+        assert_eq!(json["nodes"][3]["label"], "</script><script>alert(1)</script>");
+    }
+
+    #[test]
+    fn renders_an_empty_diagram() {
+        let html = render_to_string(&D3Backend::default(), &Diagram::new());
+        let json = check_page(&html, D3_SCRIPT_URL);
+        assert!(json["nodes"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn draws_the_diagram_with_the_library() {
+        let html = render_to_string(&D3Backend::default(), &sample_diagram());
+        assert!(html.contains("d3.forceSimulation"), "missing d3.forceSimulation");
+        assert!(html.contains("d3.drag()"), "missing d3.drag()");
+        assert!(html.contains("d3.zoom()"), "missing d3.zoom()");
+    }
+}

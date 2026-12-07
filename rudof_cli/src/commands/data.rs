@@ -2,7 +2,7 @@ use crate::cli::parser::DataArgs;
 use crate::cli::wrappers::resolve_backend;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::Result;
-use rudof_lib::formats::BackendSpec;
+use rudof_lib::formats::{BackendSpec, VizEngine};
 
 /// Implementation of the `data` command.
 ///
@@ -35,7 +35,7 @@ impl Command for DataCommand {
         let data_format = self.args.data_format.into();
         let reader_mode = self.args.reader_mode.into();
         let result_format = self.args.result_format.into();
-        let viz_engine = self.args.viz_engine.into();
+        let viz_engine: Option<VizEngine> = self.args.viz_engine.map(Into::into);
 
         let backend = resolve_backend(&self.args.common);
         let has_data_source =
@@ -65,11 +65,14 @@ impl Command for DataCommand {
             loading.execute()?;
         }
 
-        ctx.rudof
+        let mut serialization = ctx
+            .rudof
             .serialize_data(&mut ctx.writer)
-            .with_result_data_format(&result_format)
-            .with_viz_engine(&viz_engine)
-            .execute()?;
+            .with_result_data_format(&result_format);
+        if let Some(engine) = &viz_engine {
+            serialization = serialization.with_viz_engine(engine);
+        }
+        serialization.execute()?;
 
         Ok(())
     }

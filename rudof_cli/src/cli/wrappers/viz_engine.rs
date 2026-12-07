@@ -8,6 +8,9 @@ cli_wrapper!(
     VizEngine,
     {
         PlantUml,
-        GraphViz
+        GraphViz,
+        D3,
+        Cytoscape,
+        JointJs
     }
 );

@@ -37,7 +37,7 @@ pub mod _pyrudof {
         PyResultDCTapFormat, PyResultDataFormat, PyResultPgSchemaValidationFormat, PyResultRdfConfigFormat,
         PyResultShaclValidationFormat, PyResultShexValidationFormat, PyServiceDescriptionFormat, PyShExFormat,
         PyShaclFetchStrategy, PyShaclFormat, PyShaclValidationMode, PyShaclValidationSortMode, PyShapeMapFormat,
-        PyShapesGraphSource, PyShexValidationSortMode, PySubgraphMode, PyTriple, PyTriples,
+        PyShapesGraphSource, PyShexValidationSortMode, PySubgraphMode, PyTriple, PyTriples, PyVizEngine,
     };
 
     #[pymodule_export]

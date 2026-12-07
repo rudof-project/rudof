@@ -52,10 +52,9 @@ pub struct ShexArgs {
         long = "viz-engine",
         ignore_case = true,
         value_name = "ENGINE",
-        help = "Visualization engine for image (SVG/PNG) result formats",
-        default_value_t = VizEngineCli::PlantUml
+        help = "Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]"
     )]
-    pub viz_engine: VizEngineCli,
+    pub viz_engine: Option<VizEngineCli>,
 
     #[arg(short = 'l', long = "shape-label", value_name = "LABEL", help = "shape label")]
     pub shape: Option<String>,

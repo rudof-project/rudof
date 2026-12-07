@@ -45,6 +45,14 @@ pub enum RenderError {
     #[error("Box not found: {title}")]
     BoxNotFound { title: String },
 
+    /// The engine writes interactive HTML pages, which have no image to render.
+    #[error("The {engine} engine writes interactive HTML pages, not images. Use the html format instead")]
+    NoImages { engine: String },
+
+    /// The engine has no interactive HTML output.
+    #[error("The {engine} engine cannot write interactive HTML pages. Use the d3, cytoscape or jointjs engine")]
+    NotInteractive { engine: String },
+
     /// A generic rendering error, for backend-specific failures with no dedicated variant.
     #[error("Rendering error: {error}")]
     Other { error: String },

@@ -37,7 +37,13 @@ pub fn show_schema_conversion<W: io::Write>(
     viz_engine: Option<&VizEngine>,
     writer: &mut W,
 ) -> Result<()> {
-    let viz_engine = viz_engine.copied().unwrap_or_default();
+    let viz_engine = viz_engine.copied().unwrap_or_else(|| {
+        if *output_format == ResultConversionFormat::Html {
+            VizEngine::default_html()
+        } else {
+            VizEngine::default()
+        }
+    });
     match (input_mode, output_mode) {
         (ConversionMode::ShEx, ResultConversionMode::ShEx) => show_schema_conversion_shex_to_shex(
             rudof,
@@ -285,6 +291,18 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
         ResultConversionFormat::Svg => {
             uml_converter
                 .as_image(writer, ImageFormat::Svg, &mode, viz_engine, plantuml_path)
+                .map_err(|error| ConversionError::FailedConversion {
+                    input_mode: "shex".to_string(),
+                    output_mode: "uml".to_string(),
+                    input_format: input_format.to_string(),
+                    output_format: result_format.to_string(),
+                    error: error.to_string(),
+                })?;
+            Ok(())
+        },
+        ResultConversionFormat::Html => {
+            uml_converter
+                .as_html(writer, &mode, viz_engine)
                 .map_err(|error| ConversionError::FailedConversion {
                     input_mode: "shex".to_string(),
                     output_mode: "uml".to_string(),
