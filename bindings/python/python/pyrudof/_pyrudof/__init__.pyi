@@ -89,6 +89,7 @@ __all__ = [
     "TripleIterator",
     "UnsupportedOperationError",
     "ValidationError",
+    "VizEngine",
 ]
 
 class ComparisonError(RudofError):
@@ -838,7 +839,7 @@ class Rudof:
             ComparisonError: If a mode or format name is not recognized, or the comparison fails.
             InputError: If either schema cannot be resolved.
         """
-    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None) -> builtins.str:
+    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
         r"""
         Converts a schema from one language to another.
         
@@ -853,6 +854,9 @@ class Rudof:
             shape (str, optional): Restrict the conversion to a single shape.
             templates_folder (str | os.PathLike, optional): Folder of templates used by the HTML output mode.
             output_folder (str | os.PathLike, optional): Folder to write multi-file output into.
+            viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
+                ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+                ``VizEngine.D3`` for ``Html``.
         
         Returns:
             str: The converted schema.
@@ -996,12 +1000,15 @@ class Rudof:
             DataError: If no in-memory RDF data is loaded, or ``other`` cannot be parsed.
             InputError: If ``other`` cannot be resolved.
         """
-    def serialize_data(self, format: typing.Optional[ResultDataFormat] = None) -> builtins.str:
+    def serialize_data(self, format: typing.Optional[ResultDataFormat] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
         r"""
         Serializes the current RDF data to a string.
         
         Args:
             format (ResultDataFormat, optional): Output format. Defaults to ``ResultDataFormat.Compact``.
+            viz_engine (VizEngine, optional): The engine that draws the diagram of the ``Svg``,
+                ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+                ``VizEngine.D3`` for ``Html``.
         
         Returns:
             str: Serialized RDF data.
@@ -1854,7 +1861,7 @@ class Rudof:
             InputError: If the input string, file or URL cannot be resolved.
             ShExError: If the schema is malformed.
         """
-    def serialize_current_shex(self, shape_label: typing.Optional[builtins.str] = None, show_dependencies: typing.Optional[builtins.bool] = None, show_statistics: typing.Optional[builtins.bool] = None, show_schema: typing.Optional[builtins.bool] = None, show_time: typing.Optional[builtins.bool] = None, format: typing.Optional[ShExFormat] = None) -> builtins.str:
+    def serialize_current_shex(self, shape_label: typing.Optional[builtins.str] = None, show_dependencies: typing.Optional[builtins.bool] = None, show_statistics: typing.Optional[builtins.bool] = None, show_schema: typing.Optional[builtins.bool] = None, show_time: typing.Optional[builtins.bool] = None, format: typing.Optional[ShExFormat] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
         r"""
         Serializes the current ShEx schema to a string.
         
@@ -1865,6 +1872,9 @@ class Rudof:
             show_schema (bool, optional): Include the schema itself.
             show_time (bool, optional): Include elapsed time.
             format (ShExFormat, optional): Output format. Defaults to ``ShExFormat.ShExC``.
+            viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
+                ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+                ``VizEngine.D3`` for ``Html``.
         
         Returns:
             str: Serialized ShEx schema.
@@ -3094,6 +3104,10 @@ class ResultDataFormat(enum.Enum):
     r"""
     PNG - Portable Network Graphics image.
     """
+    Html = ...
+    r"""
+    HTML - interactive diagram page, drawn with the selected ``VizEngine``.
+    """
 
     def __new__(cls) -> ResultDataFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -3400,6 +3414,10 @@ class ShExFormat(enum.Enum):
     r"""
     PNG - Portable Network Graphics image.
     """
+    Html = ...
+    r"""
+    HTML - interactive UML diagram page, drawn with the selected ``VizEngine``.
+    """
     Binary = ...
     r"""
     Binary - precompiled schema cache.
@@ -3671,6 +3689,45 @@ class SubgraphMode(enum.Enum):
     def all(cls) -> builtins.list[SubgraphMode]: ...
     @classmethod
     def from_str(cls, s: builtins.str) -> SubgraphMode:
+        r"""
+        Parses a variant from its name, case-insensitively.
+        """
+
+@typing.final
+class VizEngine(enum.Enum):
+    r"""
+    The engine that draws diagrams. ``PlantUml`` and ``GraphViz`` render SVG and PNG
+    images with an external tool. ``D3``, ``Cytoscape`` and ``JointJs`` write an
+    interactive HTML page, where the user can drag the boxes.
+    """
+    PlantUml = ...
+    r"""
+    PlantUML - images through ``java -jar plantuml.jar``.
+    """
+    GraphViz = ...
+    r"""
+    GraphViz - images through the ``dot`` command.
+    """
+    D3 = ...
+    r"""
+    D3 - interactive HTML page drawn with D3.
+    """
+    Cytoscape = ...
+    r"""
+    Cytoscape - interactive HTML page drawn with Cytoscape.js.
+    """
+    JointJs = ...
+    r"""
+    JointJs - interactive HTML page drawn with JointJS.
+    """
+
+    def __new__(cls) -> VizEngine: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @classmethod
+    def all(cls) -> builtins.list[VizEngine]: ...
+    @classmethod
+    def from_str(cls, s: builtins.str) -> VizEngine:
         r"""
         Parses a variant from its name, case-insensitively.
         """

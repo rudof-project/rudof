@@ -4,6 +4,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 <!-- Skeleton of the next release. Uncomment the sections used.
 ## [Unreleased]
 ### Added
+- `rudof_viz`: three new backends write a diagram as a standalone, interactive HTML page: `D3Backend` ([D3](https://d3js.org)), `CytoscapeBackend` ([Cytoscape.js](https://js.cytoscape.org)) and `JointJsBackend` ([JointJS](https://www.jointjs.com)). The user can drag the boxes, zoom and pan. `VizEngine` has the new `D3`, `Cytoscape` and `JointJs` values, and `render_html_with_engine` writes the page ([#990](https://github.com/rudof-project/rudof/issues/990)).
+- `rudof_lib`, `rudof_cli`, `pyrudof`, `rudof_wasm`: the new `html` result format of `data` and `shex`, and the `html` result format of `convert` with the `uml` mode, write an interactive diagram. `--viz-engine d3`, `cytoscape` or `jointjs` selects the library. The default is `d3` for `html` and `plantuml` for `svg` and `png`. This also works in `rudof shell`. Python has the new `VizEngine` enum and a `viz_engine` argument in `serialize_data`, `serialize_current_shex` and `convert_schemas`. WebAssembly has a `vizEngine` argument in `serializeData`, `serializeCurrentShex` and `convertSchemas` ([#990](https://github.com/rudof-project/rudof/issues/990)).
 ### Fixed
 ### Changed
 ### Removed

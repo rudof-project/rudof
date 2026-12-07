@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, ResultDataFormat};
+use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, ResultDataFormat, VizEngine};
 use rudof_lib::types::{DataDiff, GraphRelation, SubgraphMode};
 
 pyenum! {
@@ -54,6 +54,26 @@ pyenum! {
         Svg      => Svg,
         /// PNG - Portable Network Graphics image.
         Png      => Png,
+        /// HTML - interactive diagram page, drawn with the selected ``VizEngine``.
+        Html     => Html,
+    }
+}
+
+pyenum! {
+    /// The engine that draws diagrams. ``PlantUml`` and ``GraphViz`` render SVG and PNG
+    /// images with an external tool. ``D3``, ``Cytoscape`` and ``JointJs`` write an
+    /// interactive HTML page, where the user can drag the boxes.
+    "VizEngine": PyVizEngine => VizEngine, default = PlantUml, from_str {
+        /// PlantUML - images through ``java -jar plantuml.jar``.
+        PlantUml  => PlantUml,
+        /// GraphViz - images through the ``dot`` command.
+        GraphViz  => GraphViz,
+        /// D3 - interactive HTML page drawn with D3.
+        D3        => D3,
+        /// Cytoscape - interactive HTML page drawn with Cytoscape.js.
+        Cytoscape => Cytoscape,
+        /// JointJs - interactive HTML page drawn with JointJS.
+        JointJs   => JointJs,
     }
 }
 

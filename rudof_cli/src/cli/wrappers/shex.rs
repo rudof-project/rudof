@@ -22,6 +22,7 @@ cli_wrapper!(
         PlantUML,
         Svg,
         Png,
+        Html,
         Binary
     }
 );

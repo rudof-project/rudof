@@ -92,6 +92,7 @@ pub fn load_shex_schema(
         | ShExFormat::PlantUML
         | ShExFormat::Svg
         | ShExFormat::Png
+        | ShExFormat::Html
         | ShExFormat::Binary => {
             return Err(ShExError::FailedParsingShExSchema {
                 source_name: schema.source_name(),

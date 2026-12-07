@@ -61,19 +61,36 @@ impl ShEx2Uml {
         engine: VizEngine,
         plantuml_path: P,
     ) -> Result<(), ShEx2UmlError> {
+        let diagram = self.scoped_diagram(mode)?;
+        rudof_viz::render_image_with_engine(&diagram, image_format, engine, plantuml_path.as_ref(), writer)?;
+        Ok(())
+    }
+
+    /// Renders this UML diagram as a standalone, interactive HTML page using `engine`, which
+    /// must be an interactive engine (see [`VizEngine::is_interactive`]). Works on `wasm` too.
+    pub fn as_html<W: Write>(
+        &self,
+        writer: &mut W,
+        mode: &DiagramScope,
+        engine: VizEngine,
+    ) -> Result<(), ShEx2UmlError> {
+        let diagram = self.scoped_diagram(mode)?;
+        rudof_viz::render_html_with_engine(&diagram, engine, writer)?;
+        Ok(())
+    }
+
+    fn scoped_diagram(&self, mode: &DiagramScope) -> Result<rudof_viz::Diagram, ShEx2UmlError> {
         let diagram = self.current_uml.to_diagram(&self.config);
-        let diagram = match mode {
-            DiagramScope::All => diagram,
+        match mode {
+            DiagramScope::All => Ok(diagram),
             DiagramScope::Neighs(str) => {
                 let label = UmlLabel::Class(str.clone());
                 match self.current_uml.get_node(&label) {
-                    Some(node_id) => diagram.scoped_by_id(BoxId::new(node_id.as_usize())),
-                    None => return Err(RenderError::BoxNotFound { title: str.clone() }.into()),
+                    Some(node_id) => Ok(diagram.scoped_by_id(BoxId::new(node_id.as_usize()))),
+                    None => Err(RenderError::BoxNotFound { title: str.clone() }.into()),
                 }
             },
-        };
-        rudof_viz::render_image_with_engine(&diagram, image_format, engine, plantuml_path.as_ref(), writer)?;
-        Ok(())
+        }
     }
 
     pub fn convert(&mut self, shex: &Schema) -> Result<(), ShEx2UmlError> {
@@ -685,6 +702,59 @@ mod tests {
     use rudof_iri::iri;
     use shex_ast::ShExParser;
     use tracing_test::traced_test;
+
+    fn converted(shex_str: &str) -> ShEx2Uml {
+        let shex = ShExParser::parse(shex_str, None, &iri!("http://example.org/")).unwrap();
+        let mut converter = ShEx2Uml::new(&ShEx2UmlConfig::default());
+        converter.convert(&shex).unwrap();
+        converter
+    }
+
+    const PERSON_AND_COMPANY: &str = "\
+    prefix : <http://example.org/>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+    :Person { :name xsd:string ; :worksFor @:Company * }
+    :Company { :name xsd:string }
+    :Other { :code xsd:string }";
+
+    fn html_of(converter: &ShEx2Uml, scope: &DiagramScope, engine: VizEngine) -> String {
+        let mut out = Vec::new();
+        converter.as_html(&mut out, scope, engine).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn as_html_writes_the_schema_as_an_interactive_page() {
+        let converter = converted(PERSON_AND_COMPANY);
+        for engine in [VizEngine::D3, VizEngine::Cytoscape, VizEngine::JointJs] {
+            let html = html_of(&converter, &DiagramScope::all(), engine);
+            assert!(html.starts_with("<!DOCTYPE html>"), "{engine}");
+            for label in [":Person", ":Company", ":Other", ":worksFor"] {
+                assert!(html.contains(&format!("\"{label}\"")), "{engine} misses {label}");
+            }
+            assert!(html.contains("\"shape\":\"class\""), "{engine}");
+        }
+    }
+
+    #[test]
+    fn as_html_keeps_only_the_neighbours_of_a_shape() {
+        let converter = converted(PERSON_AND_COMPANY);
+        let html = html_of(&converter, &DiagramScope::neighs(":Company"), VizEngine::D3);
+        assert!(html.contains("\":Person\""));
+        assert!(html.contains("\":Company\""));
+        assert!(!html.contains("\":Other\""));
+    }
+
+    #[test]
+    fn as_html_reports_an_unknown_shape() {
+        let converter = converted(PERSON_AND_COMPANY);
+        let mut out = Vec::new();
+        let err = converter
+            .as_html(&mut out, &DiagramScope::neighs(":Unknown"), VizEngine::D3)
+            .unwrap_err();
+        assert!(err.to_string().contains(":Unknown"), "{err}");
+    }
 
     #[test]
     fn test_simple() {

@@ -35,3 +35,7 @@ pub use shapemap::*;
 pub use shex::*;
 pub use url_spec::*;
 pub use validation::*;
+
+/// The engine that draws diagrams: images (PlantUML, GraphViz) or interactive HTML pages (D3,
+/// Cytoscape.js, JointJS).
+pub use rudof_viz::VizEngine;

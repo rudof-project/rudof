@@ -416,7 +416,7 @@ fn external_resolvers() {
 fn convert_schemas() {
     let mut rudof = Session::new(None);
     let uml = rudof
-        .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None)
+        .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None, None)
         .unwrap();
     assert!(uml.contains("@startuml"), "{uml}");
 
@@ -428,17 +428,37 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
     let shex = rudof
-        .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None)
+        .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
         .unwrap();
     assert!(shex.contains("PersonShape"), "{shex}");
 
     let sparql = rudof
-        .convert_schemas(SHEX_SCHEMA, "shex", "sparql", "shexc", "internal", None, None, None)
+        .convert_schemas(
+            SHEX_SCHEMA,
+            "shex",
+            "sparql",
+            "shexc",
+            "internal",
+            None,
+            None,
+            None,
+            None,
+        )
         .unwrap();
     assert!(sparql.to_uppercase().contains("SELECT"), "{sparql}");
 
     let err = rudof
-        .convert_schemas(SHEX_SCHEMA, "shex", "nothing", "shexc", "turtle", None, None, None)
+        .convert_schemas(
+            SHEX_SCHEMA,
+            "shex",
+            "nothing",
+            "shexc",
+            "turtle",
+            None,
+            None,
+            None,
+            None,
+        )
         .unwrap_err();
     assert_eq!(err.name(), "RangeError", "{err}");
 }
@@ -461,12 +481,12 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
     let shexc = rudof
-        .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None)
+        .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
         .unwrap();
     // The result is ShExC that can be read again
     let mut other = Session::new(None);
     other.read_shex(&shexc, None, None, None).unwrap();
-    let shexj = other.serialize_current_shex(Some("shexj"), None).unwrap();
+    let shexj = other.serialize_current_shex(Some("shexj"), None, None).unwrap();
     let json: serde_json::Value = serde_json::from_str(&shexj).unwrap();
     let person = json["shapes"]
         .as_array()
@@ -512,13 +532,24 @@ prefix sh: <http://www.w3.org/ns/shacl#>
             None,
             None,
             None,
+            None,
         )
         .unwrap_err();
     assert!(err.to_string().contains("sh:pattern"), "{err}");
 
     // SPARQL queries declare the base with BASE
     let sparql = rudof
-        .convert_schemas(SHEX_SCHEMA, "shex", "sparql", "shexc", "internal", None, None, None)
+        .convert_schemas(
+            SHEX_SCHEMA,
+            "shex",
+            "sparql",
+            "shexc",
+            "internal",
+            None,
+            None,
+            None,
+            None,
+        )
         .unwrap();
     assert!(
         !sparql.lines().next().unwrap_or_default().starts_with("http"),
@@ -532,7 +563,7 @@ fn shex_formats_round_trip() {
     rudof.read_shex(SHEX_SCHEMA, None, None, None).unwrap();
     // ShExJ (also read as json and jsonld, since ShExJ is JSON-LD) and ShExR
     // in any RDF format are read back as the same schema.
-    let shexj = rudof.serialize_current_shex(Some("shexj"), None).unwrap();
+    let shexj = rudof.serialize_current_shex(Some("shexj"), None, None).unwrap();
     for (format, input_format) in [
         ("shexj", "shexj"),
         ("shexj", "json"),
@@ -541,17 +572,17 @@ fn shex_formats_round_trip() {
         ("ntriples", "ntriples"),
         ("rdfxml", "rdfxml"),
     ] {
-        let serialized = rudof.serialize_current_shex(Some(format), None).unwrap();
+        let serialized = rudof.serialize_current_shex(Some(format), None, None).unwrap();
         let mut other = Session::new(None);
         other
             .read_shex(&serialized, Some(input_format), None, None)
             .unwrap_or_else(|e| panic!("{format} read as {input_format}: {e}\n{serialized}"));
-        let again = other.serialize_current_shex(Some("shexc"), None).unwrap();
+        let again = other.serialize_current_shex(Some("shexc"), None, None).unwrap();
         assert!(again.contains("Person"), "{format}: {again}");
         // Blank nodes of ShExR are not triple expression labels
         assert!(!again.contains("$_:"), "{format}: {again}");
         if format == "shexj" {
-            assert_eq!(other.serialize_current_shex(Some("shexj"), None).unwrap(), shexj);
+            assert_eq!(other.serialize_current_shex(Some("shexj"), None, None).unwrap(), shexj);
         }
     }
     // Formats that are only written out can't be read: an error, not a panic
@@ -560,7 +591,7 @@ fn shex_formats_round_trip() {
     // UML diagrams need the `conversion` feature
     #[cfg(feature = "conversion")]
     {
-        let uml = rudof.serialize_current_shex(Some("plantuml"), None).unwrap();
+        let uml = rudof.serialize_current_shex(Some("plantuml"), None, None).unwrap();
         assert!(uml.starts_with("@startuml"), "{uml}");
     }
 }
@@ -605,7 +636,7 @@ fn dctap() {
     #[cfg(feature = "conversion")]
     {
         let shex = rudof
-            .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None)
+            .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None, None)
             .unwrap();
         assert!(shex.contains("name"), "{shex}");
     }
@@ -746,19 +777,19 @@ fn pg_data_serialization() {
         )
         .unwrap();
     // YARS-PG by default, sorted, and readable again
-    let yarspg = rudof.serialize_data(Some("compact")).unwrap();
+    let yarspg = rudof.serialize_data(Some("compact"), None).unwrap();
     assert_eq!(
         yarspg.trim_end(),
         r#"(n1 {Person, Student} [age: 23, name: "Alice"])
 (n2 {Person} [name: "Bob"])
 (n1) - (e1 {knows}) -> (n2)"#
     );
-    assert_eq!(rudof.serialize_data(None).unwrap(), yarspg);
+    assert_eq!(rudof.serialize_data(None, None).unwrap(), yarspg);
     let mut again = Session::new(None);
     again.read_data(&yarspg, Some("pg"), None, None, None).unwrap();
-    assert_eq!(again.serialize_data(None).unwrap(), yarspg);
+    assert_eq!(again.serialize_data(None, None).unwrap(), yarspg);
 
-    let json = rudof.serialize_data(Some("json")).unwrap();
+    let json = rudof.serialize_data(Some("json"), None).unwrap();
     assert!(json.contains("\"source\": \"n1\""), "{json}");
     assert!(json.contains("\"Student\""), "{json}");
 }
@@ -798,4 +829,62 @@ fn diff_loaded_data_with_other() {
     assert_eq!(diff.relation, "subgraph");
     assert!(diff.only_in_first.is_empty());
     assert_eq!(diff.only_in_second.len(), 1);
+}
+
+// Interactive diagrams
+
+const ENGINES: [(&str, &str); 3] = [
+    ("d3", "/d3@"),
+    ("cytoscape", "/cytoscape@"),
+    ("jointjs", "/@joint/core@"),
+];
+
+#[test]
+fn serialize_data_as_an_interactive_page() {
+    let mut rudof = session_with_data();
+    for (engine, library) in ENGINES {
+        let html = rudof.serialize_data(Some("html"), Some(engine)).unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");
+        assert!(html.contains(library), "{engine} doesn't load {library}");
+    }
+    let html = rudof.serialize_data(Some("html"), None).unwrap();
+    assert!(html.contains("/d3@"), "the default engine is D3");
+    let err = rudof.serialize_data(Some("html"), Some("mermaid")).unwrap_err();
+    assert!(err.to_string().contains("mermaid"), "{err}");
+}
+
+#[cfg(feature = "conversion")]
+#[test]
+fn serialize_current_shex_as_an_interactive_page() {
+    let mut rudof = Session::new(None);
+    rudof.read_shex(SHEX_SCHEMA, None, None, None).unwrap();
+    for (engine, library) in ENGINES {
+        let html = rudof.serialize_current_shex(Some("html"), None, Some(engine)).unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");
+        assert!(html.contains(library), "{engine} doesn't load {library}");
+        assert!(html.contains(r#""label":":Person""#), "{engine}");
+    }
+}
+
+#[cfg(feature = "conversion")]
+#[test]
+fn convert_schemas_to_an_interactive_page() {
+    let mut rudof = Session::new(None);
+    for (engine, library) in ENGINES {
+        let html = rudof
+            .convert_schemas(
+                SHEX_SCHEMA,
+                "shex",
+                "uml",
+                "shexc",
+                "html",
+                None,
+                None,
+                None,
+                Some(engine),
+            )
+            .unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");
+        assert!(html.contains(library), "{engine} doesn't load {library}");
+    }
 }
