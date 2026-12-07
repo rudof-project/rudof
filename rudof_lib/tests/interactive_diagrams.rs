@@ -29,8 +29,13 @@ const ENGINES: [(VizEngine, &str); 3] = [
     (VizEngine::JointJs, "/@joint/core@"),
 ];
 
+/// A `Rudof` with a base IRI, which `wasm` needs, because it has no current directory.
+fn new_rudof() -> Rudof {
+    Rudof::new(RudofConfig::from_str("base_iri = \"http://example.org/\"").unwrap())
+}
+
 fn rudof_with_data() -> Rudof {
-    let mut rudof = Rudof::new(RudofConfig::default());
+    let mut rudof = new_rudof();
     rudof
         .load_data()
         .with_data(&[InputSpec::str(DATA)])
@@ -98,9 +103,12 @@ mod shex {
     use rudof_lib::formats::{
         ConversionFormat, ConversionMode, ResultConversionFormat, ResultConversionMode, ShExFormat,
     };
+    // An explicit import, because the glob import of `test` clashes with the prelude's.
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
     fn shex_as(format: ShExFormat, engine: Option<VizEngine>, shape: Option<&str>) -> rudof_lib::Result<String> {
-        let mut rudof = Rudof::new(RudofConfig::default());
+        let mut rudof = new_rudof();
         rudof.load_shex_schema(&InputSpec::str(SHEX)).execute()?;
         let mut output = Vec::new();
         let mut builder = rudof
@@ -117,7 +125,7 @@ mod shex {
     }
 
     fn convert_as(format: ResultConversionFormat, engine: Option<VizEngine>) -> rudof_lib::Result<String> {
-        let mut rudof = Rudof::new(RudofConfig::default());
+        let mut rudof = new_rudof();
         let schema = InputSpec::str(SHEX);
         let mut output = Vec::new();
         let builder = rudof.show_schema_conversion(
