@@ -42,6 +42,7 @@ impl DiagramRenderer for JointJsBackend {
             script_urls: &[&self.script_url],
             style: ".joint-element { cursor: grab; }",
             script: SCRIPT,
+            options: None,
         };
         write_page(diagram, &spec, writer)
     }

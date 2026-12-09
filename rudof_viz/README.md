@@ -38,6 +38,17 @@ The interactive engines need no external tool, and they also work on WebAssembly
 
 The page loads the library from the jsDelivr CDN. To use a local copy, create the backend with `D3Backend::new(url)`, `CytoscapeBackend::new(url)` or `JointJsBackend::new(url)`. In the page, the user drags the boxes, zooms with the mouse wheel and pans the background. A double click on a box opens its link.
 
+`VizConfig` sets how a diagram looks: the layout, the shape of the connectors, the direction and the spacing. Its `d3` field holds the settings that only D3 uses. For now, only `D3Backend` reads `VizConfig`. The other backends will read it later ([#995](https://github.com/rudof-project/rudof/issues/995), [#996](https://github.com/rudof-project/rudof/issues/996)). Pass it with `D3Backend::with_config`, or to `render_html_with_config`:
+
+```rust
+use rudof_viz::{EdgeShape, Layout, VizConfig, VizEngine, render_html_with_config};
+
+let config = VizConfig { layout: Layout::Layered, edges: Some(EdgeShape::Orthogonal), ..VizConfig::default() };
+render_html_with_config(&diagram, VizEngine::D3, &config, &mut writer)?;
+```
+
+The `layered`, `circular` and `radial` layouts run Graphviz in the web browser. The page loads [`@hpcc-js/wasm-graphviz`](https://www.npmjs.com/package/@hpcc-js/wasm-graphviz), which is Graphviz compiled to WebAssembly. To use a local copy, call `D3Backend::with_graphviz_url(url)`. In `rudof_lib`, `VizConfig` is the `[viz]` table of the configuration file, and `D3Config` is its `[viz.d3]` table.
+
 In the rudof command line tool, the `--viz-engine` option selects the engine. The [convert command page](https://rudof-project.github.io/rudof/cli_usage/convert.html) shows examples.
 
 ## Documentation
@@ -56,6 +67,7 @@ The crate has no dependency on other rudof crates. It uses `serde`, `serde_json`
 
 | Module | Content |
 | --- | --- |
+| `config` | `VizConfig`, `D3Config`, `Layout` and `EdgeShape`: the settings of the interactive engines. |
 | `style` | `Color`, `LineStyle`, `BoxStyle`, `ArrowStyle`, and `StyleRule`/`StyleSheet`. The RDF visualizer matches the stereotype of a box against the style sheet. |
 | `model` | `Diagram`, `DiagramBox`, `Connector`, `ClassSkin` and `DiagramScope`. |
 | `render` | The `DiagramRenderer` and `ExternalToolRenderer` traits, and the shared `RenderError` type. |
@@ -74,8 +86,21 @@ Backend details:
 
 - `PlantUmlBackend` writes `@startuml` … `@enduml` source. `Class` boxes become `class` blocks, and `Rectangle` and `Cloud` boxes become `rectangle` and `cloud` elements.
 - `GraphVizBackend` writes a `digraph`. `Class` boxes become HTML-like `<TABLE>` labels, `Rectangle` boxes become `shape=box`, and `Cloud` boxes become `shape=ellipse`, because Graphviz has no cloud shape.
-- `D3Backend`, `CytoscapeBackend` and `JointJsBackend` share the private `backends::web` module. It converts the diagram to JSON and writes the page. The JSON goes in a `<script type="application/json">` element, with `<`, `>` and `&` escaped, so a label cannot break the page. Each backend adds only the JavaScript that draws the diagram. D3 uses a force layout. Cytoscape.js uses its `breadthfirst` layout. JointJS has no layout in its core library, so its page places the boxes in layers. A box stays where the user drops it.
+- `D3Backend`, `CytoscapeBackend` and `JointJsBackend` share the private `backends::web` module. It converts the diagram to JSON and writes the page. The JSON goes in a `<script type="application/json">` element, with `<`, `>` and `&` escaped, so a label cannot break the page. Each backend adds only the JavaScript that draws the diagram. D3 uses a force layout, or a Graphviz layout (see below). Cytoscape.js uses its `breadthfirst` layout. JointJS has no layout in its core library, so its page places the boxes in layers. A box stays where the user drops it.
 - `ExternalToolRenderer::render_image` has a default implementation. It writes the diagram to a temporary file, runs the tool, and copies the result to the writer. A backend implements only `build_command` and `output_file_name`.
+
+### Graphviz layouts in the D3 page
+
+`D3Backend` resolves every default of `VizConfig` in Rust and writes the result in a second JSON element, `rudof-diagram-options`. With a Graphviz layout, the page does these steps:
+
+1. It measures each box with the font of the browser.
+2. It writes a DOT graph with boxes of that exact size, and runs Graphviz on it.
+3. It reads the `json` output of Graphviz: the center of each box, the spline control points of each edge, and the label positions.
+4. D3 draws the boxes and the edges at those positions.
+
+An edge keeps its Graphviz route while both of its boxes stay where Graphviz put them. When the user drags a box, its edges use the simple shapes of the force layout. With `edges = "orthogonal"`, the labels are Graphviz `xlabel`s, because orthogonal routing ignores normal edge labels. If Graphviz cannot load, the page uses the force layout and adds a note to the help line.
+
+Graphviz runs in the browser, not in Rust, for three reasons. The page knows the real size of the texts. The output works without a `dot` command. And `rudof_wasm` can use it.
 
 ### Hyperlinks
 
