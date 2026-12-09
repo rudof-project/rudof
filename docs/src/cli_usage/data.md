@@ -226,6 +226,18 @@ To render with Graphviz instead, pass `--viz-engine graphviz`:
 rudof data examples/simple.ttl -r svg --viz-engine graphviz -o file.svg
 ```
 
+The `html` result format writes an interactive web page. You can drag the nodes of the graph with the mouse. It needs no external tool:
+
+```sh
+rudof data examples/simple.ttl -r html -o graph.html
+```
+
+The default library is D3. `--viz-engine cytoscape` and `--viz-engine jointjs` select Cytoscape.js and JointJS. See [convert: Interactive diagrams](./convert.md#interactive-diagrams).
+
+```sh
+rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.html
+```
+
 ## RDF Config file
 `--config-file` (`-c` in short form) passes a [TOML](https://toml.io/) configuration file, including the `[rdf]` section (base IRI, registered SPARQL endpoints). See [Configuration](../general/configuration.md) and [config](./config.md).
 
@@ -264,13 +276,12 @@ Options:
           Output result format
 
           [default: turtle]
-          [possible values: turtle, ntriples, jsonld, rdfxml, trig, n3, nquads, compact, json, plantuml, svg, png]
+          [possible values: turtle, ntriples, jsonld, rdfxml, trig, n3, nquads, compact, json, plantuml, svg, png, html]
 
       --viz-engine <ENGINE>
-          Visualization engine for image (SVG/PNG) result formats
+          Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]
 
-          [default: plantuml]
-          [possible values: plantuml, graphviz]
+          [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
 
   -c, --config-file <FILE>
           Config file name

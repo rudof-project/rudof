@@ -93,6 +93,8 @@ from ._pyrudof import (
     ResultConversionMode,
     ConversionFormat,
     ResultConversionFormat,
+    # --- formats: diagrams ---
+    VizEngine,
     # --- formats: service and rdf-config ---
     ServiceDescriptionFormat,
     RdfConfigFormat,
@@ -196,6 +198,8 @@ __all__ = [
     "ResultConversionMode",
     "ConversionFormat",
     "ResultConversionFormat",
+    # Formats: diagrams.
+    "VizEngine",
     # Formats: service and rdf-config.
     "ServiceDescriptionFormat",
     "RdfConfigFormat",

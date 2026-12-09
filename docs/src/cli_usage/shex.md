@@ -188,6 +188,12 @@ rudof shex -s examples/user.shex -r svg --viz-engine graphviz -o user.svg
 
 This also works in the [shell](./shell.md): `shex examples/user.shex` loads the schema, and then `shex -r svg --viz-engine graphviz -o user.svg` draws it.
 
+The `html` result format writes the UML diagram as an interactive web page. You can drag the classes with the mouse. `--viz-engine` selects `d3` (the default), `cytoscape` or `jointjs`. See [convert: Interactive diagrams](./convert.md#interactive-diagrams):
+
+```sh
+rudof shex -s examples/user.shex -r html --viz-engine d3 -o user.html
+```
+
 ## ShEx-based validation
 It is also possible to use `rudof` to validate ShEx schemas.
 
@@ -314,9 +320,9 @@ Usage: rudof shex [OPTIONS]
 Options:
   -s, --schema <INPUT>            Schema, FILE, URI or - for stdin. If omitted, shows the currently loaded schema
       --compiled-schema <FILE>    Precompiled ShEx SchemaIR cache file, as produced by --compile-to. Loads it directly, skipping parsing, imports and AST-to-IR compilation. Only -r/--result-format internal (plus --statistics/--show-dependencies) can be used with it -- other result formats need the original schema, loaded via --schema.
-  -f, --format <FORMAT>           Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
-  -r, --result-format <FORMAT>    Result schema format [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
-      --viz-engine <ENGINE>       Visualization engine for image (SVG/PNG) result formats [default: plantuml] [possible values: plantuml, graphviz]
+  -f, --format <FORMAT>           Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+  -r, --result-format <FORMAT>    Result schema format [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+      --viz-engine <ENGINE>       Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
   -l, --shape-label <LABEL>       shape label
   -t, --show-time <BOOL>          Show processing time [possible values: true, false]
       --show-schema               Show the loaded schema (default). Overridden by a later --no-show-schema.

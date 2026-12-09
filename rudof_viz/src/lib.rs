@@ -1,10 +1,11 @@
 //! Technology-agnostic visualization primitives for rudof.
 //!
 //! This crate defines a small diagram model (boxes, connectors, styles) and renderer traits
-//! that a backend implements for a specific technology. Today the only backend is
-//! [`backends::plantuml::PlantUmlBackend`] and [`backends::graphviz::GraphVizBackend`]; future
-//! backends implement the same traits without any change to the code that builds the
-//! [`model::Diagram`]. [`VizEngine`] lets a caller pick which one to use at runtime.
+//! that a backend implements for a specific technology. [`backends::plantuml::PlantUmlBackend`]
+//! and [`backends::graphviz::GraphVizBackend`] write diagram source and images.
+//! [`backends::d3::D3Backend`], [`backends::cytoscape::CytoscapeBackend`] and
+//! [`backends::jointjs::JointJsBackend`] write interactive HTML pages. [`VizEngine`] lets a
+//! caller pick which one to use at runtime.
 
 pub mod backends;
 mod engine;
@@ -12,7 +13,9 @@ pub mod model;
 pub mod render;
 pub mod style;
 
-pub use engine::{UnsupportedVizEngine, VizEngine, render_image_with_engine, render_with_engine};
+pub use engine::{
+    UnsupportedVizEngine, VizEngine, render_html_with_engine, render_image_with_engine, render_with_engine,
+};
 pub use model::{
     BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, Direction, LineType, Shape,
 };

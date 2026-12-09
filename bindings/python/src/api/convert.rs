@@ -1,14 +1,17 @@
 use crate::{
     api::PyRudof,
     error::Result,
-    formats::{PyConversionFormat, PyConversionMode, PyReaderMode, PyResultConversionFormat, PyResultConversionMode},
+    formats::{
+        PyConversionFormat, PyConversionMode, PyReaderMode, PyResultConversionFormat, PyResultConversionMode,
+        PyVizEngine,
+    },
     input::InputArg,
     output,
 };
 use pyo3::prelude::*;
 use rudof_lib::formats::{
     ComparisonFormat, ComparisonMode, ConversionFormat, ConversionMode, DataReaderMode, ResultConversionFormat,
-    ResultConversionMode,
+    ResultConversionMode, VizEngine,
 };
 use std::{path::PathBuf, str::FromStr};
 
@@ -105,6 +108,9 @@ impl PyRudof {
     ///     shape (str, optional): Restrict the conversion to a single shape.
     ///     templates_folder (str | os.PathLike, optional): Folder of templates used by the HTML output mode.
     ///     output_folder (str | os.PathLike, optional): Folder to write multi-file output into.
+    ///     viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
+    ///         ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+    ///         ``VizEngine.D3`` for ``Html``.
     ///
     /// Returns:
     ///     str: The converted schema.
@@ -115,7 +121,7 @@ impl PyRudof {
     #[allow(clippy::too_many_arguments)]
     #[pyo3(signature = (schema, input_mode, output_mode, input_format, output_format,
                         base = None, reader_mode = None, shape = None,
-                        templates_folder = None, output_folder = None))]
+                        templates_folder = None, output_folder = None, viz_engine = None))]
     fn convert_schemas(
         &mut self,
         py: Python<'_>,
@@ -129,8 +135,10 @@ impl PyRudof {
         shape: Option<&str>,
         templates_folder: Option<PathBuf>,
         output_folder: Option<PathBuf>,
+        viz_engine: Option<&PyVizEngine>,
     ) -> Result<String> {
         let InputArg(schema) = schema;
+        let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
         let input_mode: ConversionMode = input_mode.into();
         let output_mode: ResultConversionMode = output_mode.into();
         let input_format: ConversionFormat = input_format.into();
@@ -157,6 +165,9 @@ impl PyRudof {
             }
             if let Some(f) = &output_folder {
                 c = c.with_output_folder(f);
+            }
+            if let Some(e) = &viz_engine {
+                c = c.with_viz_engine(e);
             }
             c.execute()
         })

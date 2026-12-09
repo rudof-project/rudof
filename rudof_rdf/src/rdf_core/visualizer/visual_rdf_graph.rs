@@ -346,6 +346,22 @@ impl VisualRDFGraph {
         Ok(())
     }
 
+    /// Renders this graph as a standalone, interactive HTML page using `engine`, which must be
+    /// an interactive engine (see [`rudof_viz::VizEngine::is_interactive`]).
+    ///
+    /// `mode` is currently ignored (RDF diagrams are always rendered in full), as in
+    /// [`Self::as_image`]. Works on `wasm` too.
+    pub fn as_html<W: Write>(
+        &self,
+        writer: &mut W,
+        _mode: &DiagramScope,
+        engine: rudof_viz::VizEngine,
+    ) -> Result<(), RdfVisualizerError> {
+        let diagram = self.to_diagram()?;
+        rudof_viz::render_html_with_engine(&diagram, engine, writer)?;
+        Ok(())
+    }
+
     /// Determines whether a node should be shown in the visualization.
     ///
     /// Some nodes (like predicates) are only shown if they appear in triple terms.
@@ -471,6 +487,36 @@ mod tests {
         assert!(text.contains("<<uri>>"));
         assert!(text.contains("<<literal>>"));
         assert!(text.contains("hide stereotype"));
+    }
+
+    #[test]
+    fn as_html_writes_an_interactive_page_with_each_web_engine() {
+        let graph = sample_graph();
+        for (engine, library) in [
+            (rudof_viz::VizEngine::D3, "/d3@"),
+            (rudof_viz::VizEngine::Cytoscape, "/cytoscape@"),
+            (rudof_viz::VizEngine::JointJs, "/@joint/core@"),
+        ] {
+            let mut out = Vec::new();
+            graph.as_html(&mut out, &DiagramScope::all(), engine).unwrap();
+            let html = String::from_utf8(out).unwrap();
+            assert!(html.starts_with("<!DOCTYPE html>"), "{engine}");
+            assert!(html.contains(library), "{engine} doesn't load {library}");
+            assert!(
+                html.contains("\"label\":\"\\\"Alice\\\"\""),
+                "{engine} misses the literal: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn as_html_rejects_an_engine_that_is_not_interactive() {
+        let graph = sample_graph();
+        let mut out = Vec::new();
+        let err = graph
+            .as_html(&mut out, &DiagramScope::all(), rudof_viz::VizEngine::GraphViz)
+            .unwrap_err();
+        assert!(err.to_string().contains("graphviz"), "{err}");
     }
 
     const REIFIED_GRAPH: &str = r#"

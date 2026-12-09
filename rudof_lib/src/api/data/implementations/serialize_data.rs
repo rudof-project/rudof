@@ -12,7 +12,13 @@ pub fn serialize_data<W: io::Write>(
     writer: &mut W,
 ) -> Result<()> {
     let result_data_format = result_data_format.copied().unwrap_or_default();
-    let viz_engine = viz_engine.copied().unwrap_or_default();
+    let viz_engine = viz_engine.copied().unwrap_or_else(|| {
+        if result_data_format.is_interactive_visualization_format() {
+            VizEngine::default_html()
+        } else {
+            VizEngine::default()
+        }
+    });
 
     let data = rudof.data.as_ref().ok_or(Box::new(DataError::NoDataLoaded))?;
 
@@ -111,7 +117,16 @@ fn serialize_rdf_data<W: io::Write>(
             })
         })?;
 
-        if result_data_format.is_image_visualization_format() {
+        if result_data_format.is_interactive_visualization_format() {
+            converter
+                .as_html(writer, &DiagramScope::all(), viz_engine)
+                .map_err(|e| {
+                    Box::new(DataError::FailedSerializingData {
+                        format: result_data_format.to_string(),
+                        error: e.to_string(),
+                    })
+                })?;
+        } else if result_data_format.is_image_visualization_format() {
             converter
                 .as_image(
                     writer,

@@ -83,6 +83,8 @@ pub enum ResultDataFormat {
     Svg,
     /// PNG - Portable Network Graphics image format for visual output
     Png,
+    /// HTML - an interactive diagram, drawn with D3, Cytoscape.js or JointJS
+    Html,
 }
 
 // ============================================================================
@@ -272,6 +274,10 @@ impl ResultDataFormat {
         matches!(self, ResultDataFormat::Svg | ResultDataFormat::Png)
     }
 
+    pub fn is_interactive_visualization_format(&self) -> bool {
+        matches!(self, ResultDataFormat::Html)
+    }
+
     pub fn is_rdf_format(&self) -> bool {
         matches!(
             self,
@@ -304,6 +310,7 @@ impl FromStr for ResultDataFormat {
             "plantuml" => Ok(ResultDataFormat::PlantUML),
             "svg" => Ok(ResultDataFormat::Svg),
             "png" => Ok(ResultDataFormat::Png),
+            "html" => Ok(ResultDataFormat::Html),
             _ => Err(DataError::UnsupportedResultDataFormat { format: s.to_string() }),
         }
     }
@@ -324,6 +331,7 @@ impl Display for ResultDataFormat {
             ResultDataFormat::PlantUML => write!(dest, "plantuml"),
             ResultDataFormat::Svg => write!(dest, "svg"),
             ResultDataFormat::Png => write!(dest, "png"),
+            ResultDataFormat::Html => write!(dest, "html"),
         }
     }
 }

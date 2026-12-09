@@ -68,6 +68,24 @@ To make sure that it is installed, run:
 dot -V
 ```
 
+### Interactive diagrams
+
+The `html` result format writes the diagram as an interactive web page. You can drag the boxes with the mouse, zoom with the mouse wheel and pan the background. A double click on a box opens its link. This output needs no external tool. `--viz-engine` selects the JavaScript library that draws the page:
+
+| Library | `--viz-engine` value | Default for `html`? |
+|---|---|---|
+| [D3](https://d3js.org/) | `d3` | Yes |
+| [Cytoscape.js](https://js.cytoscape.org/) | `cytoscape` | No |
+| [JointJS](https://www.jointjs.com/) | `jointjs` | No |
+
+The page is a single file. It loads the library from the jsDelivr CDN, so the web browser needs internet access. The `html` format works with `data`, `shex` and `convert` with the `uml` mode:
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r html --viz-engine cytoscape -o simple_cytoscape.html
+```
+
+The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytoscape` and `jointjs` engines cannot write `svg` or `png`. rudof reports an error for these combinations.
+
 ### Choosing a visualization engine
 
 To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. It works on every command with `svg` or `png` output: `data`, `shex` and `convert`:
@@ -203,6 +221,14 @@ rudof convert -s simple.shex -m shex -x uml -r png -o simple.png
 
 To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
 
+To get an interactive diagram, use the `html` result format. Open the page in a web browser, and drag the classes with the mouse:
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r html -o simple.html
+```
+
+The default library is D3. Add `--viz-engine cytoscape` or `--viz-engine jointjs` to use another one. See [Interactive diagrams](#interactive-diagrams).
+
 If the schema is already loaded and you do not need DCTAP or SHACL input, `rudof shex -r svg` or `-r png` gives the same diagram more directly. See [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams).
 
 ### From ShEx to HTML
@@ -233,7 +259,7 @@ Options:
   -f, --format <FORMAT>            Input file format [default: shexc] [possible values: csv, shexc, shexj, turtle, xlsx]
   -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
   -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png]
-      --viz-engine <ENGINE>        Visualization engine for image (SVG/PNG) result formats [default: plantuml] [possible values: plantuml, graphviz]
+      --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
   -t, --target-folder <FOLDER>     Target folder
   -e, --templates-folder <FOLDER>  Templates folder
   -l, --shape-label <LABEL>        shape label (default = START)

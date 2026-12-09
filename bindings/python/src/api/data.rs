@@ -3,14 +3,16 @@ use crate::{
     error::Result,
     formats::{
         PyGraphDiff, PyGraphRelation, PyHtmlExtraction, PyRDFFormat, PyReaderMode, PyResultDataFormat, PySubgraphMode,
-        PyTriples,
+        PyTriples, PyVizEngine,
     },
     guard,
     input::InputArg,
     output,
 };
 use pyo3::prelude::*;
-use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, IriNormalizationMode, ResultDataFormat};
+use rudof_lib::formats::{
+    DataFormat, DataReaderMode, HtmlExtraction, IriNormalizationMode, ResultDataFormat, VizEngine,
+};
 use rudof_lib::types::SubgraphMode;
 
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen_derive::gen_stub_pymethods)]
@@ -375,19 +377,31 @@ impl PyRudof {
     ///
     /// Args:
     ///     format (ResultDataFormat, optional): Output format. Defaults to ``ResultDataFormat.Compact``.
+    ///     viz_engine (VizEngine, optional): The engine that draws the diagram of the ``Svg``,
+    ///         ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+    ///         ``VizEngine.D3`` for ``Html``.
     ///
     /// Returns:
     ///     str: Serialized RDF data.
     ///
     /// Raises:
     ///     DataError: If serialization fails.
-    #[pyo3(signature = (format = None))]
-    fn serialize_data(&mut self, py: Python<'_>, format: Option<&PyResultDataFormat>) -> Result<String> {
+    #[pyo3(signature = (format = None, viz_engine = None))]
+    fn serialize_data(
+        &mut self,
+        py: Python<'_>,
+        format: Option<&PyResultDataFormat>,
+        viz_engine: Option<&PyVizEngine>,
+    ) -> Result<String> {
         let format: Option<ResultDataFormat> = format.map(Into::into);
+        let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
         output::capture_string_detached(py, move |w| {
             let mut s = self.inner.serialize_data(w);
             if let Some(f) = &format {
                 s = s.with_result_data_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })
