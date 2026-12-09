@@ -13,6 +13,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 ## [Unreleased]
 ### Added
+- `rudof_viz`, `rudof_lib`, `rudof_cli`: the new `[viz]` table of the configuration file sets how diagrams look. `layout` places the boxes with a force layout, or with the Graphviz `layered`, `circular` or `radial` layouts. `edges` sets the shape of the connectors: `straight`, `curved`, `spline`, `polyline` or `orthogonal`. `direction` and `spacing` are also available. `[viz.d3]` holds the settings of D3 only, such as `physics`. For now, only the `d3` engine reads `[viz]`. Its page runs Graphviz in the browser, so it needs no `dot` command. In `rudof_viz`, `VizConfig` holds these settings, and `render_html_with_config` uses them ([#994](https://github.com/rudof-project/rudof/issues/994)).
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`: `html` data also gives the RDF of the JSON-LD `<script>` elements of the page. `html_extraction` and `--html-extract` take `microdata`, `rdfa`, `jsonld` or `any`. The default is `any`, which merges the three in one graph ([#986](https://github.com/rudof-project/rudof/issues/986)).
 - `rudof_jsonld`: a new crate and command line tool that extract RDF from the JSON-LD `<script>` elements of HTML documents. It follows the HTML content algorithms of JSON-LD 1.1, and passes the HTML tests of the JSON-LD test suite. It writes into any `BuildRDF` graph of `rudof_rdf` ([#986](https://github.com/rudof-project/rudof/issues/986)).
 - `rudof_microdata`: a new crate and command line tool that extract RDF from the microdata in HTML documents. It follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification and passes its test suite. It writes into any `BuildRDF` graph of `rudof_rdf` ([#983](https://github.com/rudof-project/rudof/issues/983)).
@@ -26,6 +27,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: JSON-LD data now resolves relative IRIs, such as `"@id": ""`, against the base IRI. Before, rudof ignored the base and dropped the triples with relative IRIs ([#986](https://github.com/rudof-project/rudof/issues/986)).
 
 ### Changed
+- `shapes_converter`, `rudof_rdf`: `ShEx2Uml::as_html` and `VisualRDFGraph::as_html` take a `&VizConfig` argument ([#994](https://github.com/rudof-project/rudof/issues/994)).
 - README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
 
 ### Removed
