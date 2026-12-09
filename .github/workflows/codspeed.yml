@@ -1,0 +1,60 @@
+name: CodSpeed
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - "docs/**"
+      - "examples/**"
+      - "**/LICENSE*"
+      - "**/README*"
+      - "**/CHANGELOG*"
+      - "**/.dockerignore"
+      - "**/Dockerfile*"
+      - "**/*.md"
+      - "**/*.nix"
+      - .readthedocs.yml
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "examples/**"
+      - "**/LICENSE*"
+      - "**/README*"
+      - "**/CHANGELOG*"
+      - "**/.dockerignore"
+      - "**/Dockerfile*"
+      - "**/*.md"
+      - "**/*.nix"
+      - .readthedocs.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmarks:
+    name: Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # OIDC authentication with CodSpeed, so no token secret is needed
+      id-token: write
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v5
+      - name: Install stable toolchain and cargo-codspeed
+        uses: moonrepo/setup-rust@v1
+        with:
+          channel: stable
+          cache-target: release
+          bins: cargo-codspeed
+      - name: Build the benchmarks
+        run: cargo codspeed build -p bench-shex
+      - name: Run the benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          run: cargo codspeed run -p bench-shex

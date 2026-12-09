@@ -148,7 +148,9 @@ RUST_LOG=debug cargo run -- data examples/user.ttl
 
 ### Benchmarks
 
-The performance benchmarks are in [`benchmarks/`](./benchmarks). They are not published and CI does not run them. Run them locally with Criterion, as their README explains.
+The performance benchmarks are in [`benchmarks/`](./benchmarks). They are not published. Run them locally with Criterion, as their README explains.
+
+CI runs these benchmarks with [CodSpeed](https://codspeed.io) in simulation mode on every push to `master` and on every pull request. CodSpeed posts a comment on the pull request with the change of each benchmark.
 
 ### Documentation
 
