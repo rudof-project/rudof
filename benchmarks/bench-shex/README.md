@@ -68,6 +68,22 @@ cargo bench -p bench-shex -- --test
 
 Criterion writes HTML reports to `target/criterion/`. Open `target/criterion/report/index.html` for the overview.
 
+## CI
+
+The `CodSpeed` workflow runs these benchmarks with [CodSpeed](https://codspeed.io) on every push to `master` and on every pull request. The `criterion` dev-dependency is `codspeed-criterion-compat`. Outside CodSpeed, it runs as plain Criterion.
+
+CI uses simulation mode. CodSpeed runs each benchmark under Valgrind and counts CPU instructions, so the results do not depend on the load of the runner. Simulation does not measure the time of I/O, so `end_to_end` and `validate_precompiled` show only their CPU work.
+
+To build the benchmarks as CI does, install `cargo-codspeed` and build:
+
+```sh
+cargo install cargo-codspeed --locked
+cargo codspeed build -p bench-shex
+cargo codspeed run -p bench-shex
+```
+
+Outside the CodSpeed action, `cargo codspeed run` runs each benchmark once and makes no measurement. It prints `Checked:` for each benchmark that ran.
+
 ## Tests
 
 `cargo test -p bench-shex` runs every case once. If a stage returns an error, the test fails. The focus nodes of the small corpus and of the generated cases must conform. The FHIR shapemaps must select nodes. Some FHIR examples do not conform to the FHIR ShEx schema, so the test does not require it.
