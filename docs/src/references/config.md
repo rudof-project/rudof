@@ -440,14 +440,14 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 
 Source: [`rudof_viz/src/config.rs`](https://github.com/rudof-project/rudof/blob/master/rudof_viz/src/config.rs)
 
-These keys control how diagrams look, for every visualization engine. Each engine uses the keys that it can show. For now, only the `d3` engine reads them. The other engines ignore them. Support for PlantUML and Graphviz is planned in [#995](https://github.com/rudof-project/rudof/issues/995), and for Cytoscape.js and JointJS in [#996](https://github.com/rudof-project/rudof/issues/996). See [Diagram layouts](../cli_usage/convert.md#diagram-layouts) for examples.
+These keys control how diagrams look, for every visualization engine. Each engine uses the keys that it can show. The `d3`, `graphviz` and `plantuml` engines read them. The `cytoscape` and `jointjs` engines ignore them for now. Their support is planned in [#996](https://github.com/rudof-project/rudof/issues/996). See [Diagram layouts](../cli_usage/convert.md#diagram-layouts) for examples.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `layout` | `"force"` \| `"layered"` \| `"circular"` \| `"radial"` | `"force"` | How the page places the boxes. `force` needs no extra library. The other layouts use Graphviz. |
-| `edges` | `"straight"` \| `"curved"` \| `"spline"` \| `"polyline"` \| `"orthogonal"` | unset | The shape of the connectors. If unset, `straight` with `force` and `spline` with the Graphviz layouts. |
+| `edges` | `"straight"` \| `"curved"` \| `"spline"` \| `"polyline"` \| `"orthogonal"` | unset | The shape of the connectors. If unset, `d3` draws `straight` connectors with `force` and `spline` connectors with the Graphviz layouts. The `graphviz` and `plantuml` engines use the `line_type` of `[shex2uml]`, or their own default. |
 | `direction` | `"top_to_bottom"` \| `"left_to_right"` | unset | The main direction of the connectors, for `force` and `layered`. If unset, rudof uses the `direction` of `[shex2uml]` for UML diagrams, and `top_to_bottom` for RDF data. |
-| `spacing` | integer | `40` | The space between the boxes, in pixels. |
+| `spacing` | integer | unset | The space between the boxes, in pixels. The space between rows is 1.5 times larger. If unset, `d3` uses 40, and the other engines use their own default. |
 
 The layouts:
 
@@ -468,7 +468,18 @@ The connector shapes:
 | `polyline` | Straight segments that go around the boxes. The `force` layout draws `straight` connectors instead. |
 | `orthogonal` | Horizontal and vertical segments only. |
 
-The Graphviz layouts do not need the `dot` command. The page loads Graphviz compiled to WebAssembly from the jsDelivr CDN. If the page cannot load it, the page uses the `force` layout and shows a note.
+Each engine uses these keys:
+
+| Key | `d3` | `graphviz` | `plantuml` |
+|---|---|---|---|
+| `layout` | All values | All values. `force` gives the same result as `layered`. | Ignored. PlantUML always places the boxes in rows. |
+| `edges` | All values | All values | `orthogonal` and `polyline`. The other values give the PlantUML default. |
+| `direction` | Yes | Yes | Yes |
+| `spacing` | Yes | Yes | Yes |
+
+With `orthogonal` connectors, the `graphviz` engine places the labels next to the connectors, because Graphviz cannot place them on the connectors.
+
+The `d3` page does not need the `dot` command for the Graphviz layouts. The page loads Graphviz compiled to WebAssembly from the jsDelivr CDN. If the page cannot load it, the page uses the `force` layout and shows a note.
 
 When you drag a box in a Graphviz layout, its connectors follow it. The other connectors keep the shape that Graphviz computed.
 
