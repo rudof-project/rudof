@@ -17,6 +17,9 @@ pub const D3_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.m
 /// ES module with the WebAssembly code inside.
 pub const GRAPHVIZ_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-graphviz@1.30.0/dist/index.js";
 
+/// The space between boxes, in pixels, when the config does not set it.
+const DEFAULT_SPACING: u32 = 40;
+
 /// Renders a [`Diagram`] as an interactive HTML page that uses D3.
 #[derive(Debug, Clone)]
 pub struct D3Backend {
@@ -86,7 +89,7 @@ impl D3Backend {
                 Direction::LeftToRight => "LR",
                 Direction::TopToBottom => "TB",
             },
-            spacing: config.spacing,
+            spacing: config.spacing.unwrap_or(DEFAULT_SPACING),
             physics: config.d3.physics.unwrap_or(graphviz_engine.is_none()),
         }
     }
@@ -535,7 +538,7 @@ mod tests {
             layout: Layout::Layered,
             edges: Some(EdgeShape::Orthogonal),
             direction: Some(Direction::LeftToRight),
-            spacing: 25,
+            spacing: Some(25),
             d3: D3Config { physics: Some(true) },
         };
         let html = render_to_string(&D3Backend::default().with_config(config), &sample_diagram());

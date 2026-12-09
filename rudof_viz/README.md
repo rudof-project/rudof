@@ -38,7 +38,7 @@ The interactive engines need no external tool, and they also work on WebAssembly
 
 The page loads the library from the jsDelivr CDN. To use a local copy, create the backend with `D3Backend::new(url)`, `CytoscapeBackend::new(url)` or `JointJsBackend::new(url)`. In the page, the user drags the boxes, zooms with the mouse wheel and pans the background. A double click on a box opens its link.
 
-`VizConfig` sets how a diagram looks: the layout, the shape of the connectors, the direction and the spacing. Its `d3` field holds the settings that only D3 uses. For now, only `D3Backend` reads `VizConfig`. The other backends will read it later ([#995](https://github.com/rudof-project/rudof/issues/995), [#996](https://github.com/rudof-project/rudof/issues/996)). Pass it with `D3Backend::with_config`, or to `render_html_with_config`:
+`VizConfig` sets how a diagram looks: the layout, the shape of the connectors, the direction and the spacing. Its `d3` field holds the settings that only D3 uses. `D3Backend`, `GraphVizBackend` and `PlantUmlBackend` read `VizConfig`. `CytoscapeBackend` and `JointJsBackend` will read it later ([#996](https://github.com/rudof-project/rudof/issues/996)). Pass it with the `with_config` method of a backend, or to `render_with_config`, `render_image_with_config` or `render_html_with_config`:
 
 ```rust
 use rudof_viz::{EdgeShape, Layout, VizConfig, VizEngine, render_html_with_config};
@@ -67,7 +67,7 @@ The crate has no dependency on other rudof crates. It uses `serde`, `serde_json`
 
 | Module | Content |
 | --- | --- |
-| `config` | `VizConfig`, `D3Config`, `Layout` and `EdgeShape`: the settings of the interactive engines. |
+| `config` | `VizConfig`, `D3Config`, `Layout` and `EdgeShape`: how a diagram looks. |
 | `style` | `Color`, `LineStyle`, `BoxStyle`, `ArrowStyle`, and `StyleRule`/`StyleSheet`. The RDF visualizer matches the stereotype of a box against the style sheet. |
 | `model` | `Diagram`, `DiagramBox`, `Connector`, `ClassSkin` and `DiagramScope`. |
 | `render` | The `DiagramRenderer` and `ExternalToolRenderer` traits, and the shared `RenderError` type. |

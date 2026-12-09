@@ -7,38 +7,27 @@ use std::fmt::{Display, Formatter};
 use std::str::FromStr;
 
 /// How a diagram looks: the settings that every engine can use, and the settings of one engine.
-/// For now, only [`VizEngine::D3`](crate::VizEngine::D3) reads them. An engine ignores a setting
-/// that it cannot show.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// D3, Graphviz and PlantUML read them. An engine ignores a setting that it cannot show.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct VizConfig {
     /// How to place the boxes.
     pub layout: Layout,
-    /// The shape of the connectors. If unset, [`EdgeShape::Straight`] with the force layout and
-    /// [`EdgeShape::Spline`] with a Graphviz layout. A diagram can also suggest a shape, see
-    /// [`Diagram::with_line_type`](crate::Diagram::with_line_type).
+    /// The shape of the connectors. If unset, the shape that the diagram suggests (see
+    /// [`Diagram::with_line_type`](crate::Diagram::with_line_type)), or the default of the
+    /// engine. PlantUML only draws orthogonal and polyline connectors, and splines otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub edges: Option<EdgeShape>,
     /// The main direction of the connectors, for [`Layout::Force`] and [`Layout::Layered`]. If
     /// unset, the direction of the diagram, or top to bottom.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<Direction>,
-    /// The space between boxes, in pixels.
-    pub spacing: u32,
+    /// The space between boxes, in pixels. If unset, each engine uses its own default: 40 for D3,
+    /// and the defaults of Graphviz and PlantUML.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<u32>,
     /// The settings that only the D3 pages use.
     pub d3: D3Config,
-}
-
-impl Default for VizConfig {
-    fn default() -> Self {
-        VizConfig {
-            layout: Layout::default(),
-            edges: None,
-            direction: None,
-            spacing: 40,
-            d3: D3Config::default(),
-        }
-    }
 }
 
 /// The settings that only the D3 pages use.
@@ -178,7 +167,7 @@ mod tests {
         assert_eq!(config.layout, Layout::Force);
         assert_eq!(config.edges, None);
         assert_eq!(config.direction, None);
-        assert_eq!(config.spacing, 40);
+        assert_eq!(config.spacing, None);
         assert_eq!(config.d3.physics, None);
     }
 
@@ -198,7 +187,7 @@ mod tests {
                 layout: Layout::Layered,
                 edges: Some(EdgeShape::Orthogonal),
                 direction: Some(Direction::LeftToRight),
-                spacing: 30,
+                spacing: Some(30),
                 d3: D3Config { physics: Some(true) },
             }
         );
@@ -208,7 +197,7 @@ mod tests {
     fn missing_settings_take_their_default() {
         let config: VizConfig = serde_json::from_value(serde_json::json!({ "layout": "radial" })).unwrap();
         assert_eq!(config.layout, Layout::Radial);
-        assert_eq!(config.spacing, 40);
+        assert_eq!(config.spacing, None);
         let config: VizConfig = serde_json::from_value(serde_json::json!({})).unwrap();
         assert_eq!(config, VizConfig::default());
     }
