@@ -56,61 +56,66 @@ fn load(rudof: &mut Rudof, extraction: Option<&HtmlExtraction>) -> String {
     String::from_utf8(output).unwrap()
 }
 
-#[test]
-fn html_extraction_names() {
-    for (name, extraction) in [
-        ("microdata", HtmlExtraction::Microdata),
-        ("rdfa", HtmlExtraction::Rdfa),
-        ("jsonld", HtmlExtraction::JsonLd),
-        ("any", HtmlExtraction::Any),
-    ] {
-        assert_eq!(HtmlExtraction::from_str(name).unwrap(), extraction);
-        assert_eq!(extraction.to_string(), name);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn html_extraction_names() {
+        for (name, extraction) in [
+            ("microdata", HtmlExtraction::Microdata),
+            ("rdfa", HtmlExtraction::Rdfa),
+            ("jsonld", HtmlExtraction::JsonLd),
+            ("any", HtmlExtraction::Any),
+        ] {
+            assert_eq!(HtmlExtraction::from_str(name).unwrap(), extraction);
+            assert_eq!(extraction.to_string(), name);
+        }
+        assert_eq!(HtmlExtraction::default(), HtmlExtraction::Any);
     }
-    assert_eq!(HtmlExtraction::default(), HtmlExtraction::Any);
-}
 
-#[test]
-fn any_is_the_default_and_merges_the_three_extractions() {
-    let ntriples = load(&mut rudof_with_config(""), None);
-    assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
-    assert_eq!(ntriples.lines().count(), 6, "{ntriples}");
-    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Any));
-    assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
-}
+    #[test]
+    fn any_is_the_default_and_merges_the_three_extractions() {
+        let ntriples = load(&mut rudof_with_config(""), None);
+        assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
+        assert_eq!(ntriples.lines().count(), 6, "{ntriples}");
+        let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Any));
+        assert_eq!(people(&ntriples), [true, true, true], "{ntriples}");
+    }
 
-#[test]
-fn microdata_only() {
-    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Microdata));
-    assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
-}
+    #[test]
+    fn microdata_only() {
+        let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Microdata));
+        assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
+    }
 
-#[test]
-fn rdfa_only() {
-    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Rdfa));
-    assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
-}
+    #[test]
+    fn rdfa_only() {
+        let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::Rdfa));
+        assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
+    }
 
-#[test]
-fn jsonld_only() {
-    let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::JsonLd));
-    assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
-}
+    #[test]
+    fn jsonld_only() {
+        let ntriples = load(&mut rudof_with_config(""), Some(&HtmlExtraction::JsonLd));
+        assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
+    }
 
-#[test]
-fn the_configuration_sets_the_default() {
-    let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"jsonld\"");
-    let ntriples = load(&mut rudof, None);
-    assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
-}
+    #[test]
+    fn the_configuration_sets_the_default() {
+        let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"jsonld\"");
+        let ntriples = load(&mut rudof, None);
+        assert_eq!(people(&ntriples), [false, false, true], "{ntriples}");
+    }
 
-#[test]
-fn the_builder_overrides_the_configuration_for_one_load() {
-    let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"rdfa\"");
-    let ntriples = load(&mut rudof, Some(&HtmlExtraction::Microdata));
-    assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
-    // The next load without an override uses the configuration again.
-    rudof.reset_data().execute();
-    let ntriples = load(&mut rudof, None);
-    assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
+    #[test]
+    fn the_builder_overrides_the_configuration_for_one_load() {
+        let mut rudof = rudof_with_config("[rdf]\nhtml_extraction = \"rdfa\"");
+        let ntriples = load(&mut rudof, Some(&HtmlExtraction::Microdata));
+        assert_eq!(people(&ntriples), [true, false, false], "{ntriples}");
+        // The next load without an override uses the configuration again.
+        rudof.reset_data().execute();
+        let ntriples = load(&mut rudof, None);
+        assert_eq!(people(&ntriples), [false, true, false], "{ntriples}");
+    }
 }

@@ -37,26 +37,25 @@ pub(crate) fn extract(
         Some(text_content(element))
     } else if !extract_all_scripts {
         let element = elements.iter().find(|e| is_json_ld_script(e)).ok_or_else(|| {
-            JsonLdError::LoadingDocumentFailed("the document has no JSON-LD script element".to_string())
+            JsonLdError::LoadingDocumentFailed("the document has no JSON-LD script element".to_owned())
         })?;
         Some(text_content(element))
     } else {
         None
     };
 
-    let document = match source {
-        Some(source) => script_content(&source)?,
-        None => {
-            // extractAllScripts: the content of every script, with arrays merged.
-            let mut all = Vec::new();
-            for element in elements.iter().filter(|e| is_json_ld_script(e)) {
-                match script_content(&text_content(element))? {
-                    Value::Array(items) => all.extend(items),
-                    item => all.push(item),
-                }
+    let document = if let Some(source) = source {
+        script_content(&source)?
+    } else {
+        // extractAllScripts: the content of every script, with arrays merged.
+        let mut all = Vec::new();
+        for element in elements.iter().filter(|e| is_json_ld_script(e)) {
+            match script_content(&text_content(element))? {
+                Value::Array(items) => all.extend(items),
+                item => all.push(item),
             }
-            Value::Array(all)
-        },
+        }
+        Value::Array(all)
     };
     Ok(ExtractedJsonLd { document, base })
 }

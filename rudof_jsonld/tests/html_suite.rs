@@ -12,7 +12,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::Cursor;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use rudof_jsonld::JsonLdHtmlParser;
 use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
@@ -46,7 +46,7 @@ fn ntriples(graph: &OxigraphInMemory) -> String {
 /// The RDF of the expected result: N-Quads for `toRdf` tests, JSON-LD for the others.
 fn expected_graph(file: &str, base: &str) -> OxigraphInMemory {
     let content = read_suite_file(file);
-    let format = if file.ends_with(".nq") {
+    let format = if Path::new(file).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("nq")) {
         RDFFormat::NQuads
     } else {
         RDFFormat::JsonLd
@@ -87,7 +87,7 @@ fn run(id: &str) {
     // The `base` option replaces the URL of the document as its base IRI.
     let base = option["base"]
         .as_str()
-        .map(str::to_string)
+        .map(str::to_owned)
         .unwrap_or_else(|| format!("{suite_base}{file}"));
     // `toRdf` reads all the script elements by default, the other algorithms only the first.
     let extract_all_scripts = option["extractAllScripts"]
@@ -144,21 +144,26 @@ macro_rules! html_tests {
     };
 }
 
-html_tests!(
-    te001, tex01, te002, te003, te004, te005, te006, te007, te010, te011, te012, te013, te014, te015, te016, te017,
-    te018, te019, te020, te021, te022, tc001, tc002, tc003, tc004, tf001, tf002, tf003, tf004, tf005, tr001, tr002,
-    tr003, tr004, tr005, tr006, tr007, tr010, tr011, tr012, tr013, tr014, tr015, tr016, tr017, tr018, tr019, tr020,
-    tr021, tr022,
-);
+#[cfg(test)]
+mod test {
+    use super::*;
 
-#[test]
-fn manifest_entries_are_all_tested() {
-    let in_manifest: BTreeSet<String> = manifest()["sequence"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|e| e["@id"].as_str().unwrap().trim_start_matches('#').to_string())
-        .collect();
-    let tested: BTreeSet<String> = TESTED.iter().map(|s| s.to_string()).collect();
-    assert_eq!(in_manifest, tested);
+    html_tests!(
+        te001, tex01, te002, te003, te004, te005, te006, te007, te010, te011, te012, te013, te014, te015, te016, te017,
+        te018, te019, te020, te021, te022, tc001, tc002, tc003, tc004, tf001, tf002, tf003, tf004, tf005, tr001, tr002,
+        tr003, tr004, tr005, tr006, tr007, tr010, tr011, tr012, tr013, tr014, tr015, tr016, tr017, tr018, tr019, tr020,
+        tr021, tr022,
+    );
+
+    #[test]
+    fn manifest_entries_are_all_tested() {
+        let in_manifest: BTreeSet<String> = manifest()["sequence"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["@id"].as_str().unwrap().trim_start_matches('#').to_owned())
+            .collect();
+        let tested: BTreeSet<String> = TESTED.iter().map(|s| s.to_string()).collect();
+        assert_eq!(in_manifest, tested);
+    }
 }

@@ -1356,7 +1356,7 @@ fn check_literal_datatype(lexical_form: &str, datatype: &IriRef) -> Result<Concr
     // as RDF terms (issues #873, #980)
     check_xsd_type!(XsdVocab::XSD_INT, ConcreteLiteral::parse_int, |_: i32| {
         ConcreteLiteral::DatatypeLiteral {
-            lexical_form: lexical_form.to_string(),
+            lexical_form: lexical_form.to_owned(),
             datatype: datatype.clone(),
         }
     });

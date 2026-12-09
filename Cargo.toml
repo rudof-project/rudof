@@ -41,7 +41,6 @@ default-members = ["rudof_cli"]
 version = "0.3.44"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "RDF and Knowledge Graphs processing tool"
 repository = "https://github.com/rudof-project/rudof"
 homepage = "https://rudof-project.github.io/rudof"
 keywords = ["rdf", "linked-data", "semantic-web", "shex"]
@@ -320,10 +319,9 @@ proptest = { version = "1.11.0", default-features = false, features = [
     "std",
     "bit-set",
 ] }
-pyrudof = { version = "0.3.44", path = "./bindings/python" }
 rand = "0.8"
 rayon = "1.7"
-rbe = { version = "0.3.44", path = "./rbe"
+rbe = { version = "0.3.44", path = "./rbe" }
 rdf_config = { version = "0.3.44", path = "./rdf_config" }
 regex = "1.11"
 reqwest = { version = "0.12", default-features = false, features = [

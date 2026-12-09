@@ -92,7 +92,7 @@ fn html_document(id: &str) -> String {
                 in_json = false;
             }
         } else {
-            root_attributes.push(line.trim().to_string());
+            root_attributes.push(line.trim().to_owned());
         }
     }
     let pair = Regex::new(r#""([^"]+)"\s*:\s*"([^"]+)""#).unwrap();
@@ -155,23 +155,28 @@ macro_rules! rdfa_tests {
     };
 }
 
-rdfa_tests!(
-    t0001, t0006, t0007, t0008, t0009, t0010, t0014, t0015, t0017, t0018, t0020, t0021, t0023, t0025, t0026, t0027,
-    t0029, t0030, t0031, t0032, t0033, t0034, t0036, t0038, t0048, t0049, t0050, t0051, t0052, t0053, t0054, t0055,
-    t0056, t0057, t0059, t0060, t0063, t0064, t0065, t0066, t0067, t0068, t0069, t0070, t0071, t0072, t0073, t0074,
-    t0075, t0080, t0083, t0084, t0088, t0089, t0091, t0093, t0099, t0104, t0106, t0107, t0110, t0111, t0112, t0115,
-    t0117, t0118, t0119, t0120, t0122, t0126, t0134, t0140, t0174, t0175, t0176, t0177, t0178, t0181, t0182, t0186,
-    t0187, t0188, t0189, t0190, t0196, t0197, t0206, t0207, t0213, t0214, t0216, t0217, t0218, t0219, t0220, t0221,
-    t0224, t0225, t0228, t0229, t0231, t0232, t0233, t0246, t0247, t0248, t0249, t0250, t0251, t0252, t0253, t0254,
-    t0255, t0257, t0259, t0261, t0262, t0263, t0264, t0265, t0266, t0267, t0268, t0269, t0271, t0272, t0273, t0274,
-    t0275, t0276, t0277, t0278, t0279, t0281, t0282, t0283, t0284, t0285, t0287, t0289, t0290, t0291, t0292, t0293,
-    t0296, t0297, t0298, t0299, t0300, t0301, t0302, t0311, t0312, t0315, t0316, t0317, t0318, t0321, t0322, t0323,
-    t0324, t0325, t0326, t0327, t0328, t0329, t0330, t0331, t0332, t0333, t0334,
-);
+#[cfg(test)]
+mod test {
+    use super::*;
 
-#[test]
-fn manifest_entries_are_all_tested() {
-    let in_manifest: BTreeSet<String> = manifest_entries().into_iter().map(|e| format!("t{}", e.id)).collect();
-    let tested: BTreeSet<String> = TESTED.iter().map(|s| s.to_string()).collect();
-    assert_eq!(in_manifest, tested);
+    rdfa_tests!(
+        t0001, t0006, t0007, t0008, t0009, t0010, t0014, t0015, t0017, t0018, t0020, t0021, t0023, t0025, t0026, t0027,
+        t0029, t0030, t0031, t0032, t0033, t0034, t0036, t0038, t0048, t0049, t0050, t0051, t0052, t0053, t0054, t0055,
+        t0056, t0057, t0059, t0060, t0063, t0064, t0065, t0066, t0067, t0068, t0069, t0070, t0071, t0072, t0073, t0074,
+        t0075, t0080, t0083, t0084, t0088, t0089, t0091, t0093, t0099, t0104, t0106, t0107, t0110, t0111, t0112, t0115,
+        t0117, t0118, t0119, t0120, t0122, t0126, t0134, t0140, t0174, t0175, t0176, t0177, t0178, t0181, t0182, t0186,
+        t0187, t0188, t0189, t0190, t0196, t0197, t0206, t0207, t0213, t0214, t0216, t0217, t0218, t0219, t0220, t0221,
+        t0224, t0225, t0228, t0229, t0231, t0232, t0233, t0246, t0247, t0248, t0249, t0250, t0251, t0252, t0253, t0254,
+        t0255, t0257, t0259, t0261, t0262, t0263, t0264, t0265, t0266, t0267, t0268, t0269, t0271, t0272, t0273, t0274,
+        t0275, t0276, t0277, t0278, t0279, t0281, t0282, t0283, t0284, t0285, t0287, t0289, t0290, t0291, t0292, t0293,
+        t0296, t0297, t0298, t0299, t0300, t0301, t0302, t0311, t0312, t0315, t0316, t0317, t0318, t0321, t0322, t0323,
+        t0324, t0325, t0326, t0327, t0328, t0329, t0330, t0331, t0332, t0333, t0334,
+    );
+
+    #[test]
+    fn manifest_entries_are_all_tested() {
+        let in_manifest: BTreeSet<String> = manifest_entries().into_iter().map(|e| format!("t{}", e.id)).collect();
+        let tested: BTreeSet<String> = TESTED.iter().map(|s| s.to_string()).collect();
+        assert_eq!(in_manifest, tested);
+    }
 }

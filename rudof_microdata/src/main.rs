@@ -35,7 +35,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 return Ok(());
             },
             _ if input.is_none() && !arg.starts_with('-') => input = Some(arg),
-            _ => return Err(USAGE.to_string()),
+            _ => return Err(USAGE.to_owned()),
         }
     }
     let input = input.ok_or(USAGE)?;

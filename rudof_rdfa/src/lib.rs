@@ -39,7 +39,7 @@ impl RdfaParser {
     /// `base` must be an absolute IRI. A `<base>` element in the document replaces it.
     pub fn new(base: &str) -> Result<Self, RdfaError> {
         let base = IriS::new(base).map_err(|e| RdfaError::InvalidBase {
-            base: base.to_string(),
+            base: base.to_owned(),
             error: e.to_string(),
         })?;
         Ok(Self::with_base(base))

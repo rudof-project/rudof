@@ -401,7 +401,7 @@ pub fn load_data_via_qlever(
     // QLever indexes files in an RDF syntax, so PG and HTML data are rejected up front.
     if let Some(format @ (DataFormat::Pg | DataFormat::Html)) = data_format {
         return Err(Box::new(DataError::NonRdfFormat {
-            format: format.to_owned(),
+            format: format.to_string(),
         })
         .into());
     }

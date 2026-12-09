@@ -45,75 +45,6 @@ fn rudof(args: &[&str], stdin: &str) -> Output {
     out
 }
 
-#[test]
-fn data_reads_html() {
-    let html = fixture("people.html");
-    let out = rudof(
-        &["data", &html, "--data-format", "html", "--base", BASE, "-r", "ntriples"],
-        "",
-    );
-    assert!(
-        out.stdout
-            .contains(r#"<http://example.org/people#alice> <http://schema.org/name> "Alice"@en ."#),
-        "{}",
-        out.stdout
-    );
-    assert_eq!(out.stdout.lines().count(), 6, "{}", out.stdout);
-}
-
-#[test]
-fn shex_validate_html() {
-    let (html, schema) = (fixture("people.html"), fixture("people.shex"));
-    let out = rudof(
-        &[
-            "shex-validate",
-            &html,
-            "--data-format",
-            "html",
-            "--base-data",
-            BASE,
-            "-s",
-            &schema,
-            "-n",
-            "http://example.org/people#alice",
-            "-l",
-            "http://example.org/Person",
-            "--base-schema",
-            "http://example.org/people",
-        ],
-        "",
-    );
-    assert!(out.stdout.contains("Shape passed"), "{}\n{}", out.stdout, out.stderr);
-}
-
-#[test]
-fn query_html() {
-    let html = fixture("people.html");
-    let query = "PREFIX schema: <http://schema.org/> SELECT ?name WHERE { ?p schema:name ?name }";
-    let out = rudof(
-        &["query", &html, "--data-format", "html", "--base", BASE, "-q", query],
-        "",
-    );
-    assert!(
-        out.stdout.contains("Alice") && out.stdout.contains("Bob"),
-        "{}",
-        out.stdout
-    );
-}
-
-#[test]
-fn shell_loads_html() {
-    let html = fixture("people.html");
-    let script = format!("data {html} --data-format html --base {BASE}\nexit\n");
-    let out = rudof(&["shell"], &script);
-    assert!(
-        out.stdout.contains("6 triple(s) loaded"),
-        "{}\n{}",
-        out.stdout,
-        out.stderr
-    );
-}
-
 const ALICE: &str = r#"<http://example.org/people#alice> <http://schema.org/name> "Alice" ."#;
 const BOB: &str = r#"<http://example.org/people#bob> <http://schema.org/name> "Bob" ."#;
 const CAROL: &str = r#"<http://example.org/people#carol> <http://schema.org/name> "Carol" ."#;
@@ -127,29 +58,103 @@ fn people_in_mixed(extra: &[&str]) -> [bool; 3] {
     [ALICE, BOB, CAROL].map(|triple| out.contains(triple))
 }
 
-#[test]
-fn html_extract_defaults_to_any() {
-    assert_eq!(people_in_mixed(&[]), [true, true, true]);
-    assert_eq!(people_in_mixed(&["--html-extract", "any"]), [true, true, true]);
-}
+#[cfg(test)]
+mod test {
+    use super::*;
 
-#[test]
-fn html_extract_selects_one_syntax() {
-    assert_eq!(people_in_mixed(&["--html-extract", "microdata"]), [true, false, false]);
-    assert_eq!(people_in_mixed(&["--html-extract", "rdfa"]), [false, true, false]);
-    assert_eq!(people_in_mixed(&["--html-extract", "jsonld"]), [false, false, true]);
-}
+    #[test]
+    fn html_extract_defaults_to_any() {
+        assert_eq!(people_in_mixed(&[]), [true, true, true]);
+        assert_eq!(people_in_mixed(&["--html-extract", "any"]), [true, true, true]);
+    }
 
-#[test]
-fn shell_html_extract() {
-    let html = fixture("people_mixed.html");
-    // The first line loads and prints a stats line. The second, bare line shows the data.
-    let script = format!("data {html} --data-format html --html-extract rdfa --base {BASE}\ndata -r ntriples\nexit\n");
-    let out = rudof(&["shell"], &script);
-    assert!(out.stdout.contains("http://example.org/people#bob"), "{}", out.stdout);
-    assert!(
-        !out.stdout.contains("http://example.org/people#alice"),
-        "{}",
-        out.stdout
-    );
+    #[test]
+    fn html_extract_selects_one_syntax() {
+        assert_eq!(people_in_mixed(&["--html-extract", "microdata"]), [true, false, false]);
+        assert_eq!(people_in_mixed(&["--html-extract", "rdfa"]), [false, true, false]);
+        assert_eq!(people_in_mixed(&["--html-extract", "jsonld"]), [false, false, true]);
+    }
+
+    #[test]
+    fn shell_html_extract() {
+        let html = fixture("people_mixed.html");
+        // The first line loads and prints a stats line. The second, bare line shows the data.
+        let script = format!("data {html} --data-format html --html-extract rdfa --base {BASE}\ndata -r ntriples\nexit\n");
+        let out = rudof(&["shell"], &script);
+        assert!(out.stdout.contains("http://example.org/people#bob"), "{}", out.stdout);
+        assert!(
+            !out.stdout.contains("http://example.org/people#alice"),
+            "{}",
+            out.stdout
+        );
+    }
+
+    #[test]
+    fn data_reads_html() {
+        let html = fixture("people.html");
+        let out = rudof(
+            &["data", &html, "--data-format", "html", "--base", BASE, "-r", "ntriples"],
+            "",
+        );
+        assert!(
+            out.stdout
+                .contains(r#"<http://example.org/people#alice> <http://schema.org/name> "Alice"@en ."#),
+            "{}",
+            out.stdout
+        );
+        assert_eq!(out.stdout.lines().count(), 6, "{}", out.stdout);
+    }
+
+    #[test]
+    fn shex_validate_html() {
+        let (html, schema) = (fixture("people.html"), fixture("people.shex"));
+        let out = rudof(
+            &[
+                "shex-validate",
+                &html,
+                "--data-format",
+                "html",
+                "--base-data",
+                BASE,
+                "-s",
+                &schema,
+                "-n",
+                "http://example.org/people#alice",
+                "-l",
+                "http://example.org/Person",
+                "--base-schema",
+                "http://example.org/people",
+            ],
+            "",
+        );
+        assert!(out.stdout.contains("Shape passed"), "{}\n{}", out.stdout, out.stderr);
+    }
+
+    #[test]
+    fn query_html() {
+        let html = fixture("people.html");
+        let query = "PREFIX schema: <http://schema.org/> SELECT ?name WHERE { ?p schema:name ?name }";
+        let out = rudof(
+            &["query", &html, "--data-format", "html", "--base", BASE, "-q", query],
+            "",
+        );
+        assert!(
+            out.stdout.contains("Alice") && out.stdout.contains("Bob"),
+            "{}",
+            out.stdout
+        );
+    }
+
+    #[test]
+    fn shell_loads_html() {
+        let html = fixture("people.html");
+        let script = format!("data {html} --data-format html --base {BASE}\nexit\n");
+        let out = rudof(&["shell"], &script);
+        assert!(
+            out.stdout.contains("6 triple(s) loaded"),
+            "{}\n{}",
+            out.stdout,
+            out.stderr
+        );
+    }
 }

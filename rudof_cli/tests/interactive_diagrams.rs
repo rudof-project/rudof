@@ -73,87 +73,92 @@ const ENGINES: [(&str, &str); 3] = [
     ("jointjs", "/@joint/core@"),
 ];
 
-#[test]
-fn data_as_an_interactive_page_with_each_engine() {
-    let dir = fixtures();
-    for (engine, library) in ENGINES {
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn data_as_an_interactive_page_with_each_engine() {
+        let dir = fixtures();
+        for (engine, library) in ENGINES {
+            let out = rudof_in(
+                dir.path(),
+                &["data", "data.ttl", "-r", "html", "--viz-engine", engine],
+                None,
+            );
+            assert_page(&out, library);
+            assert!(out.stdout.contains(r#""label":":alice""#), "{engine}: {}", out.stdout);
+        }
+    }
+
+    #[test]
+    fn data_as_an_interactive_page_uses_d3_by_default() {
+        let dir = fixtures();
+        let out = rudof_in(dir.path(), &["data", "data.ttl", "-r", "html"], None);
+        assert_page(&out, "/d3@");
+    }
+
+    #[test]
+    fn data_as_an_interactive_page_rejects_an_image_engine() {
+        let dir = fixtures();
         let out = rudof_in(
             dir.path(),
-            &["data", "data.ttl", "-r", "html", "--viz-engine", engine],
+            &["data", "data.ttl", "-r", "html", "--viz-engine", "plantuml"],
             None,
         );
-        assert_page(&out, library);
-        assert!(out.stdout.contains(r#""label":":alice""#), "{engine}: {}", out.stdout);
+        assert!(!out.success);
+        assert!(out.stderr.contains("d3, cytoscape or jointjs"), "{}", out.stderr);
     }
-}
 
-#[test]
-fn data_as_an_interactive_page_uses_d3_by_default() {
-    let dir = fixtures();
-    let out = rudof_in(dir.path(), &["data", "data.ttl", "-r", "html"], None);
-    assert_page(&out, "/d3@");
-}
+    #[test]
+    fn shex_schema_as_an_interactive_page_with_each_engine() {
+        let dir = fixtures();
+        for (engine, library) in ENGINES {
+            let out = rudof_in(
+                dir.path(),
+                &["shex", "-s", "schema.shex", "-r", "html", "--viz-engine", engine],
+                None,
+            );
+            assert_page(&out, library);
+            assert!(out.stdout.contains(r#""label":":Person""#), "{engine}");
+        }
+    }
 
-#[test]
-fn data_as_an_interactive_page_rejects_an_image_engine() {
-    let dir = fixtures();
-    let out = rudof_in(
-        dir.path(),
-        &["data", "data.ttl", "-r", "html", "--viz-engine", "plantuml"],
-        None,
-    );
-    assert!(!out.success);
-    assert!(out.stderr.contains("d3, cytoscape or jointjs"), "{}", out.stderr);
-}
+    #[test]
+    fn uml_conversion_as_an_interactive_page_with_each_engine() {
+        let dir = fixtures();
+        for (engine, library) in ENGINES {
+            let out = rudof_in(
+                dir.path(),
+                &[
+                    "convert",
+                    "-s",
+                    "schema.shex",
+                    "-m",
+                    "shex",
+                    "-x",
+                    "uml",
+                    "-r",
+                    "html",
+                    "--viz-engine",
+                    engine,
+                ],
+                None,
+            );
+            assert_page(&out, library);
+            assert!(out.stdout.contains(r#""label":":worksFor""#), "{engine}");
+        }
+    }
 
-#[test]
-fn shex_schema_as_an_interactive_page_with_each_engine() {
-    let dir = fixtures();
-    for (engine, library) in ENGINES {
+    #[test]
+    fn shell_writes_interactive_pages() {
+        let dir = fixtures();
         let out = rudof_in(
             dir.path(),
-            &["shex", "-s", "schema.shex", "-r", "html", "--viz-engine", engine],
-            None,
+            &["shell"],
+            Some("data data.ttl\ndata -r html --viz-engine jointjs\nexit\n"),
         );
-        assert_page(&out, library);
-        assert!(out.stdout.contains(r#""label":":Person""#), "{engine}");
+        assert!(out.stdout.contains("<!DOCTYPE html>"), "{}\n{}", out.stdout, out.stderr);
+        assert!(out.stdout.contains("/@joint/core@"), "{}", out.stdout);
     }
-}
-
-#[test]
-fn uml_conversion_as_an_interactive_page_with_each_engine() {
-    let dir = fixtures();
-    for (engine, library) in ENGINES {
-        let out = rudof_in(
-            dir.path(),
-            &[
-                "convert",
-                "-s",
-                "schema.shex",
-                "-m",
-                "shex",
-                "-x",
-                "uml",
-                "-r",
-                "html",
-                "--viz-engine",
-                engine,
-            ],
-            None,
-        );
-        assert_page(&out, library);
-        assert!(out.stdout.contains(r#""label":":worksFor""#), "{engine}");
-    }
-}
-
-#[test]
-fn shell_writes_interactive_pages() {
-    let dir = fixtures();
-    let out = rudof_in(
-        dir.path(),
-        &["shell"],
-        Some("data data.ttl\ndata -r html --viz-engine jointjs\nexit\n"),
-    );
-    assert!(out.stdout.contains("<!DOCTYPE html>"), "{}\n{}", out.stdout, out.stderr);
-    assert!(out.stdout.contains("/@joint/core@"), "{}", out.stdout);
 }

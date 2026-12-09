@@ -22,7 +22,7 @@ pub(crate) fn merge_html<R: BuildRDF, I: Read>(
 ) -> Result<()> {
     let error = |error: String| {
         Box::new(DataError::FailedParsingHtmlData {
-            source_name: source_name.to_string(),
+            source_name: source_name.to_owned(),
             base: base.to_string(),
             error,
         })

@@ -1787,7 +1787,7 @@ prefix : <http://example.org/>
                     .next()
                     .unwrap_or_default()
                     .trim_end_matches('>')
-                    .to_string()
+                    .to_owned()
             })
             .collect();
         failing.sort();

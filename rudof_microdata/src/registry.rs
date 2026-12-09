@@ -35,7 +35,7 @@ impl Registry {
         let value: Value = serde_json::from_str(json).map_err(|e| MicrodataError::InvalidRegistry(e.to_string()))?;
         let Value::Object(entries) = value else {
             return Err(MicrodataError::InvalidRegistry(
-                "the registry must be a JSON object".to_string(),
+                "the registry must be a JSON object".to_owned(),
             ));
         };
         let mut vocabularies = HashMap::new();
@@ -52,7 +52,7 @@ impl Registry {
                         match rules.get(key) {
                             Some(Value::String(iri)) => targets.push(iri.clone()),
                             Some(Value::Array(iris)) => {
-                                targets.extend(iris.iter().filter_map(|v| v.as_str().map(str::to_string)))
+                                targets.extend(iris.iter().filter_map(|v| v.as_str().map(str::to_owned)))
                             },
                             Some(other) => {
                                 return Err(MicrodataError::InvalidRegistry(format!(

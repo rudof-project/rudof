@@ -303,8 +303,8 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
             uml_converter
                 .as_html(writer, &mode, viz_engine)
                 .map_err(|error| ConversionError::FailedConversion {
-                    input_mode: "shex".to_string(),
-                    output_mode: "uml".to_string(),
+                    input_mode: "shex".to_owned(),
+                    output_mode: "uml".to_owned(),
                     input_format: input_format.to_string(),
                     output_format: result_format.to_string(),
                     error: error.to_string(),

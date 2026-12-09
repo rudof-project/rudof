@@ -493,7 +493,7 @@ mod tests {
     fn check(lexical_form: &str, xsd_local: &str) -> CResult<()> {
         let datatype = IriS::new_unchecked(&format!("{XSD}{xsd_local}"));
         let node = Node::literal(ConcreteLiteral::DatatypeLiteral {
-            lexical_form: lexical_form.to_string(),
+            lexical_form: lexical_form.to_owned(),
             datatype: IriRef::iri(datatype.clone()),
         });
         check_node_datatype(&node, &datatype)

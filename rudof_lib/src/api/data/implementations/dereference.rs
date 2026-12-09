@@ -96,7 +96,7 @@ pub fn dereference(
     if matches!(data_format, DataFormat::Html) {
         let base = IriS::new(&final_url).map_err(|error| {
             Box::new(DataError::DereferenceError {
-                uri: uri.to_string(),
+                uri: uri.to_owned(),
                 error: error.to_string(),
             })
         })?;

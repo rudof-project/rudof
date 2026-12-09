@@ -14,6 +14,9 @@ categories = ["parser-implementations"]
 # The RDFa test suite is a git submodule that only the tests use.
 exclude = ["tests/rdfa-website"]
 
+[lints]
+workspace = true
+
 [dependencies]
 prefixmap.workspace = true
 regex.workspace = true
