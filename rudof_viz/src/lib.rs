@@ -16,8 +16,8 @@ pub mod style;
 
 pub use config::{D3Config, EdgeShape, Layout, UnknownValue, VizConfig};
 pub use engine::{
-    UnsupportedVizEngine, VizEngine, render_html_with_config, render_html_with_engine, render_image_with_engine,
-    render_with_engine,
+    UnsupportedVizEngine, VizEngine, render_html_with_config, render_html_with_engine, render_image_with_config,
+    render_image_with_engine, render_with_config, render_with_engine,
 };
 pub use model::{
     BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, Direction, LineType, Shape,

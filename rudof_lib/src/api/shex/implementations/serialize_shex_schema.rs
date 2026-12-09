@@ -305,12 +305,12 @@ fn serialize_uml(
     };
     match shex_format {
         ShExFormat::PlantUML => {
-            converter
-                .as_plantuml(writer, &scope)
-                .map_err(|e| ShExError::FailedSerializingShExSchema {
+            converter.as_plantuml(writer, &scope, rudof.config.viz()).map_err(|e| {
+                ShExError::FailedSerializingShExSchema {
                     format: shex_format.to_string(),
                     error: e.to_string(),
-                })?;
+                }
+            })?;
         },
         ShExFormat::Html => {
             converter
@@ -332,6 +332,7 @@ fn serialize_uml(
                     image_format,
                     &scope,
                     viz_engine,
+                    rudof.config.viz(),
                     rudof.config.shex2uml().plantuml_path(),
                 )
                 .map_err(|e| ShExError::FailedSerializingShExSchema {

@@ -133,6 +133,7 @@ fn serialize_rdf_data<W: io::Write>(
                     result_data_format.try_into()?,
                     &DiagramScope::all(),
                     viz_engine,
+                    rudof.config.viz(),
                     plantuml_path(rudof),
                 )
                 .map_err(|e| {
@@ -142,12 +143,14 @@ fn serialize_rdf_data<W: io::Write>(
                     })
                 })?;
         } else {
-            converter.as_plantuml(writer, &DiagramScope::All).map_err(|e| {
-                Box::new(DataError::FailedSerializingData {
-                    format: result_data_format.to_string(),
-                    error: e.to_string(),
-                })
-            })?
+            converter
+                .as_plantuml(writer, &DiagramScope::All, rudof.config.viz())
+                .map_err(|e| {
+                    Box::new(DataError::FailedSerializingData {
+                        format: result_data_format.to_string(),
+                        error: e.to_string(),
+                    })
+                })?
         }
     }
 

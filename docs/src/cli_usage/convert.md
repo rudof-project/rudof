@@ -88,7 +88,7 @@ The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytosc
 
 #### Diagram layouts
 
-The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. For now, only the `d3` engine reads it. The other engines will read it later ([#995](https://github.com/rudof-project/rudof/issues/995), [#996](https://github.com/rudof-project/rudof/issues/996)). By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
+The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. Every engine reads it. By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
 
 ```toml
 [viz]
@@ -108,9 +108,29 @@ The `circular` and `radial` layouts also use Graphviz. The page loads Graphviz i
 [viz]
 layout = "layered"
 edges = "orthogonal"
-spacing = 40
 
 [viz.d3]
+```
+
+The `graphviz` and `plantuml` engines also read `[viz]`. For example, this file draws the diagram from left to right, with orthogonal connectors:
+
+```toml
+[viz]
+direction = "left_to_right"
+edges = "orthogonal"
+```
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r svg --viz-engine graphviz -c lr.toml -o simple_lr.svg
+```
+
+With PlantUML, `rudof shex -s simple.shex -r plantuml -c lr.toml` writes these lines at the start of the diagram:
+
+```text
+@startuml
+hide empty members
+left to right direction
+skinparam linetype ortho
 ```
 
 ### Choosing a visualization engine

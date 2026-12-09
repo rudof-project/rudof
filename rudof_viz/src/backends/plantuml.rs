@@ -1,6 +1,7 @@
 //! Renders a [`Diagram`] to [PlantUML](https://plantuml.com) syntax, and (off `wasm`) to an
 //! image by shelling out to `java -jar plantuml.jar`.
 
+use crate::config::{EdgeShape, VizConfig};
 use crate::model::{ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Shape};
 use crate::render::{DiagramRenderer, RenderError};
 use crate::style::{ArrowStyle, LineStyle, StyleRule};
@@ -18,6 +19,7 @@ use {
 pub struct PlantUmlBackend {
     #[cfg_attr(target_family = "wasm", allow(dead_code))]
     plantuml_path: std::path::PathBuf,
+    config: VizConfig,
 }
 
 impl PlantUmlBackend {
@@ -26,7 +28,15 @@ impl PlantUmlBackend {
     pub fn new(plantuml_path: impl Into<std::path::PathBuf>) -> Self {
         PlantUmlBackend {
             plantuml_path: plantuml_path.into(),
+            config: VizConfig::default(),
         }
+    }
+
+    /// Sets the shape of the edges, the direction and the spacing of the diagrams. PlantUML
+    /// always uses a layered layout, so it ignores the layout of `config`.
+    pub fn with_config(mut self, config: VizConfig) -> Self {
+        self.config = config;
+        self
     }
 }
 
@@ -41,7 +51,7 @@ impl Default for PlantUmlBackend {
 impl DiagramRenderer for PlantUmlBackend {
     fn render<W: Write>(&self, diagram: &Diagram, writer: &mut W) -> Result<(), RenderError> {
         writeln!(writer, "@startuml")?;
-        write_preamble(writer, diagram)?;
+        write_preamble(writer, diagram, &self.config)?;
         write_style_sheet(writer, diagram)?;
 
         for b in diagram.boxes() {
@@ -56,20 +66,31 @@ impl DiagramRenderer for PlantUmlBackend {
     }
 }
 
-fn write_preamble<W: Write>(writer: &mut W, diagram: &Diagram) -> Result<(), RenderError> {
+fn write_preamble<W: Write>(writer: &mut W, diagram: &Diagram, config: &VizConfig) -> Result<(), RenderError> {
     if diagram.hide_empty_members() {
         writeln!(writer, "hide empty members")?;
     }
-    if let Some(direction) = diagram.direction() {
+    if let Some(direction) = config.direction.or(diagram.direction()) {
         match direction {
             Direction::LeftToRight => writeln!(writer, "left to right direction")?,
             Direction::TopToBottom => writeln!(writer, "top to bottom direction")?,
         }
     }
-    match diagram.line_type() {
+    // PlantUML only knows these two line types. The others keep its default splines.
+    let line_type = match config.edges {
+        Some(EdgeShape::Orthogonal) => LineType::Orthogonal,
+        Some(EdgeShape::Polyline) => LineType::Polyline,
+        Some(EdgeShape::Straight | EdgeShape::Curved | EdgeShape::Spline) => LineType::Default,
+        None => diagram.line_type(),
+    };
+    match line_type {
         LineType::Orthogonal => writeln!(writer, "skinparam linetype ortho")?,
         LineType::Polyline => writeln!(writer, "skinparam linetype polyline")?,
         LineType::Default => {},
+    }
+    if let Some(spacing) = config.spacing {
+        writeln!(writer, "skinparam nodesep {spacing}")?;
+        writeln!(writer, "skinparam ranksep {}", spacing * 3 / 2)?;
     }
     if diagram.hide_circles() {
         writeln!(writer, "hide circles")?;
@@ -273,6 +294,7 @@ fn check_plantuml_jar(path: &Path) -> Result<(), RenderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::{EdgeShape, VizConfig};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 
@@ -404,5 +426,73 @@ mod tests {
         let tmp = tempfile::TempDir::new().unwrap();
         let result = backend.build_command(&tmp.path().join("diagram.src"), tmp.path(), ImageFormat::Svg);
         assert!(matches!(result, Err(RenderError::ExternalResourceMissing { .. })));
+    }
+
+    fn render_with(config: VizConfig, diagram: &Diagram) -> String {
+        let mut out = Vec::new();
+        PlantUmlBackend::default()
+            .with_config(config)
+            .render(diagram, &mut out)
+            .unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    fn two_boxes() -> Diagram {
+        let mut diagram = Diagram::new();
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, ":A"));
+        diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":B"));
+        diagram
+            .add_connector(Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association).with_label(":p"));
+        diagram
+    }
+
+    #[test]
+    fn the_default_config_changes_nothing() {
+        let diagram = two_boxes().with_direction(Direction::TopToBottom);
+        assert_eq!(render_with(VizConfig::default(), &diagram), render_to_string(&diagram));
+    }
+
+    #[test]
+    fn the_config_sets_the_direction() {
+        let config = VizConfig {
+            direction: Some(Direction::LeftToRight),
+            ..VizConfig::default()
+        };
+        let text = render_with(config, &two_boxes().with_direction(Direction::TopToBottom));
+        assert!(text.contains("left to right direction"), "{text}");
+        assert!(!text.contains("top to bottom direction"), "{text}");
+    }
+
+    #[test]
+    fn the_config_sets_the_line_type() {
+        for (edges, expected) in [
+            (EdgeShape::Orthogonal, Some("skinparam linetype ortho")),
+            (EdgeShape::Polyline, Some("skinparam linetype polyline")),
+            (EdgeShape::Spline, None),
+            (EdgeShape::Curved, None),
+            (EdgeShape::Straight, None),
+        ] {
+            let config = VizConfig {
+                edges: Some(edges),
+                ..VizConfig::default()
+            };
+            // The config wins over the line type of the diagram.
+            let text = render_with(config, &two_boxes().with_line_type(LineType::Orthogonal));
+            match expected {
+                Some(line) => assert!(text.contains(line), "{edges}: {text}"),
+                None => assert!(!text.contains("skinparam linetype"), "{edges}: {text}"),
+            }
+        }
+    }
+
+    #[test]
+    fn the_config_sets_the_spacing() {
+        let config = VizConfig {
+            spacing: Some(40),
+            ..VizConfig::default()
+        };
+        let text = render_with(config, &two_boxes());
+        assert!(text.contains("skinparam nodesep 40"), "{text}");
+        assert!(text.contains("skinparam ranksep 60"), "{text}");
     }
 }

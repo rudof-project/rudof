@@ -508,7 +508,7 @@ mod tests {
         let cfg =
             RudofConfig::from_str("[viz]\nlayout = \"radial\"\nspacing = 20\n\n[viz.d3]\nphysics = true\n").unwrap();
         assert_eq!(cfg.viz().layout, rudof_viz::Layout::Radial);
-        assert_eq!(cfg.viz().spacing, 20);
+        assert_eq!(cfg.viz().spacing, Some(20));
         assert_eq!(cfg.viz().d3.physics, Some(true));
     }
 

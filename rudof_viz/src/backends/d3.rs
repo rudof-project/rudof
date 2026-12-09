@@ -3,19 +3,16 @@
 //! [`Layout`], the page also loads Graphviz, compiled to WebAssembly, to place the boxes and
 //! route the connectors.
 
-use crate::backends::web::{PageSpec, embeddable_json, write_page};
-use crate::config::{EdgeShape, Layout, VizConfig};
-use crate::model::{Diagram, Direction, LineType};
+pub use crate::backends::web::GRAPHVIZ_SCRIPT_URL;
+use crate::backends::web::{PageOptions, PageSpec, embeddable_json, write_page};
+use crate::config::VizConfig;
+use crate::model::Diagram;
 use crate::render::{DiagramRenderer, RenderError};
 use serde::Serialize;
 use std::io::Write;
 
 /// The D3 script that the page loads by default.
 pub const D3_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js";
-
-/// The Graphviz module that the page loads by default when the layout needs Graphviz. It is an
-/// ES module with the WebAssembly code inside.
-pub const GRAPHVIZ_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-graphviz@1.30.0/dist/index.js";
 
 /// Renders a [`Diagram`] as an interactive HTML page that uses D3.
 #[derive(Debug, Clone)]
@@ -64,31 +61,10 @@ impl D3Backend {
     }
 
     /// The settings of `config` for `diagram`, with every default resolved.
-    fn page_options(&self, diagram: &Diagram) -> PageOptions<'_> {
-        let config = &self.config;
-        let graphviz_engine = config.layout.graphviz_engine();
-        let hinted_edges = match diagram.line_type() {
-            LineType::Orthogonal => Some(EdgeShape::Orthogonal),
-            LineType::Polyline => Some(EdgeShape::Polyline),
-            LineType::Default => None,
-        };
-        let default_edges = if graphviz_engine.is_some() {
-            EdgeShape::Spline
-        } else {
-            EdgeShape::Straight
-        };
-        PageOptions {
-            layout: config.layout,
-            graphviz_engine,
-            graphviz_url: graphviz_engine.map(|_| self.graphviz_url.as_str()),
-            edges: config.edges.or(hinted_edges).unwrap_or(default_edges),
-            direction: match config.direction.or(diagram.direction()).unwrap_or_default() {
-                Direction::LeftToRight => "LR",
-                Direction::TopToBottom => "TB",
-            },
-            spacing: config.spacing,
-            physics: config.d3.physics.unwrap_or(graphviz_engine.is_none()),
-        }
+    fn page_options(&self, diagram: &Diagram) -> D3Options<'_> {
+        let page = PageOptions::new(&self.config, diagram, &self.graphviz_url);
+        let physics = self.config.d3.physics.unwrap_or(page.graphviz_engine.is_none());
+        D3Options { page, physics }
     }
 }
 
@@ -105,24 +81,17 @@ impl DiagramRenderer for D3Backend {
             script_urls: &[&self.script_url],
             style: STYLE,
             script: SCRIPT,
-            options: Some(embeddable_json(&self.page_options(diagram))?),
+            options: embeddable_json(&self.page_options(diagram))?,
         };
         write_page(diagram, &spec, writer)
     }
 }
 
-/// The options that the page script reads.
+/// The options that the page script reads: the shared ones, and those of D3 only.
 #[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct PageOptions<'a> {
-    layout: Layout,
-    /// The Graphviz layout program, or `None` for the force layout.
-    graphviz_engine: Option<&'static str>,
-    graphviz_url: Option<&'a str>,
-    edges: EdgeShape,
-    /// `"TB"` or `"LR"`.
-    direction: &'static str,
-    spacing: u32,
+struct D3Options<'a> {
+    #[serde(flatten)]
+    page: PageOptions<'a>,
     physics: bool,
 }
 
@@ -155,91 +124,12 @@ const root = svg.append("g");
 const zoom = d3.zoom().scaleExtent([0.05, 8]).on("zoom", event => root.attr("transform", event.transform));
 svg.call(zoom).on("dblclick.zoom", null);
 
-function note(text) {
-  const help = document.getElementById("help");
-  if (help) { help.textContent += " " + text; }
-}
-
-// Asks Graphviz to place `nodes`, which already have their size, and to route `links`.
-async function graphvizLayout(nodes, links) {
-  const { Graphviz } = await import(options.graphvizUrl);
-  const graphviz = await Graphviz.load();
-  const inches = px => (px / 72).toFixed(4);
-  const quote = text => JSON.stringify(String(text));
-  const splines = { straight: "line", curved: "curved", spline: "spline", polyline: "polyline", orthogonal: "ortho" }[options.edges];
-  const dot = [
-    "digraph rudof {",
-    `graph [rankdir=${options.direction}, splines=${splines}, nodesep=${inches(options.spacing)}, ranksep=${inches(options.spacing * 1.5)}, overlap=false, sep="+${Math.round(options.spacing / 2)}"];`,
-    "node [shape=box, fixedsize=true, label=\"\", margin=0];",
-    "edge [fontname=\"Helvetica\", fontsize=11, labeldistance=2];"
-  ];
-  // Orthogonal routing ignores edge labels, but places external labels next to the edges.
-  const labelAttr = splines === "ortho" ? "xlabel" : "label";
-  if (splines === "ortho") { dot.push("graph [forcelabels=true];"); }
-  nodes.forEach(n => dot.push(`${quote(n.id)} [width=${inches(n.width)}, height=${inches(n.height)}${n.shape === "cloud" ? ", shape=ellipse" : ""}];`));
-  links.forEach(l => {
-    const attrs = ["id=" + quote(l.id)];
-    if (l.label) { attrs.push(labelAttr + "=" + quote(l.label)); }
-    if (l.decoration) { attrs.push("headlabel=" + quote(l.decoration)); }
-    dot.push(`${quote(l.source)} -> ${quote(l.target)} [${attrs.join(", ")}];`);
-  });
-  dot.push("}");
-  const result = JSON.parse(graphviz.layout(dot.join("\n"), "json", options.graphvizEngine));
-  // Graphviz puts y = 0 at the bottom, SVG at the top.
-  const top = Number(result.bb.split(",")[3]);
-  const point = (x, y) => ({ x: Number(x), y: top - Number(y) });
-  const pointOf = text => text ? point(...text.split(",")) : null;
-  const positions = new Map();
-  (result.objects || []).forEach(o => { if (o.pos) { positions.set(o.name, pointOf(o.pos)); } });
-  const routes = new Map();
-  (result.edges || []).forEach(e => {
-    if (!e.id || !e.pos) { return; }
-    let start = null, end = null;
-    const points = [];
-    e.pos.split(";")[0].trim().split(/\s+/).forEach(token => {
-      const p = token.split(",");
-      if (p[0] === "s") { start = point(p[1], p[2]); }
-      else if (p[0] === "e") { end = point(p[1], p[2]); }
-      else { points.push(point(p[0], p[1])); }
-    });
-    if (points.length === 0) { return; }
-    let path = (start ? `M${start.x},${start.y}L` : "M") + `${points[0].x},${points[0].y}`;
-    for (let i = 1; i + 2 < points.length; i += 3) {
-      path += `C${points[i].x},${points[i].y} ${points[i + 1].x},${points[i + 1].y} ${points[i + 2].x},${points[i + 2].y}`;
-    }
-    if (end) { path += `L${end.x},${end.y}`; }
-    routes.set(e.id, { path: path, label: pointOf(e.lp || e.xlp), decoration: pointOf(e.head_lp) });
-  });
-  if (nodes.some(n => !positions.has(n.id))) { throw new Error("Graphviz did not place every box"); }
-  return { positions: positions, routes: routes };
-}
-
 (async function () {
   const nodes = diagram.nodes.map(n => Object.assign({}, n, nodeSize(n)));
   const byId = new Map(nodes.map(n => [n.id, n]));
   const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
-  // Connectors between the same boxes get different curves, so that they don't overlap.
-  const baseBend = options.edges === "curved" || options.edges === "spline" ? 30 : 0;
-  const pairs = new Map();
-  links.forEach(l => {
-    const key = [l.source, l.target].sort().join(" ");
-    if (!pairs.has(key)) { pairs.set(key, []); }
-    pairs.get(key).push(l);
-  });
-  pairs.forEach(group => group.forEach((l, i) => {
-    l.index = i;
-    l.bend = (baseBend + (i - (group.length - 1) / 2) * 40) * (l.source < l.target ? 1 : -1);
-  }));
-
-  let placed = null;
-  if (options.graphvizEngine && nodes.length > 0) {
-    try {
-      placed = await graphvizLayout(nodes, links);
-    } catch (error) {
-      console.warn("rudof: the Graphviz layout failed, so the page uses the force layout", error);
-      note("Graphviz could not run, so the diagram uses the force layout.");
-    }
-  }
+  assignBends(links);
+  const placed = await placeWithGraphviz(nodes, links);
   const start = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
   nodes.forEach(n => {
     const p = start.get(n.id);
@@ -535,7 +425,7 @@ mod tests {
             layout: Layout::Layered,
             edges: Some(EdgeShape::Orthogonal),
             direction: Some(Direction::LeftToRight),
-            spacing: 25,
+            spacing: Some(25),
             d3: D3Config { physics: Some(true) },
         };
         let html = render_to_string(&D3Backend::default().with_config(config), &sample_diagram());
