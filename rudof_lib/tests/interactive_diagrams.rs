@@ -29,7 +29,7 @@ const ENGINES: [(VizEngine, &str); 3] = [
     (VizEngine::JointJs, "/@joint/core@"),
 ];
 
-/// A configuration that asks D3 for the layered Graphviz layout.
+/// A configuration that asks for the layered Graphviz layout.
 const LAYERED: &str = "[viz]\nlayout = \"layered\"\nedges = \"orthogonal\"\n";
 
 /// A configuration for PlantUML: left to right, with orthogonal connectors and more space.
@@ -49,7 +49,7 @@ fn rudof_with_config(config: &str) -> Rudof {
     Rudof::new(RudofConfig::from_str(&format!("base_iri = \"http://example.org/\"\n{config}")).unwrap())
 }
 
-/// Checks that a D3 page uses the settings of [`LAYERED`].
+/// Checks that an interactive page uses the settings of [`LAYERED`].
 fn assert_layered(html: &str) {
     assert!(html.contains(r#""layout":"layered""#), "{html}");
     assert!(html.contains(r#""graphvizEngine":"dot""#), "{html}");
@@ -112,8 +112,10 @@ fn data_as_an_interactive_page_uses_d3_by_default() {
 #[test]
 fn data_as_an_interactive_page_follows_the_viz_config() {
     let mut rudof = rudof_with_data_and_config(LAYERED);
-    let html = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::D3)).unwrap();
-    assert_layered(&html);
+    for (engine, _) in ENGINES {
+        let html = data_as(&mut rudof, ResultDataFormat::Html, Some(engine)).unwrap();
+        assert_layered(&html);
+    }
 }
 
 #[test]
@@ -232,14 +234,18 @@ mod shex {
 
     #[test]
     fn shex_schema_as_an_interactive_page_follows_the_viz_config() {
-        let html = shex_with_config_as(ShExFormat::Html, None, None, LAYERED).unwrap();
-        assert_layered(&html);
+        for (engine, _) in ENGINES {
+            let html = shex_with_config_as(ShExFormat::Html, Some(engine), None, LAYERED).unwrap();
+            assert_layered(&html);
+        }
     }
 
     #[test]
     fn uml_conversion_as_an_interactive_page_follows_the_viz_config() {
-        let html = convert_with_config_as(ResultConversionFormat::Html, None, LAYERED).unwrap();
-        assert_layered(&html);
+        for (engine, _) in ENGINES {
+            let html = convert_with_config_as(ResultConversionFormat::Html, Some(engine), LAYERED).unwrap();
+            assert_layered(&html);
+        }
     }
 
     #[test]
