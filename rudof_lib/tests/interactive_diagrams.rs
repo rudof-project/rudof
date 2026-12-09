@@ -1,5 +1,5 @@
-//! Interactive diagrams: rudof writes RDF data, ShEx schemas and UML conversions as HTML pages
-//! drawn with D3, Cytoscape.js or JointJS.
+//! Diagrams: rudof writes RDF data, ShEx schemas and UML conversions as HTML pages drawn with
+//! D3, Cytoscape.js or JointJS, and as PlantUML text. Both follow the `[viz]` configuration.
 
 #[cfg(target_family = "wasm")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -31,6 +31,17 @@ const ENGINES: [(VizEngine, &str); 3] = [
 
 /// A configuration that asks D3 for the layered Graphviz layout.
 const LAYERED: &str = "[viz]\nlayout = \"layered\"\nedges = \"orthogonal\"\n";
+
+/// A configuration for PlantUML: left to right, with orthogonal connectors and more space.
+const WIDE: &str = "[viz]\ndirection = \"left_to_right\"\nedges = \"orthogonal\"\nspacing = 50\n";
+
+/// Checks that PlantUML text uses the settings of [`WIDE`].
+fn assert_wide(plantuml: &str) {
+    assert!(plantuml.contains("left to right direction"), "{plantuml}");
+    assert!(plantuml.contains("skinparam linetype ortho"), "{plantuml}");
+    assert!(plantuml.contains("skinparam nodesep 50"), "{plantuml}");
+    assert!(plantuml.contains("skinparam ranksep 75"), "{plantuml}");
+}
 
 /// A `Rudof` with a base IRI, which `wasm` needs because it has no current directory, and the
 /// extra TOML `config`.
@@ -103,6 +114,21 @@ fn data_as_an_interactive_page_follows_the_viz_config() {
     let mut rudof = rudof_with_data_and_config(LAYERED);
     let html = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::D3)).unwrap();
     assert_layered(&html);
+}
+
+#[test]
+fn data_as_plantuml_follows_the_viz_config() {
+    let mut rudof = rudof_with_data_and_config(WIDE);
+    let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
+    assert_wide(&plantuml);
+}
+
+#[test]
+fn data_as_plantuml_without_a_viz_config_keeps_the_defaults() {
+    let mut rudof = rudof_with_data();
+    let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
+    assert!(!plantuml.contains("skinparam nodesep"), "{plantuml}");
+    assert!(!plantuml.contains("left to right direction"), "{plantuml}");
 }
 
 #[test]
@@ -214,6 +240,24 @@ mod shex {
     fn uml_conversion_as_an_interactive_page_follows_the_viz_config() {
         let html = convert_with_config_as(ResultConversionFormat::Html, None, LAYERED).unwrap();
         assert_layered(&html);
+    }
+
+    #[test]
+    fn shex_schema_as_plantuml_follows_the_viz_config() {
+        let plantuml = shex_with_config_as(ShExFormat::PlantUML, None, None, WIDE).unwrap();
+        assert_wide(&plantuml);
+    }
+
+    #[test]
+    fn shex_schema_as_plantuml_of_one_shape_follows_the_viz_config() {
+        let plantuml = shex_with_config_as(ShExFormat::PlantUML, None, Some(":Company"), WIDE).unwrap();
+        assert_wide(&plantuml);
+    }
+
+    #[test]
+    fn uml_conversion_as_plantuml_follows_the_viz_config() {
+        let plantuml = convert_with_config_as(ResultConversionFormat::PlantUML, None, WIDE).unwrap();
+        assert_wide(&plantuml);
     }
 
     #[test]

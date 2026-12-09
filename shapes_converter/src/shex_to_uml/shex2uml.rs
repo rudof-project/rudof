@@ -34,22 +34,20 @@ impl ShEx2Uml {
         }
     }
 
-    pub fn as_plantuml<W: Write>(&self, writer: &mut W, mode: &DiagramScope) -> Result<(), ShEx2UmlError> {
-        match mode {
-            DiagramScope::All => self.current_uml.as_plantuml_all(&self.config, writer)?,
-            DiagramScope::Neighs(str) => {
-                let label = UmlLabel::Class(str.clone());
-                if let Some(node_id) = self.current_uml.get_node(&label) {
-                    self.current_uml.as_plantuml_neighs(&self.config, writer, &node_id)?
-                } else {
-                    return Err(RenderError::BoxNotFound { title: str.clone() }.into());
-                }
-            },
-        }
+    /// Renders this UML diagram as PlantUML text, with the settings of `viz_config`.
+    pub fn as_plantuml<W: Write>(
+        &self,
+        writer: &mut W,
+        mode: &DiagramScope,
+        viz_config: &rudof_viz::VizConfig,
+    ) -> Result<(), ShEx2UmlError> {
+        let diagram = self.scoped_diagram(mode)?;
+        rudof_viz::render_with_config(&diagram, VizEngine::PlantUml, viz_config, writer)?;
         Ok(())
     }
 
-    /// Renders this UML diagram to an image using the given [`VizEngine`].
+    /// Renders this UML diagram to an image using the given [`VizEngine`], with the settings of
+    /// `viz_config`.
     ///
     /// `plantuml_path` is only consulted when `engine` is `VizEngine::PlantUml`.
     /// Always fails on `wasm`, where the external renderers can't be run.
@@ -59,10 +57,18 @@ impl ShEx2Uml {
         image_format: rudof_viz::ImageFormat,
         mode: &DiagramScope,
         engine: VizEngine,
+        viz_config: &rudof_viz::VizConfig,
         plantuml_path: P,
     ) -> Result<(), ShEx2UmlError> {
         let diagram = self.scoped_diagram(mode)?;
-        rudof_viz::render_image_with_engine(&diagram, image_format, engine, plantuml_path.as_ref(), writer)?;
+        rudof_viz::render_image_with_config(
+            &diagram,
+            image_format,
+            engine,
+            viz_config,
+            plantuml_path.as_ref(),
+            writer,
+        )?;
         Ok(())
     }
 

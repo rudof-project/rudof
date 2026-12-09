@@ -279,20 +279,20 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
     };
     match result_format {
         ResultConversionFormat::PlantUML | ResultConversionFormat::Default => {
-            uml_converter
-                .as_plantuml(writer, &mode)
-                .map_err(|error| ConversionError::FailedConversion {
+            uml_converter.as_plantuml(writer, &mode, viz_config).map_err(|error| {
+                ConversionError::FailedConversion {
                     input_mode: "shex".to_string(),
                     output_mode: "uml".to_string(),
                     input_format: input_format.to_string(),
                     output_format: result_format.to_string(),
                     error: error.to_string(),
-                })?;
+                }
+            })?;
             Ok(())
         },
         ResultConversionFormat::Svg => {
             uml_converter
-                .as_image(writer, ImageFormat::Svg, &mode, viz_engine, plantuml_path)
+                .as_image(writer, ImageFormat::Svg, &mode, viz_engine, viz_config, plantuml_path)
                 .map_err(|error| ConversionError::FailedConversion {
                     input_mode: "shex".to_string(),
                     output_mode: "uml".to_string(),
@@ -316,7 +316,7 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
         },
         ResultConversionFormat::Png => {
             uml_converter
-                .as_image(writer, ImageFormat::Png, &mode, viz_engine, plantuml_path)
+                .as_image(writer, ImageFormat::Png, &mode, viz_engine, viz_config, plantuml_path)
                 .map_err(|error| ConversionError::FailedConversion {
                     input_mode: "shex".to_string(),
                     output_mode: "uml".to_string(),
@@ -350,7 +350,7 @@ fn show_schema_conversion_shex_to_html<P: AsRef<Path>>(
 
     let shex2html_config = rudof.config.shex2html().clone().with_target_folder(output_folder);
 
-    let mut converter = ShEx2Html::new(shex2html_config.clone());
+    let mut converter = ShEx2Html::new(shex2html_config.clone()).with_viz_config(rudof.config.viz().clone());
     converter
         .convert(rudof.shex_schema.as_ref().unwrap())
         .map_err(|error| ConversionError::FailedConversion {
@@ -576,7 +576,7 @@ fn show_schema_conversion_dctap_to_html<P: AsRef<std::path::Path>>(
 
     let shex2html_config = rudof.config.shex2html().clone().with_target_folder(output_folder);
 
-    let mut converter = ShEx2Html::new(shex2html_config.clone());
+    let mut converter = ShEx2Html::new(shex2html_config.clone()).with_viz_config(rudof.config.viz().clone());
     converter
         .convert(&shex_schema)
         .map_err(|error| ConversionError::FailedConversion {

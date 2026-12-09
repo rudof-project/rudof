@@ -318,17 +318,25 @@ impl VisualRDFGraph {
         Ok(())
     }
 
-    /// Renders this graph as PlantUML text.
+    /// Renders this graph as PlantUML text, with the settings of `viz_config`.
     ///
     /// `mode` is currently ignored (RDF diagrams are always rendered in full), matching prior
     /// behavior.
-    pub fn as_plantuml<W: Write>(&self, writer: &mut W, _mode: &DiagramScope) -> Result<(), RdfVisualizerError> {
+    pub fn as_plantuml<W: Write>(
+        &self,
+        writer: &mut W,
+        _mode: &DiagramScope,
+        viz_config: &rudof_viz::VizConfig,
+    ) -> Result<(), RdfVisualizerError> {
         let diagram = self.to_diagram()?;
-        PlantUmlBackend::default().render(&diagram, writer)?;
+        PlantUmlBackend::default()
+            .with_config(viz_config.clone())
+            .render(&diagram, writer)?;
         Ok(())
     }
 
-    /// Renders this graph to an image using the given [`rudof_viz::VizEngine`].
+    /// Renders this graph to an image using the given [`rudof_viz::VizEngine`], with the
+    /// settings of `viz_config`.
     ///
     /// `mode` is currently ignored (RDF diagrams are always rendered in full), matching prior
     /// behavior. `plantuml_path` is only consulted when `engine` is `VizEngine::PlantUml`.
@@ -339,10 +347,18 @@ impl VisualRDFGraph {
         image_format: rudof_viz::ImageFormat,
         _mode: &DiagramScope,
         engine: rudof_viz::VizEngine,
+        viz_config: &rudof_viz::VizConfig,
         plantuml_path: P,
     ) -> Result<(), RdfVisualizerError> {
         let diagram = self.to_diagram()?;
-        rudof_viz::render_image_with_engine(&diagram, image_format, engine, plantuml_path.as_ref(), writer)?;
+        rudof_viz::render_image_with_config(
+            &diagram,
+            image_format,
+            engine,
+            viz_config,
+            plantuml_path.as_ref(),
+            writer,
+        )?;
         Ok(())
     }
 
@@ -481,7 +497,9 @@ mod tests {
     fn as_plantuml_renders_valid_plantuml_with_uri_and_literal_stereotypes() {
         let graph = sample_graph();
         let mut out = Vec::new();
-        graph.as_plantuml(&mut out, &DiagramScope::all()).unwrap();
+        graph
+            .as_plantuml(&mut out, &DiagramScope::all(), &rudof_viz::VizConfig::default())
+            .unwrap();
         let text = String::from_utf8(out).unwrap();
 
         assert!(text.starts_with("@startuml"));
