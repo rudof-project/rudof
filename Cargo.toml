@@ -33,7 +33,6 @@ members = [
     "rudof_typing",
     "sparql_service",
     "benchmarks/bench-shex",
-    "benchmarks/bench-issue730",
 ]
 
 default-members = ["rudof_cli"]

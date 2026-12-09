@@ -81,33 +81,34 @@ fn load_data_and_validate(rudof: &mut Rudof, case: &Case) {
     rudof
         .load_shapemap(&InputSpec::path(&case.shapemap_path))
         .with_shapemap_format(&ShapeMapFormat::Compact)
+        // Relative shape labels such as `@<Account>` resolve against the schema folder.
+        .with_base_nodes(case.base.as_str())
+        .with_base_shapes(case.base.as_str())
         .execute()
         .unwrap();
 
     rudof.validate_shex().execute().unwrap();
 }
 
-/// Writes the precompiled `.rsir` for `case` under `bench-shex/corpus/precompiled/<size>/<case_id>.rsir` if it does not
-/// already exist, and verifies that it can be read back.
+/// Writes the precompiled `.rsir` for `case` and verifies that it can be read back. It is written
+/// on every run, because a cache from an older build can still load but hold a stale IR.
 fn ensure_precompiled(case: &Case, config: &RudofConfig) -> anyhow::Result<PathBuf> {
     let cache_path = precompiled_path(case);
-
-    if !cache_path.exists() {
-        if let Some(parent) = cache_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-
-        let mut rudof = Rudof::new(config.clone());
-        rudof
-            .load_shex_schema(&InputSpec::path(&case.schema_path))
-            .with_base(case.base.as_str())
-            .with_shex_schema_format(&ShExFormat::ShExC)
-            .with_reader_mode(&DataReaderMode::Strict)
-            .execute()?;
-
-        let mut writer = File::create(&cache_path)?;
-        rudof.compile_shex_schema_to_file(&mut writer).execute()?;
+    if let Some(parent) = cache_path.parent() {
+        std::fs::create_dir_all(parent)?;
     }
+
+    let mut rudof = Rudof::new(config.clone());
+    rudof
+        .load_shex_schema(&InputSpec::path(&case.schema_path))
+        .with_base(case.base.as_str())
+        .with_shex_schema_format(&ShExFormat::ShExC)
+        .with_reader_mode(&DataReaderMode::Strict)
+        .execute()?;
+
+    let mut writer = File::create(&cache_path)?;
+    rudof.compile_shex_schema_to_file(&mut writer).execute()?;
+    drop(writer);
 
     let mut probe = Rudof::new(config.clone());
     probe
@@ -119,8 +120,7 @@ fn ensure_precompiled(case: &Case, config: &RudofConfig) -> anyhow::Result<PathB
 }
 
 fn precompiled_path(case: &Case) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("corpus")
+    corpus::work_dir()
         .join("precompiled")
         .join(case.size.tag())
         .join(format!("{}.rsir", sanitize(&case.id)))

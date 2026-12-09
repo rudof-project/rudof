@@ -17,7 +17,7 @@ fn bench_validate(c: &mut Criterion) {
             let schema_ir = pipeline::compile(&schema_ast, Some(case.base.clone()), &cfg).unwrap();
             let validator = pipeline::validator_init(&schema_ir, &cfg).unwrap();
             let rdf = pipeline::load_rdf(&case.data_src, &case.base).unwrap();
-            let shapemap = pipeline::parse_shapemap(&case.shapemap_src).unwrap();
+            let shapemap = pipeline::parse_shapemap(&case.shapemap_src, &case.base).unwrap();
 
             group.bench_with_input(
                 BenchmarkId::from_parameter(&case.id),
