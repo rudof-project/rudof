@@ -5,6 +5,7 @@ use rudof_config::{ConfigError, TomlConfig};
 #[cfg(not(target_family = "wasm"))]
 use rudof_config::{find_config_files_from, merge_tables, read_toml_table, system_config_file, user_config_file};
 use rudof_rdf::rdf_core::RdfDataConfig;
+use rudof_viz::VizConfig;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use shacl::validator::ShaclConfig;
@@ -67,6 +68,8 @@ pub struct RudofConfig {
     #[cfg(feature = "comparison")]
     #[serde(rename = "comparator")]
     pub(crate) comparator: ComparatorConfig,
+    #[serde(rename = "viz")]
+    pub(crate) viz: VizConfig,
 }
 
 impl RudofConfig {
@@ -95,6 +98,7 @@ impl RudofConfig {
             shex2sparql: Self::default_shex2sparql_config(),
             #[cfg(feature = "comparison")]
             comparator: Self::default_comparator_config(),
+            viz: VizConfig::default(),
         };
         cfg.resolve();
         cfg
@@ -249,6 +253,12 @@ impl RudofConfig {
         self.comparator = cfg;
         self
     }
+
+    /// Sets the settings of the visualization engines (the `[viz]` table).
+    pub fn with_viz(mut self, cfg: VizConfig) -> Self {
+        self.viz = cfg;
+        self
+    }
 }
 
 impl RudofConfig {
@@ -317,6 +327,11 @@ impl RudofConfig {
     #[cfg(feature = "comparison")]
     pub fn comparator(&self) -> &ComparatorConfig {
         &self.comparator
+    }
+
+    /// The settings of the visualization engines (the `[viz]` table).
+    pub fn viz(&self) -> &VizConfig {
+        &self.viz
     }
 }
 
@@ -486,6 +501,29 @@ mod tests {
         assert_eq!(merged["base_iri"].as_str(), Some("http://nested/"));
 
         fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn reads_the_viz_table_and_its_d3_table() {
+        let cfg =
+            RudofConfig::from_str("[viz]\nlayout = \"radial\"\nspacing = 20\n\n[viz.d3]\nphysics = true\n").unwrap();
+        assert_eq!(cfg.viz().layout, rudof_viz::Layout::Radial);
+        assert_eq!(cfg.viz().spacing, 20);
+        assert_eq!(cfg.viz().d3.physics, Some(true));
+    }
+
+    #[test]
+    fn the_viz_table_round_trips_through_toml() {
+        let cfg =
+            RudofConfig::from_str("[viz]\nlayout = \"layered\"\nedges = \"spline\"\n\n[viz.d3]\nphysics = false\n")
+                .unwrap();
+        let again = RudofConfig::from_str(&cfg.to_toml_string().unwrap()).unwrap();
+        assert_eq!(again.viz(), cfg.viz());
+    }
+
+    #[test]
+    fn rejects_an_unknown_layout() {
+        assert!(RudofConfig::from_str("[viz]\nlayout = \"spiral\"\n").is_err());
     }
 
     #[test]

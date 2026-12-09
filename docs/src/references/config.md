@@ -436,6 +436,62 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 | `ignore_value_constraints` | boolean | `false` | Treat two shapes as equivalent even if their value constraints differ. |
 | `prefixes_equivalences` | list of `[iri, iri]` pairs | empty | Pairs of IRIs that rudof treats as equivalent prefixes when it compares shapes, for example `[["http://a/", "http://b/"]]`. |
 
+## `[viz]` — diagram appearance
+
+Source: [`rudof_viz/src/config.rs`](https://github.com/rudof-project/rudof/blob/master/rudof_viz/src/config.rs)
+
+These keys control how diagrams look, for every visualization engine. Each engine uses the keys that it can show. For now, only the `d3` engine reads them. The other engines ignore them. Support for PlantUML and Graphviz is planned in [#995](https://github.com/rudof-project/rudof/issues/995), and for Cytoscape.js and JointJS in [#996](https://github.com/rudof-project/rudof/issues/996). See [Diagram layouts](../cli_usage/convert.md#diagram-layouts) for examples.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `"force"` \| `"layered"` \| `"circular"` \| `"radial"` | `"force"` | How the page places the boxes. `force` needs no extra library. The other layouts use Graphviz. |
+| `edges` | `"straight"` \| `"curved"` \| `"spline"` \| `"polyline"` \| `"orthogonal"` | unset | The shape of the connectors. If unset, `straight` with `force` and `spline` with the Graphviz layouts. |
+| `direction` | `"top_to_bottom"` \| `"left_to_right"` | unset | The main direction of the connectors, for `force` and `layered`. If unset, rudof uses the `direction` of `[shex2uml]` for UML diagrams, and `top_to_bottom` for RDF data. |
+| `spacing` | integer | `40` | The space between the boxes, in pixels. |
+
+The layouts:
+
+| `layout` | Result |
+|---|---|
+| `force` | Connected boxes attract each other. The other boxes push each other away. |
+| `layered` | Boxes in rows that follow the connectors, with few crossings. It uses the Graphviz `dot` program. |
+| `circular` | Boxes on circles. It uses the Graphviz `circo` program. |
+| `radial` | Boxes on rings around a central box. It uses the Graphviz `twopi` program. |
+
+The connector shapes:
+
+| `edges` | Result |
+|---|---|
+| `straight` | Straight lines. Connectors between the same two boxes bend, so that they do not overlap. |
+| `curved` | Every connector bends a little. |
+| `spline` | Smooth curves that go around the boxes. The `force` layout draws `curved` connectors instead. |
+| `polyline` | Straight segments that go around the boxes. The `force` layout draws `straight` connectors instead. |
+| `orthogonal` | Horizontal and vertical segments only. |
+
+The Graphviz layouts do not need the `dot` command. The page loads Graphviz compiled to WebAssembly from the jsDelivr CDN. If the page cannot load it, the page uses the `force` layout and shows a note.
+
+When you drag a box in a Graphviz layout, its connectors follow it. The other connectors keep the shape that Graphviz computed.
+
+```toml
+[viz]
+layout = "layered"
+edges = "orthogonal"
+direction = "left_to_right"
+```
+
+### `[viz.d3]`
+
+The keys that only the `d3` engine uses.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `physics` | boolean | unset | If `true`, the other boxes move away when you drag a box. If unset, `true` with `force` and `false` with the Graphviz layouts. |
+
+```toml
+[viz.d3]
+physics = true
+```
+
 ## Full example
 
 Combining several sections above into one file (based on
@@ -466,6 +522,9 @@ show_dependencies = true
 [shex_validator]
 max_steps = 100
 check_negation = true
+
+[viz]
+layout = "layered"
 
 [tap]
 delimiter = ","

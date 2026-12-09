@@ -29,13 +29,28 @@ const ENGINES: [(VizEngine, &str); 3] = [
     (VizEngine::JointJs, "/@joint/core@"),
 ];
 
-/// A `Rudof` with a base IRI, which `wasm` needs, because it has no current directory.
-fn new_rudof() -> Rudof {
-    Rudof::new(RudofConfig::from_str("base_iri = \"http://example.org/\"").unwrap())
+/// A configuration that asks D3 for the layered Graphviz layout.
+const LAYERED: &str = "[viz]\nlayout = \"layered\"\nedges = \"orthogonal\"\n";
+
+/// A `Rudof` with a base IRI, which `wasm` needs because it has no current directory, and the
+/// extra TOML `config`.
+fn rudof_with_config(config: &str) -> Rudof {
+    Rudof::new(RudofConfig::from_str(&format!("base_iri = \"http://example.org/\"\n{config}")).unwrap())
+}
+
+/// Checks that a D3 page uses the settings of [`LAYERED`].
+fn assert_layered(html: &str) {
+    assert!(html.contains(r#""layout":"layered""#), "{html}");
+    assert!(html.contains(r#""graphvizEngine":"dot""#), "{html}");
+    assert!(html.contains(r#""edges":"orthogonal""#), "{html}");
 }
 
 fn rudof_with_data() -> Rudof {
-    let mut rudof = new_rudof();
+    rudof_with_data_and_config("")
+}
+
+fn rudof_with_data_and_config(config: &str) -> Rudof {
+    let mut rudof = rudof_with_config(config);
     rudof
         .load_data()
         .with_data(&[InputSpec::str(DATA)])
@@ -84,6 +99,13 @@ fn data_as_an_interactive_page_uses_d3_by_default() {
 }
 
 #[test]
+fn data_as_an_interactive_page_follows_the_viz_config() {
+    let mut rudof = rudof_with_data_and_config(LAYERED);
+    let html = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::D3)).unwrap();
+    assert_layered(&html);
+}
+
+#[test]
 fn data_as_an_interactive_page_rejects_an_image_engine() {
     let mut rudof = rudof_with_data();
     let err = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::PlantUml)).unwrap_err();
@@ -108,7 +130,16 @@ mod shex {
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     fn shex_as(format: ShExFormat, engine: Option<VizEngine>, shape: Option<&str>) -> rudof_lib::Result<String> {
-        let mut rudof = new_rudof();
+        shex_with_config_as(format, engine, shape, "")
+    }
+
+    fn shex_with_config_as(
+        format: ShExFormat,
+        engine: Option<VizEngine>,
+        shape: Option<&str>,
+        config: &str,
+    ) -> rudof_lib::Result<String> {
+        let mut rudof = rudof_with_config(config);
         rudof.load_shex_schema(&InputSpec::str(SHEX)).execute()?;
         let mut output = Vec::new();
         let mut builder = rudof
@@ -125,7 +156,15 @@ mod shex {
     }
 
     fn convert_as(format: ResultConversionFormat, engine: Option<VizEngine>) -> rudof_lib::Result<String> {
-        let mut rudof = new_rudof();
+        convert_with_config_as(format, engine, "")
+    }
+
+    fn convert_with_config_as(
+        format: ResultConversionFormat,
+        engine: Option<VizEngine>,
+        config: &str,
+    ) -> rudof_lib::Result<String> {
+        let mut rudof = rudof_with_config(config);
         let schema = InputSpec::str(SHEX);
         let mut output = Vec::new();
         let builder = rudof.show_schema_conversion(
@@ -163,6 +202,18 @@ mod shex {
     fn shex_schema_as_an_interactive_page_uses_d3_by_default() {
         let html = shex_as(ShExFormat::Html, None, None).unwrap();
         assert_page(&html, "/d3@");
+    }
+
+    #[test]
+    fn shex_schema_as_an_interactive_page_follows_the_viz_config() {
+        let html = shex_with_config_as(ShExFormat::Html, None, None, LAYERED).unwrap();
+        assert_layered(&html);
+    }
+
+    #[test]
+    fn uml_conversion_as_an_interactive_page_follows_the_viz_config() {
+        let html = convert_with_config_as(ResultConversionFormat::Html, None, LAYERED).unwrap();
+        assert_layered(&html);
     }
 
     #[test]

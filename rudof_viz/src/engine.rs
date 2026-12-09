@@ -3,6 +3,7 @@ use crate::backends::d3::D3Backend;
 use crate::backends::graphviz::GraphVizBackend;
 use crate::backends::jointjs::JointJsBackend;
 use crate::backends::plantuml::PlantUmlBackend;
+use crate::config::VizConfig;
 use crate::model::Diagram;
 use crate::render::{DiagramRenderer, RenderError};
 use std::fmt::{Display, Formatter};
@@ -87,20 +88,31 @@ pub fn render_with_engine<W: Write>(diagram: &Diagram, engine: VizEngine, writer
     }
 }
 
-/// Renders `diagram` as a standalone, interactive HTML page using `engine`. Fails with
-/// [`RenderError::NotInteractive`] if `engine` is not interactive (see
+/// Renders `diagram` as a standalone, interactive HTML page using `engine`, with the default
+/// settings. Fails with [`RenderError::NotInteractive`] if `engine` is not interactive (see
 /// [`VizEngine::is_interactive`]). Works on `wasm` too, because no external tool runs.
 pub fn render_html_with_engine<W: Write>(
     diagram: &Diagram,
     engine: VizEngine,
     writer: &mut W,
 ) -> Result<(), RenderError> {
-    if !engine.is_interactive() {
-        return Err(RenderError::NotInteractive {
+    render_html_with_config(diagram, engine, &VizConfig::default(), writer)
+}
+
+/// Same as [`render_html_with_engine`], with the settings of `config`.
+pub fn render_html_with_config<W: Write>(
+    diagram: &Diagram,
+    engine: VizEngine,
+    config: &VizConfig,
+    writer: &mut W,
+) -> Result<(), RenderError> {
+    match engine {
+        VizEngine::D3 => D3Backend::default().with_config(config.clone()).render(diagram, writer),
+        VizEngine::Cytoscape | VizEngine::JointJs => render_with_engine(diagram, engine, writer),
+        VizEngine::PlantUml | VizEngine::GraphViz => Err(RenderError::NotInteractive {
             engine: engine.to_string(),
-        });
+        }),
     }
-    render_with_engine(diagram, engine, writer)
 }
 
 /// Renders `diagram` to an image using `engine`. `plantuml_path` is only consulted when
@@ -151,6 +163,7 @@ pub fn render_image_with_engine<W: Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Layout;
     use crate::model::{BoxId, DiagramBox, Shape};
 
     #[test]
@@ -210,6 +223,26 @@ mod tests {
             assert!(html.starts_with("<!DOCTYPE html>"), "{engine}");
             assert!(html.contains(&format!("/{library}")), "{engine} doesn't load {library}");
         }
+    }
+
+    #[test]
+    fn render_html_with_config_passes_the_d3_settings_to_the_page() {
+        let config = VizConfig {
+            layout: Layout::Circular,
+            ..VizConfig::default()
+        };
+        let mut out = Vec::new();
+        render_html_with_config(&one_box_diagram(), VizEngine::D3, &config, &mut out).unwrap();
+        let html = String::from_utf8(out).unwrap();
+        assert!(html.contains("\"graphvizEngine\":\"circo\""), "{html}");
+    }
+
+    #[test]
+    fn render_html_with_config_rejects_an_engine_that_is_not_interactive() {
+        let mut out = Vec::new();
+        let err = render_html_with_config(&one_box_diagram(), VizEngine::GraphViz, &VizConfig::default(), &mut out)
+            .unwrap_err();
+        assert!(matches!(err, RenderError::NotInteractive { .. }), "{err}");
     }
 
     #[test]

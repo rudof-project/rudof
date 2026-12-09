@@ -42,6 +42,7 @@ impl DiagramRenderer for CytoscapeBackend {
             script_urls: &[&self.script_url],
             style: "",
             script: SCRIPT,
+            options: None,
         };
         write_page(diagram, &spec, writer)
     }

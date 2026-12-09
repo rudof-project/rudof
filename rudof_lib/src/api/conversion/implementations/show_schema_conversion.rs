@@ -10,7 +10,7 @@ use crate::{
         ShExFormat,
     },
 };
-use rudof_viz::{DiagramScope, ImageFormat, VizEngine};
+use rudof_viz::{DiagramScope, ImageFormat, VizConfig, VizEngine};
 use shapes_converter::{ShEx2Html, ShEx2Sparql, ShEx2Uml, Shacl2ShEx};
 use shex_ast::ShapeMapParser;
 use std::{
@@ -256,6 +256,7 @@ fn show_schema_conversion_shex_to_uml<W: io::Write>(
         input_format,
         output_format,
         viz_engine,
+        rudof.config.viz(),
         rudof.config.shex2uml().plantuml_path(),
     )
 }
@@ -268,6 +269,7 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
     input_format: &ConversionFormat,
     result_format: &ResultConversionFormat,
     viz_engine: VizEngine,
+    viz_config: &VizConfig,
     plantuml_path: P,
 ) -> Result<()> {
     let mode = if let Some(str) = maybe_shape {
@@ -302,7 +304,7 @@ fn generate_uml_output<P: AsRef<Path>, W: io::Write>(
         },
         ResultConversionFormat::Html => {
             uml_converter
-                .as_html(writer, &mode, viz_engine)
+                .as_html(writer, &mode, viz_engine, viz_config)
                 .map_err(|error| ConversionError::FailedConversion {
                     input_mode: "shex".to_string(),
                     output_mode: "uml".to_string(),
@@ -544,6 +546,7 @@ fn show_schema_conversion_dctap_to_uml<W: io::Write>(
         input_format,
         output_format,
         viz_engine,
+        rudof.config.viz(),
         rudof.config.shex2uml().plantuml_path(),
     )
 }

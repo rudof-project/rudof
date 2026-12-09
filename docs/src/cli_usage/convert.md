@@ -86,6 +86,33 @@ rudof convert -s simple.shex -m shex -x uml -r html --viz-engine cytoscape -o si
 
 The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytoscape` and `jointjs` engines cannot write `svg` or `png`. rudof reports an error for these combinations.
 
+#### Diagram layouts
+
+The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. For now, only the `d3` engine reads it. The other engines will read it later ([#995](https://github.com/rudof-project/rudof/issues/995), [#996](https://github.com/rudof-project/rudof/issues/996)). By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
+
+```toml
+[viz]
+layout = "layered"
+edges = "orthogonal"
+```
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r html -c layered.toml -o simple_layered.html
+```
+
+The `circular` and `radial` layouts also use Graphviz. The page loads Graphviz in the web browser, so you do not need to install it.
+
+`rudof config -c layered.toml` shows the effective settings:
+
+```toml
+[viz]
+layout = "layered"
+edges = "orthogonal"
+spacing = 40
+
+[viz.d3]
+```
+
 ### Choosing a visualization engine
 
 To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. It works on every command with `svg` or `png` output: `data`, `shex` and `convert`:

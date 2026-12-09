@@ -12,6 +12,9 @@ use std::io::Write;
 /// The `id` of the `<script type="application/json">` element that holds the diagram.
 pub(crate) const DATA_ELEMENT_ID: &str = "rudof-diagram-data";
 
+/// The `id` of the `<script type="application/json">` element that holds the drawing options.
+pub(crate) const OPTIONS_ELEMENT_ID: &str = "rudof-diagram-options";
+
 #[derive(Debug, Serialize)]
 pub(crate) struct WebDiagram {
     /// `"TB"` (top to bottom) or `"LR"` (left to right).
@@ -114,12 +117,18 @@ impl WebDiagram {
     /// The diagram as JSON that is safe to put inside a `<script>` element: `<`, `>` and `&`
     /// are written as `\u` escapes, so a label can't close the element.
     pub fn to_embeddable_json(&self) -> Result<String, RenderError> {
-        let json = serde_json::to_string(self).map_err(|e| RenderError::Other { error: e.to_string() })?;
-        Ok(json
-            .replace('<', "\\u003c")
-            .replace('>', "\\u003e")
-            .replace('&', "\\u0026"))
+        embeddable_json(self)
     }
+}
+
+/// `value` as JSON that is safe to put inside a `<script>` element: `<`, `>` and `&` are written
+/// as `\u` escapes, so a string can't close the element.
+pub(crate) fn embeddable_json<T: Serialize>(value: &T) -> Result<String, RenderError> {
+    let json = serde_json::to_string(value).map_err(|e| RenderError::Other { error: e.to_string() })?;
+    Ok(json
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026"))
 }
 
 fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNode {
@@ -194,6 +203,9 @@ pub(crate) struct PageSpec<'a> {
     pub style: &'a str,
     /// The JavaScript that draws `diagram` (a parsed [`WebDiagram`]) inside `#diagram`.
     pub script: &'a str,
+    /// Drawing options as embeddable JSON (see [`embeddable_json`]). The script reads them as
+    /// `options`.
+    pub options: Option<String>,
 }
 
 /// Writes a standalone HTML page that draws `diagram` with the library of `spec`.
@@ -235,12 +247,24 @@ pub(crate) fn write_page<W: Write>(diagram: &Diagram, spec: &PageSpec<'_>, write
         writer,
         "<script id=\"{DATA_ELEMENT_ID}\" type=\"application/json\">{json}</script>"
     )?;
+    if let Some(options) = &spec.options {
+        writeln!(
+            writer,
+            "<script id=\"{OPTIONS_ELEMENT_ID}\" type=\"application/json\">{options}</script>"
+        )?;
+    }
     writeln!(writer, "<script>")?;
     writeln!(writer, "\"use strict\";")?;
     writeln!(
         writer,
         "const diagram = JSON.parse(document.getElementById(\"{DATA_ELEMENT_ID}\").textContent);"
     )?;
+    if spec.options.is_some() {
+        writeln!(
+            writer,
+            "const options = JSON.parse(document.getElementById(\"{OPTIONS_ELEMENT_ID}\").textContent);"
+        )?;
+    }
     writeln!(writer, "{COMMON_SCRIPT}")?;
     writeln!(writer, "{}", spec.script)?;
     writeln!(writer, "</script>")?;
@@ -285,7 +309,8 @@ function lineWidth(lineStyle) {
   return lineStyle === "bold" ? 2.5 : 1.2;
 }
 // Places the nodes in layers that follow the edges, as a first position before the user moves them.
-function layeredLayout(nodes, edges, direction) {
+// `gap` is the space between two nodes of a layer, in pixels.
+function layeredLayout(nodes, edges, direction, gap) {
   const outgoing = new Map(nodes.map(n => [n.id, []]));
   edges.forEach(e => { if (e.source !== e.target && outgoing.has(e.source)) { outgoing.get(e.source).push(e.target); } });
   const layer = new Map();
@@ -308,7 +333,7 @@ function layeredLayout(nodes, edges, direction) {
     (layers[l] = layers[l] || []).push(n);
   });
   const positions = new Map();
-  const gap = 60;
+  gap = gap || 60;
   let offset = 40;
   layers.forEach(members => {
     const sizes = members.map(nodeSize);
@@ -336,7 +361,7 @@ fn escape_html(s: &str) -> String {
 
 #[cfg(test)]
 pub(crate) mod test_support {
-    use super::DATA_ELEMENT_ID;
+    use super::{DATA_ELEMENT_ID, OPTIONS_ELEMENT_ID};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 
@@ -395,6 +420,14 @@ pub(crate) mod test_support {
         let start = html.find(&marker).expect("the page has a data element") + marker.len();
         let end = start + html[start..].find("</script>").expect("the data element is closed");
         serde_json::from_str(&html[start..end]).expect("the data element holds JSON")
+    }
+
+    /// The options that a page embeds, parsed back from its JSON.
+    pub fn embedded_options(html: &str) -> serde_json::Value {
+        let marker = format!("<script id=\"{OPTIONS_ELEMENT_ID}\" type=\"application/json\">");
+        let start = html.find(&marker).expect("the page has an options element") + marker.len();
+        let end = start + html[start..].find("</script>").expect("the options element is closed");
+        serde_json::from_str(&html[start..end]).expect("the options element holds JSON")
     }
 
     /// Checks what every interactive page has in common, and returns the embedded diagram.
