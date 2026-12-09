@@ -35,7 +35,9 @@ zip = { version = "2", default-features = false, features = [
 ] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-criterion.workspace = true
+# The CodSpeed layer over Criterion. Outside CodSpeed it runs as plain Criterion. Declared
+# directly because a member cannot rename the package of a workspace dependency.
+criterion = { package = "codspeed-criterion-compat", version = "6.1", features = ["html_reports"] }
 # Without default features, `cargo bench -p bench-shex` does not build lbug, which needs
 # OpenSSL at link time. A workspace build still enables them through other members, so the
 # zstd note above stays true.
