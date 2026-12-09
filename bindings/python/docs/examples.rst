@@ -74,6 +74,204 @@ Read RDF data, merge extra triples, and serialize
 - **Data**: `person.ttl <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/person.ttl>`_
 
 
+HTML Data
+^^^^^^^^^
+
+Read the RDF of the microdata in an HTML page, then validate it with ShEx and query it with SPARQL
+
+**Source**: `rdf_data/html_data.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/rdf_data/html_data.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Read the RDF of the microdata in an HTML page, then validate and query it.
+
+    With ``RDFFormat.Html``, rudof extracts the RDF of the microdata in the page.
+    The result is ordinary RDF data: ShEx, SHACL and SPARQL work on it as on Turtle.
+    """
+
+    from pathlib import Path
+
+    from pyrudof import RDFFormat, Rudof, ShExFormat
+
+    HERE = Path(__file__).resolve().parent.parent
+
+    BASE = "http://example.org/people"
+
+    SCHEMA = """
+    prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    prefix schema: <http://schema.org/>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+    <http://example.org/people#Person> {
+      schema:name rdf:langString ;
+      schema:age xsd:integer
+    }
+    """
+
+    SHAPEMAP = "<http://example.org/people#alice>@<http://example.org/people#Person>, <http://example.org/people#bob>@<http://example.org/people#Person>"
+
+    QUERY = """
+    prefix schema: <http://schema.org/>
+    select ?name where { ?person a schema:Person ; schema:name ?name } order by ?name
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_data(input=HERE / "person.html", format=RDFFormat.Html, base=BASE)
+
+            rudof.read_shex(SCHEMA, ShExFormat.ShExC)
+            rudof.read_shapemap(SHAPEMAP)
+            report = rudof.validate_shex()
+            for entry in report:
+                print(f"{entry.node} @ {entry.shape}: {entry.status}")
+
+            rudof.read_query(QUERY)
+            for row in rudof.run_query():
+                print(row)
+
+
+    if __name__ == "__main__":
+        main()
+
+**Referenced files:**
+
+- **Data**: `person.html <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/person.html>`_
+
+
+HTML Extraction
+^^^^^^^^^^^^^^^
+
+Read the microdata, the RDFa, the JSON-LD, or any of them from an HTML page
+
+**Source**: `rdf_data/html_extraction.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/rdf_data/html_extraction.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Choose the RDF that rudof reads from an HTML page: microdata, RDFa, JSON-LD, or any.
+
+    The page has Alice in microdata, Bob in RDFa and Carol in a JSON-LD script element.
+    ``HtmlExtraction.Any`` is the default. It merges the RDF of the three in one graph.
+    """
+
+    from pathlib import Path
+
+    from pyrudof import HtmlExtraction, RDFFormat, ResultDataFormat, Rudof
+
+    HERE = Path(__file__).resolve().parent.parent
+
+    BASE = "http://example.org/people"
+
+
+    def names(extraction: HtmlExtraction | None) -> list[str]:
+        with Rudof() as rudof:
+            rudof.read_data(
+                input=HERE / "person_mixed.html",
+                format=RDFFormat.Html,
+                base=BASE,
+                html_extraction=extraction,
+            )
+            ntriples = rudof.serialize_data(ResultDataFormat.NTriples)
+        return sorted(name for name in ("Alice", "Bob", "Carol") if f'"{name}"' in ntriples)
+
+
+    def main() -> None:
+        print(f"default: {names(None)}")
+        print(f"microdata: {names(HtmlExtraction.Microdata)}")
+        print(f"rdfa: {names(HtmlExtraction.Rdfa)}")
+        print(f"jsonld: {names(HtmlExtraction.JsonLd)}")
+
+
+    if __name__ == "__main__":
+        main()
+
+**Referenced files:**
+
+- **Data**: `person_mixed.html <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/person_mixed.html>`_
+
+
+Interactive Diagrams
+^^^^^^^^^^^^^^^^^^^^
+
+Draw RDF data, a ShEx schema and its UML conversion as interactive HTML pages with D3, Cytoscape or JointJs
+
+**Source**: `rdf_data/interactive_diagrams.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/rdf_data/interactive_diagrams.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Draw RDF data and a ShEx schema as interactive HTML pages.
+
+    ``ResultDataFormat.Html``, ``ShExFormat.Html`` and ``ResultConversionFormat.Html``
+    write a standalone HTML page. ``VizEngine`` selects the library that draws it:
+    D3 (the default), Cytoscape or JointJs. In the page, you can drag the boxes
+    with the mouse. Save the page to a file and open it in a web browser.
+    """
+
+    from pyrudof import (
+        ConversionFormat,
+        ConversionMode,
+        RDFFormat,
+        ResultConversionFormat,
+        ResultConversionMode,
+        ResultDataFormat,
+        Rudof,
+        ShExFormat,
+        VizEngine,
+    )
+
+    DATA = """
+    prefix : <http://example.org/>
+    :alice :knows :bob ; :name "Alice" .
+    """
+
+    SCHEMA = """
+    prefix : <http://example.org/>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+    :Person { :name xsd:string ; :worksFor @:Company * }
+    :Company { :name xsd:string }
+    """
+
+    LIBRARIES = {
+        VizEngine.D3: "/d3@",
+        VizEngine.Cytoscape: "/cytoscape@",
+        VizEngine.JointJs: "/@joint/core@",
+    }
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_data(DATA, RDFFormat.Turtle)
+            for engine, library in LIBRARIES.items():
+                page = rudof.serialize_data(ResultDataFormat.Html, viz_engine=engine)
+                print(f"data with {engine}: html={page.startswith('<!DOCTYPE html>')}, library={library in page}")
+
+            page = rudof.serialize_data(ResultDataFormat.Html)
+            print(f"data with the default engine: d3={'/d3@' in page}")
+
+            rudof.read_shex(SCHEMA, ShExFormat.ShExC)
+            page = rudof.serialize_current_shex(format=ShExFormat.Html, viz_engine=VizEngine.Cytoscape)
+            print(f"schema with Cytoscape: library={'/cytoscape@' in page}")
+
+            page = rudof.convert_schemas(
+                SCHEMA,
+                ConversionMode.ShEx,
+                ResultConversionMode.Uml,
+                ConversionFormat.ShExC,
+                ResultConversionFormat.Html,
+                viz_engine=VizEngine.JointJs,
+            )
+            print(f"UML with JointJs: library={'/@joint/core@' in page}")
+
+
+    if __name__ == "__main__":
+        main()
+
+
 Compare RDF Graphs
 ^^^^^^^^^^^^^^^^^^
 

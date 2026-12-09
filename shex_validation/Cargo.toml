@@ -2,7 +2,7 @@
 name = "shex_validation"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "ShEx (Shape Expressions) validator for RDF data"
 documentation = "https://docs.rs/shex_validation"
 edition.workspace = true
 license.workspace = true

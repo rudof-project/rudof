@@ -2,7 +2,7 @@
 name = "sparql_service"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "SPARQL service descriptions and SPARQL query processor for rudof"
 edition.workspace = true
 license.workspace = true
 documentation = "https://docs.rs/sparql_service"

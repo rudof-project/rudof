@@ -2,7 +2,7 @@
 name = "mie"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "MIE (Metadata Interoperability Exchange) descriptions of RDF datasets and SPARQL endpoints"
 edition.workspace = true
 license.workspace = true
 documentation = "https://docs.rs/mie"

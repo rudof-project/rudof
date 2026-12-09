@@ -84,8 +84,9 @@ fn new() -> Result<Rudof> {
 /// should always mean the data is now exactly that text, never the
 /// previous text with the new text appended to it.
 ///
-/// FORMAT names an RDF format as accepted by the `rudof` CLI (e.g.
-/// "turtle", "ntriples", "jsonld"; nil means "turtle"). BASE is an
+/// FORMAT names a data format as accepted by the `rudof` CLI (e.g.
+/// "turtle", "ntriples", "jsonld", or "html" for the microdata of an HTML
+/// page; nil means "turtle"). BASE is an
 /// optional base IRI for resolving relative IRIs in INPUT.
 #[defun]
 pub fn read_data(rudof: &mut Rudof, input: String, format: Option<String>, base: Option<String>) -> Result<()> {

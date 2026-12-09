@@ -15,6 +15,7 @@ use crate::reports::{
     ShaclValidationReport, Triples, TriplesRecorded,
 };
 use rudof_lib::errors::RudofError;
+use rudof_lib::formats::VizEngine;
 #[cfg(feature = "comparison")]
 use rudof_lib::formats::{ComparisonFormat, ComparisonMode};
 #[cfg(feature = "conversion")]
@@ -253,13 +254,18 @@ impl Session {
         Ok(b.execute_diff()?.into())
     }
 
-    /// Serializes the current RDF data.
-    pub fn serialize_data(&mut self, format: Option<&str>) -> Result<String> {
+    /// Serializes the current RDF data. `viz_engine` selects the engine that draws the
+    /// `html` format: `d3` (the default), `cytoscape` or `jointjs`.
+    pub fn serialize_data(&mut self, format: Option<&str>, viz_engine: Option<&str>) -> Result<String> {
         let format: Option<ResultDataFormat> = parse(format, "result data format")?;
+        let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         capture(|w| {
             let mut s = self.rudof.serialize_data(w);
             if let Some(f) = &format {
                 s = s.with_result_data_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })
@@ -293,13 +299,24 @@ impl Session {
         Ok(b.execute()?)
     }
 
-    /// Serializes the current ShEx schema, or only the shape `shape_label`.
-    pub fn serialize_current_shex(&self, format: Option<&str>, shape_label: Option<&str>) -> Result<String> {
+    /// Serializes the current ShEx schema, or only the shape `shape_label`. `viz_engine`
+    /// selects the engine that draws the `html` format: `d3` (the default), `cytoscape` or
+    /// `jointjs`.
+    pub fn serialize_current_shex(
+        &self,
+        format: Option<&str>,
+        shape_label: Option<&str>,
+        viz_engine: Option<&str>,
+    ) -> Result<String> {
         let format: Option<ShExFormat> = parse(format, "ShEx format")?;
+        let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         capture(|w| {
             let mut s = self.rudof.serialize_shex_schema(w);
             if let Some(f) = &format {
                 s = s.with_result_shex_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             if let Some(l) = shape_label {
                 s = s.with_shape(l);
@@ -1046,7 +1063,8 @@ impl Session {
 
     /// Converts a schema between modes (e.g. `shex` to `uml`, `shacl` to
     /// `shex`, `dctap` to `shex`). Conversions that write to a folder (HTML)
-    /// or render images are not available on `wasm`.
+    /// or render images are not available on `wasm`. The `uml` mode with the
+    /// `html` format writes an interactive page, drawn with `viz_engine`.
     #[cfg(feature = "conversion")]
     pub fn convert_schemas(
         &mut self,
@@ -1058,8 +1076,10 @@ impl Session {
         base: Option<&str>,
         reader_mode: Option<&str>,
         shape: Option<&str>,
+        viz_engine: Option<&str>,
     ) -> Result<String> {
         let input = InputSpec::str(schema);
+        let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         let input_mode = required::<ConversionMode>(input_mode, "conversion mode")?;
         let output_mode = required::<ResultConversionMode>(output_mode, "result conversion mode")?;
         let input_format = required::<ConversionFormat>(input_format, "conversion format")?;
@@ -1077,6 +1097,9 @@ impl Session {
             }
             if let Some(s) = shape {
                 c = c.with_shape(s);
+            }
+            if let Some(e) = &viz_engine {
+                c = c.with_viz_engine(e);
             }
             c.execute()
         })

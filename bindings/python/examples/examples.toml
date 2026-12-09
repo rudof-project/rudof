@@ -280,6 +280,50 @@ expected_output = [
 ]
 
 [[example]]
+key = "html_data"
+source_file = "rdf_data/html_data.py"
+title = "HTML Data"
+description = "Read the RDF of the microdata in an HTML page, then validate it with ShEx and query it with SPARQL"
+category = "rdf"
+files = { data = "person.html" }
+expected_output = [
+    "http://example.org/people#alice @ http://example.org/people#Person: conformant",
+    "http://example.org/people#bob @ http://example.org/people#Person: nonconformant",
+    "{'?name': '\"Alice\"@en'}",
+    "{'?name': '\"Bob\"@en'}",
+]
+
+[[example]]
+key = "html_extraction"
+source_file = "rdf_data/html_extraction.py"
+title = "HTML Extraction"
+description = "Read the microdata, the RDFa, the JSON-LD, or any of them from an HTML page"
+category = "rdf"
+files = { data = "person_mixed.html" }
+expected_output = [
+    "default: ['Alice', 'Bob', 'Carol']",
+    "microdata: ['Alice']",
+    "rdfa: ['Bob']",
+    "jsonld: ['Carol']",
+]
+
+[[example]]
+key = "interactive_diagrams"
+source_file = "rdf_data/interactive_diagrams.py"
+title = "Interactive Diagrams"
+description = "Draw RDF data, a ShEx schema and its UML conversion as interactive HTML pages with D3, Cytoscape or JointJs"
+category = "rdf"
+files = {}
+expected_output = [
+    "data with D3: html=True, library=True",
+    "data with Cytoscape: html=True, library=True",
+    "data with JointJs: html=True, library=True",
+    "data with the default engine: d3=True",
+    "schema with Cytoscape: library=True",
+    "UML with JointJs: library=True",
+]
+
+[[example]]
 key = "compare_data"
 source_file = "rdf_data/compare_data.py"
 title = "Compare RDF Graphs"

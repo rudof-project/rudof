@@ -1,32 +1,36 @@
-# convert: RDF Data model conversions
+# rudof convert
 
-`rudof` supports conversion between different RDF Data modeling technologies using the `convert` command.
-At this moment, we have implemented some converters listed in the table below.
+`rudof convert` converts a schema from one data modeling language to another, or to a UML diagram, HTML pages or a SPARQL query.
 
-| From  | To   |
-|-------|------|
-| DCTAP | ShEx |
-| DCTAP | UML  |
-| DCTAP | HTML |
-| SHACL | ShEx |
-| ShEx  | UML  |
-| ShEx  | HTML |
+| From | To | `-m` | `-x` |
+| --- | --- | --- | --- |
+| DCTAP | ShEx | `dctap` | `shex` |
+| DCTAP | UML | `dctap` | `uml` |
+| DCTAP | HTML | `dctap` | `html` |
+| SHACL | ShEx | `shacl` | `shex` |
+| ShEx | UML | `shex` | `uml` |
+| ShEx | HTML | `shex` | `html` |
+| ShEx | SPARQL | `shex` | `sparql` |
 
-The `convert` command requires 7 main arguments; namely:
+DCTAP conversions go through ShEx, so DCTAP to HTML and DCTAP to UML have the same limits as ShEx to HTML and ShEx to UML.
 
-- `--input-mode` (`-m` for short), where the user introduces the input technology.
-- `--export-mode` (`-x` for short), where the user introduces the output technology.
-- `--format` (`-f` for short), where the user defines the input file format (serialization-wise).
-- `--result-format` (`-r` for short), where the user defines the output file format (serialization-wise).
-- `--source-file` (`-s` for short), where the user passes the input file path.
-- `--output-file` (`-o` for short), where the user passes the output file path.
-- `--config-file` (`-c` for short), where the user passes the config file path.
+The main options are:
 
-> Note that there's a difference between **mode** and **format**. While the first allows users to select the RDF technology; namely, DCTAP, SHACL or ShEx, the second allows users to define the actual serialization format employed; e.g. ShEx can be serialized using compact syntax (ShExC) or JSON (ShExJ).
+| Option | Description |
+| --- | --- |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex` or `dctap`. |
+| `-x`, `--export-mode` | The output: `shex`, `uml`, `html` or `sparql`. |
+| `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
+| `-f`, `--format` | The input format, for example `shexc`, `turtle` or `csv`. The default is `shexc`. |
+| `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `plantuml`, `svg` or `png`. |
+| `-o`, `--output-file` | The output file. The default is the terminal. |
+| `-t`, `--target-folder` | The output folder, for HTML. |
+| `-c`, `--config-file` | A configuration file, for example with DCTAP prefixes. |
+
+The mode is the language (DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
 
 ## Prerequisites
-
-Generating `svg` or `png` visualizations — UML diagrams from `convert`/`shex`, or RDF graphs from `data` — needs an external drawing tool. `rudof` supports two, selectable with `--viz-engine`:
+`svg` and `png` output needs an external drawing tool. This applies to UML diagrams from `convert` and `shex`, and to RDF graphs from `data`. rudof supports two tools. `--viz-engine` selects one:
 
 | Engine | `--viz-engine` value | Default? | What it needs |
 |---|---|---|---|
@@ -49,7 +53,7 @@ java --version
 
 ### Graphviz
 
-Install Graphviz through your system's package manager so that the `dot` command ends up on `PATH` — unlike PlantUML, no environment variable is needed:
+Install Graphviz with the package manager of your system, so that the `dot` command is on the `PATH`. Unlike PlantUML, Graphviz needs no environment variable:
 
 ```sh
 # Debian/Ubuntu
@@ -58,21 +62,39 @@ sudo apt-get install graphviz
 brew install graphviz
 ```
 
-You can check it's installed with:
+To make sure that it is installed, run:
 
 ```sh
 dot -V
 ```
 
+### Interactive diagrams
+
+The `html` result format writes the diagram as an interactive web page. You can drag the boxes with the mouse, zoom with the mouse wheel and pan the background. A double click on a box opens its link. This output needs no external tool. `--viz-engine` selects the JavaScript library that draws the page:
+
+| Library | `--viz-engine` value | Default for `html`? |
+|---|---|---|
+| [D3](https://d3js.org/) | `d3` | Yes |
+| [Cytoscape.js](https://js.cytoscape.org/) | `cytoscape` | No |
+| [JointJS](https://www.jointjs.com/) | `jointjs` | No |
+
+The page is a single file. It loads the library from the jsDelivr CDN, so the web browser needs internet access. The `html` format works with `data`, `shex` and `convert` with the `uml` mode:
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r html --viz-engine cytoscape -o simple_cytoscape.html
+```
+
+The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytoscape` and `jointjs` engines cannot write `svg` or `png`. rudof reports an error for these combinations.
+
 ### Choosing a visualization engine
 
-Pass `--viz-engine graphviz` to use Graphviz instead of the PlantUML default, on any command that supports `svg`/`png` output — `data`, `shex`, and `convert`:
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. It works on every command with `svg` or `png` output: `data`, `shex` and `convert`:
 
 ```sh
 rudof convert -s simple.shex -m shex -x uml -r svg --viz-engine graphviz -o simple.svg
 ```
 
-Both engines are driven by the same style settings, so `svg`/`png` output looks the same regardless of which one generated it — see [`[shex2uml].class_skin`](../references/config.md#shex2umlclass_skin) in the config reference to customize UML class-diagram colors.
+Both engines use the same style configuration, so the `svg` or `png` output looks the same with either engine. To change the colors of UML class diagrams, see [`[shex2uml].class_skin`](../references/config.md#shex2umlclass_skin) in the configuration reference.
 
 For sucessfully following the examples provided, download the files from the Github repository.
 
@@ -83,7 +105,6 @@ curl -o simple.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/h
 ```
 
 ## Configuration files
-
 Configuration files can be used to pass additional parameters to the conversion process.
 In the Github repository, an example configuration file is provided.
 Note that those are TOML files.
@@ -108,8 +129,7 @@ ex = "http://example.org/"
 ```
 
 ## From DCTAP
-
-[DCTAP](https://www.dublincore.org/specifications/dctap/) is an RDF data model technology developed at the [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) which aims for providing a way to represent application profiles in the form of tables.
+[DCTAP](https://www.dublincore.org/specifications/dctap/) describes application profiles as tables. The [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) develops it.
 
 ### From DCTAP to ShEx
 
@@ -146,14 +166,17 @@ To generate `png` visualizations it can be done as follows:
 rudof convert -s book.csv -m dctap -x uml -f csv -r png -o simple.png
 ```
 
-Add `--viz-engine graphviz` to render with Graphviz instead of the PlantUML default — see [Choosing a visualization engine](#choosing-a-visualization-engine).
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
 
 ### From DCTAP to HTML
 
-TBD
+```sh
+rudof convert -s book.csv -m dctap -f csv -x html -t book_html -c book_converter_config.toml
+```
+
+The HTML pages go to the `book_html` folder. Some ShEx constraints are not supported in HTML and UML output yet, for example value sets in node constraints.
 
 ## From SHACL
-
 ### From SHACL to ShEx
 
 It is possible to convert between a subset of SHACL shapes to ShEx schemas.
@@ -181,7 +204,6 @@ rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex -c e
 ```
 
 ## From ShEx
-
 ### From ShEx to UML
 
 As in the case of DCTap, it is possible to convert from a simple ShEx schema to UML like visualization in `svg` and `png`.
@@ -197,7 +219,17 @@ To generate `png` visualizations it can be done as follows:
 rudof convert -s simple.shex -m shex -x uml -r png -o simple.png
 ```
 
-Add `--viz-engine graphviz` to render with Graphviz instead of the PlantUML default — see [Choosing a visualization engine](#choosing-a-visualization-engine). `rudof shex -r svg`/`-r png` (see [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams)) is a more direct route to the same diagram when the schema is already loaded and you don't need `convert`'s DCTAP/SHACL input support.
+To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
+
+To get an interactive diagram, use the `html` result format. Open the page in a web browser, and drag the classes with the mouse:
+
+```sh
+rudof convert -s simple.shex -m shex -x uml -r html -o simple.html
+```
+
+The default library is D3. Add `--viz-engine cytoscape` or `--viz-engine jointjs` to use another one. See [Interactive diagrams](#interactive-diagrams).
+
+If the schema is already loaded and you do not need DCTAP or SHACL input, `rudof shex -r svg` or `-r png` gives the same diagram more directly. See [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams).
 
 ### From ShEx to HTML
 
@@ -212,3 +244,30 @@ rudof convert -s simple.shex -m shex -x html -t output-folder -e templates-folde
 Thus, it takes a set of [default templates](https://github.com/rudof-project/rudof/tree/master/shapes_converter/default_templates)
 which define the appearance of the resulting HTML. However, it is possible to use customized templates based on the
 [minininja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
+
+## Options
+
+```text
+$ rudof convert --help
+Arguments for the `convert` command
+
+Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
+
+Options:
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap]
+  -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
+  -f, --format <FORMAT>            Input file format [default: shexc] [possible values: csv, shexc, shexj, turtle, xlsx]
+  -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
+  -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png]
+      --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
+  -t, --target-folder <FOLDER>     Target folder
+  -e, --templates-folder <FOLDER>  Templates folder
+  -l, --shape-label <LABEL>        shape label (default = START)
+      --reader-mode <MODE>         RDF Reader mode [default: strict] [possible values: lax, strict]
+  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl]
+      --show-time <SHOW_TIME>      Show processing time [possible values: true, false]
+  -c, --config-file <FILE>         Config file name
+  -o, --output-file <FILE>         Output file name, default = terminal
+      --force-overwrite            Force overwrite to output file if it already exists
+  -h, --help                       Print help
+```

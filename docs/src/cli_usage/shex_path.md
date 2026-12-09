@@ -1,13 +1,12 @@
-# shex-path
+# rudof shex-path
 
 The command `shex-path` evaluates a [ShExPath](https://shexspec.github.io/spec/ShExPath) against a ShEx schema and prints the elements of the schema it selects. A ShExPath addresses shape expressions, triple constraints, value sets, annotations and the other elements of a schema: `@:Person~:knows` is the `:knows` triple constraint of the shape `:Person`.
 
 The path is written with the prefixes and base the schema declares, and it is evaluated over the ShExJ form of the schema. Each selected element is printed as a JSON object with its `location`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into that ShExJ document, and its `value`, the element as ShExJ. The elements come in the order the path selects them, with their duplicates.
 
-See [ShExPath](../using-rudof/shexpath.md) for the language.
+See [ShExPath](../guides/shexpath.md) for the language.
 
 ## Examples
-
 ### Select a triple constraint
 
 ```sh

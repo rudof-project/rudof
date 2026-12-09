@@ -2,7 +2,7 @@
 name = "dctap"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "DCTAP (Dublin Core Tabular Application Profiles) reader for CSV and Excel files"
 documentation = "https://docs.rs/dctap"
 edition.workspace = true
 license.workspace = true

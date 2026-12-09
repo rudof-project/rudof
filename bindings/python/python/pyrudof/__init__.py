@@ -62,6 +62,7 @@ from ._pyrudof import (
     ReaderMode,
     GraphDiff,
     GraphRelation,
+    HtmlExtraction,
     SubgraphMode,
     # --- formats: shex ---
     ShExFormat,
@@ -92,6 +93,8 @@ from ._pyrudof import (
     ResultConversionMode,
     ConversionFormat,
     ResultConversionFormat,
+    # --- formats: diagrams ---
+    VizEngine,
     # --- formats: service and rdf-config ---
     ServiceDescriptionFormat,
     RdfConfigFormat,
@@ -164,6 +167,7 @@ __all__ = [
     "ReaderMode",
     "GraphDiff",
     "GraphRelation",
+    "HtmlExtraction",
     "SubgraphMode",
     # Formats: shex.
     "ShExFormat",
@@ -194,6 +198,8 @@ __all__ = [
     "ResultConversionMode",
     "ConversionFormat",
     "ResultConversionFormat",
+    # Formats: diagrams.
+    "VizEngine",
     # Formats: service and rdf-config.
     "ServiceDescriptionFormat",
     "RdfConfigFormat",

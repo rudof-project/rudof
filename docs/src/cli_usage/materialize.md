@@ -1,4 +1,4 @@
-# materialize
+# rudof materialize
 
 The `materialize` command generates an RDF graph from a ShEx schema that contains [Map semantic actions](https://shex.io/shex-semantics/index.html#semantic-actions) and a MapState file that binds the mapped variables to RDF nodes.
 
@@ -63,7 +63,6 @@ curl -o person_map_state.json https://raw.githubusercontent.com/rudof-project/ru
 ```
 
 ## Basic materialization
-
 Materialize an RDF graph using a ShExJ schema and a MapState file:
 
 ```sh
@@ -81,7 +80,6 @@ $ rudof materialize -s examples/shex/person_map.shexj -f shexj -m examples/shex/
 ```
 
 ## Choosing the output format
-
 The `--result-format` (`-r`) flag controls the serialization of the generated graph.
 Supported values include `turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, and `nquads`.
 
@@ -92,23 +90,23 @@ _:1 <http://example.org/name> <http://example.org/Alice> .
 ```
 
 ## Writing the result to a file
-
 Use `--output-file` (`-o`) to write the materialized graph to a file instead of the terminal:
 
 ```sh
 rudof materialize -s examples/shex/person_map.shexj -f shexj -m examples/shex/person_map_state.json -o result.ttl
 ```
 
-## Usage
+## Options
 
-```sh
+```text
+$ rudof materialize --help
 Materialize an RDF graph from a ShEx schema and Map semantic-action state
 
 Usage: rudof materialize [OPTIONS]
 
 Options:
   -s, --schema <INPUT>          ShEx schema, FILE, URI or - for stdin. If omitted, reuses the currently loaded schema
-  -f, --schema-format <FORMAT>  ShEx schema format (ShExC, ShExJ, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads]
+  -f, --schema-format <FORMAT>  ShEx schema format (ShExC, ShExJ, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
       --reader-mode <MODE>      RDF reader mode (strict or lax) [default: strict] [possible values: lax, strict]
   -b, --base <IRI>              Base IRI for the schema
   -m, --map-state <FILE>        JSON file containing the MapState produced by ShEx validation with Map semantic actions

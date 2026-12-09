@@ -418,10 +418,16 @@ impl JsRudof {
         to_js(&diff)
     }
 
-    /// Serializes the current RDF data, by default in `compact` format.
+    /// Serializes the current RDF data, by default in `compact` format. With the `html`
+    /// format, `vizEngine` selects the library that draws the interactive page: `d3` (the
+    /// default), `cytoscape` or `jointjs`.
     #[wasm_bindgen(js_name = serializeData)]
-    pub fn serialize_data(&mut self, format: Option<String>) -> Result<String, JsValue> {
-        Ok(self.session.serialize_data(format.as_deref())?)
+    pub fn serialize_data(
+        &mut self,
+        format: Option<String>,
+        #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
+    ) -> Result<String, JsValue> {
+        Ok(self.session.serialize_data(format.as_deref(), viz_engine.as_deref())?)
     }
 
     // ShEx
@@ -440,16 +446,19 @@ impl JsRudof {
             .read_shex(schema, format.as_deref(), base.as_deref(), reader_mode.as_deref())?)
     }
 
-    /// Serializes the current ShEx schema, or only the shape `shapeLabel`.
+    /// Serializes the current ShEx schema, or only the shape `shapeLabel`. With the `html`
+    /// format, `vizEngine` selects the library that draws the interactive UML page: `d3`
+    /// (the default), `cytoscape` or `jointjs`.
     #[wasm_bindgen(js_name = serializeCurrentShex)]
     pub fn serialize_current_shex(
         &self,
         format: Option<String>,
         #[wasm_bindgen(js_name = "shapeLabel")] shape_label: Option<String>,
+        #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
     ) -> Result<String, JsValue> {
         Ok(self
             .session
-            .serialize_current_shex(format.as_deref(), shape_label.as_deref())?)
+            .serialize_current_shex(format.as_deref(), shape_label.as_deref(), viz_engine.as_deref())?)
     }
 
     /// Loads a ShapeMap from a string, e.g. `:alice@:Person` or
@@ -980,7 +989,8 @@ impl JsRudof {
 
     /// Converts a schema between modes (e.g. `shex` to `uml`, `shacl` to
     /// `shex`, `dctap` to `shex`). Conversions that write to a folder (HTML)
-    /// or render images are not available on wasm.
+    /// or render images are not available on wasm. The `uml` mode with the
+    /// `html` format writes an interactive page, drawn with `vizEngine`.
     #[cfg(feature = "conversion")]
     #[wasm_bindgen(js_name = convertSchemas)]
     #[allow(clippy::too_many_arguments)]
@@ -994,6 +1004,7 @@ impl JsRudof {
         base: Option<String>,
         #[wasm_bindgen(js_name = "readerMode")] reader_mode: Option<String>,
         shape: Option<String>,
+        #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
     ) -> Result<String, JsValue> {
         Ok(self.session.convert_schemas(
             schema,
@@ -1004,6 +1015,7 @@ impl JsRudof {
             base.as_deref(),
             reader_mode.as_deref(),
             shape.as_deref(),
+            viz_engine.as_deref(),
         )?)
     }
 

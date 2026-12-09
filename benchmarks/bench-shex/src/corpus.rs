@@ -1,7 +1,8 @@
 use anyhow::{Context, Result};
 use rudof_iri::IriS;
 use serde::Deserialize;
-use std::fs::File;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize)]
@@ -40,6 +41,9 @@ impl Size {
 /// Fully-materialized inputs for a single test case.
 pub struct Case {
     pub id: String,
+    /// Names the schema of the case: its folder if it has one, else its file stem. Cases that
+    /// share a schema share this name.
+    pub schema_id: String,
     pub size: Size,
     pub schema_path: PathBuf,
     pub data_path: PathBuf,
@@ -90,15 +94,25 @@ fn load_case(spec: CaseSpec, root: &Path) -> Result<Case> {
     let schema_dir = schema_path
         .parent()
         .ok_or_else(|| anyhow::anyhow!("schema has no parent dir: {}", schema_path.display()))?;
-    let base_str = format!("file://{}/", schema_dir.display());
+    let base_str = format!("{}/", file_iri(schema_dir));
     let base = IriS::new(&base_str).with_context(|| format!("create base IRI from {base_str}"))?;
 
-    let source_iri_str = format!("file://{}", schema_path.display());
+    let source_iri_str = file_iri(&schema_path);
     let source_iri =
         IriS::new(&source_iri_str).with_context(|| format!("create source IRI from {source_iri_str}"))?;
 
+    let schema_id = match spec.schema.parent().and_then(|p| p.file_name()) {
+        Some(dir) => dir.to_string_lossy().into_owned(),
+        None => spec
+            .schema
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    };
+
     Ok(Case {
         id: spec.id,
+        schema_id,
         size: spec.size,
         schema_path,
         data_path,
@@ -111,38 +125,70 @@ fn load_case(spec: CaseSpec, root: &Path) -> Result<Case> {
     })
 }
 
-pub fn load_all() -> Result<Vec<Case>> {
-    let corpus_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("corpus");
-    let extract_root = extract_root();
-
-    let small_dir = ensure_extracted(&corpus_root.join("small.zip"), &extract_root.join("small"))?;
-    let large_dir = ensure_extracted(&corpus_root.join("large.zip"), &extract_root.join("large"))?;
-
-    let small = load_corpus(&small_dir.join("manifest.toml"))?;
-    let large = load_corpus(&large_dir.join("manifest.toml"))?;
-    Ok(small.into_iter().chain(large).collect())
+/// The `file:` IRI of an absolute path. On Windows, `canonicalize` returns `\\?\C:\...`, which
+/// is not a valid IRI as it is.
+fn file_iri(path: &Path) -> String {
+    let s = path.display().to_string();
+    let s = s.strip_prefix(r"\\?\").unwrap_or(&s).replace('\\', "/");
+    if s.starts_with('/') {
+        format!("file://{s}")
+    } else {
+        format!("file:///{s}")
+    }
 }
 
-/// Extract `zip_path` into `target` if the manifest marker is missing. Returns `target`.
+/// One case for each distinct schema, for the stages that do not read the data.
+pub fn distinct_schemas(cases: &[Case]) -> Vec<&Case> {
+    let mut seen = std::collections::HashSet::new();
+    cases.iter().filter(|c| seen.insert(&c.schema_path)).collect()
+}
+
+/// Loads the cases of one corpus, extracting its zip first if needed.
+pub fn load(size: Size) -> Result<Vec<Case>> {
+    let zip_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("corpus")
+        .join(format!("{}.zip", size.tag()));
+    let dir = ensure_extracted(&zip_path, &work_dir().join("corpus").join(size.tag()))?;
+    load_corpus(&dir.join("manifest.toml"))
+}
+
+pub fn load_all() -> Result<Vec<Case>> {
+    let mut cases = load(Size::Small)?;
+    cases.extend(load(Size::Large)?);
+    Ok(cases)
+}
+
+/// The directory under `target/` where the benchmarks write extracted corpora and caches.
+pub fn work_dir() -> PathBuf {
+    match std::env::var("CARGO_TARGET_DIR") {
+        Ok(dir) => PathBuf::from(dir).join("bench-shex"),
+        Err(_) => Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/bench-shex"),
+    }
+}
+
+const STAMP: &str = ".zip-hash";
+
+/// Extracts `zip_path` into `target`, unless `target` already holds that same zip. Returns
+/// `target`. The hash stamp makes a changed zip replace an old extraction.
 fn ensure_extracted(zip_path: &Path, target: &Path) -> Result<PathBuf> {
-    if target.join("manifest.toml").exists() {
+    let bytes = std::fs::read(zip_path).with_context(|| format!("read {}", zip_path.display()))?;
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    let stamp = format!("{:016x}", hasher.finish());
+
+    let stamp_path = target.join(STAMP);
+    if std::fs::read_to_string(&stamp_path).is_ok_and(|s| s == stamp) {
         return Ok(target.to_path_buf());
     }
+    if target.exists() {
+        std::fs::remove_dir_all(target).with_context(|| format!("remove {}", target.display()))?;
+    }
     std::fs::create_dir_all(target).with_context(|| format!("create {}", target.display()))?;
-    let file = File::open(zip_path).with_context(|| format!("open {}", zip_path.display()))?;
-    let mut archive = zip::ZipArchive::new(file).with_context(|| format!("read zip {}", zip_path.display()))?;
+    let mut archive =
+        zip::ZipArchive::new(Cursor::new(bytes)).with_context(|| format!("read zip {}", zip_path.display()))?;
     archive
         .extract(target)
         .with_context(|| format!("extract into {}", target.display()))?;
+    std::fs::write(&stamp_path, stamp).with_context(|| format!("write {}", stamp_path.display()))?;
     Ok(target.to_path_buf())
-}
-
-fn extract_root() -> PathBuf {
-    if let Ok(dir) = std::env::var("CARGO_TARGET_TMPDIR") {
-        return PathBuf::from(dir).join("bench-shex-corpus");
-    }
-    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
-        return PathBuf::from(dir).join("bench-shex-corpus");
-    }
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/bench-shex-corpus")
 }

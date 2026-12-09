@@ -1,0 +1,22 @@
+[package]
+name = "rudof_jsonld"
+version.workspace = true
+authors.workspace = true
+description = "Extracts RDF from the JSON-LD script elements of HTML documents, following the HTML content algorithms of JSON-LD 1.1."
+documentation = "https://docs.rs/rudof_jsonld"
+readme = "README.md"
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+keywords = ["rdf", "json-ld", "html", "linked-data", "semantic-web"]
+categories = ["parser-implementations"]
+# The JSON-LD test suite is a git submodule that only the tests use.
+exclude = ["tests/json-ld-api"]
+
+[dependencies]
+rudof_iri.workspace = true
+rudof_rdf.workspace = true
+scraper.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

@@ -1,9 +1,9 @@
 [package]
 name = "pgschema"
 version.workspace = true
-edition = "2024"
+edition.workspace = true
 license = "MIT"
-description = "Prototype for PG-SChema with property constraints"
+description = "Prototype of PG-Schema with property constraints: parse and validate property graphs"
 homepage.workspace = true
 repository.workspace = true
 keywords = ["pgschema", "property-graphs", "property-constraints"]

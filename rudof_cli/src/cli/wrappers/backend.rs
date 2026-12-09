@@ -222,6 +222,7 @@ mod tests {
             max_concurrent_requests: None,
             max_nodes_per_query: None,
             qlever_index_dir: None,
+            html_extract: None,
         }
     }
 

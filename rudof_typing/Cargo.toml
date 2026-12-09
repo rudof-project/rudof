@@ -2,7 +2,7 @@
 name = "rudof_typing"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Node and shape typing cache shared by the rudof validators"
 documentation = "https://docs.rs/rudof_typing"
 edition.workspace = true
 license.workspace = true

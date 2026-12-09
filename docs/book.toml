@@ -1,26 +1,23 @@
 [book]
-authors = ["Jose Emilio Labra Gayo", "Ángel Iglesias Préstamo"]
+authors = ["Jose Emilio Labra Gayo", "Samuel Bustamante Larriet", "Álvaro García Fernández", "Ángel Iglesias Préstamo"]
 language = "en"
 src = "src"
 title = "rudof"
-
-[output.html.print]
-enable = false
-
-[preprocessor]
+description = "User manual of rudof, a semantic-less tool for the Semantic Web: validate and process RDF data and knowledge graphs with ShEx, SHACL, PG-Schema and SPARQL"
 
 [preprocessor.mermaid]
 command = "mdbook-mermaid"
 
 [output.html]
-site-url = "/docs/"
+site-url = "/rudof/"
 no-section-label = true
 hash-files = false
 sidebar-header-nav = false
 preferred-dark-theme = "dark"
 git-repository-url = "https://github.com/rudof-project/rudof"
 git-repository-icon = "fab-github"
-additional-css = ["theme/pagetoc.css", "theme/highlight.css"]
+edit-url-template = "https://github.com/rudof-project/rudof/edit/master/docs/{path}"
+additional-css = ["theme/pagetoc.css", "theme/highlight.css", "theme/admonitions.css"]
 additional-js = [
     "turtle.js",
     "shexc.js",
@@ -30,3 +27,45 @@ additional-js = [
     "mermaid.min.js",
     "mermaid-init.js"
     ]
+
+[output.html.print]
+enable = false
+
+[output.html.redirect]
+"/cli_usage/backend.html" = "../guides/backends.html"
+"/using-rudof/precompiled-shex-schemas.html" = "../guides/precompiled-shex-schemas.html"
+"/using-rudof/shexpath.html" = "../guides/shexpath.html"
+"/using-rudof/rdf.html" = "../cli_usage/data.html"
+"/using-rudof/shex.html" = "../cli_usage/shex.html"
+"/using-rudof/shacl.html" = "../cli_usage/shacl.html"
+"/using-rudof/shacl-validation.html" = "../cli_usage/shacl_validate.html"
+"/using-rudof/sparql.html" = "../cli_usage/query.html"
+"/using-rudof/dctap.html" = "../cli_usage/dctap.html"
+"/using-rudof/data-model-conversion.html" = "../cli_usage/convert.html"
+"/about/about.html" = "../index.html"
+"/about/benchmarks.html" = "../references/benchmarks.html"
+"/benchmark.html" = "references/benchmarks.html"
+"/library/docs.html" = "rust.html"
+"/library/rdf_processing.html" = "rust/rdf.html"
+"/library/parsing_processing.html" = "rust/rdf.html"
+"/internals/iri-normalization.html" = "../guides/iri-normalization.html"
+"/internals/scope.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/architecture.md#scope"
+"/internals/architecture.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/architecture.md"
+"/internals/ADRs.html" = "https://github.com/rudof-project/rudof/wiki#architectural-decision-records"
+"/internals/feasibility-model.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/shex/feasibility-model.md"
+"/internals/crates/rudof_iri.html" = "https://crates.io/crates/rudof_iri"
+"/internals/crates/prefixmap.html" = "https://crates.io/crates/prefixmap"
+"/internals/crates/python.html" = "https://github.com/rudof-project/rudof/blob/master/bindings/python/README.md"
+"/internals/crates/rudof_cli.html" = "https://crates.io/crates/rudof_cli"
+"/internals/crates/rudof_lib.html" = "https://crates.io/crates/rudof_lib"
+"/internals/crates/rudof_rdf.html" = "https://crates.io/crates/rudof_rdf"
+"/internals/crates/rudof_rdf_sink.html" = "https://crates.io/crates/rudof_rdf_sink"
+"/internals/crates/rudof_viz.html" = "https://crates.io/crates/rudof_viz"
+"/internals/crates/rudof_mcp.html" = "https://crates.io/crates/rudof_mcp"
+"/internals/crates/rudof_earl.html" = "https://crates.io/crates/rudof_earl"
+"/internals/crates/shape_path.html" = "https://crates.io/crates/shape_path"
+"/contributing/issues.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/issues.md"
+"/contributing/labels.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/labels.md"
+"/contributing/workflow.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/workflow.md"
+"/contributing/releases.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/releases.md"
+"/contributing/ai.html" = "https://github.com/rudof-project/rudof/blob/master/dev-docs/contributing/ai.md"

@@ -21,7 +21,7 @@ use crate::ShapeLabelIdx;
 ///   it is validated (its owning shape's main bucket and, recursively, the buckets of
 ///   everything that main shape extends).
 ///
-/// See `docs/src/internals/feasibility-model.md` §3 for the resolution rules and a worked example.
+/// See `dev-docs/shex/feasibility-model.md` §3 for the resolution rules and a worked example.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ExtendAlternative {
     bucket_shapes: Vec<ShapeLabelIdx>,

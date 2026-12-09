@@ -45,7 +45,13 @@ pub fn serialize_shex_schema<W: io::Write>(
             show_colors,
             shex_format,
         );
-    let viz_engine = viz_engine.copied().unwrap_or_default();
+    let viz_engine = viz_engine.copied().unwrap_or_else(|| {
+        if shex_format == ShExFormat::Html {
+            VizEngine::default_html()
+        } else {
+            VizEngine::default()
+        }
+    });
 
     if !shape_label.is_empty() {
         serialize_shape(rudof, &shape_label, writer)?;
@@ -260,7 +266,7 @@ fn serialize_schema(
             }
             .into());
         },
-        ShExFormat::PlantUML | ShExFormat::Svg | ShExFormat::Png => {
+        ShExFormat::PlantUML | ShExFormat::Svg | ShExFormat::Png | ShExFormat::Html => {
             serialize_uml(
                 rudof,
                 require_shex_schema()?,
@@ -301,6 +307,14 @@ fn serialize_uml(
         ShExFormat::PlantUML => {
             converter
                 .as_plantuml(writer, &scope)
+                .map_err(|e| ShExError::FailedSerializingShExSchema {
+                    format: shex_format.to_string(),
+                    error: e.to_string(),
+                })?;
+        },
+        ShExFormat::Html => {
+            converter
+                .as_html(writer, &scope, viz_engine)
                 .map_err(|e| ShExError::FailedSerializingShExSchema {
                     format: shex_format.to_string(),
                     error: e.to_string(),

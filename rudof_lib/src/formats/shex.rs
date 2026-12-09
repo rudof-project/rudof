@@ -41,6 +41,8 @@ pub enum ShExFormat {
     Svg,
     /// PNG - Portable Network Graphics image format for visual output
     Png,
+    /// HTML - an interactive UML diagram, drawn with D3, Cytoscape.js or JointJS
+    Html,
     /// Binary - precompiled `SchemaIR` cache (as written by `--compile-to` /
     /// read by `--compiled-schema`). As an input format, loads the cache
     /// directly, skipping parsing, imports and AST-to-IR compilation. As a
@@ -70,6 +72,7 @@ impl Display for ShExFormat {
             ShExFormat::PlantUML => write!(dest, "plantuml"),
             ShExFormat::Svg => write!(dest, "svg"),
             ShExFormat::Png => write!(dest, "png"),
+            ShExFormat::Html => write!(dest, "html"),
             ShExFormat::Binary => write!(dest, "binary"),
         }
     }
@@ -136,6 +139,7 @@ impl FromStr for ShExFormat {
             "plantuml" => Ok(ShExFormat::PlantUML),
             "svg" => Ok(ShExFormat::Svg),
             "png" => Ok(ShExFormat::Png),
+            "html" => Ok(ShExFormat::Html),
             "binary" => Ok(ShExFormat::Binary),
             other => Err(ShExError::UnsupportedShExFormat {
                 format: other.to_owned(),
@@ -159,6 +163,7 @@ impl MimeType for ShExFormat {
             ShExFormat::PlantUML => "text/plain",
             ShExFormat::Svg => "image/svg+xml",
             ShExFormat::Png => "image/png",
+            ShExFormat::Html => "text/html",
             ShExFormat::Binary => "application/octet-stream",
         }
     }

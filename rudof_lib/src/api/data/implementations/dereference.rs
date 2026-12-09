@@ -7,6 +7,8 @@ use reqwest::blocking::ClientBuilder;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderValue, USER_AGENT};
 #[cfg(not(target_family = "wasm"))]
 use sparql_service::RdfData;
+#[cfg(not(target_family = "wasm"))]
+use {crate::api::data::implementations::merge_html, rudof_iri::IriS};
 
 /// Accept header advertising every RDF serialization Rudof can parse, in
 /// order of preference, so a Linked Data server can content-negotiate a
@@ -14,7 +16,7 @@ use sparql_service::RdfData;
 #[cfg(not(target_family = "wasm"))]
 const RDF_ACCEPT: &str = "text/turtle, application/rdf+xml;q=0.9, application/ld+json;q=0.8, \
                           application/trig;q=0.7, application/n-quads;q=0.6, application/n-triples;q=0.5, \
-                          text/n3;q=0.4, */*;q=0.1";
+                          text/n3;q=0.4, text/html;q=0.2, */*;q=0.1";
 
 /// Dereferences `uri` over HTTP(S), content-negotiating for an RDF
 /// serialization, following redirects, and merging the resulting triples
@@ -88,6 +90,19 @@ pub fn dereference(
                 })
             })?;
         rudof.data = Some(Data::RDFData(Box::new(rdf_data)));
+    }
+
+    // An HTML page is read as the RDF of its microdata, RDFa and JSON-LD, resolved against the page URL.
+    if matches!(data_format, DataFormat::Html) {
+        let base = IriS::new(&final_url).map_err(|error| {
+            Box::new(DataError::DereferenceError {
+                uri: uri.to_string(),
+                error: error.to_string(),
+            })
+        })?;
+        let extraction = rudof.config.rdf_data().html_extraction();
+        let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
+        return merge_html(rdf_data, &mut body.as_bytes(), &final_url, &base, extraction);
     }
 
     rudof

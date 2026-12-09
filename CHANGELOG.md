@@ -4,14 +4,57 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 <!-- Skeleton of the next release. Uncomment the sections used.
 ## [Unreleased]
 ### Added
+- `rudof_viz`: three new backends write a diagram as a standalone, interactive HTML page: `D3Backend` ([D3](https://d3js.org)), `CytoscapeBackend` ([Cytoscape.js](https://js.cytoscape.org)) and `JointJsBackend` ([JointJS](https://www.jointjs.com)). The user can drag the boxes, zoom and pan. `VizEngine` has the new `D3`, `Cytoscape` and `JointJs` values, and `render_html_with_engine` writes the page ([#990](https://github.com/rudof-project/rudof/issues/990)).
+- `rudof_lib`, `rudof_cli`, `pyrudof`, `rudof_wasm`: the new `html` result format of `data` and `shex`, and the `html` result format of `convert` with the `uml` mode, write an interactive diagram. `--viz-engine d3`, `cytoscape` or `jointjs` selects the library. The default is `d3` for `html` and `plantuml` for `svg` and `png`. This also works in `rudof shell`. Python has the new `VizEngine` enum and a `viz_engine` argument in `serialize_data`, `serialize_current_shex` and `convert_schemas`. WebAssembly has a `vizEngine` argument in `serializeData`, `serializeCurrentShex` and `convertSchemas` ([#990](https://github.com/rudof-project/rudof/issues/990)).
 ### Fixed
 ### Changed
 ### Removed
 -->
 
 ## [Unreleased]
+### Added
+- `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`: `html` data also gives the RDF of the JSON-LD `<script>` elements of the page. `html_extraction` and `--html-extract` take `microdata`, `rdfa`, `jsonld` or `any`. The default is `any`, which merges the three in one graph ([#986](https://github.com/rudof-project/rudof/issues/986)).
+- `rudof_jsonld`: a new crate and command line tool that extract RDF from the JSON-LD `<script>` elements of HTML documents. It follows the HTML content algorithms of JSON-LD 1.1, and passes the HTML tests of the JSON-LD test suite. It writes into any `BuildRDF` graph of `rudof_rdf` ([#986](https://github.com/rudof-project/rudof/issues/986)).
+- `rudof_microdata`: a new crate and command line tool that extract RDF from the microdata in HTML documents. It follows the W3C [Microdata to RDF](https://w3c.github.io/microdata-rdf/) specification and passes its test suite. It writes into any `BuildRDF` graph of `rudof_rdf` ([#983](https://github.com/rudof-project/rudof/issues/983)).
+- `rudof_rdfa`: a new crate and command line tool that extract RDF from the RDFa in HTML documents. It follows RDFa Core 1.1 and HTML+RDFa 1.1, and passes the tests of the RDFa test suite for HTML5. It writes into any `BuildRDF` graph of `rudof_rdf` ([#984](https://github.com/rudof-project/rudof/issues/984)).
+- `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`: `html` data also gives the RDF of the RDFa in the page. By default, rudof merges the microdata and the RDFa in one graph. The `[rdf] html_extraction` key of the configuration selects the RDF to read. The `--html-extract` option, `LoadDataBuilder::with_html_extraction`, the `html_extraction` argument of `read_data` in Python and the `html_extraction` parameter of the MCP tool override it for one load ([#984](https://github.com/rudof-project/rudof/issues/984)).
+- `rudof_rdf`: `XsdVocab` has the `xsd:time`, `xsd:gYearMonth`, `xsd:gYear` and `xsd:duration` datatypes ([#983](https://github.com/rudof-project/rudof/issues/983)).
+- `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the `html` data format reads the RDF of the microdata in HTML pages. Validation, queries and the other data commands use this data in the same way as other RDF data. This also works in `rudof shell`. When rudof dereferences a URI that returns `text/html`, it reads the microdata of the page ([#983](https://github.com/rudof-project/rudof/issues/983)).
+
+
+### Fixed
+- `rudof_rdf`: JSON-LD data now resolves relative IRIs, such as `"@id": ""`, against the base IRI. Before, rudof ignored the base and dropped the triples with relative IRIs ([#986](https://github.com/rudof-project/rudof/issues/986)).
+
 ### Changed
+- README: new badges for npm and Docker, and links for the planned features ([#975](https://github.com/rudof-project/rudof/issues/975)).
+
+### Removed
+- `shapemap_oxgraph`: an old crate that was not in the workspace ([#975](https://github.com/rudof-project/rudof/issues/975)).
+
+## 0.3.42
+### Fixed
+- `rudof_rdf`: `is_isomorphic` gave random results for RDF 1.2 graphs with blank nodes only in triple terms; it now uses the `is_subgraph` search when the canonical forms are different.
+
+### Changed
+- CI: the GitHub Pages workflow uses `configure-pages` v6, `upload-pages-artifact` v5 and `deploy-pages` v5, because the deploy job did not find the artifact.
+
+## 0.3.41
+### Added
+- `shacl`, `rudof_lib`, `rudof_cli`: SHACL validation writes the valid subgraph and the invalid subgraph with `--valid` and `--invalid`, as ShEx validation does (native engine only) ([#972](https://github.com/rudof-project/rudof/issues/972)).
+- `rudof_wasm`: `validateShex` and `validateShacl` take a `subgraphs` argument, and the report then has `validTriples`, `invalidTriples`, `validSubgraph` and `invalidSubgraph` ([#972](https://github.com/rudof-project/rudof/issues/972)).
+- `pyrudof`: `validate_shex` and `validate_shacl` take `subgraphs=True`, and the report then has `valid_triples`, `invalid_triples`, `serialize_valid_triples()` and `serialize_invalid_triples()` ([#972](https://github.com/rudof-project/rudof/issues/972)).
+
+### Fixed
+- `pyrudof`: the docstrings of the subgraph properties do not stop the Sphinx docs build.
+- `pgschema`: the build script generates the parsers into `OUT_DIR` instead of `src/`, so the crate builds from a read-only source tree. This fixes the docs.rs builds of `pgschema` and of the crates that depend on it.
+- `rudof_lib`: docs.rs builds the documentation without the `pg-db` feature, which needs a prebuilt library that docs.rs cannot download.
+- `rudof_cli`: "Ouput" typo in the help of `--result-format`.
+- 
+### Changed
+- `rudof_mcp`: no longer enables the `pg-db` feature of `rudof_lib`, which the server does not use.
+- Documentation: the user manual has a new structure, for users only. Contributor and design documentation moved to `dev-docs/`, and the internals of each crate to its README. Every crate has a README with the same structure.
 - `shape_path`, `shex_ast`, `shex_validation`, `rudof_lib`: ShExPath moved from `shex_ast` to the new `shape_path` crate, with no change in behaviour ([#969](https://github.com/rudof-project/rudof/issues/969)). `shape_path` does not depend on `shex_ast`, and `shex_ast::shexpath` re-exports it, so `shex_ast::shexpath::*` keeps working. `ShExJDocument::new(&Schema)` is now `shex_ast::shexpath::shexj_document(&Schema)`, and `ShExJDocument::from_value` makes a document from any ShExJ value.
+- `shex_ast`: `ShExJDocument::new(&Schema)` is now `shex_ast::shexpath::shexj_document(&Schema)`, and `ShExJDocument::from_value` makes a document from any ShExJ value ([#969](https://github.com/rudof-project/rudof/issues/969)).
 
 ## 0.3.40
 ### Added
@@ -354,7 +397,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Changed
 ### Removed
 
-## 0.3.18 
+## 0.3.18
 ### Fixed
 
 Fix release/artifact builds broken by the lbug dependency
@@ -443,7 +486,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 ## 0.3.10
 ### Added
 - `prefixes` functionality added to shell so one can interatively manage default prefix declarations adding new ones, removing new ones or changing existing ones.
-- Handling multiline input in the shell so it is possible to use the shell to define data, queries or shapes that require multiple lines. 
+- Handling multiline input in the shell so it is possible to use the shell to define data, queries or shapes that require multiple lines.
 
 ### Fixed
 - Fixes issue #730: exponential ShEx validation time on nested/chained shapes. `Engine::prove` now memoizes `(node, shape)` proof results across recursive calls, so each pair is proved at most once instead of once per path. Proofs that assumed a pair still being proved higher up the recursion stack are excluded from the cache, so validation results are unchanged.
@@ -454,7 +497,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 
 ### Removed
 
-## 0.3.9 
+## 0.3.9
 
 ### Added
 - Added `rudof shell`, an interactive REPL that keeps loaded data/schema/etc. across commands, with `endpoint` and `reset` built-in commands.
@@ -493,7 +536,7 @@ The comments below gather changes between 0.3.14 and 0.3.17.
 - Fixed ShEx validation output (#733, #734)
 - Fixes non-deterministic behavior of SHACL negative cycles detection (#735)
 ### Changed
-- Solves issue #721. Change the behaviour with recursive shapes in SHACL to give an error. 
+- Solves issue #721. Change the behaviour with recursive shapes in SHACL to give an error.
   In the future we should attempt recursive shapes with non-negative cycles and use least-fixpoint semantics as suggested in the paper.
 
 ### Removed
@@ -559,7 +602,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 
 ## v0.2.19
 ### Added
-- #624: Allow prefixes when converting to turtle issue 
+- #624: Allow prefixes when converting to turtle issue
 - #645: Implement ^ inverse in ShEx validator
 - #635: Add IriNormalizationMode with lax/strict parsing
 - #585: Implement the inverval algorithm for optimal RBE checking
@@ -598,7 +641,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 ### Fixed
 - Solves issue #584 by changing `InputSpec` and allowing three different behaviours:
     - Function `InputSpec::str(...)` can be used to create a plain string
-    - Function `parse_from_str` can be used to get an `InputSpec` from a string. It has a new parameter `allow_plain_str` which if `false` will complain if the file doesn't exist, and if `true` allows a plain string. 
+    - Function `parse_from_str` can be used to get an `InputSpec` from a string. It has a new parameter `allow_plain_str` which if `false` will complain if the file doesn't exist, and if `true` allows a plain string.
     - Implements `FromStr` assuming but not allowing plain strings to avoid confusing errors.
 
 ## v0.2.15
@@ -618,7 +661,7 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 - Problem with MCP panicking, issue #604
 
 ### Changed
-- Unified `shacl_ast`, `shacl_ir`, `shacl_rdf` and `shacl_validation` crates into a single `shacl` crate 
+- Unified `shacl_ast`, `shacl_ir`, `shacl_rdf` and `shacl_validation` crates into a single `shacl` crate
 
 ## v0.2.12
 
@@ -679,10 +722,10 @@ Tests for stats on rudof_generate and upgrade stats.json with the information of
 - Added support to visualizing more comples Shapes wihch can have references in ShEx and DCTAP
 
 ### Fixed
-- Small error in DCTAP with prefix maps in value shapes 
+- Small error in DCTAP with prefix maps in value shapes
 - Removed 2 unwraps in convert that panicked when the formats to convert to ShEx were wrong
 
-## v0.2.7 
+## v0.2.7
 
 ### Fixed
 - Removed unneeded dependency on `rust_decimal_macros` from `rudof_rdf`
@@ -708,7 +751,7 @@ Also fixed an issue related #516 to remove an openssl dependency.
 
 ## v0.2.5
 
-### Fixed 
+### Fixed
 
 Repaires Jobs for macos publishing
 
@@ -732,7 +775,7 @@ Change in docker publishing artifact so it works. Issue: https://github.com/rudo
 ### Changed
 - Shapemaps allow an optional trailing comma instead, [issue 501](https://github.com/rudof-project/rudof/issues/501)
 
-## v0.2.0 
+## v0.2.0
 
 We created a new minor release 0.2.0 to reset the number (0.1.149) and to reflect that this is the first release contains several contributions from 2 new core developers: @samuel-bustamante and @algarfer
 

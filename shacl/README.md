@@ -1,32 +1,54 @@
-# SHACL
+# shacl
 
-[SHACL](https://www.w3.org/TR/shacl/) implementation in Rust.
+[![crates.io](https://img.shields.io/crates/v/shacl.svg)](https://crates.io/crates/shacl)
+[![docs.rs](https://img.shields.io/docsrs/shacl)](https://docs.rs/shacl)
 
-This project started as a re-implementation in Rust of [SHACL-s](https://github.com/weso/shacl-s).
+A [SHACL](https://www.w3.org/TR/shacl/) (Shapes Constraint Language) validator for RDF data. The crate reads SHACL shapes graphs, compiles them, and validates RDF data in memory or on a SPARQL endpoint.
 
-## Validation modes
+The project started as a Rust version of [SHACL-s](https://github.com/weso/shacl-s). It is part of [rudof](https://github.com/rudof-project/rudof).
 
-The crate exposes two engines selected via `ShaclValidationMode`:
-
-- **`Native`** — designed for in-memory graphs. Constraints are evaluated with Rust
-  logic. When the `sparql` Cargo feature is enabled, inline `sh:sparql`
-  (SHACL-SPARQL) constraints are routed to the SPARQL execution path so that in-memory
-  validation validates them as well. A `SERVICE` clause in such a constraint only reaches
-  the endpoint it names with the `http-client` Cargo feature (native only, off by default).
-  This is the recommended mode whenever the data already lives in the process.
-
-- **`Sparql`** — designed for validating against a remote SPARQL endpoint. Every
-  constraint is translated to SPARQL queries (`SELECT`/`ASK`). Use this mode when
-  the data graph cannot be loaded in-memory; pick `Native` otherwise. This is only available
-  with the `shacl` Rust feature.
-
-## Configuration for tests
-
-The tests depend on the [shacl-testsuite](https://w3c.github.io/data-shapes/data-shapes-test-suite/) which is available as a git submodule. In order to run tests it is necessary to run in the root folder of rudof:
+## Installation
 
 ```sh
- git submodule update --init --recursive 
+cargo add shacl
 ```
 
+| Feature | Default | Description |
+| --- | --- | --- |
+| `sparql` | yes | SHACL-SPARQL constraints and the `Sparql` validation mode. |
+| `http-client` | no | Lets a `SERVICE` clause in an in-memory SHACL-SPARQL constraint reach the remote endpoint that it names. Native targets only. |
 
+## Usage
 
+Most users run SHACL validation through [`rudof_lib`](https://crates.io/crates/rudof_lib) or the `rudof shacl-validate` command. The [shacl-validate page](https://rudof-project.github.io/rudof/cli_usage/shacl_validate.html) of the user manual describes the command.
+
+The crate has two validation engines. `ShaclValidationMode` selects one of them:
+
+- `Native` is for in-memory graphs. Rust code evaluates the constraints. With the `sparql` feature, this mode also validates inline `sh:sparql` constraints. If the data is already in the process, use this mode.
+- `Sparql` is for a remote SPARQL endpoint. The engine translates each constraint to SPARQL `SELECT` or `ASK` queries. If you cannot load the data graph in memory, use this mode. It needs the `sparql` feature.
+
+## Documentation
+
+See the [API reference](https://docs.rs/shacl) for all public types and functions.
+
+## Internals
+
+| Module | Content |
+| --- | --- |
+| `ast` | The abstract syntax of SHACL shapes. |
+| `rdf` | Reads and writes shapes graphs as RDF. |
+| `ir` | The compiled internal representation that the validator uses. |
+| `validator` | The two engines, the validation report and the subgraph tracking. |
+| `types` | Shared types. |
+
+The tests use the [W3C SHACL test suite](https://w3c.github.io/data-shapes/data-shapes-test-suite/), which is a git submodule. Before you run the tests, run this command in the repository root:
+
+```sh
+git submodule update --init --recursive
+```
+
+The [`shacl_testsuite`](https://github.com/rudof-project/rudof/tree/master/shacl_testsuite) crate runs the full W3C manifests.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

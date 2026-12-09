@@ -1,4 +1,4 @@
-# rudof emacs bindings
+# emacs-rudof
 
 An [Emacs dynamic module](https://www.gnu.org/software/emacs/manual/html_node/elisp/Dynamic-Modules.html)
 exposing rudof's ShEx conformance validation to Emacs Lisp, built with the
@@ -18,10 +18,14 @@ matches whichever one your build produces).
 
 The module exposes a *stateful* API: `rudof-new` creates an opaque
 handle (a `user-ptr`) threaded through every other function as their first
-argument, mirroring `bindings/python/src/pyrudof_lib.rs`'s own `read_data`/
-`read_shex`/`read_shapemap`/`validate_shex` shape. Nothing about the
+argument, with the same `read_data`/`read_shex`/`read_shapemap`/`validate_shex`
+shape as the Python bindings (`bindings/python/src/api/`). Nothing about the
 loaded schema/data/ShapeMap is ever represented in Lisp -- only the handle
 is, plus the final, flattened validation-result triples.
+
+The module provides the Emacs feature `rudof-dyn`. Load it with `module-load`.
+To use `(require 'rudof-dyn)` instead, copy or link the library to a folder on
+`load-path` with the name `rudof-dyn` and the extension of `module-file-suffix`.
 
 ```emacs-lisp
 (module-load "/path/to/target/release/libemacs_rudof.dylib")
@@ -52,7 +56,8 @@ validation-setup failure (bad format
 name, unparsable schema/data/ShapeMap, nothing loaded yet, etc.).
 
 Format arguments accept the same names as the `rudof` CLI (e.g.
-`"turtle"`/`"ntriples"`/`"jsonld"` for RDF data, `"shexc"`/`"shexj"` for
+`"turtle"`/`"ntriples"`/`"jsonld"` for RDF data, `"html"` for the microdata of an
+HTML page, `"shexc"`/`"shexj"` for
 ShEx schemas, `"compact"` for ShapeMaps); passing `nil` uses each one's
 own default (see each function's doc comment in `src/validate.rs`).
 
@@ -112,3 +117,7 @@ shared library; `module-load` instead expects a library implementing
 Emacs's own `emacs-module` ABI. The `emacs` crate generates that ABI glue
 from ordinary `#[defun]`-annotated Rust functions, so this crate's own code
 is just the validation logic itself (see `src/validate.rs`).
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

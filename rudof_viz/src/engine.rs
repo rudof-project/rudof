@@ -1,4 +1,7 @@
+use crate::backends::cytoscape::CytoscapeBackend;
+use crate::backends::d3::D3Backend;
 use crate::backends::graphviz::GraphVizBackend;
+use crate::backends::jointjs::JointJsBackend;
 use crate::backends::plantuml::PlantUmlBackend;
 use crate::model::Diagram;
 use crate::render::{DiagramRenderer, RenderError};
@@ -14,6 +17,24 @@ pub enum VizEngine {
     PlantUml,
     /// GraphViz, via the `dot` command.
     GraphViz,
+    /// An interactive HTML page drawn with [D3](https://d3js.org).
+    D3,
+    /// An interactive HTML page drawn with [Cytoscape.js](https://js.cytoscape.org).
+    Cytoscape,
+    /// An interactive HTML page drawn with [JointJS](https://www.jointjs.com).
+    JointJs,
+}
+
+impl VizEngine {
+    /// Whether the engine writes an interactive HTML page instead of an image.
+    pub fn is_interactive(&self) -> bool {
+        matches!(self, VizEngine::D3 | VizEngine::Cytoscape | VizEngine::JointJs)
+    }
+
+    /// The engine for an HTML result when the caller doesn't choose one.
+    pub fn default_html() -> VizEngine {
+        VizEngine::D3
+    }
 }
 
 impl Display for VizEngine {
@@ -21,13 +42,18 @@ impl Display for VizEngine {
         match self {
             VizEngine::PlantUml => write!(f, "plantuml"),
             VizEngine::GraphViz => write!(f, "graphviz"),
+            VizEngine::D3 => write!(f, "d3"),
+            VizEngine::Cytoscape => write!(f, "cytoscape"),
+            VizEngine::JointJs => write!(f, "jointjs"),
         }
     }
 }
 
 /// Error returned when parsing an unknown [`VizEngine`] name.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("Unsupported visualization engine: '{engine}'. Valid engines are: 'plantuml', 'graphviz'")]
+#[error(
+    "Unsupported visualization engine: '{engine}'. Valid engines are: 'plantuml', 'graphviz', 'd3', 'cytoscape', 'jointjs'"
+)]
 pub struct UnsupportedVizEngine {
     pub engine: String,
 }
@@ -39,6 +65,9 @@ impl FromStr for VizEngine {
         match s.to_lowercase().as_str() {
             "plantuml" => Ok(VizEngine::PlantUml),
             "graphviz" => Ok(VizEngine::GraphViz),
+            "d3" => Ok(VizEngine::D3),
+            "cytoscape" => Ok(VizEngine::Cytoscape),
+            "jointjs" => Ok(VizEngine::JointJs),
             other => Err(UnsupportedVizEngine {
                 engine: other.to_owned(),
             }),
@@ -46,16 +75,37 @@ impl FromStr for VizEngine {
     }
 }
 
-/// Renders `diagram` to text using `engine`.
+/// Renders `diagram` to text using `engine`: PlantUML or DOT source, or an HTML page for an
+/// interactive engine.
 pub fn render_with_engine<W: Write>(diagram: &Diagram, engine: VizEngine, writer: &mut W) -> Result<(), RenderError> {
     match engine {
         VizEngine::PlantUml => PlantUmlBackend::default().render(diagram, writer),
         VizEngine::GraphViz => GraphVizBackend::default().render(diagram, writer),
+        VizEngine::D3 => D3Backend::default().render(diagram, writer),
+        VizEngine::Cytoscape => CytoscapeBackend::default().render(diagram, writer),
+        VizEngine::JointJs => JointJsBackend::default().render(diagram, writer),
     }
+}
+
+/// Renders `diagram` as a standalone, interactive HTML page using `engine`. Fails with
+/// [`RenderError::NotInteractive`] if `engine` is not interactive (see
+/// [`VizEngine::is_interactive`]). Works on `wasm` too, because no external tool runs.
+pub fn render_html_with_engine<W: Write>(
+    diagram: &Diagram,
+    engine: VizEngine,
+    writer: &mut W,
+) -> Result<(), RenderError> {
+    if !engine.is_interactive() {
+        return Err(RenderError::NotInteractive {
+            engine: engine.to_string(),
+        });
+    }
+    render_with_engine(diagram, engine, writer)
 }
 
 /// Renders `diagram` to an image using `engine`. `plantuml_path` is only consulted when
 /// `engine` is [`VizEngine::PlantUml`] — GraphViz resolves its `dot` executable via `PATH`.
+/// An interactive engine fails with [`RenderError::NoImages`].
 #[cfg(not(target_family = "wasm"))]
 pub fn render_image_with_engine<W: Write>(
     diagram: &Diagram,
@@ -69,6 +119,9 @@ pub fn render_image_with_engine<W: Write>(
     match engine {
         VizEngine::PlantUml => PlantUmlBackend::new(plantuml_path).render_image(diagram, format, writer),
         VizEngine::GraphViz => GraphVizBackend::default().render_image(diagram, format, writer),
+        VizEngine::D3 | VizEngine::Cytoscape | VizEngine::JointJs => Err(RenderError::NoImages {
+            engine: engine.to_string(),
+        }),
     }
 }
 
@@ -84,6 +137,11 @@ pub fn render_image_with_engine<W: Write>(
     _plantuml_path: &std::path::Path,
     _writer: &mut W,
 ) -> Result<(), RenderError> {
+    if engine.is_interactive() {
+        return Err(RenderError::NoImages {
+            engine: engine.to_string(),
+        });
+    }
     Err(RenderError::ExternalToolUnavailable {
         tool: engine.to_string(),
         error: "external tools can't be run on wasm".to_string(),
@@ -93,6 +151,7 @@ pub fn render_image_with_engine<W: Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{BoxId, DiagramBox, Shape};
 
     #[test]
     fn default_is_plantuml() {
@@ -106,6 +165,85 @@ mod tests {
         assert_eq!("graphviz".parse::<VizEngine>().unwrap(), VizEngine::GraphViz);
         assert_eq!(VizEngine::PlantUml.to_string(), "plantuml");
         assert_eq!(VizEngine::GraphViz.to_string(), "graphviz");
+    }
+
+    #[test]
+    fn parses_the_interactive_engines() {
+        assert_eq!("d3".parse::<VizEngine>().unwrap(), VizEngine::D3);
+        assert_eq!("Cytoscape".parse::<VizEngine>().unwrap(), VizEngine::Cytoscape);
+        assert_eq!("jointjs".parse::<VizEngine>().unwrap(), VizEngine::JointJs);
+        assert_eq!(VizEngine::D3.to_string(), "d3");
+        assert_eq!(VizEngine::Cytoscape.to_string(), "cytoscape");
+        assert_eq!(VizEngine::JointJs.to_string(), "jointjs");
+    }
+
+    #[test]
+    fn only_the_web_engines_are_interactive() {
+        assert!(VizEngine::D3.is_interactive());
+        assert!(VizEngine::Cytoscape.is_interactive());
+        assert!(VizEngine::JointJs.is_interactive());
+        assert!(!VizEngine::PlantUml.is_interactive());
+        assert!(!VizEngine::GraphViz.is_interactive());
+    }
+
+    #[test]
+    fn default_html_engine_is_d3() {
+        assert_eq!(VizEngine::default_html(), VizEngine::D3);
+    }
+
+    fn one_box_diagram() -> Diagram {
+        let mut diagram = Diagram::new();
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
+        diagram
+    }
+
+    #[test]
+    fn renders_html_with_each_interactive_engine() {
+        for (engine, library) in [
+            (VizEngine::D3, "d3"),
+            (VizEngine::Cytoscape, "cytoscape"),
+            (VizEngine::JointJs, "joint"),
+        ] {
+            let mut out = Vec::new();
+            render_html_with_engine(&one_box_diagram(), engine, &mut out).unwrap();
+            let html = String::from_utf8(out).unwrap();
+            assert!(html.starts_with("<!DOCTYPE html>"), "{engine}");
+            assert!(html.contains(&format!("/{library}")), "{engine} doesn't load {library}");
+        }
+    }
+
+    #[test]
+    fn rejects_html_with_an_engine_that_is_not_interactive() {
+        let mut out = Vec::new();
+        let err = render_html_with_engine(&one_box_diagram(), VizEngine::PlantUml, &mut out).unwrap_err();
+        assert!(
+            matches!(err, RenderError::NotInteractive { ref engine } if engine == "plantuml"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn rejects_images_with_an_interactive_engine() {
+        let mut out = Vec::new();
+        let err = render_image_with_engine(
+            &one_box_diagram(),
+            crate::render::ImageFormat::Svg,
+            VizEngine::Cytoscape,
+            std::path::Path::new("plantuml.jar"),
+            &mut out,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, RenderError::NoImages { ref engine } if engine == "cytoscape"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn render_with_engine_writes_the_page_of_an_interactive_engine() {
+        let mut out = Vec::new();
+        render_with_engine(&one_box_diagram(), VizEngine::JointJs, &mut out).unwrap();
+        assert!(String::from_utf8(out).unwrap().contains("joint.dia.Paper"));
     }
 
     #[test]

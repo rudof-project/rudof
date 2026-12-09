@@ -2,7 +2,7 @@
 name = "rdf_config"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Reader and serializer for DBCLS rdf-config documents"
 edition.workspace = true
 license.workspace = true
 documentation = "https://docs.rs/rdf_config"

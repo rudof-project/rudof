@@ -35,4 +35,4 @@ flake.nix               @algarfer
 /SECURITY.md             @labra
 /.github/labels.yml      @labra
 /.github/ISSUE_TEMPLATE/ @labra
-/docs/src/contributing/  @labra
+/dev-docs/contributing/  @labra

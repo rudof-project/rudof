@@ -2,7 +2,7 @@
 name = "shapes_comparator"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Comparison of shapes across ShEx, SHACL and other languages"
 edition.workspace = true
 license.workspace = true
 documentation = "https://docs.rs/shapes_comparator"

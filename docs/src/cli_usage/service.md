@@ -1,11 +1,13 @@
-# service: Get information about a SPARQL endpoint service
+# rudof service
 
-This command can be used to get information from the service description provided by a SPARQL endpoint. It is based on the [SPARQL 1.1 Service description vocabulary](https://www.w3.org/TR/sparql11-service-description/) which is W3C recommendation that describes the features that a SPARQL endpoint supports.
+`rudof service` shows the service description of a SPARQL endpoint. A service description uses the [SPARQL 1.1 Service Description](https://www.w3.org/TR/sparql11-service-description/) vocabulary, a W3C recommendation, to describe the features that the endpoint supports.
 
-As an example, to obtain information about Uniprot you can use:
+## Example
+
+Show the service description of UniProt:
 
 ```sh
-❯ rudof service -s https://sparql.uniprot.org/sparql
+$ rudof service -s https://sparql.uniprot.org/sparql
 Service
   endpoint: https://sparql.uniprot.org/sparql
   supportedLanguage: [SPARQL11Query]
@@ -14,18 +16,25 @@ Service
   default_dataset: Dataset: base://#_1
 ```
 
-## Service command options
+With no `--service`, the command shows the service description that is already loaded. This is useful in [`rudof shell`](./shell.md).
 
-The full command options are:
+With `-r mie`, the result is a [MIE](https://crates.io/crates/mie) document that describes the endpoint.
 
-```sh
+## Configuration file
+
+`--config-file` (`-c`) passes a TOML [configuration file](../general/configuration.md). The `base_iri` key sets the base IRI to resolve relative IRIs in the service description.
+
+## Options
+
+```text
+$ rudof service --help
 Show information about SPARQL service
 
 Usage: rudof service [OPTIONS]
 
 Options:
   -s, --service <URL>           SPARQL service URL. If omitted, shows the currently loaded service description
-  -f, --format <FORMAT>         SPARQL service format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
+  -f, --format <FORMAT>         SPARQL service format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
   -r, --result-format <FORMAT>  Output result service format [default: json] [possible values: internal, mie, json]
       --reader-mode <MODE>      RDF Reader mode [default: strict] [possible values: lax, strict]
       --base <IRI>              Base used to resolve relative IRIs in the service description
@@ -34,13 +43,3 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
-
-`--service` is optional: a bare `rudof service` shows the service description already loaded in the current session (relevant inside `rudof shell`).
-
-## Service config file
-
-The parameter `--config-file`  (`-c` in short form) can be used to pass a configuration file in TOML format.
-
-The fields that it can contain are:
-
-- base_iri (IRI): Base IRI to resolve relative IRIs in the service description.

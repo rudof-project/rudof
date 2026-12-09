@@ -1,14 +1,13 @@
-# Run a SPARQL query
+# rudof query
 
 `rudof` has some basic support for SPARQL queries, run with the `query` command. It is possible not only to perform SPARQL queries on SPARQL endpoints, but also on local files. To load and inspect a query without running it, see [`sparql`](./sparql.md).
 
 ## Querying over local files
-
 For querying over local files you need both a SPARQL file and a data graph.
 The idea is that we will apply the SPARQL query over the provided graph.
 For us to do so you just need to use the `query` command.
 
-Let's assume you have the following content in a file called `user.sparql`:
+For example, the file `user.sparql` contains this query:
 
 ```sparql
 prefix : <http://example.org/>
@@ -56,9 +55,7 @@ rudof query -q user.sparql user.ttl
 ```
 
 ## Querying over SPARQL endpoints
-
-It is also possible to run a SPARQL query that obtains its data from a SPARQL endpoint.
-However, the idea is the exact same as in the case above, with the difference that the SPARQL endpoint should be provided by means of the `-e` argument.
+A query can also get its data from a SPARQL endpoint. The command is the same as above, but you give the endpoint with the `-e` argument.
 
 Assuming you have the following content in a file called `wikidata_query.sparql`:
 
@@ -105,24 +102,115 @@ rudof query -q wikidata.sparql -e wikidata
 ```
 
 ## Registered endpoints
-
-`rudof` registers `Wikidata`, `DBpedia` and `UniProt` by default; `-e <NAME>` looks them up by name instead of a full URL, matched case-insensitively (`wikidata`/`Wikidata`/`WikiData` all work). Run `rudof config` to see the full list, including any endpoints added in your own TOML config. Inside `rudof shell`, `endpoint <NAME>` activates one for the rest of the session, see [shell](./shell.md).
-
-## Selecting the RDF backend
-
-By default, local files are loaded into an in-process `memory` graph. Use `--backend` to load data into a QLever Docker container or to route queries to a remote SPARQL endpoint:
-
-```sh
-rudof query -q my.sparql --backend qlever data.ttl
-rudof query -q my.sparql --endpoint https://my.sparql.server/sparql
-```
-
-See the [Backend (`--backend`) reference](./backend.md) for full documentation.
+rudof registers `Wikidata`, `DBpedia` and `UniProt` by default. `-e <NAME>` selects them by name instead of a full URL. The name is not case sensitive: `wikidata`, `Wikidata` and `WikiData` all work. To see the full list, including the endpoints of your own TOML configuration, run `rudof config`. In `rudof shell`, `endpoint <NAME>` activates one for the rest of the session. See [shell](./shell.md).
 
 ## Querying a property graph database with Cypher
+`query` also runs Cypher queries against a connected LadybugDB database, with `--dialect cypher`. See [Querying with Cypher](./connect.md#querying-with-cypher).
 
-`query` also accepts Cypher queries against a connected LadybugDB database via `--dialect cypher` — see [Querying with Cypher](./connect.md#querying-with-cypher).
+## Options
 
-## Related commands
+```text
+$ rudof query --help
+Run SPARQL queries
+
+Usage: rudof query [OPTIONS] [DATA]...
+
+Arguments:
+  [DATA]...
+
+
+Options:
+  -t, --data-format <FORMAT>
+          RDF Data format
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+
+  -b, --base <IRI>
+          Base IRI (used to resolve relative IRIs in RDF data)
+
+      --query-type <TYPE>
+          Query type (SELECT, ASK, CONSTRUCT, DESCRIBE)
+
+          [default: select]
+          [possible values: select, construct, ask, describe]
+
+      --reader-mode <MODE>
+          RDF Reader mode
+
+          [default: strict]
+          [possible values: lax, strict]
+
+  -q, --query <INPUT>
+          Query to run (SPARQL by default, or Cypher with --dialect cypher). If omitted, shows the results of the last query run
+
+      --dialect <DIALECT>
+          Query dialect: sparql (default) | cypher
+
+          Possible values:
+          - sparql: SPARQL, run against the loaded RDF data or a SPARQL endpoint
+          - cypher: Cypher, run against a LadybugDB database (see `rudof connect`)
+
+          [default: sparql]
+
+  -r, --result-format <FORMAT>
+          Result query format
+
+          [default: internal]
+          [possible values: internal, turtle, ntriples, jsonld, json, rdfxml, csv, markdown, asciitable, trig, n3, nquads]
+
+      --db <PATH>
+          Path to the LadybugDB database directory. Only meaningful with `--dialect cypher`
+
+      --connection <FILE>
+          Connection details file written by `rudof connect` (default: .rudof-connection.toml). Only meaningful with `--dialect cypher`
+
+      --read-only
+          Open the database in read-only mode. Only meaningful with `--dialect cypher`
+
+  -c, --config-file <FILE>
+          Config file name
+
+  -o, --output-file <FILE>
+          Output file name, default = terminal
+
+      --force-overwrite
+          Force overwrite to output file if it already exists
+
+      --backend <BACKEND>
+          Choose which backend to load the input into.
+
+          - `memory` (default): parse into an in-process oxrdf::Graph. - `qlever`: launch a local QLever Docker container and index the input on disk. Requires the binary to be built with the `qlever` feature. - `lbug`: the connected LadybugDB property graph database (see `rudof connect`). Accepted here but not yet functional: rudof can derive a property graph from RDF (`load`/`ddl`) but cannot yet read one back out as RDF triples. - `endpoint=<URL_OR_NAME>`: query an external SPARQL endpoint by URL or by the name of an endpoint registered in the TOML config. See also the `--endpoint` / `-e` shortcut.
+
+  -e, --endpoint <URL_OR_NAME>
+          Shortcut for `--backend endpoint=<URL_OR_NAME>`.
+
+          Accepts either a full SPARQL endpoint URL or the name of an endpoint registered in the TOML config. Mutually exclusive with `--backend`.
+
+      --min-request-interval <MS>
+          Minimum milliseconds between two requests to the SPARQL endpoint (-e/--endpoint only); default: the endpoint's configured value, else 1100 for remote hosts and 0 for localhost
+
+      --max-concurrent-requests <N>
+          Maximum requests in flight at once to the SPARQL endpoint (-e/--endpoint only); default 1
+
+      --max-nodes-per-query <N>
+          Maximum nodes fetched per SPARQL query when prefetching a shapemap's nodes (-e/--endpoint only); 1 disables batching; default 20
+
+      --qlever-index-dir <DIR>
+          Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
+
+          Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)
+
+          [possible values: microdata, rdfa, jsonld, any]
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## See also
 
 - [`rudof sparql`](./sparql.md): load and show a SPARQL query without running it
+- [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

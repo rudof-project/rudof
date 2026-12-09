@@ -4,6 +4,7 @@ use crate::{
     error::Result,
     formats::{
         PyReaderMode, PyResultShexValidationFormat, PyShExFormat, PyShExValidationReport, PyShexValidationSortMode,
+        PyVizEngine,
     },
     guard,
     input::InputArg,
@@ -11,7 +12,7 @@ use crate::{
 };
 use pyo3::prelude::*;
 use rudof_lib::errors::RudofError as CoreError;
-use rudof_lib::formats::{DataReaderMode, ResultShExValidationFormat, ShExFormat, ShExValidationSortByMode};
+use rudof_lib::formats::{DataReaderMode, ResultShExValidationFormat, ShExFormat, ShExValidationSortByMode, VizEngine};
 use std::{io::BufWriter, path::PathBuf};
 
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen_derive::gen_stub_pymethods)]
@@ -117,6 +118,9 @@ impl PyRudof {
     ///     show_schema (bool, optional): Include the schema itself.
     ///     show_time (bool, optional): Include elapsed time.
     ///     format (ShExFormat, optional): Output format. Defaults to ``ShExFormat.ShExC``.
+    ///     viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
+    ///         ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
+    ///         ``VizEngine.D3`` for ``Html``.
     ///
     /// Returns:
     ///     str: Serialized ShEx schema.
@@ -124,7 +128,7 @@ impl PyRudof {
     /// Raises:
     ///     ShExError: If no schema is loaded or serialization fails.
     #[pyo3(signature = (shape_label = None, show_dependencies = None, show_statistics = None,
-                        show_schema = None, show_time = None, format = None))]
+                        show_schema = None, show_time = None, format = None, viz_engine = None))]
     fn serialize_current_shex(
         &self,
         py: Python<'_>,
@@ -134,14 +138,19 @@ impl PyRudof {
         show_schema: Option<bool>,
         show_time: Option<bool>,
         format: Option<&PyShExFormat>,
+        viz_engine: Option<&PyVizEngine>,
     ) -> Result<String> {
         let format: Option<ShExFormat> = format.map(Into::into);
+        let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
         let shape_label = shape_label.map(str::to_owned);
 
         output::capture_string_detached(py, move |w| {
             let mut s = self.inner.serialize_shex_schema(w);
             if let Some(f) = &format {
                 s = s.with_result_shex_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             if let Some(l) = &shape_label {
                 s = s.with_shape(l);

@@ -2,8 +2,8 @@
 name = "rudof_rdf"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
-documentation = "https://docs.rs/rdf"
+description = "RDF model, parsers, serializers, SPARQL endpoints and backends for rudof"
+documentation = "https://docs.rs/rudof_rdf"
 edition.workspace = true
 license.workspace = true
 homepage.workspace = true

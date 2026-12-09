@@ -40,6 +40,8 @@ pyenum! {
         Svg      => Svg,
         /// PNG - Portable Network Graphics image.
         Png      => Png,
+        /// HTML - interactive UML diagram page, drawn with the selected ``VizEngine``.
+        Html     => Html,
         /// Binary - precompiled schema cache.
         Binary   => Binary,
     }

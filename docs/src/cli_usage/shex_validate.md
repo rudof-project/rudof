@@ -1,9 +1,8 @@
-# shex-validate
+# rudof shex-validate
 
 This command can be used to validate RDF data using ShEx. This is a specific command for ShEx.
 
 ## Examples
-
 ### Validate data using a ShEx schema and ShapeMap
 
 ```sh
@@ -54,27 +53,21 @@ result is a tree:
     └── property schema:name: Datatype error: ... (at @:User~schema:name)   <- why the value fails
 ```
 
-To write all the details in the table instead, use `--details-layout table`. The last column is
-then `Details`, each result is written in full in its row and wrapped to the width of the
-terminal, and nothing is written below the table. The default is `--details-layout below`.
+To write all the details in the table, use `--details-layout table`. The last column is then `Details`. Each result is written in full in its row, wrapped to the width of the terminal, and nothing comes after the table. The default is `--details-layout below`.
 
 ```sh
 rudof shex-validate -s examples/user.shex -m examples/user.sm --details-layout table examples/user.ttl
 ```
 
 Each line that names a triple constraint ends with `(at PATH)`. `PATH` is the
-[ShExPath](../using-rudof/shexpath.md) of the triple constraint in the schema, for example
+[ShExPath](../guides/shexpath.md) of the triple constraint in the schema, for example
 `@:User~schema:name`. Give the path to [`shex-path`](shex_path.md) to see the constraint:
 
 ```sh
 rudof shex-path -s examples/user.shex -p "@:User~schema:name"
 ```
 
-If a shape has more than one triple constraint on the same predicate, the line also says which one
-fails, for example `(2nd :code constraint, at @:Product~:code/self::[1])`. A triple constraint with
-a label is named by its label, for example `$:knowsLabel`. An anonymous shape, such as the shape
-inside a triple constraint or a branch of an `OR`, is named by its path, for example
-`@:Order~:item/valueExpr` or `@:Contact/shapeExprs/*[0]`.
+If a shape has more than one triple constraint on the same predicate, the line also tells which one fails, for example `(2nd :code constraint, at @:Product~:code/self::[1])`. A triple constraint with a label is named by its label, for example `$:knowsLabel`. An anonymous shape is named by its path. For example, the shape inside a triple constraint can be `@:Order~:item/valueExpr`, and a branch of an `OR` can be `@:Contact/shapeExprs/*[0]`.
 
 The `json` result format gives the same text in the `error` of each entry of `appInfo.info`. Each
 entry also has two more fields:
@@ -133,7 +126,8 @@ Valid triples: 9
 Invalid triples: 0
 ```
 
-> **Note:** `--validated-graph` and `--validated-graph-format` are the old names of `--visited` and `--visited-format`. You can continue to use the old names.
+> [!NOTE]
+> `--validated-graph` and `--validated-graph-format` are the old names of `--visited` and `--visited-format`. You can continue to use the old names.
 
 ### Extract the valid and invalid subgraphs
 
@@ -195,16 +189,15 @@ The file `invalid.nt` contains the two names of Bob:
 <http://example.org/bob> <http://example.org/name> "Robert" .
 ```
 
-These options are also available in the [shell](shell.md). This command uses the data and the schema that the shell has loaded:
+These options also work in the [shell](shell.md). There, this command uses the data and the schema that the shell loaded:
 
 ```sh
 rudof> shex-validate -m map.sm --statistics --valid valid.ttl --invalid invalid.ttl
 ```
 
 ## Precompiled schemas
-
 For workloads that validate against the same schema many times the AST to IR compilation step can be
-done once and cached to a file. See the [precompiled ShEx schemas how-to](../using-rudof/precompiled-shex-schemas.md)
+done once and cached to a file. See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)
 for the full workflow.
 
 ### Loading a precompiled cache
@@ -219,9 +212,7 @@ rudof shex-validate \
   examples/user.ttl
 ```
 
-Equivalently, `binary` is a regular value of `-f`/`--schema-format`, so
-`-s`/`--schema` also loads a cache when paired with it -- no dedicated flag
-needed:
+`binary` is also a normal value of `-f`/`--schema-format`. So `-s`/`--schema` with it also loads a cache, with no special option:
 
 ```sh
 rudof shex-validate \
@@ -244,8 +235,7 @@ rudof shex-validate \
 ```
 
 ## External-shape resolvers
-
-A ShEx schema may declare a shape as `EXTERNAL`, meaning the definition lives outside the schema and is resolved by an implementation-defined mechanism. By default `rudof` rejects every `EXTERNAL` shape via the built-in `reject-all` resolver, so validation against an unsubstituted external shape always fails.
+A ShEx schema can declare a shape as `EXTERNAL`. Its definition is outside the schema, and the implementation decides how to resolve it. By default, rudof rejects every `EXTERNAL` shape with the built-in `reject-all` resolver. So the validation against an external shape without a replacement always fails.
 
 Without any resolver, `:alice` already fails because `:Address` is rejected outright:
 
@@ -264,7 +254,7 @@ $ rudof shex-validate -s examples/person.shex -n "http://example.org/alice" -l "
       └── resolver reject-all rejected EXTERNAL shape :Address: no resolver supplied a definition
 ```
 
-Use `--external-resolver` (repeatable) to install resolvers that substitute or judge `EXTERNAL` shapes. Resolvers are applied in the order they appear on the command line (the most recently registered is consulted first, and the default `reject-all` always sits at the tail of the chain).
+Use `--external-resolver` to add resolvers that replace or judge `EXTERNAL` shapes. You can repeat it. rudof asks the most recently added resolver first. The default `reject-all` resolver is always last.
 
 ### Listing the available resolver kinds
 
@@ -281,7 +271,7 @@ When `--list-external-resolvers` is set, the other arguments (including `--schem
 
 ### `schema:<path>`
 
-The `schema` resolver loads a separate ShEx file and, during AST→IR compilation, replaces any `EXTERNAL` shape declaration in the main schema with the matching definition from the file.
+The `schema` resolver loads a separate ShEx file. During the compilation from AST to IR, it replaces each `EXTERNAL` shape declaration of the main schema with the matching definition from that file.
 
 With the externs file plugged in, `:alice` validates and `:bob` still fails because his address is missing `:city`:
 
@@ -319,7 +309,6 @@ Error: ShEx error: Invalid external-shape resolver spec 'bogus': Unknown externa
 ```
 
 ## IRI normalization modes
-
 The `--node` and `--shape-label` values are parsed as ShapeMap selectors, which normally require IRIs to be enclosed in angle brackets (`<http://example.org/Alice>`). `rudof` supports two modes to control how plain strings are handled.
 
 ### Lax mode (default)
@@ -332,7 +321,7 @@ rudof shex-validate -s schema.shex -n "http://example.org/a" -l "http://example.
 rudof shex-validate -s schema.shex -n "<http://example.org/a>" -l "<http://example.org/User>" data.ttl
 ```
 
-**Limitations.** The `://` heuristic will fail for IRIs that do not contain `://` (URNs, `mailto:`, `data:` URIs) and may mis-classify a prefixed local name that happens to contain `://`. See [IRI normalization internals](../internals/iri-normalization.md) for details and planned improvements.
+Limitations: the `://` rule does not recognize IRIs without `://`, such as URNs, `mailto:` and `data:` IRIs. It can also take a prefixed name that contains `://` for an IRI. See [IRI normalization](../guides/iri-normalization.md).
 
 ### Strict mode
 
@@ -347,9 +336,14 @@ rudof shex-validate -s schema.shex \
 
 Use strict mode in automated pipelines or when the data contains non-`http` IRI schemes.
 
-## Usage
+## Wikibase endpoints
 
-```sh
+For a Wikibase endpoint (Wikidata, MaRDI and others), `--strategy dereference` is an alternative to SPARQL. It fetches the IRI of each node directly over HTTP. See [Alternative endpoint access](../guides/backends.md#alternative-endpoint-access---strategy-wikibase-instances) in the RDF backends guide.
+
+## Options
+
+```text
+$ rudof shex-validate --help
 Validate RDF using ShEx schemas
 
 Usage: rudof shex-validate [OPTIONS] [DATA]...
@@ -357,48 +351,171 @@ Usage: rudof shex-validate [OPTIONS] [DATA]...
 Arguments:
   [DATA]...
 
+
 Options:
-  -s, --schema <INPUT>            Schema file name, URI or - (for stdin). If omitted, reuses the currently loaded schema
-      --compiled-schema <FILE>    Precompiled ShEx SchemaIR cache file.
-      --compile-to <FILE>         Compile the ShEx schema and write the precompiled SchemaIR cache to FILE.
-  -f, --schema-format <FORMAT>    ShEx Schema format [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
-  -m, --shapemap <INPUT>          ShapeMap
-      --shapemap-format <FORMAT>  ShapeMap format [possible values: compact, internal, json, details, csv]
-  -n, --node <NODE>               Node to validate
-      --sort_by <SORT_MODE>       Sort result by (default = node) [default: node] [possible values: node, shape, status, details]
-  -l, --shape-label <LABEL>       shape label (default = START)
-  -t, --data-format <FORMAT>      RDF Data format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
-      --base-schema <IRI>         Base Schema (used to resolve relative IRIs in Schema)
-      --base-data <IRI>           Base RDF Data IRI (used to resolve relative IRIs in RDF data)
-      --reader-mode <MODE>        RDF Reader mode [default: strict] [possible values: lax, strict]
-  -r, --result-format <FORMAT>    Ouput result format [default: details] [possible values: details, turtle, ntriples, rdfxml, trig, n3, nquads, compact, json, csv]
-      --details-layout <LAYOUT>   Where the details result format writes the details of each result: 'below' (default) writes a summary in each row and the details below the table, 'table' writes all the details in the table [default: below] [possible values: below, table]
-      --map-state <FILE>          MapState file name
-      --strict-iris               Require <> brackets around IRIs (strict mode). By default bare http://… IRIs are accepted (lax mode).
-      --strategy <STRATEGY>       How -e/--endpoint answers lookups [default: sparql] [possible values: sparql, dereference]
-      --external-resolver <SPEC>  External-shape resolver spec. Repeatable. Syntax: <kind>[:<arg>]. Built-in kinds: 'reject-all', 'schema:<path>'. Use --list-external-resolvers to enumerate.
-      --list-external-resolvers   Print the available external-shape resolver kinds and exit
-      --show-intermediate-results Print each (node, shape) result as soon as it's computed, instead of only the final report
-      --statistics                Show the number of triples that the validation reads, the number of distinct triples, and the number of valid and invalid triples
-      --visited <FILE>            Write all the triples that the validation reads to FILE
-      --visited-format <FORMAT>   RDF format of the --visited file [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
-      --valid <FILE>              Write the valid subgraph to FILE: the triples that the conformant node/shape pairs match
-      --valid-format <FORMAT>     RDF format of the --valid file [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
-      --invalid <FILE>            Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid
-      --invalid-format <FORMAT>   RDF format of the --invalid file [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg]
-  -c, --config-file <FILE>        Config file name
-  -o, --output-file <FILE>        Output file name, default = terminal
-      --force-overwrite           Force overwrite to output file if it already exists
-  -h, --help                      Print help
+  -s, --schema <INPUT>
+          Schema file name, URI or - (for stdin). If omitted, reuses the currently loaded schema
+
+      --compiled-schema <FILE>
+          Precompiled ShEx SchemaIR cache file.
+
+      --compile-to <FILE>
+          Compile the ShEx schema and write the precompiled SchemaIR cache to FILE.
+
+  -f, --schema-format <FORMAT>
+          ShEx Schema format
+
+          [default: shexc]
+          [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
+
+  -m, --shapemap <INPUT>
+          ShapeMap
+
+      --shapemap-format <FORMAT>
+          ShapeMap format
+
+          [possible values: compact, internal, json, details, csv]
+
+  -n, --node <NODE>
+          Node to validate
+
+      --sort_by <SORT_MODE>
+          Sort result by (default = node)
+
+          [default: node]
+          [possible values: node, shape, status, details]
+
+  -l, --shape-label <LABEL>
+          shape label (default = START)
+
+  -t, --data-format <FORMAT>
+          RDF Data format
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+
+      --base-schema <IRI>
+          Base Schema (used to resolve relative IRIs in Schema)
+
+      --base-data <IRI>
+          Base RDF Data IRI (used to resolve relative IRIs in RDF data)
+
+      --reader-mode <MODE>
+          RDF Reader mode
+
+          [default: strict]
+          [possible values: lax, strict]
+
+  -r, --result-format <FORMAT>
+          Output result format
+
+          [default: details]
+          [possible values: details, turtle, ntriples, rdfxml, trig, n3, nquads, compact, json, csv]
+
+      --details-layout <LAYOUT>
+          Where the details result format writes the details of each result: 'below' (default) writes a summary in each row and the details below the table, 'table' writes all the details in the table
+
+          [default: below]
+          [possible values: below, table]
+
+      --map-state <FILE>
+          MapState file name
+
+      --max-steps <NUMBER>
+          max steps to run during validation
+
+          [default: 1000]
+
+      --strategy <STRATEGY>
+          How -e/--endpoint answers lookups: sparql (default) or dereference. 'dereference' fetches each entity IRI directly over HTTP instead of querying the SPARQL service — useful for Wikibase endpoints like Wikidata or MaRDI, where every entity is itself dereferenceable. No effect without -e/--endpoint.
+
+          [default: sparql]
+          [possible values: sparql, dereference]
+
+      --strict-iris
+          Require <> brackets around IRIs (strict mode). By default bare http://… IRIs are accepted (lax mode).
+
+      --external-resolver <SPEC>
+          External-shape resolver spec. Repeatable. Syntax: <kind>[:<arg>]. Built-in kinds: 'reject-all', 'schema:<path>'. Use --list-external-resolvers to enumerate.
+
+      --list-external-resolvers
+          Print the available external-shape resolver kinds and exit
+
+      --show-intermediate-results
+          Print each (node, shape) result as soon as it's computed, instead of only the final report
+
+      --statistics
+          Show the number of triples that the validation reads, the number of distinct triples, and the number of valid and invalid triples
+
+      --visited <FILE>
+          Write all the triples that the validation reads to FILE
+
+      --visited-format <FORMAT>
+          RDF format of the --visited file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+
+      --valid <FILE>
+          Write the valid subgraph to FILE: the triples that the conformant node/shape pairs match
+
+      --valid-format <FORMAT>
+          RDF format of the --valid file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+
+      --invalid <FILE>
+          Write the invalid subgraph to FILE: the triples that the validation reads and that are not valid
+
+      --invalid-format <FORMAT>
+          RDF format of the --invalid file
+
+          [default: turtle]
+          [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+
+  -c, --config-file <FILE>
+          Config file name
+
+  -o, --output-file <FILE>
+          Output file name, default = terminal
+
+      --force-overwrite
+          Force overwrite to output file if it already exists
+
+      --backend <BACKEND>
+          Choose which backend to load the input into.
+
+          - `memory` (default): parse into an in-process oxrdf::Graph. - `qlever`: launch a local QLever Docker container and index the input on disk. Requires the binary to be built with the `qlever` feature. - `lbug`: the connected LadybugDB property graph database (see `rudof connect`). Accepted here but not yet functional: rudof can derive a property graph from RDF (`load`/`ddl`) but cannot yet read one back out as RDF triples. - `endpoint=<URL_OR_NAME>`: query an external SPARQL endpoint by URL or by the name of an endpoint registered in the TOML config. See also the `--endpoint` / `-e` shortcut.
+
+  -e, --endpoint <URL_OR_NAME>
+          Shortcut for `--backend endpoint=<URL_OR_NAME>`.
+
+          Accepts either a full SPARQL endpoint URL or the name of an endpoint registered in the TOML config. Mutually exclusive with `--backend`.
+
+      --min-request-interval <MS>
+          Minimum milliseconds between two requests to the SPARQL endpoint (-e/--endpoint only); default: the endpoint's configured value, else 1100 for remote hosts and 0 for localhost
+
+      --max-concurrent-requests <N>
+          Maximum requests in flight at once to the SPARQL endpoint (-e/--endpoint only); default 1
+
+      --max-nodes-per-query <N>
+          Maximum nodes fetched per SPARQL query when prefetching a shapemap's nodes (-e/--endpoint only); 1 disables batching; default 20
+
+      --qlever-index-dir <DIR>
+          Directory for the QLever on-disk index, overriding `[rdf.qlever] index_dir` from the TOML config.
+
+          Only meaningful with `--backend qlever`. Naming a directory explicitly is how you find out (and share) where an index lives: pass the same directory again — from this machine or another rudof session pointed at the same path (e.g. a shared/mounted volume) — and the idempotent build step is skipped, going straight to serving. When unset, rudof resolves a per-input fingerprinted path under the platform cache dir and logs it at startup.
+
+      --html-extract <MODE>
+          RDF to read from HTML data: microdata, rdfa, jsonld or any (default: the config, else any)
+
+          [possible values: microdata, rdfa, jsonld, any]
+
+  -h, --help
+          Print help (see a summary with '-h')
 ```
 
-## Selecting the RDF backend
+## See also
 
-By default, validation data is loaded into an in-process `memory` graph. Use `--backend` to switch to a QLever Docker container or a remote SPARQL endpoint:
-
-```sh
-rudof shex-validate -s schema.shex -m shapemap.sm --backend qlever data.ttl
-rudof shex-validate -s schema.shex -m shapemap.sm --endpoint https://my.sparql.server/sparql
-```
-
-See the [RDF backend (`--backend`) reference](./backend.md) for full documentation. For a Wikibase endpoint (Wikidata, MaRDI, …) `--strategy dereference` is an alternative to SPARQL that fetches each node's own IRI directly over HTTP instead — see the "Alternative endpoint access" section on that page.
+- [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

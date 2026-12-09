@@ -2,7 +2,7 @@
 name = "rbe"
 version.workspace = true
 authors.workspace = true
-description.workspace = true
+description = "Regular Bag Expressions, the matching engine of ShEx validation"
 edition.workspace = true
 license.workspace = true
 documentation = "https://docs.rs/rbe"

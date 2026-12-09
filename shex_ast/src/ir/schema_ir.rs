@@ -274,7 +274,7 @@ impl SchemaIR {
     /// role (cf. [`Self::get_main_shape_constraints`]); every other conjunct becomes a
     /// constraint of each alternative. A `Shape` is a bucket, combined with the cross
     /// product of its extends-parents' alternatives. `NodeConstraint`, `ShapeNot` and
-    /// `External` are constraints. See `docs/src/internals/feasibility-model.md` §3.
+    /// `External` are constraints. See `dev-docs/shex/feasibility-model.md` §3.
     pub fn extend_alternatives(&self, idx: &ShapeLabelIdx) -> Vec<ExtendAlternative> {
         let mut path = HashSet::new();
         self.extend_alternatives_rec(idx, &mut path)

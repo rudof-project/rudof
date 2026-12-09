@@ -121,7 +121,7 @@ pub struct ShexValidateArgs {
         long = "result-format",
         value_name = "FORMAT",
         ignore_case = true,
-        help = "Ouput result format",
+        help = "Output result format",
         default_value_t = ResultShExValidationFormatCli::Details
     )]
     pub result_format: ResultShExValidationFormatCli,

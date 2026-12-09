@@ -1,8 +1,9 @@
-# ShEx
+# rudof shex
 
 The command `shex` can be used to obtain information about [ShEx](https://shex.io/) schemas.
 
-> For ShEx validation, you can use the `shex-validate` or `validate` commands
+> [!NOTE]
+> To validate RDF data with ShEx, use the [`shex-validate`](./shex_validate.md) or [`validate`](./validate.md) command.
 
 For executing the examples in this page we assume you have a file called `user.shex` in your folder with the following contents:
 
@@ -27,7 +28,6 @@ curl -o user.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/hea
 ```
 
 ## Information about the ShEx schema
-
 You can obtain information about a ShEx schema using the following command:
 
 ```sh
@@ -35,8 +35,7 @@ rudof shex -s examples/user.shex
 ```
 
 ## Checking if the schema is well formed
-
-In ShEx, there are some [requirements](https://shex.io/shex-semantics/index.html#schema-requirements) that the schemas have to meet before validating. For example, for schemas that have recursive shapes and negations, it is required that there are no cycles with negative references, i.e. the schemas should have stratified negation. An example of a non-stratified schema could be:
+A ShEx schema must meet some [requirements](https://shex.io/shex-semantics/index.html#schema-requirements) before validation. For example, a schema with recursive shapes and negations must have no cycles with negative references. In other words, the negation must be stratified. This schema is not stratified:
 
 ```shex
 prefix :       <http://example.org/>
@@ -54,7 +53,6 @@ Error: ShEx error: Failed to compile ShEx schema: Schema contains negative cycle
 ```
 
 ## Obtaining information about a shape
-
 Sometimes, it can be useful to obtain information about a specific shape in a schema:
 
 ```
@@ -62,11 +60,10 @@ $ rudof shex -s examples/shex/figures.shex -l ":ColouredFigure"
 ```
 
 ## Conversion between ShEx formats
-
 It is possible to use `rudof` to convert between different ShEx formats as:
 
 ```sh
-❯ rudof shex -s examples/user.shex -r shexj
+$ rudof shex -s examples/user.shex -r shexj
 ```
 
 the output will be:
@@ -127,10 +124,10 @@ the output will be:
 }
 ```
 
-A ShEx schema can also be serialized as RDF, using the [ShExR](http://shex.io/shex-semantics/#shexr) vocabulary — pass `-r turtle`, `ntriples`, `rdfxml`, `trig`, `n3` or `nquads`:
+A ShEx schema can also be written as RDF, with the [ShExR](http://shex.io/shex-semantics/#shexr) vocabulary. Use `-r turtle`, `ntriples`, `rdfxml`, `trig`, `n3` or `nquads`:
 
 ```sh
-❯ rudof shex -s examples/person.shex -r turtle
+$ rudof shex -s examples/person.shex -r turtle
 ```
 
 ```turtle
@@ -146,29 +143,32 @@ _:1 a sx:Schema ;
 ...
 ```
 
-The `sx:` prefix (for the ShExR vocabulary itself) is always added, and the schema's own prefixes — here `:` and `xsd:`, from `examples/person.shex`'s own `PREFIX` declarations — are carried over too.
+rudof always adds the `sx:` prefix of the ShExR vocabulary. It also keeps the prefixes of the schema: here `:` and `xsd:`, from the `PREFIX` declarations of `examples/person.shex`.
 
-This works the same way in the shell — `shex examples/person.shex` to load the schema, then `shex -r turtle` to show it as RDF.
+This also works in the shell: `shex examples/person.shex` loads the schema, and then `shex -r turtle` shows it as RDF.
 
 ## Loading a ShEx schema from RDF (ShExR)
-
-The reverse direction also works: `-s`/`--schema` accepts a ShExR-encoded RDF file as input, not just ShExC/ShExJ — pass `-f turtle`, `ntriples`, `rdfxml` or `nquads` (`trig` and `n3` aren't supported as *input* formats yet, only as output):
+The other direction also works. `-s`/`--schema` accepts a ShExR file in RDF as input, not only ShExC or ShExJ. Use `-f turtle`, `ntriples`, `rdfxml` or `nquads`. `trig` and `n3` are output formats only:
 
 ```sh
-❯ rudof shex -s examples/person.shexr.ttl -f turtle -r shexc
+$ rudof shex -s examples/person.shexr.ttl -f turtle -r shexc
 ```
 
-This round-trips with the serialization above — saving the RDF from `rudof shex -s examples/person.shex -r turtle` to a file and loading it back with `-f turtle` reproduces the original schema. This is available everywhere a ShEx schema can be loaded: the CLI, the shell (`shex examples/person.shexr.ttl -f turtle`), the MCP server's `show_shex`/`check_shex` tools, and the Python bindings (`read_shex(path, format=ShExFormat.Turtle)`).
+The two directions give back the original schema. Save the RDF of `rudof shex -s examples/person.shex -r turtle` to a file, and load it again with `-f turtle`. This works everywhere rudof loads a ShEx schema:
+
+- The CLI.
+- The shell: `shex examples/person.shexr.ttl -f turtle`.
+- The `show_shex` and `check_shex` tools of the MCP server.
+- The Python bindings: `read_shex(path, format=ShExFormat.Turtle)`.
 
 ## ShEx visualization (UML diagrams)
-
-`rudof shex -r svg` (or `-r png`, `-r plantuml`) renders the schema as a UML class diagram — the same diagram `rudof convert -m shex -x uml -r svg` produces (see [convert: From ShEx to UML](./convert.md#from-shex-to-uml)), but more direct when the schema is already loaded and you don't need `convert`'s other input formats.
+`rudof shex -r svg` (or `-r png`, `-r plantuml`) draws the schema as a UML class diagram. `rudof convert -m shex -x uml -r svg` gives the same diagram (see [convert: From ShEx to UML](./convert.md#from-shex-to-uml)). `shex` is more direct if the schema is already loaded and you do not need the other input formats of `convert`.
 
 ```sh
 rudof shex -s examples/user.shex -r svg -o user.svg
 ```
 
-`-r plantuml` writes the intermediate PlantUML source instead of rendering an image — useful to inspect or tweak by hand, or to feed to your own PlantUML setup:
+`-r plantuml` writes the PlantUML source instead of an image. Use it to inspect or change the diagram by hand, or to use your own PlantUML installation:
 
 ```sh
 rudof shex -s examples/user.shex -r plantuml -o user.plantuml
@@ -180,16 +180,21 @@ rudof shex -s examples/user.shex -r plantuml -o user.plantuml
 rudof shex -s examples/user.shex -r svg -l :User -o user.svg
 ```
 
-This uses PlantUML by default; pass `--viz-engine graphviz` to render with Graphviz instead. See [convert: Prerequisites](./convert.md#prerequisites) for what each engine needs installed, and [convert: Choosing a visualization engine](./convert.md#choosing-a-visualization-engine):
+The default engine is PlantUML. To use Graphviz, add `--viz-engine graphviz`. See [convert: Prerequisites](./convert.md#prerequisites) for the tools that each engine needs, and [convert: Choosing a visualization engine](./convert.md#choosing-a-visualization-engine):
 
 ```sh
 rudof shex -s examples/user.shex -r svg --viz-engine graphviz -o user.svg
 ```
 
-This also works inside the [shell](./shell.md) — `shex examples/user.shex` to load the schema, then `shex -r svg --viz-engine graphviz -o user.svg`.
+This also works in the [shell](./shell.md): `shex examples/user.shex` loads the schema, and then `shex -r svg --viz-engine graphviz -o user.svg` draws it.
+
+The `html` result format writes the UML diagram as an interactive web page. You can drag the classes with the mouse. `--viz-engine` selects `d3` (the default), `cytoscape` or `jointjs`. See [convert: Interactive diagrams](./convert.md#interactive-diagrams):
+
+```sh
+rudof shex -s examples/user.shex -r html --viz-engine d3 -o user.html
+```
 
 ## ShEx-based validation
-
 It is also possible to use `rudof` to validate ShEx schemas.
 
 As an example, assuming you have the `user.shex` file as in the previous section and the following `user.ttl` file:
@@ -228,11 +233,7 @@ rudof shex-validate --schema user.shex --node :a --shape-label :User user.ttl
 ```
 
 ## Precompiling the schema to a SchemaIR cache
-
-`binary` is a `ShExFormat` like any other (`shexc`, `shexj`, `turtle`, ...):
-it represents the precompiled `SchemaIR` cache. That means the same
-`-s`/`-f`/`-r`/`-o` flags you already use to load and convert a schema also
-compile it and load a compiled cache back, with no dedicated flags needed:
+`binary` is a `ShExFormat` like `shexc`, `shexj` or `turtle`. It is the precompiled `SchemaIR` cache. So the usual `-s`, `-f`, `-r` and `-o` options also compile a schema and load a compiled cache. No special options are necessary:
 
 ```sh
 # Compile: load ShExC, write the compiled cache with -r binary -o.
@@ -257,16 +258,9 @@ rudof shex --compiled-schema user.ircache -r internal --statistics true
 rudof shex-validate -s user.ircache -f binary --shapemap examples/user.sm examples/user.ttl
 ```
 
-Only `-r internal` (and `--statistics`/`--show-dependencies`, which read
-the same `SchemaIR`) work as a *result* format once a schema was loaded
-from `binary` (whichever way) -- other result formats need the parsed
-schema (AST), which the cache doesn't preserve, so they require loading
-the original source with `-s`/`--schema` (or `-f`/`--schema-format` set to
-something other than `binary`) instead. If you don't need any result at
-all -- e.g. just loading the cache to validate against with `shex-validate`,
-or to inspect it another way -- pass `--no-show-schema` to skip the
-default `-r shexc` attempt (which would otherwise fail for the same
-AST-not-cached reason):
+A schema loaded from `binary` supports only `-r internal` as a result format, and `--statistics` and `--show-dependencies`, which read the same `SchemaIR`. The other result formats need the parsed schema (the AST), and the cache does not keep it. For those formats, load the original source with `-s`/`--schema`, or set `-f`/`--schema-format` to a format other than `binary`.
+
+If you need no result, for example to load the cache only for `shex-validate`, add `--no-show-schema`. Otherwise, rudof tries the default `-r shexc` output, which fails for the same reason:
 
 ```sh
 rudof shex -f binary -s user.ircache --no-show-schema
@@ -280,48 +274,18 @@ $ rudof shex -s examples/user.shex -r binary -o user.ircache
 2 shape(s) saved in user.ircache
 ```
 
-The count comes from the compiled `SchemaIR` and includes `start` if the
-schema declares one (alongside every named shape), which is why it can be
-one higher than the number of shape declarations you wrote by hand.
+The count comes from the compiled `SchemaIR`. It includes `start` if the schema declares it, next to each named shape. So it can be one more than the number of shape declarations in the file.
 
-See the [precompiled ShEx schemas how-to](../using-rudof/precompiled-shex-schemas.md)
+See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)
 for the full compile - validate workflow.
 
 ## ShEx command
-
 The general format of the ShEx subcommand is:
 
-```sh
-❯ rudof shex --help
-Show information about ShEx schemas
-
-Usage: rudof shex [OPTIONS]
-
-Options:
-  -s, --schema <INPUT>            Schema, FILE, URI or - for stdin. If omitted, shows the currently loaded schema
-      --compiled-schema <FILE>    Precompiled ShEx SchemaIR cache file, as produced by --compile-to. Loads it directly, skipping parsing, imports and AST-to-IR compilation. Only -r/--result-format internal (plus --statistics/--show-dependencies) can be used with it -- other result formats need the original schema, loaded via --schema.
-  -f, --format <FORMAT>           Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
-  -r, --result-format <FORMAT>    Result schema format [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
-      --viz-engine <ENGINE>       Visualization engine for image (SVG/PNG) result formats [default: plantuml] [possible values: plantuml, graphviz]
-  -l, --shape-label <LABEL>       shape label
-  -t, --show-time <BOOL>          Show processing time [possible values: true, false]
-      --show-schema               Show the loaded schema (default). Overridden by a later --no-show-schema.
-      --no-show-schema            Don't show the loaded schema -- useful with -f binary to load a precompiled schema without also trying (and failing) to render it in the default result format, which needs the original schema. Overridden by a later --show-schema.
-      --statistics <BOOL>         Show statistics about the schema [possible values: true, false]
-  -b, --base <IRI>                Base IRI
-      --reader-mode <MODE>        RDF Reader mode (strict or lax) [default: strict] [possible values: lax, strict]
-      --show-dependencies <BOOL>  Show dependencies between shapes [possible values: true, false]
-      --compile-to <FILE>         Compile the ShEx schema and write the precompiled SchemaIR cache to FILE.
-  -c, --config-file <FILE>        Config file name
-  -o, --output-file <FILE>        Output file name, default = terminal
-      --force-overwrite           Force overwrite to output file if it already exists
-  -h, --help                      Print help
-```
 
 `--schema` is optional: a bare `rudof shex` shows the schema already loaded in the current session (relevant inside `rudof shell`).
 
 ## ShEx configuration file
-
 The parameter `--config-file`  (`-c` in short form) can be used to pass a configuration file in TOML format.
 
 The fields that it can contain are:
@@ -343,4 +307,33 @@ The following TOML file can be an example:
 show_extends = true
 show_imports = true
 shex_format = shexc
+```
+
+## Options
+
+```text
+$ rudof shex --help
+Show information about ShEx schemas
+
+Usage: rudof shex [OPTIONS]
+
+Options:
+  -s, --schema <INPUT>            Schema, FILE, URI or - for stdin. If omitted, shows the currently loaded schema
+      --compiled-schema <FILE>    Precompiled ShEx SchemaIR cache file, as produced by --compile-to. Loads it directly, skipping parsing, imports and AST-to-IR compilation. Only -r/--result-format internal (plus --statistics/--show-dependencies) can be used with it -- other result formats need the original schema, loaded via --schema.
+  -f, --format <FORMAT>           Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+  -r, --result-format <FORMAT>    Result schema format [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+      --viz-engine <ENGINE>       Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
+  -l, --shape-label <LABEL>       shape label
+  -t, --show-time <BOOL>          Show processing time [possible values: true, false]
+      --show-schema               Show the loaded schema (default). Overridden by a later --no-show-schema.
+      --no-show-schema            Don't show the loaded schema -- useful with -f binary to load a precompiled schema without also trying (and failing) to render it in the default result format, which needs the original schema. Overridden by a later --show-schema.
+      --statistics <BOOL>         Show statistics about the schema [possible values: true, false]
+  -b, --base <IRI>                Base IRI
+      --reader-mode <MODE>        RDF Reader mode (strict or lax) [default: strict] [possible values: lax, strict]
+      --show-dependencies <BOOL>  Show dependencies between shapes [possible values: true, false]
+      --compile-to <FILE>         Compile the ShEx schema and write the precompiled SchemaIR cache to FILE.
+  -c, --config-file <FILE>        Config file name
+  -o, --output-file <FILE>        Output file name, default = terminal
+      --force-overwrite           Force overwrite to output file if it already exists
+  -h, --help                      Print help
 ```

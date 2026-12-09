@@ -1,0 +1,27 @@
+[package]
+name = "rudof_rdfa"
+version.workspace = true
+authors.workspace = true
+description = "Extracts RDF from RDFa in HTML documents, following RDFa Core 1.1 and HTML+RDFa 1.1."
+documentation = "https://docs.rs/rudof_rdfa"
+readme = "README.md"
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+keywords = ["rdf", "rdfa", "html", "linked-data", "semantic-web"]
+categories = ["parser-implementations"]
+# The RDFa test suite is a git submodule that only the tests use.
+exclude = ["tests/rdfa-website"]
+
+[dependencies]
+prefixmap.workspace = true
+regex.workspace = true
+rudof_iri.workspace = true
+rudof_rdf.workspace = true
+scraper.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# The test suite checks its results with SPARQL ASK queries.
+rudof_rdf = { workspace = true, features = ["sparql"] }

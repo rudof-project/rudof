@@ -39,7 +39,10 @@ zip = { version = "2", default-features = false, features = [
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 criterion.workspace = true
-rudof_lib.workspace = true
+# Without default features, `cargo bench -p bench-shex` does not build lbug, which needs
+# OpenSSL at link time. A workspace build still enables them through other members, so the
+# zstd note above stays true.
+rudof_lib = { path = "../../rudof_lib", default-features = false }
 
 [[bench]]
 name = "parse"
@@ -63,4 +66,8 @@ harness = false
 
 [[bench]]
 name = "validate_precompiled"
+harness = false
+
+[[bench]]
+name = "scaling"
 harness = false

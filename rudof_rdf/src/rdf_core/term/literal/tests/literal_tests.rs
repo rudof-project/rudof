@@ -818,3 +818,49 @@ mod base_direction_tests {
         assert_eq!(ConcreteLiteral::try_from(oxrdf_literal).unwrap(), shalom());
     }
 }
+
+// ============================================================================
+// Lexical form of xsd:int (issues #873, #980)
+// ============================================================================
+
+/// A typed literal read from RDF, as the validators read it.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_typed(lexical_form: &str, xsd_local: &str) -> ConcreteLiteral {
+    let datatype = oxrdf::NamedNode::new_unchecked(format!("http://www.w3.org/2001/XMLSchema#{xsd_local}"));
+    ConcreteLiteral::try_from(oxrdf::Literal::new_typed_literal(lexical_form, datatype)).unwrap()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn ill_typed_ints_are_wrong_datatype_literals() {
+    for (lexical_form, xsd_local) in [
+        ("not-a-number", "int"),
+        ("1.5", "int"),
+        ("2147483648", "int"),
+        ("-2147483649", "int"),
+    ] {
+        let literal = read_typed(lexical_form, xsd_local);
+        assert!(
+            matches!(literal, ConcreteLiteral::WrongDatatypeLiteral { .. }),
+            "\"{lexical_form}\"^^xsd:{xsd_local} was read as {literal:?}"
+        );
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn valid_ints_keep_their_lexical_form() {
+    for (lexical_form, xsd_local) in [
+        ("42", "int"),
+        ("+0042", "int"),
+        ("-2147483648", "int"),
+        ("2147483647", "int"),
+    ] {
+        match read_typed(lexical_form, xsd_local) {
+            ConcreteLiteral::DatatypeLiteral { lexical_form: read, .. } => {
+                assert_eq!(read, lexical_form, "xsd:{xsd_local}")
+            },
+            other => panic!("\"{lexical_form}\"^^xsd:{xsd_local} was read as {other:?}"),
+        }
+    }
+}

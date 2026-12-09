@@ -47,7 +47,7 @@ pub struct DataArgs {
         long = "result-format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Ouput result format",
+        help = "Output result format",
         default_value_t = ResultDataFormatCli::Turtle
     )]
     pub result_format: ResultDataFormatCli,
@@ -56,10 +56,9 @@ pub struct DataArgs {
         long = "viz-engine",
         ignore_case = true,
         value_name = "ENGINE",
-        help = "Visualization engine for image (SVG/PNG) result formats",
-        default_value_t = VizEngineCli::PlantUml
+        help = "Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]"
     )]
-    pub viz_engine: VizEngineCli,
+    pub viz_engine: Option<VizEngineCli>,
 
     #[command(flatten)]
     pub common: CommonArgsAll,

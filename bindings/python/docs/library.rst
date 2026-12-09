@@ -388,6 +388,14 @@ RDF data
    :members:
    :undoc-members:
 
+.. autoclass:: HtmlExtraction
+   :members:
+   :undoc-members:
+
+.. autoclass:: VizEngine
+   :members:
+   :undoc-members:
+
 ShEx
 ~~~~
 

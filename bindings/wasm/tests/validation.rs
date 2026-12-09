@@ -5,6 +5,7 @@
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use rudof_wasm::{QueryResults, Session, ShExValidationReport, validate_shacl, validate_shex};
+use std::str::FromStr;
 
 const DATA: &str = r#"
 prefix : <http://example.org/>
@@ -239,7 +240,7 @@ mod tests {
         assert!(!report.conforms);
         assert_eq!(report.entries.len(), 2);
 
-        let schema = rudof.serialize_current_shex(Some("shexj"), None).unwrap();
+        let schema = rudof.serialize_current_shex(Some("shexj"), None, None).unwrap();
         assert!(schema.contains("\"type\""), "{schema}");
         let shapemap = rudof.serialize_shapemap(None).unwrap();
         assert!(shapemap.contains("alice"), "{shapemap}");
@@ -421,7 +422,7 @@ mod tests {
                 Some(true),
             )
             .unwrap();
-        let data = rudof.serialize_data(Some("ntriples")).unwrap();
+        let data = rudof.serialize_data(Some("ntriples"), None).unwrap();
         assert!(
             data.contains("http://example.org/a") && data.contains("http://example.org/b"),
             "{data}"
@@ -519,16 +520,60 @@ mod tests {
                 None,
             )
             .unwrap();
-        let ntriples = rudof.serialize_data(Some("ntriples")).unwrap();
+        let ntriples = rudof.serialize_data(Some("ntriples"), None).unwrap();
         assert_eq!(ntriples.lines().count(), 4, "{ntriples}");
 
         // Every RDF format can be written and read back, with the same triples.
         for format in ["turtle", "ntriples", "rdfxml", "jsonld", "trig", "n3", "nquads"] {
-            let serialized = rudof.serialize_data(Some(format)).unwrap();
+            let serialized = rudof.serialize_data(Some(format), None).unwrap();
             let mut other = Session::new(None);
             other.read_data(&serialized, Some(format), None, None, None).unwrap();
-            let again = other.serialize_data(Some("ntriples")).unwrap();
+            let again = other.serialize_data(Some("ntriples"), None).unwrap();
             assert_eq!(again.lines().count(), 4, "{format}:\n{serialized}\n{again}");
         }
+    }
+
+    // HTML data: rudof validates the RDF of the microdata, RDFa and JSON-LD in the page.
+
+    const HTML: &str = r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+      <span itemprop="name">Alice</span> <data itemprop="age" value="23">23</data>
+    </div>
+    <div itemscope itemid="#bob" itemtype="http://schema.org/Person">
+      <span itemprop="name">Bob</span> <span itemprop="age">unknown</span>
+    </div>"##;
+
+    const HTML_SCHEMA: &str = r#"
+    prefix schema: <http://schema.org/>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+    <Person> { schema:name xsd:string ; schema:age xsd:integer }
+    "#;
+
+    #[test]
+    fn shex_validation_of_html_data() {
+        let report = validate_shex(
+            HTML,
+            HTML_SCHEMA,
+            "<#alice>@<Person>, <#bob>@<Person>",
+            Some("html"),
+            Some("http://example.org/people"),
+        )
+        .unwrap();
+        assert_eq!(status_of(&report, "http://example.org/people#alice"), "conformant");
+        assert_eq!(status_of(&report, "http://example.org/people#bob"), "nonconformant");
+    }
+
+    /// `[rdf] html_extraction` in the configuration selects the RDF of HTML data.
+    #[test]
+    fn html_extraction_from_the_configuration() {
+        let mixed = r##"<div itemscope itemid="#alice" itemtype="http://schema.org/Person">
+          <span itemprop="name">Alice</span></div>
+          <div resource="#bob" typeof="http://schema.org/Person">
+          <span property="http://schema.org/name">Bob</span></div>"##;
+        let toml = "base_iri = \"http://example.org/people\"\n[rdf]\nhtml_extraction = \"rdfa\"";
+        let mut session = Session::new(Some(rudof_lib::RudofConfig::from_str(toml).unwrap()));
+        session.read_data(mixed, Some("html"), None, None, None).unwrap();
+        let ntriples = session.serialize_data(Some("ntriples"), None).unwrap();
+        assert!(ntriples.contains("people#bob"), "{ntriples}");
+        assert!(!ntriples.contains("people#alice"), "{ntriples}");
     }
 }
