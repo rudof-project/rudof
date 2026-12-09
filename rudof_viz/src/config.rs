@@ -7,7 +7,7 @@ use std::fmt::{Display, Formatter};
 use std::str::FromStr;
 
 /// How a diagram looks: the settings that every engine can use, and the settings of one engine.
-/// D3, Graphviz and PlantUML read them. An engine ignores a setting that it cannot show.
+/// Every engine reads them. An engine ignores a setting that it cannot show.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct VizConfig {
@@ -22,8 +22,8 @@ pub struct VizConfig {
     /// unset, the direction of the diagram, or top to bottom.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<Direction>,
-    /// The space between boxes, in pixels. If unset, each engine uses its own default: 40 for D3,
-    /// and the defaults of Graphviz and PlantUML.
+    /// The space between boxes, in pixels. If unset, the interactive engines use 40, and
+    /// Graphviz and PlantUML use their own defaults.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spacing: Option<u32>,
     /// The settings that only the D3 pages use.

@@ -97,8 +97,12 @@ pub fn render_with_config<W: Write>(
             .with_config(config.clone())
             .render(diagram, writer),
         VizEngine::D3 => D3Backend::default().with_config(config.clone()).render(diagram, writer),
-        VizEngine::Cytoscape => CytoscapeBackend::default().render(diagram, writer),
-        VizEngine::JointJs => JointJsBackend::default().render(diagram, writer),
+        VizEngine::Cytoscape => CytoscapeBackend::default()
+            .with_config(config.clone())
+            .render(diagram, writer),
+        VizEngine::JointJs => JointJsBackend::default()
+            .with_config(config.clone())
+            .render(diagram, writer),
     }
 }
 
@@ -120,13 +124,12 @@ pub fn render_html_with_config<W: Write>(
     config: &VizConfig,
     writer: &mut W,
 ) -> Result<(), RenderError> {
-    match engine {
-        VizEngine::D3 => D3Backend::default().with_config(config.clone()).render(diagram, writer),
-        VizEngine::Cytoscape | VizEngine::JointJs => render_with_engine(diagram, engine, writer),
-        VizEngine::PlantUml | VizEngine::GraphViz => Err(RenderError::NotInteractive {
+    if !engine.is_interactive() {
+        return Err(RenderError::NotInteractive {
             engine: engine.to_string(),
-        }),
+        });
     }
+    render_with_config(diagram, engine, config, writer)
 }
 
 /// Renders `diagram` to an image using `engine`, with the default settings. `plantuml_path` is
@@ -330,6 +333,20 @@ mod tests {
         assert!(width > height, "{width} x {height}");
         let (width, height) = size(&svg_of(&VizConfig::default()));
         assert!(width < height, "{width} x {height}");
+    }
+
+    #[test]
+    fn render_html_with_config_passes_the_settings_to_every_interactive_engine() {
+        let config = VizConfig {
+            layout: Layout::Circular,
+            ..VizConfig::default()
+        };
+        for engine in [VizEngine::D3, VizEngine::Cytoscape, VizEngine::JointJs] {
+            let mut out = Vec::new();
+            render_html_with_config(&one_box_diagram(), engine, &config, &mut out).unwrap();
+            let html = String::from_utf8(out).unwrap();
+            assert!(html.contains("\"graphvizEngine\":\"circo\""), "{engine}: {html}");
+        }
     }
 
     #[test]
