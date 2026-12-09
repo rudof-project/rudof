@@ -1,3 +1,4 @@
+use bench_shex::CODSPEED;
 use bench_shex::corpus::{self, Size};
 use criterion::{BenchmarkId, Criterion};
 use rudof_lib::{
@@ -9,7 +10,14 @@ fn bench_end_to_end(c: &mut Criterion) {
     let cases = corpus::load_all().expect("load corpus");
     let config = RudofConfig::new();
 
-    for size in [Size::Small, Size::Large] {
+    // Under CodSpeed, skip the large cases. Each run parses the FHIR schema again, which takes
+    // too long under Valgrind, and the `parse`, `compile` and `validate` benches measure it.
+    let sizes: &[Size] = if CODSPEED {
+        &[Size::Small]
+    } else {
+        &[Size::Small, Size::Large]
+    };
+    for &size in sizes {
         let mut group = c.benchmark_group(format!("end_to_end_{}", size.tag()));
         group.sample_size(20);
         for case in cases.iter().filter(|c| c.size == size) {

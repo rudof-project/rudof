@@ -8,6 +8,10 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
+[lints.rust]
+# `cargo codspeed build` sets `--cfg codspeed`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(codspeed)"] }
+
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 shex_ast.workspace = true
 shex_validation.workspace = true

@@ -1,3 +1,4 @@
+use bench_shex::CODSPEED;
 use bench_shex::corpus::{self, Case, Size};
 use criterion::{BenchmarkId, Criterion};
 use rudof_lib::{
@@ -11,32 +12,31 @@ fn bench_validate_precompiled(c: &mut Criterion) {
     let cases = corpus::load_all().expect("load corpus");
     let config = RudofConfig::new();
 
-    for size in [Size::Small, Size::Large] {
+    // Under CodSpeed, skip the large cases. Each run parses the FHIR schema again, which takes
+    // too long under Valgrind, and the `parse`, `compile` and `validate` benches measure it.
+    let sizes: &[Size] = if CODSPEED {
+        &[Size::Small]
+    } else {
+        &[Size::Small, Size::Large]
+    };
+    for &size in sizes {
         let mut group = c.benchmark_group(format!("validate_precompiled_{}", size.tag()));
         group.sample_size(20);
         for case in cases.iter().filter(|c| c.size == size) {
-            let cache_path = match ensure_precompiled(case, &config) {
-                Ok(path) => path,
-                Err(err) => {
-                    eprintln!(
-                        "warning: skipping {} — precompiled cache round-trip failed: {err}",
-                        case.id
-                    );
-                    continue;
-                },
-            };
-
-            group.bench_with_input(BenchmarkId::new("from_source", &case.id), case, |b, case| {
+            group.bench_function(BenchmarkId::new("from_source", &case.id), |b| {
                 b.iter(|| run_from_source(&config, case));
             });
 
-            group.bench_with_input(
-                BenchmarkId::new("from_precompiled", &case.id),
-                &(case, cache_path.clone()),
-                |b, (case, cache_path)| {
-                    b.iter(|| run_from_precompiled(&config, case, cache_path));
-                },
-            );
+            // Written on the first call only. CodSpeed runs each benchmark in its own process,
+            // so a process writes only the cache that it measures.
+            let mut cache_path = None;
+            group.bench_function(BenchmarkId::new("from_precompiled", &case.id), |b| {
+                let cache_path = cache_path.get_or_insert_with(|| {
+                    ensure_precompiled(case, &config)
+                        .unwrap_or_else(|err| panic!("precompiled cache round-trip failed for {}: {err}", case.id))
+                });
+                b.iter(|| run_from_precompiled(&config, case, cache_path));
+            });
         }
         group.finish();
     }

@@ -74,6 +74,15 @@ The `CodSpeed` workflow runs these benchmarks with [CodSpeed](https://codspeed.i
 
 CI uses simulation mode. CodSpeed runs each benchmark under Valgrind and counts CPU instructions, so the results do not depend on the load of the runner. Simulation does not measure the time of I/O, so `end_to_end` and `validate_precompiled` show only their CPU work.
 
+Valgrind is many times slower than native, so CodSpeed runs a smaller suite:
+
+- `scaling` skips the sizes over 1000: `chain/1024`, `wide/10000` and `valueset/10000`.
+- `end_to_end` and `validate_precompiled` skip the large corpus. Each of their runs parses the FHIR schema again, and `parse`, `compile` and `validate` already measure it.
+
+`cargo codspeed build` sets `--cfg codspeed`, and `bench_shex::CODSPEED` reads it.
+
+CodSpeed runs each benchmark in its own process. Each benchmark prepares its inputs on its first call, so a process prepares only the case that it measures.
+
 To build the benchmarks as CI does, install `cargo-codspeed` and build:
 
 ```sh

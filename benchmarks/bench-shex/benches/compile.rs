@@ -16,16 +16,15 @@ fn bench_compile(c: &mut Criterion) {
             group.sample_size(10);
         }
         for case in corpus::distinct_schemas(&cases).into_iter().filter(|c| c.size == size) {
-            let schema = pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap();
-            let base = case.base.clone();
-
-            group.bench_with_input(
-                BenchmarkId::from_parameter(&case.schema_id),
-                &(schema, base, cfg.clone()),
-                |b, (schema, base, cfg)| {
-                    b.iter(|| pipeline::compile(schema, Some(base.clone()), cfg).unwrap());
-                },
-            );
+            // Prepared on the first call only. CodSpeed runs each benchmark in its own process,
+            // so a process prepares only the case that it measures.
+            let mut schema = None;
+            group.bench_function(BenchmarkId::from_parameter(&case.schema_id), |b| {
+                let schema = schema.get_or_insert_with(|| {
+                    pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap()
+                });
+                b.iter(|| pipeline::compile(schema, Some(case.base.clone()), &cfg).unwrap());
+            });
         }
         group.finish();
     }

@@ -16,16 +16,16 @@ fn bench_validator_init(c: &mut Criterion) {
             group.sample_size(10);
         }
         for case in corpus::distinct_schemas(&cases).into_iter().filter(|c| c.size == size) {
-            let schema_ast = pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap();
-            let schema_ir = pipeline::compile(&schema_ast, Some(case.base.clone()), &cfg).unwrap();
-
-            group.bench_with_input(
-                BenchmarkId::from_parameter(&case.schema_id),
-                &(schema_ir, cfg.clone()),
-                |b, (schema_ir, cfg)| {
-                    b.iter(|| pipeline::validator_init(schema_ir, cfg).unwrap());
-                },
-            );
+            // Prepared on the first call only. CodSpeed runs each benchmark in its own process,
+            // so a process prepares only the case that it measures.
+            let mut schema_ir = None;
+            group.bench_function(BenchmarkId::from_parameter(&case.schema_id), |b| {
+                let schema_ir = schema_ir.get_or_insert_with(|| {
+                    let ast = pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap();
+                    pipeline::compile(&ast, Some(case.base.clone()), &cfg).unwrap()
+                });
+                b.iter(|| pipeline::validator_init(schema_ir, &cfg).unwrap());
+            });
         }
         group.finish();
     }
