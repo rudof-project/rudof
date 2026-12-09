@@ -368,6 +368,12 @@ mod tests {
             return;
         }
         for layout in [Layout::Force, Layout::Layered, Layout::Circular, Layout::Radial] {
+            // Some Graphviz packages only install the `dot` layout plugin.
+            let program = layout.graphviz_engine().unwrap_or("dot");
+            if program != "dot" && !dot_can_run(program) {
+                eprintln!("skipping {layout}: this `dot` has no `{program}` layout plugin");
+                continue;
+            }
             for edges in [
                 EdgeShape::Straight,
                 EdgeShape::Curved,
@@ -390,6 +396,27 @@ mod tests {
                 assert!(String::from_utf8(out).unwrap().contains("<svg"), "{layout} {edges}");
             }
         }
+    }
+
+    /// Whether the local `dot` can run the layout program `program`.
+    #[cfg(not(target_family = "wasm"))]
+    fn dot_can_run(program: &str) -> bool {
+        use std::io::Write as _;
+        use std::process::Stdio;
+        let Ok(mut child) = Command::new("dot")
+            .args([format!("-K{program}"), "-Tsvg".to_string()])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            return false;
+        };
+        let written = child
+            .stdin
+            .take()
+            .is_some_and(|mut stdin| stdin.write_all(b"digraph { a -> b }").is_ok());
+        child.wait().is_ok_and(|status| status.success()) && written
     }
 
     fn render_to_string(diagram: &Diagram) -> String {
