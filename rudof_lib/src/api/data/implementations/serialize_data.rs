@@ -119,7 +119,7 @@ fn serialize_rdf_data<W: io::Write>(
 
         if result_data_format.is_interactive_visualization_format() {
             converter
-                .as_html(writer, &DiagramScope::all(), viz_engine)
+                .as_html(writer, &DiagramScope::all(), viz_engine, rudof.config.viz())
                 .map_err(|e| {
                     Box::new(DataError::FailedSerializingData {
                         format: result_data_format.to_string(),

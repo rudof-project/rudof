@@ -314,7 +314,7 @@ fn serialize_uml(
         },
         ShExFormat::Html => {
             converter
-                .as_html(writer, &scope, viz_engine)
+                .as_html(writer, &scope, viz_engine, rudof.config.viz())
                 .map_err(|e| ShExError::FailedSerializingShExSchema {
                     format: shex_format.to_string(),
                     error: e.to_string(),

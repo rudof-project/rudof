@@ -67,15 +67,17 @@ impl ShEx2Uml {
     }
 
     /// Renders this UML diagram as a standalone, interactive HTML page using `engine`, which
-    /// must be an interactive engine (see [`VizEngine::is_interactive`]). Works on `wasm` too.
+    /// must be an interactive engine (see [`VizEngine::is_interactive`]), with the settings of
+    /// `viz_config`. Works on `wasm` too.
     pub fn as_html<W: Write>(
         &self,
         writer: &mut W,
         mode: &DiagramScope,
         engine: VizEngine,
+        viz_config: &rudof_viz::VizConfig,
     ) -> Result<(), ShEx2UmlError> {
         let diagram = self.scoped_diagram(mode)?;
-        rudof_viz::render_html_with_engine(&diagram, engine, writer)?;
+        rudof_viz::render_html_with_config(&diagram, engine, viz_config, writer)?;
         Ok(())
     }
 
@@ -720,7 +722,9 @@ mod tests {
 
     fn html_of(converter: &ShEx2Uml, scope: &DiagramScope, engine: VizEngine) -> String {
         let mut out = Vec::new();
-        converter.as_html(&mut out, scope, engine).unwrap();
+        converter
+            .as_html(&mut out, scope, engine, &rudof_viz::VizConfig::default())
+            .unwrap();
         String::from_utf8(out).unwrap()
     }
 
@@ -751,7 +755,12 @@ mod tests {
         let converter = converted(PERSON_AND_COMPANY);
         let mut out = Vec::new();
         let err = converter
-            .as_html(&mut out, &DiagramScope::neighs(":Unknown"), VizEngine::D3)
+            .as_html(
+                &mut out,
+                &DiagramScope::neighs(":Unknown"),
+                VizEngine::D3,
+                &rudof_viz::VizConfig::default(),
+            )
             .unwrap_err();
         assert!(err.to_string().contains(":Unknown"), "{err}");
     }
