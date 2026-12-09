@@ -88,7 +88,7 @@ The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytosc
 
 #### Diagram layouts
 
-The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. The `d3`, `graphviz` and `plantuml` engines read it. The `cytoscape` and `jointjs` engines will read it later ([#996](https://github.com/rudof-project/rudof/issues/996)). By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
+The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. Every engine reads it. By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
 
 ```toml
 [viz]
