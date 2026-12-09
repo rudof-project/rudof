@@ -479,6 +479,8 @@ Each engine uses these keys:
 
 With `orthogonal` connectors, the `graphviz` engine places the labels next to the connectors, because Graphviz cannot place them on the connectors.
 
+With the `graphviz` engine, the `circular` and `radial` layouts need the `circo` and `twopi` layout plugins of Graphviz. Some Graphviz packages install only the `dot` plugin. Then rudof reports the error of Graphviz. To see the layouts that your Graphviz knows, run `dot -Kx`. Graphviz rejects the unknown layout `x` and lists the others.
+
 The `d3` page does not need the `dot` command for the Graphviz layouts. The page loads Graphviz compiled to WebAssembly from the jsDelivr CDN. If the page cannot load it, the page uses the `force` layout and shows a note.
 
 When you drag a box in a Graphviz layout, its connectors follow it. The other connectors keep the shape that Graphviz computed.
