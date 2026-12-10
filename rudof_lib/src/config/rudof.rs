@@ -270,6 +270,7 @@ impl RudofConfig {
     }
 
     /// Sets the settings of the visualization engines (the `[viz]` table).
+    #[must_use]
     pub fn with_viz(mut self, cfg: VizConfig) -> Self {
         self.viz = cfg;
         self

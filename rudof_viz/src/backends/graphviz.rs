@@ -34,6 +34,7 @@ impl GraphVizBackend {
     }
 
     /// Sets the layout, the shape of the edges, the direction and the spacing of the diagrams.
+    #[must_use]
     pub fn with_config(mut self, config: VizConfig) -> Self {
         self.config = config;
         self
@@ -404,7 +405,7 @@ mod tests {
         use std::io::Write as _;
         use std::process::Stdio;
         let Ok(mut child) = Command::new("dot")
-            .args([format!("-K{program}"), "-Tsvg".to_string()])
+            .args([format!("-K{program}"), "-Tsvg".to_owned()])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

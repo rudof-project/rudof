@@ -76,7 +76,8 @@ impl CommandContext {
         let common = extract_common(cmd);
 
         // Load config
-        let config = RudofConfig::discover(common.config().map(PathBuf::as_path))?;
+        #[allow(unused_mut)]
+        let mut config = RudofConfig::discover(common.config().map(PathBuf::as_path))?;
 
         // `--qlever-index-dir` overrides `[rdf.qlever] index_dir` from the
         // loaded config, so the index location can be pinned/shared without

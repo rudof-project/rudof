@@ -322,7 +322,6 @@ proptest = { version = "1.11.0", default-features = false, features = [
     "std",
     "bit-set",
 ] }
-pyrudof = { version = "0.3.45", path = "./bindings/python" }
 rand = "0.8"
 rayon = "1.7"
 rbe = { version = "0.3.45", path = "./rbe" }

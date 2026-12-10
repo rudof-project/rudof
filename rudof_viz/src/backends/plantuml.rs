@@ -34,6 +34,7 @@ impl PlantUmlBackend {
 
     /// Sets the shape of the edges, the direction and the spacing of the diagrams. PlantUML
     /// always uses a layered layout, so it ignores the layout of `config`.
+    #[must_use]
     pub fn with_config(mut self, config: VizConfig) -> Self {
         self.config = config;
         self

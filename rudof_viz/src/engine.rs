@@ -325,7 +325,7 @@ mod tests {
                 .split('"')
                 .next()
                 .unwrap()
-                .to_string();
+                .to_owned();
             let numbers: Vec<f64> = view_box.split(' ').map(|n| n.parse().unwrap()).collect();
             (numbers[2], numbers[3])
         };

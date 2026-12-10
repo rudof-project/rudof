@@ -151,7 +151,7 @@ fn parse_value<T: Display + Copy>(s: &str, all: &[T], kind: &'static str) -> Res
         .copied()
         .ok_or_else(|| UnknownValue {
             kind,
-            value: s.to_string(),
+            value: s.to_owned(),
             valid: all.iter().map(|v| format!("'{v}'")).collect::<Vec<_>>().join(", "),
         })
 }

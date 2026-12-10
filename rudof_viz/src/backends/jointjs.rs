@@ -23,12 +23,13 @@ impl JointJsBackend {
     pub fn new(script_url: impl Into<String>) -> Self {
         JointJsBackend {
             script_url: script_url.into(),
-            graphviz_url: GRAPHVIZ_SCRIPT_URL.to_string(),
+            graphviz_url: GRAPHVIZ_SCRIPT_URL.to_owned(),
             config: VizConfig::default(),
         }
     }
 
     /// Sets how the pages place the boxes and draw the connectors.
+    #[must_use]
     pub fn with_config(mut self, config: VizConfig) -> Self {
         self.config = config;
         self
@@ -36,6 +37,7 @@ impl JointJsBackend {
 
     /// Sets the URL of the Graphviz module that a page with a Graphviz layout loads, for
     /// example a local copy of `@hpcc-js/wasm-graphviz`.
+    #[must_use]
     pub fn with_graphviz_url(mut self, graphviz_url: impl Into<String>) -> Self {
         self.graphviz_url = graphviz_url.into();
         self

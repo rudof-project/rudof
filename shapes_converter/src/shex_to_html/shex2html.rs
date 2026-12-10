@@ -34,6 +34,7 @@ impl ShEx2Html {
     }
 
     /// Sets how the embedded diagrams look.
+    #[must_use]
     pub fn with_viz_config(mut self, viz_config: VizConfig) -> Self {
         self.viz_config = viz_config;
         self
