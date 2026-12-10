@@ -1,25 +1,28 @@
 //! Runs natively with `cargo test -p rudof_wasm`, and on `wasm` with
 //! `wasm-bindgen-test-runner` as the cargo runner (see the crate README).
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
+#[cfg(test)]
+mod tests {
 
-use rudof_wasm::{QueryResults, Session, ShExValidationReport, validate_shacl, validate_shex};
-use std::str::FromStr;
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
-const DATA: &str = r#"
+    use rudof_wasm::{QueryResults, Session, ShExValidationReport, validate_shacl, validate_shex};
+    use std::str::FromStr;
+
+    const DATA: &str = r#"
 prefix : <http://example.org/>
 :alice :name "Alice" ; :age 23 .
 :bob   :name "Bob"   ; :age "unknown" .
 "#;
 
-const SHEX_SCHEMA: &str = r#"
+    const SHEX_SCHEMA: &str = r#"
 prefix : <http://example.org/>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 :Person { :name xsd:string ; :age xsd:integer }
 "#;
 
-const SHACL_SHAPES: &str = r#"
+    const SHACL_SHAPES: &str = r#"
 prefix : <http://example.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -28,9 +31,9 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :age ; sh:datatype xsd:integer ] .
 "#;
 
-/// A SHACL-SPARQL constraint (`sh:sparql`), which needs a SPARQL engine over
-/// the data even when the core constraints are validated natively.
-const SHACL_SPARQL_SHAPES: &str = r#"
+    /// A SHACL-SPARQL constraint (`sh:sparql`), which needs a SPARQL engine over
+    /// the data even when the core constraints are validated natively.
+    const SHACL_SPARQL_SHAPES: &str = r#"
 prefix : <http://example.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
 :AdultShape a sh:NodeShape ;
@@ -44,27 +47,23 @@ prefix sh: <http://www.w3.org/ns/shacl#>
   ] .
 "#;
 
-const AGES: &str = r#"
+    const AGES: &str = r#"
 prefix : <http://example.org/>
 :alice :age 23 .
 :carol :age 12 .
 "#;
 
-fn status_of(report: &ShExValidationReport, node: &str) -> String {
-    report
-        .entries
-        .iter()
-        .find(|e| e.node == node)
-        .unwrap_or_else(|| panic!("no result for {node} in {report:?}"))
-        .status
-        .clone()
-}
+    fn status_of(report: &ShExValidationReport, node: &str) -> String {
+        report
+            .entries
+            .iter()
+            .find(|e| e.node == node)
+            .unwrap_or_else(|| panic!("no result for {node} in {report:?}"))
+            .status
+            .clone()
+    }
 
-// One-shot validation
-
-#[cfg(test)]
-mod tests {
-    use super::*;
+    // One-shot validation
 
     #[test]
     fn shex_conformant_node() {

@@ -8,31 +8,33 @@
 //! so the configuration sets `base_iri`, which applies to data, schemas and
 //! shapemaps.
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
+#[cfg(test)]
+mod tests {
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
-use rudof_lib::{
-    Rudof, RudofConfig,
-    formats::{InputSpec, ShaclValidationMode},
-};
-use shex_ast::shapemap::ValidationStatus;
-use std::str::FromStr;
+    use rudof_lib::{
+        Rudof, RudofConfig,
+        formats::{InputSpec, ShaclValidationMode},
+    };
+    use shex_ast::shapemap::ValidationStatus;
+    use std::str::FromStr;
 
-const BASE: &str = "http://example.org/";
+    const BASE: &str = "http://example.org/";
 
-const DATA: &str = r#"
+    const DATA: &str = r#"
 prefix : <http://example.org/>
 :alice :name "Alice" ; :age 23 .
 :bob   :name "Bob"   ; :age "unknown" .
 "#;
 
-const SHEX_SCHEMA: &str = r#"
+    const SHEX_SCHEMA: &str = r#"
 prefix : <http://example.org/>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 :Person { :name xsd:string ; :age xsd:integer }
 "#;
 
-const SHACL_SHAPES: &str = r#"
+    const SHACL_SHAPES: &str = r#"
 prefix : <http://example.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -48,31 +50,27 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   ] .
 "#;
 
-fn rudof_with_base() -> Rudof {
-    let config = RudofConfig::from_str(&format!("base_iri = \"{BASE}\"")).unwrap();
-    Rudof::new(config)
-}
+    fn rudof_with_base() -> Rudof {
+        let config = RudofConfig::from_str(&format!("base_iri = \"{BASE}\"")).unwrap();
+        Rudof::new(config)
+    }
 
-fn rudof_with_data(data: &str) -> Rudof {
-    let mut rudof = rudof_with_base();
-    rudof.load_data().with_data(&[InputSpec::str(data)]).execute().unwrap();
-    rudof
-}
+    fn rudof_with_data(data: &str) -> Rudof {
+        let mut rudof = rudof_with_base();
+        rudof.load_data().with_data(&[InputSpec::str(data)]).execute().unwrap();
+        rudof
+    }
 
-fn shex_status(rudof: &Rudof, node: &str) -> ValidationStatus {
-    rudof
-        .shex_validation_results()
-        .unwrap()
-        .iter()
-        .find(|(n, _, _)| n.to_string() == node)
-        .unwrap_or_else(|| panic!("no ShEx result for {node}"))
-        .2
-        .clone()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
+    fn shex_status(rudof: &Rudof, node: &str) -> ValidationStatus {
+        rudof
+            .shex_validation_results()
+            .unwrap()
+            .iter()
+            .find(|(n, _, _)| n.to_string() == node)
+            .unwrap_or_else(|| panic!("no ShEx result for {node}"))
+            .2
+            .clone()
+    }
 
     #[test]
     fn shex_validation() {

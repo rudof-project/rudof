@@ -19,7 +19,6 @@ use rudof_rdf::{
 };
 use serde::Serialize;
 use serde::ser::SerializeStruct;
-#[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
 use std::collections::HashMap;
 use std::io;
 use std::str::FromStr;

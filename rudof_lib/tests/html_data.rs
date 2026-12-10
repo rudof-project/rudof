@@ -1,20 +1,22 @@
 //! HTML data: rudof extracts the RDF of the microdata in an HTML document and
 //! then works with it as with any other RDF data.
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
+#[cfg(test)]
+mod test {
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
-use rudof_lib::{
-    Rudof, RudofConfig,
-    formats::{DataFormat, InputSpec, ResultDataFormat, ShaclValidationMode},
-    types::{GraphRelation, QueryResult},
-};
-use shex_ast::shapemap::ValidationStatus;
-use std::str::FromStr;
+    use rudof_lib::{
+        Rudof, RudofConfig,
+        formats::{DataFormat, InputSpec, ResultDataFormat, ShaclValidationMode},
+        types::{GraphRelation, QueryResult},
+    };
+    use shex_ast::shapemap::ValidationStatus;
+    use std::str::FromStr;
 
-const BASE: &str = "http://example.org/people";
+    const BASE: &str = "http://example.org/people";
 
-const HTML: &str = r##"<!DOCTYPE html>
+    const HTML: &str = r##"<!DOCTYPE html>
 <html lang="en"><body>
   <div itemscope itemid="#alice" itemtype="http://schema.org/Person">
     <span itemprop="name">Alice</span>
@@ -26,14 +28,14 @@ const HTML: &str = r##"<!DOCTYPE html>
   </div>
 </body></html>"##;
 
-const SHEX_SCHEMA: &str = r#"
+    const SHEX_SCHEMA: &str = r#"
 prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 prefix schema: <http://schema.org/>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 <Person> { schema:name rdf:langString ; schema:age xsd:integer }
 "#;
 
-const SHACL_SHAPES: &str = r#"
+    const SHACL_SHAPES: &str = r#"
 prefix schema: <http://schema.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
@@ -42,35 +44,31 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path schema:age ; sh:datatype xsd:integer ] .
 "#;
 
-fn rudof_with_base() -> Rudof {
-    let config = RudofConfig::from_str(&format!("base_iri = \"{BASE}\"")).unwrap();
-    Rudof::new(config)
-}
+    fn rudof_with_base() -> Rudof {
+        let config = RudofConfig::from_str(&format!("base_iri = \"{BASE}\"")).unwrap();
+        Rudof::new(config)
+    }
 
-fn rudof_with_html() -> Rudof {
-    let mut rudof = rudof_with_base();
-    rudof
-        .load_data()
-        .with_data(&[InputSpec::str(HTML)])
-        .with_data_format(&DataFormat::Html)
-        .execute()
-        .unwrap();
-    rudof
-}
+    fn rudof_with_html() -> Rudof {
+        let mut rudof = rudof_with_base();
+        rudof
+            .load_data()
+            .with_data(&[InputSpec::str(HTML)])
+            .with_data_format(&DataFormat::Html)
+            .execute()
+            .unwrap();
+        rudof
+    }
 
-fn serialize(rudof: &mut Rudof) -> String {
-    let mut output = Vec::new();
-    rudof
-        .serialize_data(&mut output)
-        .with_result_data_format(&ResultDataFormat::NTriples)
-        .execute()
-        .unwrap();
-    String::from_utf8(output).unwrap()
-}
-
-#[cfg(test)]
-mod test {
-    use super::*;
+    fn serialize(rudof: &mut Rudof) -> String {
+        let mut output = Vec::new();
+        rudof
+            .serialize_data(&mut output)
+            .with_result_data_format(&ResultDataFormat::NTriples)
+            .execute()
+            .unwrap();
+        String::from_utf8(output).unwrap()
+    }
 
     #[test]
     fn html_is_a_data_format() {

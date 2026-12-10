@@ -1,9 +1,6 @@
 //! Diagrams: rudof writes RDF data, ShEx schemas and UML conversions as HTML pages drawn with
 //! D3, Cytoscape.js or JointJS, and as PlantUML text. Both follow the `[viz]` configuration.
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
-
 use rudof_lib::errors::RudofError;
 use rudof_lib::{
     Rudof, RudofConfig,
@@ -90,6 +87,8 @@ fn assert_page(html: &str, library: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
     #[test]
     fn html_is_a_result_data_format() {
@@ -160,7 +159,6 @@ mod shex {
     use rudof_lib::formats::{
         ConversionFormat, ConversionMode, ResultConversionFormat, ResultConversionMode, ShExFormat,
     };
-    // An explicit import, because the glob import of `test` clashes with the prelude's.
     #[cfg(target_family = "wasm")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
 

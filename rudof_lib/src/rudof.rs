@@ -73,6 +73,7 @@ use prefixmap::PrefixMap;
 #[cfg(feature = "rdf-config")]
 use rdf_config::RdfConfigModel;
 use rudof_rdf::rdf_core::query::SparqlQuery;
+#[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
 use rudof_rdf::rdf_impl::OxigraphEndpoint;
 use serde::Serialize;
 use shacl::ir::IRSchema;
@@ -86,7 +87,6 @@ use shex_ast::{Schema as ShExSchema, ir::map_state::MapState};
 use shex_validation::Validator as ShExValidator;
 use sparql_service::ServiceDescription;
 use std::io;
-#[cfg(all(feature = "pg-db", not(target_family = "wasm")))]
 use std::path::Path;
 use std::path::PathBuf;
 

@@ -3,34 +3,31 @@
 //! and comparison, DCTAP, rdf-config, service descriptions and property graph
 //! schemas. They run natively and on `wasm`.
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
+#[cfg(test)]
+mod tests {
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
+    use rudof_wasm::Session;
 
-use rudof_wasm::Session;
-
-const DATA: &str = r#"
+    const DATA: &str = r#"
 prefix : <http://example.org/>
 :alice :name "Alice" ; :age 23 ; :knows :bob .
 :bob   :name "Bob"   ; :age "unknown" .
 "#;
 
-const SHEX_SCHEMA: &str = r#"
+    const SHEX_SCHEMA: &str = r#"
 prefix : <http://example.org/>
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 :Person { :name xsd:string ; :age xsd:integer ; :knows @:Person * }
 "#;
 
-fn session_with_data() -> Session {
-    let mut rudof = Session::new(None);
-    rudof.read_data(DATA, None, None, None, None).unwrap();
-    rudof
-}
+    fn session_with_data() -> Session {
+        let mut rudof = Session::new(None);
+        rudof.read_data(DATA, None, None, None, None).unwrap();
+        rudof
+    }
 
-// Graph comparison
-
-#[cfg(test)]
-mod tests {
-    use super::*;
+    // Graph comparison
 
     #[test]
     fn compare_data_relations() {
