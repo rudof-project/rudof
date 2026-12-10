@@ -3,7 +3,8 @@
 //! in the JavaScript that draws it.
 
 use crate::backends::links::strip_links;
-use crate::model::{ClassSkin, ConnectorKind, Diagram, DiagramBox, Direction, Shape};
+use crate::config::{EdgeShape, Layout, VizConfig};
+use crate::model::{ClassSkin, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Shape};
 use crate::render::RenderError;
 use crate::style::{Color, LineStyle};
 use serde::Serialize;
@@ -11,6 +12,60 @@ use std::io::Write;
 
 /// The `id` of the `<script type="application/json">` element that holds the diagram.
 pub(crate) const DATA_ELEMENT_ID: &str = "rudof-diagram-data";
+
+/// The `id` of the `<script type="application/json">` element that holds the drawing options.
+pub(crate) const OPTIONS_ELEMENT_ID: &str = "rudof-diagram-options";
+
+/// The Graphviz module that a page loads by default when the layout needs Graphviz. It is an ES
+/// module with the WebAssembly code inside.
+pub const GRAPHVIZ_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/@hpcc-js/wasm-graphviz@1.30.0/dist/index.js";
+
+/// The space between boxes, in pixels, when the config does not set it.
+const DEFAULT_SPACING: u32 = 40;
+
+/// The settings of a [`VizConfig`] for one diagram, with every default resolved, as the page
+/// scripts read them.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PageOptions<'a> {
+    pub layout: Layout,
+    /// The Graphviz layout program, or `None` for the force layout.
+    pub graphviz_engine: Option<&'static str>,
+    pub graphviz_url: Option<&'a str>,
+    pub edges: EdgeShape,
+    /// `"TB"` or `"LR"`.
+    pub direction: &'static str,
+    pub spacing: u32,
+}
+
+impl<'a> PageOptions<'a> {
+    /// The settings of `config` for `diagram`. A setting of `config` wins over the hint of
+    /// `diagram`, which wins over the default.
+    pub fn new(config: &VizConfig, diagram: &Diagram, graphviz_url: &'a str) -> Self {
+        let graphviz_engine = config.layout.graphviz_engine();
+        let hinted_edges = match diagram.line_type() {
+            LineType::Orthogonal => Some(EdgeShape::Orthogonal),
+            LineType::Polyline => Some(EdgeShape::Polyline),
+            LineType::Default => None,
+        };
+        let default_edges = if graphviz_engine.is_some() {
+            EdgeShape::Spline
+        } else {
+            EdgeShape::Straight
+        };
+        PageOptions {
+            layout: config.layout,
+            graphviz_engine,
+            graphviz_url: graphviz_engine.map(|_| graphviz_url),
+            edges: config.edges.or(hinted_edges).unwrap_or(default_edges),
+            direction: match config.direction.or(diagram.direction()).unwrap_or_default() {
+                Direction::LeftToRight => "LR",
+                Direction::TopToBottom => "TB",
+            },
+            spacing: config.spacing.unwrap_or(DEFAULT_SPACING),
+        }
+    }
+}
 
 #[derive(Debug, Serialize)]
 pub(crate) struct WebDiagram {
@@ -114,12 +169,18 @@ impl WebDiagram {
     /// The diagram as JSON that is safe to put inside a `<script>` element: `<`, `>` and `&`
     /// are written as `\u` escapes, so a label can't close the element.
     pub fn to_embeddable_json(&self) -> Result<String, RenderError> {
-        let json = serde_json::to_string(self).map_err(|e| RenderError::Other { error: e.to_string() })?;
-        Ok(json
-            .replace('<', "\\u003c")
-            .replace('>', "\\u003e")
-            .replace('&', "\\u0026"))
+        embeddable_json(self)
     }
+}
+
+/// `value` as JSON that is safe to put inside a `<script>` element: `<`, `>` and `&` are written
+/// as `\u` escapes, so a string can't close the element.
+pub(crate) fn embeddable_json<T: Serialize>(value: &T) -> Result<String, RenderError> {
+    let json = serde_json::to_string(value).map_err(|e| RenderError::Other { error: e.to_string() })?;
+    Ok(json
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026"))
 }
 
 fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNode {
@@ -194,6 +255,9 @@ pub(crate) struct PageSpec<'a> {
     pub style: &'a str,
     /// The JavaScript that draws `diagram` (a parsed [`WebDiagram`]) inside `#diagram`.
     pub script: &'a str,
+    /// Drawing options as embeddable JSON (see [`embeddable_json`]), usually a [`PageOptions`].
+    /// The script reads them as `options`.
+    pub options: String,
 }
 
 /// Writes a standalone HTML page that draws `diagram` with the library of `spec`.
@@ -235,11 +299,20 @@ pub(crate) fn write_page<W: Write>(diagram: &Diagram, spec: &PageSpec<'_>, write
         writer,
         "<script id=\"{DATA_ELEMENT_ID}\" type=\"application/json\">{json}</script>"
     )?;
+    writeln!(
+        writer,
+        "<script id=\"{OPTIONS_ELEMENT_ID}\" type=\"application/json\">{}</script>",
+        spec.options
+    )?;
     writeln!(writer, "<script>")?;
     writeln!(writer, "\"use strict\";")?;
     writeln!(
         writer,
         "const diagram = JSON.parse(document.getElementById(\"{DATA_ELEMENT_ID}\").textContent);"
+    )?;
+    writeln!(
+        writer,
+        "const options = JSON.parse(document.getElementById(\"{OPTIONS_ELEMENT_ID}\").textContent);"
     )?;
     writeln!(writer, "{COMMON_SCRIPT}")?;
     writeln!(writer, "{}", spec.script)?;
@@ -285,7 +358,8 @@ function lineWidth(lineStyle) {
   return lineStyle === "bold" ? 2.5 : 1.2;
 }
 // Places the nodes in layers that follow the edges, as a first position before the user moves them.
-function layeredLayout(nodes, edges, direction) {
+// `gap` is the space between two nodes of a layer, in pixels.
+function layeredLayout(nodes, edges, direction, gap) {
   const outgoing = new Map(nodes.map(n => [n.id, []]));
   edges.forEach(e => { if (e.source !== e.target && outgoing.has(e.source)) { outgoing.get(e.source).push(e.target); } });
   const layer = new Map();
@@ -308,7 +382,7 @@ function layeredLayout(nodes, edges, direction) {
     (layers[l] = layers[l] || []).push(n);
   });
   const positions = new Map();
-  const gap = 60;
+  gap = gap || 60;
   let offset = 40;
   layers.forEach(members => {
     const sizes = members.map(nodeSize);
@@ -325,7 +399,104 @@ function layeredLayout(nodes, edges, direction) {
     offset += thickness + gap * 1.5;
   });
   return positions;
-}"#;
+}
+// Adds `text` to the help line of the page.
+function note(text) {
+  const help = document.getElementById("help");
+  if (help) { help.textContent += " " + text; }
+}
+
+// Asks Graphviz to place `nodes`, which already have their `width` and `height`, and to route
+// `links`. Returns the center of each node and the route of each link, by id.
+async function graphvizLayout(nodes, links) {
+  const { Graphviz } = await import(options.graphvizUrl);
+  const graphviz = await Graphviz.load();
+  const inches = px => (px / 72).toFixed(4);
+  const quote = text => JSON.stringify(String(text));
+  const splines = { straight: "line", curved: "curved", spline: "spline", polyline: "polyline", orthogonal: "ortho" }[options.edges];
+  const dot = [
+    "digraph rudof {",
+    `graph [rankdir=${options.direction}, splines=${splines}, nodesep=${inches(options.spacing)}, ranksep=${inches(options.spacing * 1.5)}, overlap=false, sep="+${Math.round(options.spacing / 2)}"];`,
+    "node [shape=box, fixedsize=true, label=\"\", margin=0];",
+    "edge [fontname=\"Helvetica\", fontsize=11, labeldistance=2];"
+  ];
+  // Orthogonal routing ignores edge labels, but places external labels next to the edges.
+  const labelAttr = splines === "ortho" ? "xlabel" : "label";
+  if (splines === "ortho") { dot.push("graph [forcelabels=true];"); }
+  nodes.forEach(n => dot.push(`${quote(n.id)} [width=${inches(n.width)}, height=${inches(n.height)}${n.shape === "cloud" ? ", shape=ellipse" : ""}];`));
+  links.forEach(l => {
+    const attrs = ["id=" + quote(l.id)];
+    if (l.label) { attrs.push(labelAttr + "=" + quote(l.label)); }
+    if (l.decoration) { attrs.push("headlabel=" + quote(l.decoration)); }
+    dot.push(`${quote(l.source)} -> ${quote(l.target)} [${attrs.join(", ")}];`);
+  });
+  dot.push("}");
+  const result = JSON.parse(graphviz.layout(dot.join("\n"), "json", options.graphvizEngine));
+  // Graphviz puts y = 0 at the bottom, SVG at the top.
+  const top = Number(result.bb.split(",")[3]);
+  const point = (x, y) => ({ x: Number(x), y: top - Number(y) });
+  const pointOf = text => text ? point(...text.split(",")) : null;
+  const positions = new Map();
+  (result.objects || []).forEach(o => { if (o.pos) { positions.set(o.name, pointOf(o.pos)); } });
+  const routes = new Map();
+  (result.edges || []).forEach(e => {
+    if (!e.id || !e.pos) { return; }
+    let start = null, end = null;
+    const points = [];
+    e.pos.split(";")[0].trim().split(/\s+/).forEach(token => {
+      const p = token.split(",");
+      if (p[0] === "s") { start = point(p[1], p[2]); }
+      else if (p[0] === "e") { end = point(p[1], p[2]); }
+      else { points.push(point(p[0], p[1])); }
+    });
+    if (points.length === 0) { return; }
+    let path = (start ? `M${start.x},${start.y}L` : "M") + `${points[0].x},${points[0].y}`;
+    for (let i = 1; i + 2 < points.length; i += 3) {
+      path += `C${points[i].x},${points[i].y} ${points[i + 1].x},${points[i + 1].y} ${points[i + 2].x},${points[i + 2].y}`;
+    }
+    if (end) { path += `L${end.x},${end.y}`; }
+    // The points where the pieces of the route meet: the bends of a polyline or orthogonal route.
+    const bends = points.filter((p, i) => i % 3 === 0 && i > 0 && i < points.length - 1);
+    // Where the route leaves its source box and where its arrow ends.
+    const tail = start || points[0], head = end || points[points.length - 1];
+    routes.set(e.id, { path: path, points: points, bends: bends, tail: tail, head: head, label: pointOf(e.lp || e.xlp), decoration: pointOf(e.head_lp) });
+  });
+  if (nodes.some(n => !positions.has(n.id))) { throw new Error("Graphviz did not place every box"); }
+  return { positions: positions, routes: routes };
+}
+// Runs Graphviz if the layout needs it. Returns null for the force layout, or if Graphviz fails.
+async function placeWithGraphviz(nodes, links) {
+  if (!options.graphvizEngine || nodes.length === 0) { return null; }
+  try {
+    return await graphvizLayout(nodes, links);
+  } catch (error) {
+    console.warn("rudof: the Graphviz layout failed, so the page uses the force layout", error);
+    note("Graphviz could not run, so the diagram uses the force layout.");
+    return null;
+  }
+}
+// Gives each link an `index` among the links between the same two nodes, and a `bend` in pixels,
+// so that these links get different curves and do not overlap.
+function assignBends(links) {
+  const baseBend = options.edges === "curved" || options.edges === "spline" ? 30 : 0;
+  const pairs = new Map();
+  links.forEach(l => {
+    const key = [l.source, l.target].sort().join(" ");
+    if (!pairs.has(key)) { pairs.set(key, []); }
+    pairs.get(key).push(l);
+  });
+  pairs.forEach(group => group.forEach((l, i) => {
+    l.index = i;
+    l.bend = (baseBend + (i - (group.length - 1) / 2) * 40) * (l.source < l.target ? 1 : -1);
+  }));
+}
+// The point in the middle of a cubic Bezier curve, for a route of one piece.
+function middleOfCurve(points) {
+  if (points.length < 4) { return null; }
+  const [a, b, c, d] = points;
+  return { x: (a.x + 3 * b.x + 3 * c.x + d.x) / 8, y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8 };
+}
+"#;
 
 fn escape_html(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -336,7 +507,7 @@ fn escape_html(s: &str) -> String {
 
 #[cfg(test)]
 pub(crate) mod test_support {
-    use super::DATA_ELEMENT_ID;
+    use super::{DATA_ELEMENT_ID, OPTIONS_ELEMENT_ID};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 
@@ -395,6 +566,14 @@ pub(crate) mod test_support {
         let start = html.find(&marker).expect("the page has a data element") + marker.len();
         let end = start + html[start..].find("</script>").expect("the data element is closed");
         serde_json::from_str(&html[start..end]).expect("the data element holds JSON")
+    }
+
+    /// The options that a page embeds, parsed back from its JSON.
+    pub fn embedded_options(html: &str) -> serde_json::Value {
+        let marker = format!("<script id=\"{OPTIONS_ELEMENT_ID}\" type=\"application/json\">");
+        let start = html.find(&marker).expect("the page has an options element") + marker.len();
+        let end = start + html[start..].find("</script>").expect("the options element is closed");
+        serde_json::from_str(&html[start..end]).expect("the options element holds JSON")
     }
 
     /// Checks what every interactive page has in common, and returns the embedded diagram.

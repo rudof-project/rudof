@@ -436,6 +436,75 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 | `ignore_value_constraints` | boolean | `false` | Treat two shapes as equivalent even if their value constraints differ. |
 | `prefixes_equivalences` | list of `[iri, iri]` pairs | empty | Pairs of IRIs that rudof treats as equivalent prefixes when it compares shapes, for example `[["http://a/", "http://b/"]]`. |
 
+## `[viz]` — diagram appearance
+
+Source: [`rudof_viz/src/config.rs`](https://github.com/rudof-project/rudof/blob/master/rudof_viz/src/config.rs)
+
+These keys control how diagrams look, for every visualization engine. Each engine uses the keys that it can show. See [Diagram layouts](../cli_usage/convert.md#diagram-layouts) for examples.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `layout` | `"force"` \| `"layered"` \| `"circular"` \| `"radial"` | `"force"` | How the page places the boxes. `force` needs no extra library. The other layouts use Graphviz. |
+| `edges` | `"straight"` \| `"curved"` \| `"spline"` \| `"polyline"` \| `"orthogonal"` | unset | The shape of the connectors. If unset, the interactive engines draw `straight` connectors with `force` and `spline` connectors with the Graphviz layouts. The `graphviz` and `plantuml` engines use the `line_type` of `[shex2uml]`, or their own default. |
+| `direction` | `"top_to_bottom"` \| `"left_to_right"` | unset | The main direction of the connectors, for `force` and `layered`. If unset, rudof uses the `direction` of `[shex2uml]` for UML diagrams, and `top_to_bottom` for RDF data. |
+| `spacing` | integer | unset | The space between the boxes, in pixels. The space between rows is 1.5 times larger. If unset, the interactive engines use 40, and the `graphviz` and `plantuml` engines use their own default. |
+
+The layouts:
+
+| `layout` | Result |
+|---|---|
+| `force` | Connected boxes attract each other. The other boxes push each other away. |
+| `layered` | Boxes in rows that follow the connectors, with few crossings. It uses the Graphviz `dot` program. |
+| `circular` | Boxes on circles. It uses the Graphviz `circo` program. |
+| `radial` | Boxes on rings around a central box. It uses the Graphviz `twopi` program. |
+
+The connector shapes:
+
+| `edges` | Result |
+|---|---|
+| `straight` | Straight lines. Connectors between the same two boxes bend, so that they do not overlap. |
+| `curved` | Every connector bends a little. |
+| `spline` | Smooth curves that go around the boxes. The `force` layout draws `curved` connectors instead. |
+| `polyline` | Straight segments that go around the boxes. The `force` layout draws `straight` connectors instead. |
+| `orthogonal` | Horizontal and vertical segments only. |
+
+Each engine uses these keys:
+
+| Key | `d3` | `cytoscape` | `jointjs` | `graphviz` | `plantuml` |
+|---|---|---|---|---|---|
+| `layout` | All values | All values. `force` uses the `cose` layout of Cytoscape.js. | All values. JointJS has no force layout, so `force` places the boxes in rows. | All values. `force` gives the same result as `layered`. | Ignored. PlantUML always places the boxes in rows. |
+| `edges` | All values | All values. Cytoscape.js draws `spline` and `curved` connectors through the bends of the Graphviz route, with round corners. | All values | All values | `orthogonal` and `polyline`. The other values give the PlantUML default. |
+| `direction` | Yes | Yes | Yes | Yes | Yes |
+| `spacing` | Yes | Yes | Yes | Yes | Yes |
+
+With `orthogonal` connectors, the `graphviz` engine places the labels next to the connectors, because Graphviz cannot place them on the connectors.
+
+With the `graphviz` engine, the `circular` and `radial` layouts need the `circo` and `twopi` layout plugins of Graphviz. Some Graphviz packages install only the `dot` plugin. Then rudof reports the error of Graphviz. To see the layouts that your Graphviz knows, run `dot -Kx`. Graphviz rejects the unknown layout `x` and lists the others.
+
+The `d3`, `cytoscape` and `jointjs` pages do not need the `dot` command for the Graphviz layouts. The page loads Graphviz compiled to WebAssembly from the jsDelivr CDN. If the page cannot load it, the page uses the `force` layout and shows a note.
+
+When you drag a box in a Graphviz layout, its connectors follow it. The other connectors keep the shape that Graphviz computed.
+
+```toml
+[viz]
+layout = "layered"
+edges = "orthogonal"
+direction = "left_to_right"
+```
+
+### `[viz.d3]`
+
+The keys that only the `d3` engine uses.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `physics` | boolean | unset | If `true`, the other boxes move away when you drag a box. If unset, `true` with `force` and `false` with the Graphviz layouts. |
+
+```toml
+[viz.d3]
+physics = true
+```
+
 ## Full example
 
 Combining several sections above into one file (based on
@@ -466,6 +535,9 @@ show_dependencies = true
 [shex_validator]
 max_steps = 100
 check_negation = true
+
+[viz]
+layout = "layered"
 
 [tap]
 delimiter = ","

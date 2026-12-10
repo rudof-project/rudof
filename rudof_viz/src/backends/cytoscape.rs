@@ -1,7 +1,8 @@
 //! Renders a [`Diagram`] as a standalone HTML page that draws it with [Cytoscape.js](https://js.cytoscape.org).
 //! The user can drag the boxes, zoom and pan. The page loads Cytoscape.js from a CDN.
 
-use crate::backends::web::{PageSpec, write_page};
+use crate::backends::web::{GRAPHVIZ_SCRIPT_URL, PageOptions, PageSpec, embeddable_json, write_page};
+use crate::config::VizConfig;
 use crate::model::Diagram;
 use crate::render::{DiagramRenderer, RenderError};
 use std::io::Write;
@@ -13,6 +14,8 @@ pub const CYTOSCAPE_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/cytoscape@3
 #[derive(Debug, Clone)]
 pub struct CytoscapeBackend {
     script_url: String,
+    graphviz_url: String,
+    config: VizConfig,
 }
 
 impl CytoscapeBackend {
@@ -20,7 +23,32 @@ impl CytoscapeBackend {
     pub fn new(script_url: impl Into<String>) -> Self {
         CytoscapeBackend {
             script_url: script_url.into(),
+            graphviz_url: GRAPHVIZ_SCRIPT_URL.to_string(),
+            config: VizConfig::default(),
         }
+    }
+
+    /// Sets how the pages place the boxes and draw the connectors.
+    pub fn with_config(mut self, config: VizConfig) -> Self {
+        self.config = config;
+        self
+    }
+
+    /// Sets the URL of the Graphviz module that a page with a Graphviz layout loads, for
+    /// example a local copy of `@hpcc-js/wasm-graphviz`.
+    pub fn with_graphviz_url(mut self, graphviz_url: impl Into<String>) -> Self {
+        self.graphviz_url = graphviz_url.into();
+        self
+    }
+
+    /// The URL a page with a Graphviz layout loads Graphviz from.
+    pub fn graphviz_url(&self) -> &str {
+        &self.graphviz_url
+    }
+
+    /// The settings of the pages.
+    pub fn config(&self) -> &VizConfig {
+        &self.config
     }
 
     /// The URL the pages load Cytoscape.js from.
@@ -42,112 +70,184 @@ impl DiagramRenderer for CytoscapeBackend {
             script_urls: &[&self.script_url],
             style: "",
             script: SCRIPT,
+            options: embeddable_json(&PageOptions::new(&self.config, diagram, &self.graphviz_url))?,
         };
         write_page(diagram, &spec, writer)
     }
 }
 
 // Cytoscape.js draws on a canvas, so a box has one label: the title, then the compartments.
+// With a Graphviz layout, a connector follows its Graphviz route while both of its boxes stay
+// where Graphviz put them. Cytoscape.js keeps the bends relative to the boxes.
 const SCRIPT: &str = r##"function nodeText(n) {
   return [n.label].concat(n.compartments.map(c => c.text)).join("\n");
 }
 function cytoscapeLineStyle(lineStyle) {
   return lineStyle === "dashed" || lineStyle === "dotted" ? lineStyle : "solid";
 }
-const nodeIds = new Set(diagram.nodes.map(n => n.id));
-const nodesById = new Map(diagram.nodes.map(n => [n.id, n]));
-// A loop must reach out of its box, or Cytoscape.js can't draw it.
-function loopSize(id) {
-  const size = nodeSize(nodesById.get(id));
-  return Math.max(size.width, size.height) / 2 + 30;
-}
-const elements = diagram.nodes.map(n => {
-  const size = nodeSize(n);
+// The position of `p` along the line from `s` to `t` (weight), and its distance from that line,
+// as Cytoscape.js wants the bends of an edge.
+function relative(p, s, t) {
+  const dx = t.x - s.x, dy = t.y - s.y, len2 = dx * dx + dy * dy || 1;
   return {
+    weight: ((p.x - s.x) * dx + (p.y - s.y) * dy) / len2,
+    distance: ((p.y - s.y) * dx - (p.x - s.x) * dy) / Math.sqrt(len2)
+  };
+}
+// The curve style of the edges without a Graphviz route.
+const freeStyle = {
+  straight: { "curve-style": "bezier" },
+  polyline: { "curve-style": "bezier" },
+  curved: { "curve-style": "unbundled-bezier", "control-point-distances": "data(bend)", "control-point-weights": 0.5 },
+  spline: { "curve-style": "unbundled-bezier", "control-point-distances": "data(bend)", "control-point-weights": 0.5 },
+  orthogonal: { "curve-style": "taxi", "taxi-direction": options.direction === "LR" ? "horizontal" : "vertical", "taxi-turn": "50%" }
+}[options.edges];
+
+(async function () {
+  const nodes = diagram.nodes.map(n => Object.assign({}, n, nodeSize(n)));
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
+  assignBends(links);
+  const placed = await placeWithGraphviz(nodes, links);
+  const start = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
+
+  // The style of an edge that follows its Graphviz route: its bends relative to the centers of
+  // its boxes, and its ends on the borders of the boxes.
+  function routeStyle(l) {
+    const route = placed && placed.routes.get(l.id);
+    if (!route || l.source === l.target) { return null; }
+    const s = start.get(l.source), t = start.get(l.target);
+    const curved = options.edges === "curved" || options.edges === "spline";
+    // A curve of one piece has no bends, so it bends at its middle. Cytoscape.js hides the label
+    // of a round segment without a turn, so the bends on the straight line go.
+    const points = curved && route.bends.length === 0 ? [middleOfCurve(route.points)].filter(p => p) : route.bends;
+    const rel = points.map(p => relative(p, s, t)).filter(r => Math.abs(r.distance) >= 1);
+    const ends = {
+      "source-endpoint": `${route.tail.x - s.x}px ${route.tail.y - s.y}px`,
+      "target-endpoint": `${route.head.x - t.x}px ${route.head.y - t.y}px`
+    };
+    if (rel.length === 0) { return Object.assign(ends, { "curve-style": "straight" }); }
+    return Object.assign(ends, {
+      "curve-style": curved ? "round-segments" : "segments",
+      "segment-weights": rel.map(r => r.weight),
+      "segment-distances": rel.map(r => r.distance),
+      "segment-radius": 40,
+      "edge-distances": "node-position"
+    });
+  }
+  const routeStyles = new Map(links.map(l => [l.id, routeStyle(l)]).filter(([, style]) => style));
+  // A loop must reach out of its box, or Cytoscape.js can't draw it.
+  function loopSize(id) {
+    const n = byId.get(id);
+    return Math.max(n.width, n.height) / 2 + 30;
+  }
+  const elements = nodes.map(n => ({
     group: "nodes",
     grabbable: true,
     classes: n.shape,
+    position: Object.assign({}, start.get(n.id)),
     data: {
       id: n.id, text: nodeText(n), href: n.href, fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth,
-      width: size.width, height: size.height
+      width: n.width, height: n.height, home: placed ? start.get(n.id) : null
     }
-  };
-}).concat(diagram.edges.filter(e => nodeIds.has(e.source) && nodeIds.has(e.target)).map(e => ({
-  group: "edges",
-  classes: e.kind,
-  data: {
-    id: e.id, source: e.source, target: e.target, label: e.label || "", decoration: e.decoration || "", href: e.href,
-    color: e.color, textColor: e.textColor, lineStyle: cytoscapeLineStyle(e.lineStyle), width: lineWidth(e.lineStyle),
-    loopSize: loopSize(e.source)
-  }
-})));
+  })).concat(links.map(l => ({
+    group: "edges",
+    classes: l.kind,
+    data: {
+      id: l.id, source: l.source, target: l.target, label: l.label || "", decoration: l.decoration || "", href: l.href,
+      color: l.color, textColor: l.textColor, lineStyle: cytoscapeLineStyle(l.lineStyle), width: lineWidth(l.lineStyle),
+      loopSize: loopSize(l.source), bend: l.bend
+    }
+  })));
 
-const cy = cytoscape({
-  container: document.getElementById("diagram"),
-  elements: elements,
-  minZoom: 0.05,
-  maxZoom: 8,
-  style: [
-    {
-      selector: "node",
-      style: {
-        "shape": "round-rectangle",
-        "width": "data(width)",
-        "height": "data(height)",
-        "background-color": "data(fill)",
-        "border-color": "data(stroke)",
-        "border-width": "data(strokeWidth)",
-        "label": "data(text)",
-        "text-wrap": "wrap",
-        "text-valign": "center",
-        "text-halign": "center",
-        "font-family": "Helvetica, Arial, sans-serif",
-        "font-size": FONT_SIZE,
-        "line-height": LINE_HEIGHT / FONT_SIZE,
-        "color": "black"
+  const cy = cytoscape({
+    container: document.getElementById("diagram"),
+    elements: elements,
+    minZoom: 0.05,
+    maxZoom: 8,
+    style: [
+      {
+        selector: "node",
+        style: {
+          "shape": "round-rectangle",
+          "width": "data(width)",
+          "height": "data(height)",
+          "background-color": "data(fill)",
+          "border-color": "data(stroke)",
+          "border-width": "data(strokeWidth)",
+          "label": "data(text)",
+          "text-wrap": "wrap",
+          "text-valign": "center",
+          "text-halign": "center",
+          "font-family": "Helvetica, Arial, sans-serif",
+          "font-size": FONT_SIZE,
+          "line-height": LINE_HEIGHT / FONT_SIZE,
+          "color": "black"
+        }
+      },
+      { selector: "node.class", style: { "shape": "rectangle", "text-justification": "left" } },
+      { selector: "node.cloud", style: { "shape": "ellipse" } },
+      { selector: "node:selected", style: { "border-color": "#0645ad", "border-width": 3 } },
+      {
+        selector: "edge",
+        style: Object.assign({
+          "width": "data(width)",
+          "line-color": "data(color)",
+          "line-style": "data(lineStyle)",
+          "target-arrow-shape": "triangle",
+          "target-arrow-color": "data(color)",
+          "label": "data(label)",
+          "target-label": "data(decoration)",
+          "target-text-offset": 20,
+          "color": "data(textColor)",
+          "font-family": "Helvetica, Arial, sans-serif",
+          "font-size": 11,
+          "text-background-color": "white",
+          "text-background-opacity": 0.8,
+          "text-background-padding": 2
+        }, freeStyle)
+      },
+      { selector: "edge.generalization", style: { "target-arrow-fill": "hollow" } },
+      { selector: "edge:loop", style: { "curve-style": "bezier", "control-point-step-size": "data(loopSize)", "loop-direction": "-45deg", "loop-sweep": "-60deg" } }
+    ],
+    layout: placed || nodes.length === 0
+      ? { name: "preset", fit: true, padding: 30 }
+      : {
+        name: "cose",
+        animate: false,
+        randomize: false,
+        fit: true,
+        padding: 30,
+        nodeDimensionsIncludeLabels: true,
+        // The defaults of cose suit small nodes. These keep boxes of text apart.
+        idealEdgeLength: () => 2 * options.spacing + 40,
+        nodeRepulsion: () => 125 * options.spacing * options.spacing,
+        nodeOverlap: options.spacing,
+        componentSpacing: 2 * options.spacing
       }
-    },
-    { selector: "node.class", style: { "shape": "rectangle", "text-justification": "left" } },
-    { selector: "node.cloud", style: { "shape": "ellipse" } },
-    { selector: "node:selected", style: { "border-color": "#0645ad", "border-width": 3 } },
-    {
-      selector: "edge",
-      style: {
-        "curve-style": "bezier",
-        "width": "data(width)",
-        "line-color": "data(color)",
-        "line-style": "data(lineStyle)",
-        "target-arrow-shape": "triangle",
-        "target-arrow-color": "data(color)",
-        "label": "data(label)",
-        "target-label": "data(decoration)",
-        "target-text-offset": 20,
-        "color": "data(textColor)",
-        "font-family": "Helvetica, Arial, sans-serif",
-        "font-size": 11,
-        "text-background-color": "white",
-        "text-background-opacity": 0.8,
-        "text-background-padding": 2
-      }
-    },
-    { selector: "edge.generalization", style: { "target-arrow-fill": "hollow" } },
-    { selector: "edge:loop", style: { "control-point-step-size": "data(loopSize)", "loop-direction": "-45deg", "loop-sweep": "-60deg" } }
-  ],
-  layout: {
-    name: "breadthfirst",
-    directed: true,
-    padding: 30,
-    spacingFactor: 1.2,
-    avoidOverlap: true,
-    transform: (node, position) => diagram.direction === "LR" ? { x: position.y, y: position.x } : position
+  });
+  // A connector keeps its Graphviz route while both of its boxes are where Graphviz put them.
+  function atHome(node) {
+    const home = node.data("home"), p = node.position();
+    return home !== null && Math.abs(p.x - home.x) < 1 && Math.abs(p.y - home.y) < 1;
   }
-});
-cy.on("dbltap", "node, edge", event => openLink(event.target.data("href")));"##;
+  function restyle(edge) {
+    const style = routeStyles.get(edge.id());
+    if (!style) { return; }
+    if (atHome(edge.source()) && atHome(edge.target())) { edge.style(style); } else { edge.removeStyle(); }
+  }
+  cy.edges().forEach(restyle);
+  cy.on("position", "node", event => event.target.connectedEdges().forEach(restyle));
+  cy.on("dbltap", "node, edge", event => openLink(event.target.data("href")));
+})().catch(error => console.error("rudof: could not draw the diagram", error));"##;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backends::web::test_support::{check_page, sample_diagram};
+    use crate::backends::web::GRAPHVIZ_SCRIPT_URL;
+    use crate::backends::web::test_support::{check_page, embedded_options, sample_diagram};
+    use crate::config::{EdgeShape, Layout, VizConfig};
+    use crate::model::{Direction, LineType};
 
     fn render_to_string(backend: &CytoscapeBackend, diagram: &Diagram) -> String {
         let mut out = Vec::new();
@@ -189,6 +289,83 @@ mod tests {
         let html = render_to_string(&CytoscapeBackend::default(), &sample_diagram());
         assert!(html.contains("cytoscape({"));
         assert!(html.contains("grabbable: true"), "missing grabbable: true");
-        assert!(html.contains(r#"name: "breadthfirst""#));
+        assert!(html.contains(r#"name: "cose""#));
+    }
+
+    #[test]
+    fn the_default_page_uses_the_force_layout_and_does_not_load_graphviz() {
+        let html = render_to_string(&CytoscapeBackend::default(), &sample_diagram());
+        let options = embedded_options(&html);
+        assert_eq!(options["layout"], "force");
+        assert!(options["graphvizEngine"].is_null());
+        assert_eq!(options["edges"], "straight");
+        assert_eq!(options["direction"], "TB");
+        assert_eq!(options["spacing"], 40);
+        assert!(options.get("physics").is_none(), "physics is a setting of D3 only");
+        assert!(!html.contains(GRAPHVIZ_SCRIPT_URL), "the force layout loads Graphviz");
+    }
+
+    #[test]
+    fn a_graphviz_layout_places_the_boxes_with_graphviz() {
+        for (layout, engine) in [
+            (Layout::Layered, "dot"),
+            (Layout::Circular, "circo"),
+            (Layout::Radial, "twopi"),
+        ] {
+            let config = VizConfig {
+                layout,
+                ..VizConfig::default()
+            };
+            let html = render_to_string(&CytoscapeBackend::default().with_config(config), &sample_diagram());
+            let options = embedded_options(&html);
+            assert_eq!(options["graphvizEngine"], engine, "{layout:?}");
+            assert_eq!(options["graphvizUrl"], GRAPHVIZ_SCRIPT_URL, "{layout:?}");
+            assert_eq!(options["edges"], "spline", "{layout:?}");
+            assert!(html.contains("graphvizLayout("), "the page doesn't run Graphviz");
+        }
+    }
+
+    #[test]
+    fn explicit_settings_win_over_the_hints_of_the_diagram() {
+        let config = VizConfig {
+            layout: Layout::Layered,
+            edges: Some(EdgeShape::Orthogonal),
+            direction: Some(Direction::LeftToRight),
+            spacing: Some(25),
+            ..VizConfig::default()
+        };
+        let diagram = sample_diagram()
+            .with_direction(Direction::TopToBottom)
+            .with_line_type(LineType::Polyline);
+        let html = render_to_string(&CytoscapeBackend::default().with_config(config), &diagram);
+        let options = embedded_options(&html);
+        assert_eq!(options["layout"], "layered");
+        assert_eq!(options["edges"], "orthogonal");
+        assert_eq!(options["direction"], "LR");
+        assert_eq!(options["spacing"], 25);
+    }
+
+    #[test]
+    fn the_hints_of_the_diagram_apply_when_the_config_does_not_set_them() {
+        let diagram = sample_diagram()
+            .with_direction(Direction::LeftToRight)
+            .with_line_type(LineType::Orthogonal);
+        let html = render_to_string(&CytoscapeBackend::default(), &diagram);
+        let options = embedded_options(&html);
+        assert_eq!(options["direction"], "LR");
+        assert_eq!(options["edges"], "orthogonal");
+    }
+
+    #[test]
+    fn loads_graphviz_from_a_custom_url() {
+        let config = VizConfig {
+            layout: Layout::Radial,
+            ..VizConfig::default()
+        };
+        let backend = CytoscapeBackend::default()
+            .with_config(config)
+            .with_graphviz_url("lib/graphviz.js");
+        let html = render_to_string(&backend, &sample_diagram());
+        assert_eq!(embedded_options(&html)["graphvizUrl"], "lib/graphviz.js");
     }
 }

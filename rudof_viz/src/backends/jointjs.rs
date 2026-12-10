@@ -1,7 +1,8 @@
 //! Renders a [`Diagram`] as a standalone HTML page that draws it with [JointJS](https://www.jointjs.com).
 //! The user can drag the boxes, zoom and pan. The page loads JointJS from a CDN.
 
-use crate::backends::web::{PageSpec, write_page};
+use crate::backends::web::{GRAPHVIZ_SCRIPT_URL, PageOptions, PageSpec, embeddable_json, write_page};
+use crate::config::VizConfig;
 use crate::model::Diagram;
 use crate::render::{DiagramRenderer, RenderError};
 use std::io::Write;
@@ -13,6 +14,8 @@ pub const JOINTJS_SCRIPT_URL: &str = "https://cdn.jsdelivr.net/npm/@joint/core@4
 #[derive(Debug, Clone)]
 pub struct JointJsBackend {
     script_url: String,
+    graphviz_url: String,
+    config: VizConfig,
 }
 
 impl JointJsBackend {
@@ -20,7 +23,32 @@ impl JointJsBackend {
     pub fn new(script_url: impl Into<String>) -> Self {
         JointJsBackend {
             script_url: script_url.into(),
+            graphviz_url: GRAPHVIZ_SCRIPT_URL.to_string(),
+            config: VizConfig::default(),
         }
+    }
+
+    /// Sets how the pages place the boxes and draw the connectors.
+    pub fn with_config(mut self, config: VizConfig) -> Self {
+        self.config = config;
+        self
+    }
+
+    /// Sets the URL of the Graphviz module that a page with a Graphviz layout loads, for
+    /// example a local copy of `@hpcc-js/wasm-graphviz`.
+    pub fn with_graphviz_url(mut self, graphviz_url: impl Into<String>) -> Self {
+        self.graphviz_url = graphviz_url.into();
+        self
+    }
+
+    /// The URL a page with a Graphviz layout loads Graphviz from.
+    pub fn graphviz_url(&self) -> &str {
+        &self.graphviz_url
+    }
+
+    /// The settings of the pages.
+    pub fn config(&self) -> &VizConfig {
+        &self.config
     }
 
     /// The URL the pages load JointJS from.
@@ -42,13 +70,15 @@ impl DiagramRenderer for JointJsBackend {
             script_urls: &[&self.script_url],
             style: ".joint-element { cursor: grab; }",
             script: SCRIPT,
+            options: embeddable_json(&PageOptions::new(&self.config, diagram, &self.graphviz_url))?,
         };
         write_page(diagram, &spec, writer)
     }
 }
 
-// JointJS has no automatic layout in its core library, so the page starts from the shared
-// layered layout. Connectors keep their bends when the user moves a box.
+// JointJS has no automatic layout in its core library. With a Graphviz layout, the page places
+// the boxes where Graphviz puts them, and a connector follows its Graphviz route while both of
+// its boxes stay there. Otherwise, the page starts from the shared layered layout.
 const SCRIPT: &str = r##"const FONT_FAMILY = "Helvetica, Arial, sans-serif";
 const graph = new joint.dia.Graph({}, { cellNamespace: joint.shapes });
 const paper = new joint.dia.Paper({
@@ -101,29 +131,32 @@ function labelAttrs(text, color) {
   };
 }
 
-const positions = layeredLayout(diagram.nodes, diagram.edges, diagram.direction);
+(async function () {
+const nodeIds = new Set(diagram.nodes.map(n => n.id));
+const links = diagram.edges.filter(e => nodeIds.has(e.source) && nodeIds.has(e.target)).map(e => Object.assign({}, e));
+assignBends(links);
+const placed = await placeWithGraphviz(diagram.nodes.map(n => Object.assign({}, n, nodeSize(n))), links);
+const positions = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
 const elements = new Map();
-diagram.nodes.forEach(n => elements.set(n.id, makeElement(n, positions.get(n.id))));
+diagram.nodes.forEach(n => {
+  const element = makeElement(n, positions.get(n.id));
+  element.set("home", placed ? element.position() : null);
+  elements.set(n.id, element);
+});
 graph.addCells(Array.from(elements.values()));
 
-const links = diagram.edges.filter(e => elements.has(e.source) && elements.has(e.target));
-const pairs = new Map();
-links.forEach(e => {
-  const key = [e.source, e.target].sort().join(" ");
-  if (!pairs.has(key)) { pairs.set(key, []); }
-  pairs.get(key).push(e);
-});
-const linkCells = [];
-pairs.forEach(group => group.forEach((e, i) => {
+const curved = options.edges === "curved" || options.edges === "spline";
+const linkCells = links.map(e => {
   const labels = [];
   if (e.label) { labels.push({ position: { distance: 0.5 }, attrs: labelAttrs(e.label, e.textColor) }); }
   if (e.decoration) { labels.push({ position: { distance: -24, offset: -10 }, attrs: labelAttrs(e.decoration, e.textColor) }); }
-  linkCells.push(new joint.shapes.standard.Link({
+  return new joint.shapes.standard.Link({
     source: { id: elements.get(e.source).id },
     target: { id: elements.get(e.target).id },
     href: e.href,
-    loopIndex: i,
-    bend: (i - (group.length - 1) / 2) * 40 * (e.source < e.target ? 1 : -1),
+    loopIndex: e.index,
+    bend: e.bend,
+    route: placed ? placed.routes.get(e.id) || null : null,
     labels: labels,
     attrs: {
       line: {
@@ -138,22 +171,51 @@ pairs.forEach(group => group.forEach((e, i) => {
         }
       }
     }
-  }));
-}));
+  });
+});
 
-// Places the bends of a connector: a loop for a box connected to itself, and a curve when
-// several connectors join the same boxes.
+function atHome(element) {
+  const home = element.get("home"), p = element.position();
+  return home !== null && Math.abs(p.x - home.x) < 1 && Math.abs(p.y - home.y) < 1;
+}
+// Places the bends of a connector: a loop for a box connected to itself, the Graphviz route,
+// or a curve when the connector is curved or several connectors join the same boxes.
 function route(link) {
   const s = link.getSourceElement(), t = link.getTargetElement();
   if (!s || !t) { return; }
   if (s === t) {
     const b = s.getBBox(), k = 30 + 15 * link.get("loopIndex");
     link.vertices([{ x: b.x + b.width * 0.75, y: b.y - k }, { x: b.x + b.width + k, y: b.y + b.height * 0.25 }]);
+    link.router("normal");
     link.connector("smooth");
     return;
   }
+  const graphvizRoute = link.get("route");
+  if (graphvizRoute && atHome(s) && atHome(t)) {
+    // The ends and the bends of the Graphviz route. A curve of one piece has no bends, so it
+    // bends at its middle.
+    const end = (element, p) => {
+      const c = element.getBBox().center();
+      return { id: element.id, anchor: { name: "center", args: { dx: p.x - c.x, dy: p.y - c.y } }, connectionPoint: { name: "anchor" } };
+    };
+    link.source(end(s, graphvizRoute.tail));
+    link.target(end(t, graphvizRoute.head));
+    link.vertices(curved && graphvizRoute.bends.length === 0
+      ? [middleOfCurve(graphvizRoute.points)].filter(p => p)
+      : graphvizRoute.bends);
+    link.router("normal");
+    link.connector(curved ? "smooth" : "normal");
+    return;
+  }
+  link.source({ id: s.id });
+  link.target({ id: t.id });
+  link.router(options.edges === "orthogonal" ? "orthogonal" : "normal");
   const bend = link.get("bend");
-  if (bend === 0) { return; }
+  if (bend === 0 || options.edges === "orthogonal") {
+    link.vertices([]);
+    link.connector("normal");
+    return;
+  }
   const a = s.getBBox().center(), c = t.getBBox().center();
   const dx = c.x - a.x, dy = c.y - a.y, len = Math.hypot(dx, dy) || 1;
   link.vertices([{ x: (a.x + c.x) / 2 - dy / len * bend, y: (a.y + c.y) / 2 + dx / len * bend }]);
@@ -184,12 +246,16 @@ paper.on("blank:pointermove", event => {
 paper.on("blank:pointerup", () => { pan = null; });
 if (diagram.nodes.length > 0) {
   paper.transformToFitContent({ padding: 30, maxScale: 2, horizontalAlign: "middle", verticalAlign: "middle" });
-}"##;
+}
+})().catch(error => console.error("rudof: could not draw the diagram", error));"##;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backends::web::test_support::{check_page, sample_diagram};
+    use crate::backends::web::GRAPHVIZ_SCRIPT_URL;
+    use crate::backends::web::test_support::{check_page, embedded_options, sample_diagram};
+    use crate::config::{EdgeShape, Layout, VizConfig};
+    use crate::model::{Direction, LineType};
 
     fn render_to_string(backend: &JointJsBackend, diagram: &Diagram) -> String {
         let mut out = Vec::new();
@@ -235,5 +301,82 @@ mod tests {
             html.contains("joint.shapes.standard.Link"),
             "missing joint.shapes.standard.Link"
         );
+    }
+
+    #[test]
+    fn the_default_page_uses_the_force_layout_and_does_not_load_graphviz() {
+        let html = render_to_string(&JointJsBackend::default(), &sample_diagram());
+        let options = embedded_options(&html);
+        assert_eq!(options["layout"], "force");
+        assert!(options["graphvizEngine"].is_null());
+        assert_eq!(options["edges"], "straight");
+        assert_eq!(options["direction"], "TB");
+        assert_eq!(options["spacing"], 40);
+        assert!(options.get("physics").is_none(), "physics is a setting of D3 only");
+        assert!(!html.contains(GRAPHVIZ_SCRIPT_URL), "the force layout loads Graphviz");
+    }
+
+    #[test]
+    fn a_graphviz_layout_places_the_boxes_with_graphviz() {
+        for (layout, engine) in [
+            (Layout::Layered, "dot"),
+            (Layout::Circular, "circo"),
+            (Layout::Radial, "twopi"),
+        ] {
+            let config = VizConfig {
+                layout,
+                ..VizConfig::default()
+            };
+            let html = render_to_string(&JointJsBackend::default().with_config(config), &sample_diagram());
+            let options = embedded_options(&html);
+            assert_eq!(options["graphvizEngine"], engine, "{layout:?}");
+            assert_eq!(options["graphvizUrl"], GRAPHVIZ_SCRIPT_URL, "{layout:?}");
+            assert_eq!(options["edges"], "spline", "{layout:?}");
+            assert!(html.contains("graphvizLayout("), "the page doesn't run Graphviz");
+        }
+    }
+
+    #[test]
+    fn explicit_settings_win_over_the_hints_of_the_diagram() {
+        let config = VizConfig {
+            layout: Layout::Layered,
+            edges: Some(EdgeShape::Orthogonal),
+            direction: Some(Direction::LeftToRight),
+            spacing: Some(25),
+            ..VizConfig::default()
+        };
+        let diagram = sample_diagram()
+            .with_direction(Direction::TopToBottom)
+            .with_line_type(LineType::Polyline);
+        let html = render_to_string(&JointJsBackend::default().with_config(config), &diagram);
+        let options = embedded_options(&html);
+        assert_eq!(options["layout"], "layered");
+        assert_eq!(options["edges"], "orthogonal");
+        assert_eq!(options["direction"], "LR");
+        assert_eq!(options["spacing"], 25);
+    }
+
+    #[test]
+    fn the_hints_of_the_diagram_apply_when_the_config_does_not_set_them() {
+        let diagram = sample_diagram()
+            .with_direction(Direction::LeftToRight)
+            .with_line_type(LineType::Orthogonal);
+        let html = render_to_string(&JointJsBackend::default(), &diagram);
+        let options = embedded_options(&html);
+        assert_eq!(options["direction"], "LR");
+        assert_eq!(options["edges"], "orthogonal");
+    }
+
+    #[test]
+    fn loads_graphviz_from_a_custom_url() {
+        let config = VizConfig {
+            layout: Layout::Radial,
+            ..VizConfig::default()
+        };
+        let backend = JointJsBackend::default()
+            .with_config(config)
+            .with_graphviz_url("lib/graphviz.js");
+        let html = render_to_string(&backend, &sample_diagram());
+        assert_eq!(embedded_options(&html)["graphvizUrl"], "lib/graphviz.js");
     }
 }

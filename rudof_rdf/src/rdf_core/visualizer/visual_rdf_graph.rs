@@ -318,17 +318,25 @@ impl VisualRDFGraph {
         Ok(())
     }
 
-    /// Renders this graph as PlantUML text.
+    /// Renders this graph as PlantUML text, with the settings of `viz_config`.
     ///
     /// `mode` is currently ignored (RDF diagrams are always rendered in full), matching prior
     /// behavior.
-    pub fn as_plantuml<W: Write>(&self, writer: &mut W, _mode: &DiagramScope) -> Result<(), RdfVisualizerError> {
+    pub fn as_plantuml<W: Write>(
+        &self,
+        writer: &mut W,
+        _mode: &DiagramScope,
+        viz_config: &rudof_viz::VizConfig,
+    ) -> Result<(), RdfVisualizerError> {
         let diagram = self.to_diagram()?;
-        PlantUmlBackend::default().render(&diagram, writer)?;
+        PlantUmlBackend::default()
+            .with_config(viz_config.clone())
+            .render(&diagram, writer)?;
         Ok(())
     }
 
-    /// Renders this graph to an image using the given [`rudof_viz::VizEngine`].
+    /// Renders this graph to an image using the given [`rudof_viz::VizEngine`], with the
+    /// settings of `viz_config`.
     ///
     /// `mode` is currently ignored (RDF diagrams are always rendered in full), matching prior
     /// behavior. `plantuml_path` is only consulted when `engine` is `VizEngine::PlantUml`.
@@ -339,15 +347,24 @@ impl VisualRDFGraph {
         image_format: rudof_viz::ImageFormat,
         _mode: &DiagramScope,
         engine: rudof_viz::VizEngine,
+        viz_config: &rudof_viz::VizConfig,
         plantuml_path: P,
     ) -> Result<(), RdfVisualizerError> {
         let diagram = self.to_diagram()?;
-        rudof_viz::render_image_with_engine(&diagram, image_format, engine, plantuml_path.as_ref(), writer)?;
+        rudof_viz::render_image_with_config(
+            &diagram,
+            image_format,
+            engine,
+            viz_config,
+            plantuml_path.as_ref(),
+            writer,
+        )?;
         Ok(())
     }
 
     /// Renders this graph as a standalone, interactive HTML page using `engine`, which must be
-    /// an interactive engine (see [`rudof_viz::VizEngine::is_interactive`]).
+    /// an interactive engine (see [`rudof_viz::VizEngine::is_interactive`]), with the settings of
+    /// `viz_config`.
     ///
     /// `mode` is currently ignored (RDF diagrams are always rendered in full), as in
     /// [`Self::as_image`]. Works on `wasm` too.
@@ -356,9 +373,10 @@ impl VisualRDFGraph {
         writer: &mut W,
         _mode: &DiagramScope,
         engine: rudof_viz::VizEngine,
+        viz_config: &rudof_viz::VizConfig,
     ) -> Result<(), RdfVisualizerError> {
         let diagram = self.to_diagram()?;
-        rudof_viz::render_html_with_engine(&diagram, engine, writer)?;
+        rudof_viz::render_html_with_config(&diagram, engine, viz_config, writer)?;
         Ok(())
     }
 
@@ -479,7 +497,9 @@ mod tests {
     fn as_plantuml_renders_valid_plantuml_with_uri_and_literal_stereotypes() {
         let graph = sample_graph();
         let mut out = Vec::new();
-        graph.as_plantuml(&mut out, &DiagramScope::all()).unwrap();
+        graph
+            .as_plantuml(&mut out, &DiagramScope::all(), &rudof_viz::VizConfig::default())
+            .unwrap();
         let text = String::from_utf8(out).unwrap();
 
         assert!(text.starts_with("@startuml"));
@@ -498,7 +518,9 @@ mod tests {
             (rudof_viz::VizEngine::JointJs, "/@joint/core@"),
         ] {
             let mut out = Vec::new();
-            graph.as_html(&mut out, &DiagramScope::all(), engine).unwrap();
+            graph
+                .as_html(&mut out, &DiagramScope::all(), engine, &rudof_viz::VizConfig::default())
+                .unwrap();
             let html = String::from_utf8(out).unwrap();
             assert!(html.starts_with("<!DOCTYPE html>"), "{engine}");
             assert!(html.contains(library), "{engine} doesn't load {library}");
@@ -514,7 +536,12 @@ mod tests {
         let graph = sample_graph();
         let mut out = Vec::new();
         let err = graph
-            .as_html(&mut out, &DiagramScope::all(), rudof_viz::VizEngine::GraphViz)
+            .as_html(
+                &mut out,
+                &DiagramScope::all(),
+                rudof_viz::VizEngine::GraphViz,
+                &rudof_viz::VizConfig::default(),
+            )
             .unwrap_err();
         assert!(err.to_string().contains("graphviz"), "{err}");
     }
