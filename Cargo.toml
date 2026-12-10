@@ -168,6 +168,9 @@ verbose_bit_mask = "warn"
 verbose_file_reads = "warn"
 wildcard_dependencies = "warn"
 zero_sized_map_values = "warn"
+self_assignment = "warn"
+self_named_constructors = "warn"
+self_named_module_files = "warn"
 
 # Remaining lints to fix
 # bool_to_int_with_if = "warn"

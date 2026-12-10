@@ -2,3 +2,4 @@ avoid-breaking-exported-api = false
 cognitive-complexity-threshold = 50
 too-many-arguments-threshold = 10
 type-complexity-threshold = 500
+allow-expect-in-tests = true
