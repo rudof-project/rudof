@@ -5,9 +5,9 @@
 
 #[cfg(test)]
 mod tests {
+    use rudof_wasm::Session;
     #[cfg(target_family = "wasm")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
-    use rudof_wasm::Session;
 
     const DATA: &str = r#"
 prefix : <http://example.org/>
