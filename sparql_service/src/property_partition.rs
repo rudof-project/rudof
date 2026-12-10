@@ -20,11 +20,13 @@ impl PropertyPartition {
         }
     }
 
+    #[must_use]
     pub fn with_id(mut self, id: &IriOrBlankNode) -> Self {
         self.id = Some(id.clone());
         self
     }
 
+    #[must_use]
     pub fn with_triples(mut self, triples: Option<NumericLiteral>) -> Self {
         self.triples = triples;
         self

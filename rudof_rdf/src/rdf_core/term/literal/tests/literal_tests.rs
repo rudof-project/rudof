@@ -65,11 +65,11 @@ fn numeric_literal_strategy() -> impl Strategy<Value = ConcreteLiteral> {
             .prop_filter("finite double", |d| d.is_finite())
             .prop_map(ConcreteLiteral::double),
         // Positive integers
-        (1u128..=u128::MAX).prop_filter_map("positive integer", |n| { ConcreteLiteral::positive_integer(n).ok() }),
+        (1_u128..=u128::MAX).prop_filter_map("positive integer", |n| { ConcreteLiteral::positive_integer(n).ok() }),
         // Negative integers
-        (i128::MIN..=-1i128).prop_filter_map("negative integer", |n| { ConcreteLiteral::negative_integer(n).ok() }),
+        (i128::MIN..=-1_i128).prop_filter_map("negative integer", |n| { ConcreteLiteral::negative_integer(n).ok() }),
         // Non-positive integers
-        (i128::MIN..=0i128).prop_filter_map("non-positive integer", |n| {
+        (i128::MIN..=0_i128).prop_filter_map("non-positive integer", |n| {
             ConcreteLiteral::non_positive_integer(n).ok()
         }),
         // Decimals from i64 range
@@ -587,7 +587,8 @@ proptest! {
     }
 }
 
-#[cfg(all(not(target_arch = "wasm32"), test))]
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
 mod edge_case_tests {
     use super::*;
 
@@ -702,11 +703,11 @@ mod edge_case_tests {
     fn test_float_special_values() {
         // NaN and infinity should not be allowed by our filter
         // but let's test that finite values work
-        #[allow(clippy::approx_constant)]
-        let lit = ConcreteLiteral::float(3.14f32);
+        #[expect(clippy::approx_constant)]
+        let lit = ConcreteLiteral::float(3.14_f32);
         assert!(lit.numeric_value().is_some());
 
-        #[allow(clippy::approx_constant)]
+        #[expect(clippy::approx_constant)]
         let lit2 = ConcreteLiteral::double(2.718);
         assert!(lit2.numeric_value().is_some());
     }
@@ -715,9 +716,9 @@ mod edge_case_tests {
     fn test_wrong_datatype_literal_structure() {
         // This would typically be created internally during validation
         let wrong_lit = ConcreteLiteral::WrongDatatypeLiteral {
-            lexical_form: "not_a_number".to_string(),
+            lexical_form: "not_a_number".to_owned(),
             datatype: IriRef::iri(IriS::new_unchecked("http://www.w3.org/2001/XMLSchema#integer")),
-            error: "parse error".to_string(),
+            error: "parse error".to_owned(),
         };
 
         assert_eq!(wrong_lit.lexical_form(), "not_a_number");
@@ -726,7 +727,8 @@ mod edge_case_tests {
 
 /// A base direction is the third component of a directional language-tagged string,
 /// so it has to survive into the term model, be rendered, and tell two terms apart.
-#[cfg(all(not(target_arch = "wasm32"), test))]
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
 mod base_direction_tests {
     use super::*;
     use prefixmap::PrefixMap;

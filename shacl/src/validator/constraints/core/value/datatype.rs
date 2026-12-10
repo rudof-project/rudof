@@ -30,9 +30,8 @@ impl<S: NeighsRDF + Debug> Validator<S> for Datatype {
             |vn| {
                 if let Ok(lit) = S::term_as_literal(vn) {
                     match TryInto::<ConcreteLiteral>::try_into(lit.clone()) {
-                        Ok(ConcreteLiteral::WrongDatatypeLiteral { .. }) => true,
+                        Ok(ConcreteLiteral::WrongDatatypeLiteral { .. }) | Err(_) => true,
                         Ok(_) => lit.datatype().get_iri().unwrap().as_str() != self.datatype().as_str(),
-                        Err(_) => true,
                     }
                 } else {
                     true

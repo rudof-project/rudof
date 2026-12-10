@@ -1,3 +1,4 @@
+use crate::utils;
 use crate::{Result, Rudof, errors::ShExError, formats::IriNormalizationMode, utils::get_base_iri};
 use prefixmap::PrefixMap;
 use rudof_rdf::rdf_core::Rdf;
@@ -5,6 +6,7 @@ use shex_ast::{
     ShapeMapParser,
     shapemap::{QueryShapeMap, ShapeSelector},
 };
+use shex_validation::Validator;
 
 pub fn add_node_shape_to_shapemap(
     rudof: &mut Rudof,
@@ -17,18 +19,18 @@ pub fn add_node_shape_to_shapemap(
     let base_nodes_iri = get_base_iri(rudof, base_nodes)?;
     let base_shapes_iri = get_base_iri(rudof, base_shapes)?;
 
-    let normalized_node = crate::utils::normalize_iri_str(node, iri_mode);
+    let normalized_node = utils::normalize_iri_str(node, iri_mode);
     let node_selector =
         ShapeMapParser::parse_node_selector(&normalized_node).map_err(|e| ShExError::NodeSelectorParseError {
-            node_selector: node.to_string(),
+            node_selector: node.to_owned(),
             error: e.to_string(),
         })?;
 
     let shape_selector: ShapeSelector = match shape {
         Some(s) => {
-            let normalized_shape = crate::utils::normalize_iri_str(s, iri_mode);
+            let normalized_shape = utils::normalize_iri_str(s, iri_mode);
             ShapeMapParser::parse_shape_selector(&normalized_shape).map_err(|e| ShExError::ShapeSelectorParseError {
-                shape_selector: s.to_string(),
+                shape_selector: s.to_owned(),
                 error: e.to_string(),
             })?
         },
@@ -44,7 +46,7 @@ pub fn add_node_shape_to_shapemap(
         .as_mut()
         .filter(|data| data.is_rdf())
         .and_then(|data| data.unwrap_rdf_mut().prefixmap());
-    let shapes_prefixmap: Option<PrefixMap> = rudof.shex_validator.as_ref().map(|v| v.shapes_prefixmap());
+    let shapes_prefixmap: Option<PrefixMap> = rudof.shex_validator.as_ref().map(Validator::shapes_prefixmap);
 
     let shapemap = rudof.shapemap.get_or_insert_with(QueryShapeMap::new);
     if let Some(pm) = &nodes_prefixmap {

@@ -315,12 +315,12 @@ impl Object {
     /// - `RDFError::ParsingIri` if IRI parsing fails
     pub fn parse(str: &str, base: Option<&str>) -> Result<Object, RDFError> {
         if let Some(bnode_id) = str.strip_prefix("_:") {
-            Ok(Object::bnode(bnode_id.to_string()))
+            Ok(Object::bnode(bnode_id.to_owned()))
         } else if str.starts_with('"') {
             todo!()
         } else {
             let iri = IriS::from_str_base(str, base).map_err(|e| RDFError::ParsingIri {
-                iri: str.to_string(),
+                iri: str.to_owned(),
                 error: e.to_string(),
             })?;
             Ok(Object::iri(iri))
@@ -337,7 +337,7 @@ impl Object {
     ///
     /// # Parameters
     /// - `prefixmap`: A prefix map containing IRI-to-prefix mappings
-    pub fn show_qualified(&self, prefixmap: &prefixmap::PrefixMap) -> String {
+    pub fn show_qualified(&self, prefixmap: &PrefixMap) -> String {
         match self {
             Object::Iri(iri) => prefixmap.qualify(iri),
             Object::BlankNode(bnode) => format!("_:{bnode}"),
@@ -536,7 +536,7 @@ impl Debug for Object {
 // Trait Implementations - Ordering
 // ============================================================================
 
-#[allow(clippy::non_canonical_partial_ord_impl)]
+#[expect(clippy::non_canonical_partial_ord_impl)]
 impl PartialOrd for Object {
     /// Implements partial ordering for objects.
     ///
@@ -550,15 +550,9 @@ impl PartialOrd for Object {
             (Object::Iri(a), Object::Iri(b)) => Some(a.cmp(b)),
             (Object::BlankNode(a), Object::BlankNode(b)) => Some(a.cmp(b)),
             (Object::Literal(a), Object::Literal(b)) => a.partial_cmp(b),
-            (Object::Iri(_), _) => Some(Ordering::Less),
-            (Object::BlankNode(_), Object::Iri(_)) => Some(Ordering::Greater),
-            (Object::BlankNode(_), Object::Literal(_)) => Some(Ordering::Less),
-            (Object::Literal(_), _) => Some(Ordering::Greater),
-            (Object::BlankNode(_), Object::Triple { .. }) => None,
-            (Object::Triple { .. }, Object::Iri(_)) => None,
-            (Object::Triple { .. }, Object::BlankNode(_)) => None,
-            (Object::Triple { .. }, Object::Literal(_)) => None,
-            (Object::Triple { .. }, Object::Triple { .. }) => None,
+            (Object::Iri(_), _) | (Object::BlankNode(_), Object::Literal(_)) => Some(Ordering::Less),
+            (Object::BlankNode(_), Object::Iri(_)) | (Object::Literal(_), _) => Some(Ordering::Greater),
+            _ => None,
         }
     }
 }

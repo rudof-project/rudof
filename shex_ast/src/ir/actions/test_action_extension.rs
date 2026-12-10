@@ -17,7 +17,7 @@ use crate::ir::semantic_action_context::SemanticActionContext;
 /// the node being checked (the focus node of a node constraint's semantic
 /// action).
 #[derive(Debug, Clone)]
-pub struct TestActionExtension {}
+pub struct TestActionExtension;
 
 impl TestActionExtension {
     pub fn new() -> Self {
@@ -54,7 +54,7 @@ impl SemanticActionExtension for TestActionExtension {
         let caps = re
             .captures(code)
             .ok_or_else(|| SemanticActionError::InvalidTestParameter {
-                parameter: code.to_string(),
+                parameter: code.to_owned(),
             })?;
 
         let directive = &caps[1]; // "fail" or "print"
@@ -82,12 +82,11 @@ impl SemanticActionExtension for TestActionExtension {
                     variable: particle.to_string(),
                 })?
                 .to_string()*/
-            match binding {
-                Some(str) => str.to_string(),
-                None => {
-                    eprintln!("Warning: Unresolved variable {particle} in Test semact: no binding provided");
-                    String::new()
-                },
+            if let Some(str) = binding {
+                str.to_string()
+            } else {
+                eprintln!("Warning: Unresolved variable {particle} in Test semact: no binding provided");
+                String::new()
             }
         };
 

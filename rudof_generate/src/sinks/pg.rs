@@ -33,7 +33,7 @@ pub fn edge_id(source: &str, label: &str, target: &str) -> String {
 
 /// The name of a node type or edge type from its IRI.
 pub fn type_name(iri: &str) -> String {
-    local_name(iri, "type").unwrap_or(iri).to_string()
+    local_name(iri, "type").unwrap_or(iri).to_owned()
 }
 
 /// `(graph, type map)` for the triples of the `entities` (node IRI, shape id).
@@ -122,10 +122,10 @@ fn value(lit: &oxrdf::Literal) -> String {
     let lexical = lit.value();
     let quoted = || format!("\"{}\"", lexical.replace('"', "\\\""));
     match lit.datatype().as_str().strip_prefix(XSD) {
-        Some("integer" | "int" | "long") if lexical.parse::<i32>().is_ok() => lexical.to_string(),
+        Some("integer" | "int" | "long") if lexical.parse::<i32>().is_ok() => lexical.to_owned(),
         Some("date") => format!("DATE {}", quoted()),
-        Some("boolean") if lexical == "true" || lexical == "1" => "TRUE".to_string(),
-        Some("boolean") if lexical == "false" || lexical == "0" => "FALSE".to_string(),
+        Some("boolean") if lexical == "true" || lexical == "1" => "TRUE".to_owned(),
+        Some("boolean") if lexical == "false" || lexical == "0" => "FALSE".to_owned(),
         _ => quoted(),
     }
 }

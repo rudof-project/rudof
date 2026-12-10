@@ -7,6 +7,7 @@ use crate::validator::iteration::ValueNodeIteration;
 use crate::validator::nodes::ValueNodes;
 use crate::validator::report::ValidationOutcome;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
+use std::cmp::Ordering;
 use std::fmt::Debug;
 
 #[cfg(feature = "sparql")]
@@ -36,7 +37,10 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for MinExclusive {
             value_nodes,
             ValueNodeIteration,
             |n| match S::term_as_sliteral(n) {
-                Ok(lit) => lit.partial_cmp(self.min_exclusive()).map(|o| o.is_le()).unwrap_or(true),
+                Ok(lit) => lit
+                    .partial_cmp(self.min_exclusive())
+                    .map(Ordering::is_le)
+                    .unwrap_or(true),
                 Err(_) => true,
             },
             &format!("MinExclusive({}) not satisfied", self.min_exclusive()),
@@ -65,7 +69,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for MinE
 
         let query_fn = |vn: &S::Term| -> Option<String> {
             if !vn.is_literal() {
-                return Some("ASK { FILTER(false) }".to_string());
+                return Some("ASK { FILTER(false) }".to_owned());
             }
             let vn_sparql = term_as_sparql::<S>(vn)?;
             Some(formatdoc! {"

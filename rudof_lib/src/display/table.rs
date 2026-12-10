@@ -16,7 +16,7 @@ pub trait Table {
         detailed: Option<bool>,
         colored: Option<bool>,
         termial_width: Option<usize>,
-    ) -> Result<(), std::io::Error>;
+    ) -> Result<(), Error>;
 }
 
 impl Table for ValidationReport {
@@ -77,8 +77,8 @@ impl Table for ValidationReport {
                     .message()
                     .iter()
                     .fold(String::new(), |acc, (lang, msg)| match lang {
-                        None => format!("{}- {}\n", acc, msg),
-                        Some(lang) => format!("{}- {}: {}\n", acc, lang, msg),
+                        None => format!("{acc}- {msg}\n"),
+                        Some(lang) => format!("{acc}- {lang}: {msg}\n"),
                     });
                 if !result.details().is_empty() {
                     details.push_str("Caused by (sh:detail):\n");

@@ -15,7 +15,8 @@ fn parse_path(paths: &str) -> Result<Option<SHACLPath>, RDFError> {
         :s sh:path _:p .
         {paths}"
     );
-    let mut graph = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+    let mut graph = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+        .map_err(|e| RDFError::DefaultError { msg: e.to_string() })?;
     let s: OxTerm = OxNamedNode::new_unchecked("http://example.org/s").into();
     let sh_path = OxNamedNode::new_unchecked("http://www.w3.org/ns/shacl#path");
     graph.get_path_for(&s, &sh_path)
@@ -37,7 +38,7 @@ fn cyclic_paths_are_rejected() {
 #[test]
 fn exploding_shared_path_is_rejected() {
     // _:l1 is ( :q :q ) and each _:lN is ( _:lN-1 _:lN-1 ), so _:l30 has 2^30 steps
-    let mut paths = "_:p sh:zeroOrMorePath _:l30 . _:l1 rdf:first :q ; rdf:rest ( :q ) .".to_string();
+    let mut paths = "_:p sh:zeroOrMorePath _:l30 . _:l1 rdf:first :q ; rdf:rest ( :q ) .".to_owned();
     for n in 2..=30 {
         let m = n - 1;
         paths.push_str(&format!(" _:l{n} rdf:first _:l{m} ; rdf:rest ( _:l{m} ) ."));

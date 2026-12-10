@@ -13,6 +13,7 @@ use crate::shell::ShellCommand;
 use anyhow::Result;
 use rudof_lib::{Rudof, RudofConfig};
 use std::io::Write;
+use std::path::PathBuf;
 
 // ============================================================================
 // Command Trait
@@ -76,7 +77,7 @@ impl CommandContext {
 
         // Load config
         #[allow(unused_mut)]
-        let mut config = RudofConfig::discover(common.config().map(|p| p.as_path()))?;
+        let mut config = RudofConfig::discover(common.config().map(PathBuf::as_path))?;
 
         // `--qlever-index-dir` overrides `[rdf.qlever] index_dir` from the
         // loaded config, so the index location can be pinned/shared without
@@ -173,7 +174,6 @@ impl CommandFactory {
 /// Helper function to extract [CommonArgs] from any [CliCommand] variant.
 pub(crate) fn extract_common(cmd: &CliCommand) -> CommonArgs {
     match cmd {
-        CliCommand::Mcp(_) => CommonArgs::None,
         CliCommand::Shapemap(a) => CommonArgs::OutputForceOverWrite(CommonArgsOutputForceOverWrite {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
@@ -336,11 +336,10 @@ pub(crate) fn extract_common(cmd: &CliCommand) -> CommonArgs {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
         }),
-        CliCommand::Connect(_) => CommonArgs::None,
         CliCommand::Ddl(a) => CommonArgs::OutputForceOverWrite(CommonArgsOutputForceOverWrite {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
         }),
-        CliCommand::Load(_) => CommonArgs::None,
+        CliCommand::Mcp(_) | CliCommand::Connect(_) | CliCommand::Load(_) => CommonArgs::None,
     }
 }

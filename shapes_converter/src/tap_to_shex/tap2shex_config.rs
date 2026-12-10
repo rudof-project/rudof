@@ -29,21 +29,25 @@ impl Tap2ShExConfig {
         }
     }
 
+    #[must_use]
     pub fn with_base_iri(mut self, iri: Option<IriS>) -> Self {
         self.base_iri = iri;
         self
     }
 
+    #[must_use]
     pub fn with_datatype_base_iri(mut self, iri: Option<IriS>) -> Self {
         self.datatype_base_iri = iri;
         self
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: PrefixMap) -> Self {
         self.prefixmap = prefixmap;
         self
     }
 
+    #[must_use]
     pub fn with_dctap(mut self, cfg: TapConfig) -> Self {
         self.dctap = cfg;
         self
@@ -69,7 +73,6 @@ impl Tap2ShExConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
 #[rustfmt::skip]
 impl Tap2ShExConfig {
     #[inline] fn default_base_iri() -> Option<IriS> { Some(IriS::new_unchecked("http://default/")) }
@@ -79,8 +82,6 @@ impl Tap2ShExConfig {
 }
 
 impl Tap2ShExConfig {
-    // TODO: Refactor Tap2ShExError to reduce its size and avoid the result_large_err warning
-    #[allow(clippy::result_large_err)]
     pub fn resolve_iri(&self, str: &str, line: u64) -> Result<IriS, Tap2ShExError> {
         if let Some((prefix, localname)) = prefix_local_name(str) {
             match self
@@ -92,7 +93,7 @@ impl Tap2ShExConfig {
                     if prefix.is_empty() {
                         match &self.base_iri {
                             None => Err(Tap2ShExError::IriNoPrefix {
-                                str: str.to_string(),
+                                str: str.to_owned(),
                                 line,
                             }),
                             Some(base_iri) => base_iri
@@ -104,7 +105,7 @@ impl Tap2ShExConfig {
                         Err(Tap2ShExError::ResolvingPrefixError {
                             err: e,
                             line,
-                            field: str.to_string(),
+                            field: str.to_owned(),
                         })
                     }
                 },
@@ -112,7 +113,7 @@ impl Tap2ShExConfig {
         } else {
             let iri = match &self.base_iri {
                 None => Err(Tap2ShExError::IriNoPrefix {
-                    str: str.to_string(),
+                    str: str.to_owned(),
                     line,
                 }),
                 Some(base_iri) => base_iri.extend(str).map_err(|e| Tap2ShExError::IriSError { err: e }),
@@ -125,7 +126,7 @@ impl Tap2ShExConfig {
 pub fn prefix_local_name(str: &str) -> Option<(String, String)> {
     // TODO: Check how to escape special characters
     if let Some((prefix, localname)) = str.rsplit_once(':') {
-        Some((prefix.to_string(), localname.to_string()))
+        Some((prefix.to_owned(), localname.to_owned()))
     } else {
         None
     }
@@ -143,6 +144,7 @@ impl TomlConfig for Tap2ShExConfig {}
 mod tests {
     use super::Tap2ShExConfig;
     use rudof_config::TomlConfig;
+    use rudof_iri::IriS;
 
     #[test]
     fn defaults() {
@@ -154,12 +156,12 @@ mod tests {
     #[test]
     fn partial_toml_fills_remaining_defaults() {
         let c = Tap2ShExConfig::from_toml_str(r#"base_iri = "http://ex/""#).unwrap();
-        assert_eq!(c.base_iri().map(|i| i.as_str()), Some("http://ex/"));
+        assert_eq!(c.base_iri().map(IriS::as_str), Some("http://ex/"));
     }
 
     #[test]
     fn toml_round_trip() {
-        let c = Tap2ShExConfig::default().with_base_iri(Some(rudof_iri::IriS::new_unchecked("http://ex/")));
+        let c = Tap2ShExConfig::default().with_base_iri(Some(IriS::new_unchecked("http://ex/")));
         let s = c.to_toml_string().unwrap();
         let d = Tap2ShExConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

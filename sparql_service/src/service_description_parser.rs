@@ -458,7 +458,7 @@ where
     })
 }
 
-pub fn property_partition<RDF>() -> impl RDFNodeParse<RDF, Output = crate::PropertyPartition>
+pub fn property_partition<RDF>() -> impl RDFNodeParse<RDF, Output = PropertyPartition>
 where
     RDF: FocusRDF + 'static,
     RDF::Term: TryInto<IriOrBlankNode> + Clone,

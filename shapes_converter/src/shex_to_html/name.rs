@@ -16,9 +16,9 @@ impl Name {
         let local_name = str.replace(':', "_");
         let local_name_html = format!("{local_name}.html");
         Name {
-            repr: str.to_string(),
+            repr: str.to_owned(),
             path: Some(target_folder.as_ref().join(Path::new(local_name_html.as_str()))),
-            href: href.map(|s| s.to_string()),
+            href: href.map(ToOwned::to_owned),
             relative_href: Some(local_name_html),
             label: None,
         }
@@ -29,7 +29,7 @@ impl Name {
     }
 
     pub fn href(&self) -> Option<String> {
-        self.href.as_ref().map(|str| str.to_string())
+        self.href.as_ref().map(ToString::to_string)
     }
 
     pub fn get_path_localname(&self) -> Option<(PathBuf, String)> {
@@ -41,15 +41,15 @@ impl Name {
     }
 
     pub fn as_path(&self) -> Option<PathBuf> {
-        self.path.as_ref().map(|path| path.to_owned())
+        self.path.as_ref().map(ToOwned::to_owned)
     }
 
     pub fn as_href(&self) -> Option<String> {
-        self.href.as_ref().map(|href| href.to_string())
+        self.href.as_ref().map(ToString::to_string)
     }
 
     pub fn as_relative_href(&self) -> Option<String> {
-        self.relative_href.as_ref().map(|href| href.to_string())
+        self.relative_href.as_ref().map(ToString::to_string)
     }
 
     pub fn label(&self) -> Option<String> {
@@ -57,6 +57,6 @@ impl Name {
     }
 
     pub fn add_label(&mut self, label: &str) {
-        self.label = Some(label.to_string());
+        self.label = Some(label.to_owned());
     }
 }

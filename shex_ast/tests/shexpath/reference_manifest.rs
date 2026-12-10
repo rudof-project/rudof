@@ -51,118 +51,123 @@ fn predicates_of(shape: &Value) -> Vec<&str> {
 // its own `id`. In today's ShExJ, which rudof writes, `@` lands on the shape expression the
 // declaration holds, and `/shapes/*` selects the declaration.
 
-#[test]
-fn at_s1() {
-    let doc = shex_test("3EachdotExtra3");
-    let items = select(&doc, "@<http://a.example/S1>");
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].value()["type"], json!("Shape"));
-    assert_eq!(
-        predicates_of(items[0].value()),
-        ["http://a.example/p1", "http://a.example/p2", "http://a.example/p3"]
-    );
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn compile_at_s1() {
-    let doc = shex_test("3EachdotExtra3");
-    let items = select(&doc, "/shapes/*[id=<http://a.example/S1>]");
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].value()["type"], json!("ShapeDecl"));
-    assert_eq!(items[0].value()["id"], json!("http://a.example/S1"));
-    assert_eq!(
-        predicates_of(&items[0].value()["shapeExpr"]),
-        ["http://a.example/p1", "http://a.example/p2", "http://a.example/p3"]
-    );
-}
+    #[test]
+    fn at_s1() {
+        let doc = shex_test("3EachdotExtra3");
+        let items = select(&doc, "@<http://a.example/S1>");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].value()["type"], json!("Shape"));
+        assert_eq!(
+            predicates_of(items[0].value()),
+            ["http://a.example/p1", "http://a.example/p2", "http://a.example/p3"]
+        );
+    }
 
-#[test]
-fn at_s1_tilde_p2() {
-    let doc = shape_and();
-    assert_eq!(
-        values(&select(&doc, "@<http://a.example/S1>~<http://a.example/p2>")),
-        [&constraint("p2")]
-    );
-}
+    #[test]
+    fn compile_at_s1() {
+        let doc = shex_test("3EachdotExtra3");
+        let items = select(&doc, "/shapes/*[id=<http://a.example/S1>]");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].value()["type"], json!("ShapeDecl"));
+        assert_eq!(items[0].value()["id"], json!("http://a.example/S1"));
+        assert_eq!(
+            predicates_of(&items[0].value()["shapeExpr"]),
+            ["http://a.example/p1", "http://a.example/p2", "http://a.example/p3"]
+        );
+    }
 
-/// The entries that spell `@` out were written for the ShExJ of before `ShapeDecl`: they go from
-/// a member of `shapes` straight to `thisShapeExpr::Shape`. Today that member is a `ShapeDecl`, for
-/// which `thisShapeExpr::` yields nothing, as the spec says, so the path selects nothing; with the
-/// `/shapeExpr` step that `@` now has, it selects what the manifest expects.
-fn selects_p2_once_the_declaration_is_stepped_over(path: &str) {
-    let doc = shape_and();
-    assert!(select(&doc, path).is_empty(), "{path}");
-    let path = path.replacen("[assert count() = 1]", "[assert count() = 1]/shapeExpr", 1);
-    assert_eq!(values(&select(&doc, &path)), [&constraint("p2")], "{path}");
-}
+    #[test]
+    fn at_s1_tilde_p2() {
+        let doc = shape_and();
+        assert_eq!(
+            values(&select(&doc, "@<http://a.example/S1>~<http://a.example/p2>")),
+            [&constraint("p2")]
+        );
+    }
 
-#[test]
-fn compile_at_s1_tilde_p2() {
-    selects_p2_once_the_declaration_is_stepped_over(
-        "/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape/expression\n         /thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
-    );
-}
+    /// The entries that spell `@` out were written for the ShExJ of before `ShapeDecl`: they go from
+    /// a member of `shapes` straight to `thisShapeExpr::Shape`. Today that member is a `ShapeDecl`, for
+    /// which `thisShapeExpr::` yields nothing, as the spec says, so the path selects nothing; with the
+    /// `/shapeExpr` step that `@` now has, it selects what the manifest expects.
+    fn selects_p2_once_the_declaration_is_stepped_over(path: &str) {
+        let doc = shape_and();
+        assert!(select(&doc, path).is_empty(), "{path}");
+        let path = path.replacen("[assert count() = 1]", "[assert count() = 1]/shapeExpr", 1);
+        assert_eq!(values(&select(&doc, &path)), [&constraint("p2")], "{path}");
+    }
 
-#[test]
-fn child_axis() {
-    selects_p2_once_the_declaration_is_stepped_over(
-        "/child::*/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape/child::expression\n         /thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
-    );
-}
+    #[test]
+    fn compile_at_s1_tilde_p2() {
+        selects_p2_once_the_declaration_is_stepped_over(
+            "/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape/expression\n         /thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
+        );
+    }
 
-#[test]
-fn self_axis() {
-    selects_p2_once_the_declaration_is_stepped_over(
-        "/self::/shapes/*/self::[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /child::expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
-    );
-}
+    #[test]
+    fn child_axis() {
+        selects_p2_once_the_declaration_is_stepped_over(
+            "/child::*/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape/child::expression\n         /thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
+        );
+    }
 
-#[test]
-fn parent_axis() {
-    selects_p2_once_the_declaration_is_stepped_over(
-        "/shapes/parent::/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /expression/parent::/expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
-    );
-}
+    #[test]
+    fn self_axis() {
+        selects_p2_once_the_declaration_is_stepped_over(
+            "/self::/shapes/*/self::[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /child::expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
+        );
+    }
 
-#[test]
-fn ancestor_axis() {
-    selects_p2_once_the_declaration_is_stepped_over(
-        "/shapes/*/ancestor::/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
-    );
-}
+    #[test]
+    fn parent_axis() {
+        selects_p2_once_the_declaration_is_stepped_over(
+            "/shapes/parent::/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /expression/parent::/expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
+        );
+    }
 
-#[test]
-fn union_of_two_constraints() {
-    let doc = shape_and();
-    assert_eq!(
-        values(&select(
-            &doc,
-            "@<http://a.example/S1>~<http://a.example/p3> union @<http://a.example/S1>~<http://a.example/p2>"
-        )),
-        [&constraint("p3"), &constraint("p2")]
-    );
-}
+    #[test]
+    fn ancestor_axis() {
+        selects_p2_once_the_declaration_is_stepped_over(
+            "/shapes/*/ancestor::/shapes/*[id=<http://a.example/S1>][assert count() = 1]/thisShapeExpr::Shape\n         /expression/thisTripleExpr::TripleConstraint[predicate=<http://a.example/p2>]",
+        );
+    }
 
-#[test]
-fn union_of_a_constraint_with_itself() {
-    let doc = shape_and();
-    assert_eq!(
-        values(&select(
-            &doc,
-            "@<http://a.example/S1>~<http://a.example/p2> union @<http://a.example/S1>~<http://a.example/p2>"
-        )),
-        [&constraint("p2")]
-    );
-}
+    #[test]
+    fn union_of_two_constraints() {
+        let doc = shape_and();
+        assert_eq!(
+            values(&select(
+                &doc,
+                "@<http://a.example/S1>~<http://a.example/p3> union @<http://a.example/S1>~<http://a.example/p2>"
+            )),
+            [&constraint("p3"), &constraint("p2")]
+        );
+    }
 
-#[test]
-fn sequence_of_a_constraint_with_itself() {
-    let doc = shape_and();
-    assert_eq!(
-        values(&select(
-            &doc,
-            "@<http://a.example/S1>~<http://a.example/p2>, @<http://a.example/S1>~<http://a.example/p2>"
-        )),
-        [&constraint("p2"), &constraint("p2")]
-    );
+    #[test]
+    fn union_of_a_constraint_with_itself() {
+        let doc = shape_and();
+        assert_eq!(
+            values(&select(
+                &doc,
+                "@<http://a.example/S1>~<http://a.example/p2> union @<http://a.example/S1>~<http://a.example/p2>"
+            )),
+            [&constraint("p2")]
+        );
+    }
+
+    #[test]
+    fn sequence_of_a_constraint_with_itself() {
+        let doc = shape_and();
+        assert_eq!(
+            values(&select(
+                &doc,
+                "@<http://a.example/S1>~<http://a.example/p2>, @<http://a.example/S1>~<http://a.example/p2>"
+            )),
+            [&constraint("p2"), &constraint("p2")]
+        );
+    }
 }

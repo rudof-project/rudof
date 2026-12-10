@@ -113,8 +113,7 @@ impl CommonArgs {
         match self {
             CommonArgs::All(args) => args.config.as_ref(),
             CommonArgs::NoBackend(args) => args.config.as_ref(),
-            CommonArgs::OutputForceOverWrite(_) => None,
-            CommonArgs::None => None,
+            CommonArgs::OutputForceOverWrite(_) | CommonArgs::None => None,
         }
     }
 

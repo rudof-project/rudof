@@ -31,7 +31,6 @@ impl Command for ShexCommand {
     /// re-serializes whatever schema is already loaded in the session
     /// (useful in the interactive shell, where state persists across
     /// commands).
-    #[allow(clippy::unnecessary_fallible_conversions)]
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         let schema_format = self.args.schema_format.into();
         let reader_mode = self.args.reader_mode.into();
@@ -91,7 +90,7 @@ impl Command for ShexCommand {
                 .common
                 .output
                 .as_deref()
-                .map_or_else(|| "stdout".to_string(), |path| path.display().to_string());
+                .map_or_else(|| "stdout".to_owned(), |path| path.display().to_string());
             report_shapes_saved(ctx, &destination);
         }
 

@@ -32,7 +32,7 @@ impl ServerHandler for RudofMcpService {
     /// - **completions**: Enabled for argument suggestions
     // `enable_logging_with` is deprecated by SEP-2577; the protocol still
     // supports it and there is no replacement API, so it stays in use.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     fn get_info(&self) -> ServerConfig {
         tracing::debug!("Generating ServerConfig");
 
@@ -116,7 +116,7 @@ impl ServerHandler for RudofMcpService {
 
     /// Handle MCP initialization, logging HTTP context if available, and return server info
     // `LoggingLevel` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn initialize(
         &self,
         request: InitializeRequestParams,
@@ -147,7 +147,7 @@ impl ServerHandler for RudofMcpService {
     /// This updates the MCP logging notification level, controlling which log messages
     /// are sent to the client via MCP notifications.
     // `SetLevelRequestParams` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn set_level(
         &self,
         request: SetLevelRequestParams,
@@ -168,7 +168,7 @@ impl ServerHandler for RudofMcpService {
 
     // Construct a ToolCallContext and delegate to the generated router
     // `LoggingLevel` is deprecated by SEP-2577; see the `get_info` note above.
-    #[allow(deprecated)]
+    #[expect(deprecated)]
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
@@ -183,7 +183,7 @@ impl ServerHandler for RudofMcpService {
             .with_field("has_arguments", request.arguments.is_some());
         send_log(
             LoggingLevel::Debug,
-            Some("tools".to_string()),
+            Some("tools".to_owned()),
             log_data,
             self.current_min_log_level.clone(),
             self.log_rate_limiter.clone(),
@@ -195,33 +195,30 @@ impl ServerHandler for RudofMcpService {
         let result = self.tool_router.call(ctx).await;
 
         // Log tool completion (respects log level filtering)
-        match &result {
-            Ok(_) => {
-                let log_data = LogData::new("Tool executed successfully").with_field("tool_name", tool_name.clone());
-                send_log(
-                    LoggingLevel::Debug,
-                    Some("tools".to_string()),
-                    log_data,
-                    self.current_min_log_level.clone(),
-                    self.log_rate_limiter.clone(),
-                    &context.peer,
-                )
-                .await;
-            },
-            Err(_) => {
-                let log_data = LogData::new("Tool execution failed")
-                    .with_field("tool_name", tool_name.clone())
-                    .with_field("error", "[redacted]");
-                send_log(
-                    LoggingLevel::Error,
-                    Some("tools".to_string()),
-                    log_data,
-                    self.current_min_log_level.clone(),
-                    self.log_rate_limiter.clone(),
-                    &context.peer,
-                )
-                .await;
-            },
+        if result.is_ok() {
+            let log_data = LogData::new("Tool executed successfully").with_field("tool_name", tool_name.clone());
+            send_log(
+                LoggingLevel::Debug,
+                Some("tools".to_owned()),
+                log_data,
+                self.current_min_log_level.clone(),
+                self.log_rate_limiter.clone(),
+                &context.peer,
+            )
+            .await;
+        } else {
+            let log_data = LogData::new("Tool execution failed")
+                .with_field("tool_name", tool_name.clone())
+                .with_field("error", "[redacted]");
+            send_log(
+                LoggingLevel::Error,
+                Some("tools".to_owned()),
+                log_data,
+                self.current_min_log_level.clone(),
+                self.log_rate_limiter.clone(),
+                &context.peer,
+            )
+            .await;
         }
 
         result

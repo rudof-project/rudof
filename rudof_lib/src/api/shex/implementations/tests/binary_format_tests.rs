@@ -3,6 +3,7 @@
 //! other ShEx format, instead of requiring the dedicated
 //! `--compile-to`/`--compiled-schema` flags.
 
+use crate::errors::RudofError;
 use crate::{
     Rudof, RudofConfig,
     api::shex::implementations::load_shex_schema::load_shex_schema,
@@ -28,7 +29,7 @@ fn serialize_to_bytes(rudof: &Rudof, format: ShExFormat) -> crate::Result<Vec<u8
 }
 
 fn serialize_to_string(rudof: &Rudof, format: ShExFormat) -> crate::Result<String> {
-    Ok(String::from_utf8(serialize_to_bytes(rudof, format)?).unwrap())
+    String::from_utf8(serialize_to_bytes(rudof, format)?).map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 #[test]

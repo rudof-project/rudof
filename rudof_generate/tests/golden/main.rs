@@ -78,22 +78,27 @@ async fn check(name: &str, fixture: Fixture) {
     );
 }
 
-#[tokio::test]
-async fn shex_person_org_snapshot() {
-    check("shex_person_org", Fixture::shex(SHEX)).await;
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[tokio::test]
-async fn shacl_person_org_snapshot() {
-    check("shacl_person_org", Fixture::shacl(SHACL)).await;
-}
+    #[tokio::test]
+    async fn shex_person_org_snapshot() {
+        check("shex_person_org", Fixture::shex(SHEX)).await;
+    }
 
-#[tokio::test]
-async fn output_does_not_depend_on_the_number_of_threads() {
-    let one = sorted_ntriples(&Fixture::shex(SHEX), 1).await;
-    let many = sorted_ntriples(&Fixture::shex(SHEX), 8).await;
-    assert_eq!(
-        one, many,
-        "a fixed seed must give the same graph whatever the thread count"
-    );
+    #[tokio::test]
+    async fn shacl_person_org_snapshot() {
+        check("shacl_person_org", Fixture::shacl(SHACL)).await;
+    }
+
+    #[tokio::test]
+    async fn output_does_not_depend_on_the_number_of_threads() {
+        let one = sorted_ntriples(&Fixture::shex(SHEX), 1).await;
+        let many = sorted_ntriples(&Fixture::shex(SHEX), 8).await;
+        assert_eq!(
+            one, many,
+            "a fixed seed must give the same graph whatever the thread count"
+        );
+    }
 }

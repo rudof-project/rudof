@@ -69,7 +69,7 @@ fn violations(shapes: &str, mode: ShaclValidationMode) -> Vec<(String, Option<St
     let mut violations: Vec<_> = report
         .results()
         .iter()
-        .map(|r| (r.focus_node().to_string(), r.value().map(|v| v.to_string())))
+        .map(|r| (r.focus_node().to_string(), r.value().map(ToString::to_string)))
         .collect();
     violations.sort();
     violations
@@ -81,39 +81,44 @@ fn focus_nodes(shapes: &str, mode: ShaclValidationMode) -> Vec<String> {
 
 const MODES: [ShaclValidationMode; 2] = [ShaclValidationMode::Native, ShaclValidationMode::Sparql];
 
-#[test]
-fn target_class_includes_instances_of_subclasses_at_any_depth() {
-    for mode in MODES {
-        assert_eq!(
-            focus_nodes(TARGET_CLASS, mode),
-            ["http://example.org/bob", "http://example.org/carol"],
-            "{mode:?}"
-        );
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn implicit_target_class_includes_instances_of_subclasses_at_any_depth() {
-    for mode in MODES {
-        assert_eq!(
-            focus_nodes(IMPLICIT_TARGET_CLASS, mode),
-            ["http://example.org/bob", "http://example.org/carol"],
-            "{mode:?}"
-        );
+    #[test]
+    fn target_class_includes_instances_of_subclasses_at_any_depth() {
+        for mode in MODES {
+            assert_eq!(
+                focus_nodes(TARGET_CLASS, mode),
+                ["http://example.org/bob", "http://example.org/carol"],
+                "{mode:?}"
+            );
+        }
     }
-}
 
-#[test]
-fn class_accepts_instances_of_subclasses_at_any_depth() {
-    for mode in MODES {
-        // :carol and the blank node are instances of :PhDStudent; only :dave fails.
-        assert_eq!(
-            violations(CLASS, mode),
-            [(
-                "http://example.org/course".to_string(),
-                Some("http://example.org/dave".to_string())
-            )],
-            "{mode:?}"
-        );
+    #[test]
+    fn implicit_target_class_includes_instances_of_subclasses_at_any_depth() {
+        for mode in MODES {
+            assert_eq!(
+                focus_nodes(IMPLICIT_TARGET_CLASS, mode),
+                ["http://example.org/bob", "http://example.org/carol"],
+                "{mode:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn class_accepts_instances_of_subclasses_at_any_depth() {
+        for mode in MODES {
+            // :carol and the blank node are instances of :PhDStudent; only :dave fails.
+            assert_eq!(
+                violations(CLASS, mode),
+                [(
+                    "http://example.org/course".to_owned(),
+                    Some("http://example.org/dave".to_owned())
+                )],
+                "{mode:?}"
+            );
+        }
     }
 }

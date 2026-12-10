@@ -62,8 +62,7 @@ fn test_load_shex_schema_shexc_success() {
     assert!(serialized.contains("age"));
 
     println!(
-        "\n===== test_load_shex_schema_shexc_success =====\n{}============================================",
-        serialized
+        "\n===== test_load_shex_schema_shexc_success =====\n{serialized}============================================"
     );
 }
 
@@ -92,10 +91,7 @@ fn test_load_shex_schema_replace() {
     assert!(!serialized.contains("Shape1"));
     assert!(serialized.contains("Shape2"));
 
-    println!(
-        "\n===== test_load_shex_schema_replace =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_shex_schema_replace =====\n{serialized}============================================");
 }
 
 #[test]
@@ -134,10 +130,7 @@ fn test_load_shex_schema_with_base() {
 
     assert!(serialized.contains("PersonShape"));
 
-    println!(
-        "\n===== test_load_shex_schema_with_base =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_shex_schema_with_base =====\n{serialized}============================================");
 }
 
 #[test]

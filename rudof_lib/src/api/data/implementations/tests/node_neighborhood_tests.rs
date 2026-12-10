@@ -94,7 +94,7 @@ fn test_node_neighborhood_resolves_relative_iris_against_the_base() {
     // written, which matches nothing in a graph whose IRIs are absolute.
     let arcs: Vec<NeighborArc> = rudof
         .node_neighborhood("<a>")
-        .with_predicates(&["<p>".to_string()])
+        .with_predicates(&["<p>".to_owned()])
         .with_mode(&NodeInspectionMode::Outgoing)
         .execute()
         .unwrap()

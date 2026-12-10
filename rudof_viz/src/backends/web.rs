@@ -135,7 +135,7 @@ impl WebDiagram {
                 };
                 let decoration = c
                     .target_decoration()
-                    .map(|d| strip_links(d).0.trim().to_string())
+                    .map(|d| strip_links(d).0.trim().to_owned())
                     .filter(|d| !d.is_empty());
                 WebEdge {
                     id: format!("e{i}"),
@@ -146,7 +146,7 @@ impl WebDiagram {
                         ConnectorKind::Generalization => "generalization",
                     },
                     label,
-                    href: c.href().map(str::to_string).or(label_href),
+                    href: c.href().map(str::to_owned).or(label_href),
                     decoration,
                     color: css_color(c.style().map(|s| s.line_color()).unwrap_or(default_color)),
                     text_color: css_color(c.style().map(|s| s.text_color()).unwrap_or(default_color)),
@@ -185,7 +185,7 @@ pub(crate) fn embeddable_json<T: Serialize>(value: &T) -> Result<String, RenderE
 
 fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNode {
     let (label, title_href) = strip_links(b.title());
-    let href = b.href().map(str::to_string).or(title_href);
+    let href = b.href().map(str::to_owned).or(title_href);
     let compartments = b
         .compartments()
         .iter()
@@ -528,7 +528,7 @@ pub(crate) mod test_support {
         diagram.add_box(
             DiagramBox::new(BoxId::new(0), Shape::Class, ":Person")
                 .with_href("http://example.org/Person")
-                .with_compartments(vec!["[[http://schema.org/name schema:name]] : xsd:string".to_string()]),
+                .with_compartments(vec!["[[http://schema.org/name schema:name]] : xsd:string".to_owned()]),
         );
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":Employee"));
         diagram.add_box(

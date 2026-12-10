@@ -59,45 +59,50 @@ fn matches(output: &Output) -> Vec<Value> {
     }
 }
 
-#[test]
-fn prints_each_selected_element_with_its_location() {
-    let output = shex_path("@<#IssueShape>~:category");
-    assert_eq!(output.code, 0, "stderr: {}", output.stderr);
-    let matches = matches(&output);
-    assert_eq!(matches.len(), 1);
-    assert_eq!(
-        matches[0]["location"],
-        json!("/shapes/0/shapeExpr/expression/expressions/1")
-    );
-    assert_eq!(matches[0]["value"]["predicate"], json!("http://ex.example/ns#category"));
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn prints_atomic_values() {
-    let output = shex_path("$<#reportedBy>/valueExpr");
-    assert_eq!(output.code, 0, "stderr: {}", output.stderr);
-    let matches = matches(&output);
-    assert_eq!(matches.len(), 1);
-    assert_eq!(matches[0]["value"], json!("http://ex.example/schema#UserShape"));
-}
+    #[test]
+    fn prints_each_selected_element_with_its_location() {
+        let output = shex_path("@<#IssueShape>~:category");
+        assert_eq!(output.code, 0, "stderr: {}", output.stderr);
+        let matches = matches(&output);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(
+            matches[0]["location"],
+            json!("/shapes/0/shapeExpr/expression/expressions/1")
+        );
+        assert_eq!(matches[0]["value"]["predicate"], json!("http://ex.example/ns#category"));
+    }
 
-#[test]
-fn prints_an_empty_array_when_nothing_is_selected() {
-    let output = shex_path("@<#Nope>");
-    assert_eq!(output.code, 0, "stderr: {}", output.stderr);
-    assert!(matches(&output).is_empty());
-}
+    #[test]
+    fn prints_atomic_values() {
+        let output = shex_path("$<#reportedBy>/valueExpr");
+        assert_eq!(output.code, 0, "stderr: {}", output.stderr);
+        let matches = matches(&output);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0]["value"], json!("http://ex.example/schema#UserShape"));
+    }
 
-#[test]
-fn fails_on_a_path_that_is_not_a_shexpath() {
-    let output = shex_path("/shapes/asdf");
-    assert_ne!(output.code, 0);
-    assert!(output.stderr.contains("ShExPath"), "stderr: {}", output.stderr);
-}
+    #[test]
+    fn prints_an_empty_array_when_nothing_is_selected() {
+        let output = shex_path("@<#Nope>");
+        assert_eq!(output.code, 0, "stderr: {}", output.stderr);
+        assert!(matches(&output).is_empty());
+    }
 
-#[test]
-fn fails_when_an_assertion_does_not_hold() {
-    let output = shex_path("@<#IssueShape>/expression/expressions/*[assert count() = 1]");
-    assert_ne!(output.code, 0);
-    assert!(output.stderr.contains("assertion"), "stderr: {}", output.stderr);
+    #[test]
+    fn fails_on_a_path_that_is_not_a_shexpath() {
+        let output = shex_path("/shapes/asdf");
+        assert_ne!(output.code, 0);
+        assert!(output.stderr.contains("ShExPath"), "stderr: {}", output.stderr);
+    }
+
+    #[test]
+    fn fails_when_an_assertion_does_not_hold() {
+        let output = shex_path("@<#IssueShape>/expression/expressions/*[assert count() = 1]");
+        assert_ne!(output.code, 0);
+        assert!(output.stderr.contains("assertion"), "stderr: {}", output.stderr);
+    }
 }

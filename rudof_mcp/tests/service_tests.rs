@@ -19,6 +19,7 @@ use rudof_mcp::service::RudofMcpService;
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod initialization_tests {
     use super::*;
 
@@ -47,6 +48,7 @@ mod initialization_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tool_router_tests {
     use super::*;
 
@@ -222,8 +224,7 @@ mod tool_router_tests {
         for expected in expected_tools {
             assert!(
                 tool_names.iter().any(|n| n == expected),
-                "Expected tool '{}' should be present",
-                expected
+                "Expected tool '{expected}' should be present"
             );
         }
     }
@@ -234,6 +235,7 @@ mod tool_router_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod prompt_router_tests {
     use super::*;
 
@@ -276,8 +278,7 @@ mod prompt_router_tests {
         for expected in expected_prompts {
             assert!(
                 prompt_names.iter().any(|n| n == expected),
-                "Expected prompt '{}' should be present",
-                expected
+                "Expected prompt '{expected}' should be present"
             );
         }
     }
@@ -288,6 +289,7 @@ mod prompt_router_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod completion_tests {
     use super::*;
 
@@ -315,8 +317,8 @@ mod completion_tests {
         let completions = service.get_prompt_argument_completions("analyze_rdf_data", "focus");
 
         assert!(!completions.is_empty());
-        assert!(completions.contains(&"structure".to_string()));
-        assert!(completions.contains(&"all".to_string()));
+        assert!(completions.contains(&"structure".to_owned()));
+        assert!(completions.contains(&"all".to_owned()));
     }
 
     /// Test prompt argument completions for technology
@@ -327,8 +329,8 @@ mod completion_tests {
         let completions = service.get_prompt_argument_completions("validation_guide", "technology");
 
         assert!(!completions.is_empty());
-        assert!(completions.contains(&"shex".to_string()));
-        assert!(completions.contains(&"shacl".to_string()));
+        assert!(completions.contains(&"shex".to_owned()));
+        assert!(completions.contains(&"shacl".to_owned()));
     }
 
     /// Test resource URI completions for format
@@ -342,7 +344,7 @@ mod completion_tests {
             !completions.is_empty(),
             "Should have format completions for rudof:// URIs"
         );
-        assert!(completions.contains(&"turtle".to_string()));
+        assert!(completions.contains(&"turtle".to_owned()));
     }
 
     /// Test resource URI completions for endpoint
@@ -382,13 +384,14 @@ mod completion_tests {
 // =============================================================================
 
 #[cfg(not(target_family = "wasm"))]
-#[allow(deprecated)]
+#[cfg(test)]
+#[expect(deprecated)]
 mod log_level_tests {
     use super::*;
     use rmcp::model::LoggingLevel;
 
     /// Helper to run async code in tests
-    fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    fn block_on<F: Future>(f: F) -> F::Output {
         tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

@@ -44,6 +44,7 @@ impl SparqlUpdateSink {
 
     /// Sets how many triples go in one `INSERT DATA`. A size of zero is read
     /// as one.
+    #[must_use]
     pub fn with_batch_size(mut self, batch_size: usize) -> Self {
         self.batch_size = batch_size.max(1);
         self

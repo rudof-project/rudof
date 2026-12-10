@@ -11,7 +11,7 @@ use crate::ir::{IRSchema, ShapeLabelIdx};
 use crate::validator::ShaclConfig;
 use crate::validator::ShaclValidationMode;
 use crate::validator::engine::{Engine, Retention, Validate};
-use crate::validator::report::{ValidationOutcome, ValidationReport};
+use crate::validator::report::{Evidence, ValidationOutcome, ValidationReport};
 use crate::validator::subgraph::SubgraphTracker;
 #[cfg(feature = "sparql")]
 pub use cached::CachedDataValidation;
@@ -161,7 +161,7 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
         }
         if config.store_evidences() {
             let evidences = if config.evidence_shapes_only() {
-                evidences.into_iter().filter(|e| e.is_shape_level()).collect()
+                evidences.into_iter().filter(Evidence::is_shape_level).collect()
             } else {
                 evidences
             };

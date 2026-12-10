@@ -175,7 +175,7 @@ impl SchemaIR {
     /// Returns the shape expression corresponding to the given shape label, if it exists.
     pub fn get_shape_expr(&self, shape_label: &ShapeLabel) -> Option<&ShapeExpr> {
         if let Some(idx) = self.find_shape_label_idx(shape_label) {
-            self.shapes.get(idx).map(|info| info.expr())
+            self.shapes.get(idx).map(ShapeExprInfo::expr)
         } else {
             None
         }
@@ -213,7 +213,7 @@ impl SchemaIR {
             result.insert(None, current_exprs);
             // trace!("Checking parents of {idx}: {:?}", self.parents(idx));
             for e in &self.parents(idx) {
-                let shape_expr = self.find_shape_idx(e).unwrap();
+                let shape_expr = self.find_shape_idx(e)?;
                 let exprs = shape_expr.expr().get_triple_exprs(self);
                 result.insert(Some(*e), exprs);
             }
@@ -291,7 +291,7 @@ impl SchemaIR {
             // contribute a neutral alternative so resolution terminates.
             return vec![ExtendAlternative::default()];
         }
-        let result = match self.find_shape_idx(&idx).map(|info| info.expr()) {
+        let result = match self.find_shape_idx(&idx).map(ShapeExprInfo::expr) {
             Some(ShapeExpr::Shape(shape)) => {
                 let mut acc = vec![ExtendAlternative::with_bucket(idx)];
                 for parent in shape.extends() {
@@ -336,7 +336,7 @@ impl SchemaIR {
         let mut current = *idx;
         let mut seen = HashSet::new();
         while seen.insert(current) {
-            match self.find_shape_idx(&current).map(|info| info.expr()) {
+            match self.find_shape_idx(&current).map(ShapeExprInfo::expr) {
                 Some(ShapeExpr::Ref { idx: next }) => current = *next,
                 _ => break,
             }
@@ -509,7 +509,7 @@ impl SchemaIR {
         }
     }
 
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     fn cnv_closed(closed: &Option<bool>) -> bool {
         match closed {
             None => false,
@@ -517,7 +517,7 @@ impl SchemaIR {
         }
     }
 
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     fn cnv_extra(&self, extra: &Option<Vec<IriRef>>) -> CResult<Vec<IriS>> {
         extra
             .as_ref()
@@ -618,7 +618,7 @@ impl SchemaIR {
         match label {
             ShapeLabel::Iri(iri) => self.prefixmap.qualify(iri),
             ShapeLabel::BNode(bnode) => format!("{bnode}"),
-            ShapeLabel::Start => "START".to_string(),
+            ShapeLabel::Start => "START".to_owned(),
         }
     }
 
@@ -631,7 +631,7 @@ impl SchemaIR {
         // A shape points to the shapes it extends and to the shapes it combines
         // (AND, OR, NOT and references). Triple constraints are not followed.
         let edges = |idx: &ShapeLabelIdx| -> Vec<ShapeLabelIdx> {
-            match self.find_shape_idx(idx).map(|info| info.expr()) {
+            match self.find_shape_idx(idx).map(ShapeExprInfo::expr) {
                 Some(ShapeExpr::Shape(shape)) => shape.extends().to_vec(),
                 Some(se) => se.direct_references(),
                 None => Vec::new(),
@@ -642,7 +642,7 @@ impl SchemaIR {
         let mut cycles = Vec::new();
         let mut in_cycle = HashSet::new();
         for source in indexes {
-            let Some(ShapeExpr::Shape(shape)) = self.find_shape_idx(&source).map(|info| info.expr()) else {
+            let Some(ShapeExpr::Shape(shape)) = self.find_shape_idx(&source).map(ShapeExprInfo::expr) else {
                 continue;
             };
             if in_cycle.contains(&source) {
@@ -734,14 +734,12 @@ impl SchemaIR {
     pub fn dependencies(&self) -> Vec<(ShapeLabel, PosNeg, ShapeLabel)> {
         let mut deps = Vec::new();
         for (source, posneg, target) in self.dependency_graph().all_edges() {
-            match (self.shape_label_from_idx(&source), self.shape_label_from_idx(&target)) {
-                (Some(source_label), Some(target_label)) => {
-                    deps.push((source_label.clone(), posneg, target_label.clone()));
-                },
-                _ => {
-                    // We ignore dependencies between shapes that have no labels
-                },
+            if let (Some(source_label), Some(target_label)) =
+                (self.shape_label_from_idx(&source), self.shape_label_from_idx(&target))
+            {
+                deps.push((source_label.clone(), posneg, target_label.clone()));
             }
+            // else: we ignore dependencies between shapes that have no labels
         }
         deps
     }
@@ -750,7 +748,7 @@ impl SchemaIR {
         if let Some(label) = self.shape_label_from_idx(idx) {
             self.show_label(label)
         } else {
-            format!("_:{}", idx)
+            format!("_:{idx}")
         }
     }
 
@@ -794,15 +792,15 @@ impl SchemaIR {
             ShapeExpr::ShapeNot { expr } => format!("NOT ({})", self.show_shape_idx(expr, width)),
             ShapeExpr::NodeConstraint(nc) => format!("{nc}"),
             ShapeExpr::Shape(shape) => self.show_shape(shape, width),
-            ShapeExpr::External {} => "EXTERNAL".to_string(),
+            ShapeExpr::External {} => "EXTERNAL".to_owned(),
             ShapeExpr::Ref { idx } => format!("@{}", self.show_idx(idx)),
-            ShapeExpr::Empty => "{}".to_string(),
+            ShapeExpr::Empty => "{}".to_owned(),
         }
     }
 
     pub fn show_shape(&self, shape: &Shape, width: usize) -> String {
         let extends = if shape.extends().is_empty() {
-            "".to_string()
+            "".to_owned()
         } else {
             format!(
                 " {}",
@@ -816,7 +814,7 @@ impl SchemaIR {
         };
         let closed = if shape.is_closed() { " CLOSED " } else { "" };
         let extra = if shape.extra().is_empty() {
-            "".to_string()
+            "".to_owned()
         } else {
             format!(
                 " EXTRA {}",
@@ -859,7 +857,7 @@ impl SchemaIR {
                 if let Some(label) = self.shape_label_from_idx(idx) {
                     self.show_label(label)
                 } else {
-                    format!("@{}", idx)
+                    format!("@{idx}")
                 }
             })
             .collect();
@@ -873,13 +871,13 @@ impl SchemaIR {
             let from_str = if let Some(label) = self.shape_label_from_idx(&from_resolved) {
                 self.show_label(label)
             } else {
-                format!("@{}", from_resolved)
+                format!("@{from_resolved}")
             };
 
             let to_str = if let Some(label) = self.shape_label_from_idx(&to_resolved) {
                 self.show_label(label)
             } else {
-                format!("@{}", to_resolved)
+                format!("@{to_resolved}")
             };
 
             let mut path_parts = vec![from_str.clone()];
@@ -893,7 +891,7 @@ impl SchemaIR {
                 let shape_str = if let Some(label) = self.shape_label_from_idx(&resolved) {
                     self.show_label(label)
                 } else {
-                    format!("@{}", resolved)
+                    format!("@{resolved}")
                 };
                 path_parts.push(shape_str);
             }
@@ -903,7 +901,7 @@ impl SchemaIR {
             let first_part = format!("{} <--[NOT]-- {}", path_parts[0], path_parts[1]);
             let positive_path = path_parts[2..path_parts.len()].join(" <-- ");
 
-            let path = format!("{} <-- {}", first_part, positive_path);
+            let path = format!("{first_part} <-- {positive_path}");
 
             edges.push(path);
         }
@@ -920,16 +918,7 @@ impl SchemaIR {
             match info.expr() {
                 ShapeExpr::Ref { idx: ref_idx } => self.resolve_shape_ref(ref_idx),
                 ShapeExpr::ShapeNot { expr } => self.resolve_shape_ref(expr),
-                ShapeExpr::ShapeAnd { exprs } => {
-                    for e in exprs {
-                        let resolved = self.resolve_shape_ref(e);
-                        if self.shape_label_from_idx(&resolved).is_some() {
-                            return resolved;
-                        }
-                    }
-                    *idx
-                },
-                ShapeExpr::ShapeOr { exprs } => {
+                ShapeExpr::ShapeAnd { exprs } | ShapeExpr::ShapeOr { exprs } => {
                     for e in exprs {
                         let resolved = self.resolve_shape_ref(e);
                         if self.shape_label_from_idx(&resolved).is_some() {
@@ -968,7 +957,7 @@ impl SchemaIR {
 
         if reader_mode.is_strict() && header.has_neg_cycle {
             return Err(Box::new(SchemaIRError::CacheReadError {
-                msg: "Cache built for a schema with negation cycles cannot be loaded in Strict mode".to_string(),
+                msg: "Cache built for a schema with negation cycles cannot be loaded in Strict mode".to_owned(),
             }));
         }
 
@@ -1001,7 +990,7 @@ impl Display for SchemaIR {
                 "Start actions: [{}]",
                 self.start_acts()
                     .iter()
-                    .map(|a| a.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             )?;
@@ -1015,7 +1004,7 @@ impl Display for SchemaIR {
         writeln!(dest, "Indexes to Shape Expressions:")?;
         for (idx, info) in self.shapes.iter() {
             let label_str = match info.label() {
-                None => "".to_string(),
+                None => "".to_owned(),
                 Some(label) => format!("{} = ", self.show_label(label)),
             };
             writeln!(
@@ -1024,7 +1013,7 @@ impl Display for SchemaIR {
                 if self.sources_counter > 1 {
                     format!(" (source: {})", info.source_idx())
                 } else {
-                    "".to_string()
+                    "".to_owned()
                 },
                 info.expr()
             )?;
@@ -1078,7 +1067,7 @@ mod tests {
             &None,
         )
         .unwrap();
-        let s1_label: ShapeLabel = ShapeLabel::iri(iri!("http://a.example/S1"));
+        let s1_label = ShapeLabel::iri(iri!("http://a.example/S1"));
         let s1 = ir
             .shape_label_from_idx(&ir.get_shape_label_idx(&s1_label).unwrap())
             .unwrap();
@@ -1136,7 +1125,7 @@ mod tests {
         )
         .unwrap();
         println!("Schema IR: {ir}");
-        let s: ShapeLabel = ShapeLabel::iri(iri!("http://example.org/S"));
+        let s = ShapeLabel::iri(iri!("http://example.org/S"));
         let idx = ir.get_shape_label_idx(&s).unwrap();
         let references = ir.references(&idx);
         let expected: HashMap<Pred, Vec<ShapeLabelIdx>> = vec![(
@@ -1207,7 +1196,7 @@ mod tests {
             &None,
         )
         .unwrap();
-        let s: ShapeLabel = ShapeLabel::iri(iri!("http://example.org/S"));
+        let s = ShapeLabel::iri(iri!("http://example.org/S"));
         let idx = ir.get_shape_label_idx(&s).unwrap();
         println!("Schema IR: {ir}");
         println!("Idx: {idx}");
@@ -1242,7 +1231,7 @@ mod tests {
             postcard::from_bytes(&bytes).unwrap_or_else(|e| panic!("[{name}] postcard decode: {e}"));
 
         fn sorted_lines(s: &str) -> Vec<String> {
-            let mut lines: Vec<String> = s.lines().map(str::to_string).collect();
+            let mut lines: Vec<String> = s.lines().map(str::to_owned).collect();
             lines.sort();
             lines
         }

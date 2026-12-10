@@ -19,6 +19,7 @@ where
         Atom::Neg(na.clone())
     }
 
+    #[must_use]
     pub fn negated(&self) -> Atom<A> {
         match self {
             Atom::Pos(value) => Atom::Neg(value.clone()),
@@ -28,8 +29,7 @@ where
 
     pub fn get_value(&self) -> &A {
         match self {
-            Atom::Pos(value) => value,
-            Atom::Neg(value) => value,
+            Atom::Pos(value) | Atom::Neg(value) => value,
         }
     }
 }

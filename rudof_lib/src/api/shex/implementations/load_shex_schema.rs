@@ -97,7 +97,7 @@ pub fn load_shex_schema(
             return Err(ShExError::FailedParsingShExSchema {
                 source_name: schema.source_name(),
                 format: schema_format.to_string(),
-                error: "ShEx schemas can't be read in this format".to_string(),
+                error: "ShEx schemas can't be read in this format".to_owned(),
             }
             .into());
         },
@@ -115,13 +115,13 @@ fn source_iri(schema: &InputSpec) -> Result<IriS> {
     }
 
     let cwd = env::current_dir().map_err(|e| IriError::PathConversionError {
-        path: ".".to_string(),
+        path: ".".to_owned(),
         error: format!("Error resolving source IRI. Failed to get current directory: {e}"),
     })?;
 
-    let url = Url::from_directory_path(&cwd).map_err(|_| IriError::PathConversionError {
+    let url = Url::from_directory_path(&cwd).map_err(|()| IriError::PathConversionError {
         path: cwd.to_string_lossy().to_string(),
-        error: "Error resolving source IRI. Cannot convert current directory to a file URL".to_string(),
+        error: "Error resolving source IRI. Cannot convert current directory to a file URL".to_owned(),
     })?;
 
     let source_name = schema.source_name();
@@ -171,16 +171,16 @@ fn load_shex_schema_shexc<R: io::Read>(
         .read_to_string(&mut content)
         .map_err(|error| ShExError::FailedParsingShExSchema {
             error: error.to_string(),
-            source_name: source_name.to_string(),
-            format: "ShExC".to_string(),
+            source_name: source_name.to_owned(),
+            format: "ShExC".to_owned(),
         })?;
     let header = default_prefix_header(rudof, &content, PrefixDirective::Sparql);
     let prefixed_reader = io::Cursor::new(format!("{header}{content}"));
     let schema = ShExParser::from_reader(prefixed_reader, Some(base_schema.clone()), source_iri).map_err(|error| {
         ShExError::FailedParsingShExSchema {
             error: error.to_string(),
-            source_name: source_name.to_string(),
-            format: "ShExC".to_string(),
+            source_name: source_name.to_owned(),
+            format: "ShExC".to_owned(),
         }
     })?;
 
@@ -198,8 +198,8 @@ fn load_shex_schema_shexj<R: io::Read>(
 ) -> Result<()> {
     let schema = ShExSchema::from_reader(schema_reader).map_err(|error| ShExError::FailedParsingShExSchema {
         error: error.to_string(),
-        source_name: source_name.to_string(),
-        format: "ShExJ".to_string(),
+        source_name: source_name.to_owned(),
+        format: "ShExJ".to_owned(),
     })?;
 
     compile_shex_schema(rudof, base_schema, schema, reader_mode)?;
@@ -224,8 +224,8 @@ fn load_shex_schema_shexr<R: io::Read>(
         return Err(ShExError::FailedParsingShExSchema {
             error: "reading RDF in this format is not yet implemented; use turtle, ntriples, rdfxml or nquads \
                     instead"
-                .to_string(),
-            source_name: source_name.to_string(),
+                .to_owned(),
+            source_name: source_name.to_owned(),
             format: schema_format.to_string(),
         }
         .into());
@@ -240,7 +240,7 @@ fn load_shex_schema_shexr<R: io::Read>(
             .read_to_string(&mut content)
             .map_err(|error| ShExError::FailedParsingShExSchema {
                 error: error.to_string(),
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 format: schema_format.to_string(),
             })?;
         let header = default_prefix_header(rudof, &content, PrefixDirective::Turtle);
@@ -263,7 +263,7 @@ fn load_shex_schema_shexr<R: io::Read>(
     };
     merge_result.map_err(|error| ShExError::FailedParsingShExSchema {
         error: error.to_string(),
-        source_name: source_name.to_string(),
+        source_name: source_name.to_owned(),
         format: schema_format.to_string(),
     })?;
 
@@ -271,7 +271,7 @@ fn load_shex_schema_shexr<R: io::Read>(
         .parse()
         .map_err(|error| ShExError::FailedParsingShExSchema {
             error: error.to_string(),
-            source_name: source_name.to_string(),
+            source_name: source_name.to_owned(),
             format: schema_format.to_string(),
         })?;
 

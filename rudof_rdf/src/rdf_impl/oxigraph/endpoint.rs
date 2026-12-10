@@ -34,9 +34,7 @@ impl FromStr for EndpointStrategy {
         match s.to_ascii_lowercase().as_str() {
             "sparql" => Ok(EndpointStrategy::Sparql),
             "dereference" => Ok(EndpointStrategy::Dereference),
-            other => Err(OxigraphEndpointError::UnknownEndpointStrategy {
-                name: other.to_string(),
-            }),
+            other => Err(OxigraphEndpointError::UnknownEndpointStrategy { name: other.to_owned() }),
         }
     }
 }
@@ -248,6 +246,7 @@ impl OxigraphEndpoint {
 
     /// Selects how this endpoint answers lookups — SPARQL queries or HTTP
     /// dereferencing. See [`EndpointStrategy`].
+    #[must_use]
     pub fn with_strategy(mut self, strategy: EndpointStrategy) -> OxigraphEndpoint {
         self.strategy = strategy;
         self
@@ -280,6 +279,7 @@ impl OxigraphEndpoint {
     /// Sets the minimum interval (in milliseconds) enforced between requests
     /// to this endpoint. `0` disables the proactive rate limiter; a `429 Too
     /// Many Requests` response still raises it adaptively afterwards.
+    #[must_use]
     pub fn with_min_request_interval_ms(self, ms: u64) -> OxigraphEndpoint {
         self.set_min_request_interval_ms(ms);
         self
@@ -308,6 +308,7 @@ impl OxigraphEndpoint {
 
     /// Sets how many requests [`Self::prefetch_outgoing_arcs`] may keep in
     /// flight at once (at least 1).
+    #[must_use]
     pub fn with_max_concurrent_requests(mut self, n: usize) -> OxigraphEndpoint {
         self.max_concurrent_requests = n.max(1);
         self
@@ -320,6 +321,7 @@ impl OxigraphEndpoint {
 
     /// Sets how many subjects one query of [`Self::prefetch_outgoing_arcs`] may
     /// ask about (at least 1; `1` disables batching).
+    #[must_use]
     pub fn with_max_nodes_per_query(mut self, n: usize) -> OxigraphEndpoint {
         self.max_nodes_per_query = n.max(1);
         self
@@ -331,6 +333,7 @@ impl OxigraphEndpoint {
     }
 
     /// Applies every limit `limits` sets, leaving the others unchanged.
+    #[must_use]
     pub fn with_limits(self, limits: &EndpointLimits) -> OxigraphEndpoint {
         let mut endpoint = self;
         if let Some(ms) = limits.min_request_interval_ms {
@@ -367,7 +370,7 @@ impl OxigraphEndpoint {
         match self.strategy {
             EndpointStrategy::Dereference => {
                 let todo: Vec<OxSubject> = {
-                    let dereferenced = self.dereferenced_subjects.read().unwrap();
+                    let dereferenced = self.dereferenced_subjects.read().unwrap_or_else(|e| e.into_inner());
                     subjects.into_iter().filter(|s| !dereferenced.contains(s)).collect()
                 };
                 // A single subject costs the same fetched now or lazily.
@@ -388,7 +391,7 @@ impl OxigraphEndpoint {
                 // Blank nodes can't be named in another query, so only IRIs are
                 // batched; subjects whose predicates are all cached are skipped.
                 let todo: Vec<OxNamedNode> = {
-                    let cache = self.triple_cache.read().unwrap();
+                    let cache = self.triple_cache.read().unwrap_or_else(|e| e.into_inner());
                     subjects
                         .into_iter()
                         .filter(|s| {
@@ -451,7 +454,7 @@ impl OxigraphEndpoint {
     /// subject. See `outgoing_arcs_from_list` for why the query is a UNION of
     /// fully bound patterns; `VALUES` binds `?s` to each subject in turn.
     async fn fetch_outgoing_batch(&self, subjects: &[OxNamedNode], preds: &[OxNamedNode]) -> Result<()> {
-        let values = subjects.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(" ");
+        let values = subjects.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
         let union_clauses = preds
             .iter()
             .map(|p| format!("{{ ?s {p} ?o BIND({p} AS ?p) }}"))
@@ -546,6 +549,7 @@ impl OxigraphEndpoint {
     /// Sets where SPARQL Updates are sent, for a server whose update service
     /// is at a different path from its query service (`rudof.toml`'s
     /// `update_url`). `None` leaves them going to the query IRI.
+    #[must_use]
     pub fn with_update_iri(mut self, iri: Option<IriS>) -> OxigraphEndpoint {
         self.update_iri = iri;
         self
@@ -603,6 +607,7 @@ impl OxigraphEndpoint {
     /// let custom_prefixmap = PrefixMap::new();
     /// let endpoint = endpoint.unwrap().with_prefixmap(custom_prefixmap);
     /// ```
+    #[must_use]
     pub fn with_prefixmap(mut self, pm: PrefixMap) -> OxigraphEndpoint {
         self.prefixmap = Arc::new(pm);
         self
@@ -742,11 +747,16 @@ impl OxigraphEndpoint {
 
     /// Retrieves or creates an HTTP client for the given `[[QueryResultFormat]]`
     fn get_construct_client(&self, format: &QueryResultFormat) -> Result<HttpClient> {
-        if let Some(client) = self.construct_clients.read().unwrap().get(format) {
+        if let Some(client) = self
+            .construct_clients
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(format)
+        {
             return Ok(client.clone());
         }
         let client = HttpClient::new(format.mime_type())?;
-        let mut map = self.construct_clients.write().unwrap();
+        let mut map = self.construct_clients.write().unwrap_or_else(|e| e.into_inner());
         Ok(map.entry(format.clone()).or_insert(client).clone())
     }
 
@@ -831,7 +841,7 @@ impl OxigraphEndpoint {
     /// caller with a synchronous interface (a sink of triples, say) uses.
     #[cfg(not(target_family = "wasm"))]
     pub fn update(&self, update: &str) -> Result<()> {
-        let (this, update) = (self.clone(), update.to_string());
+        let (this, update) = (self.clone(), update.to_owned());
         http::block_on(async move { this.update_async(&update).await })
     }
 
@@ -937,14 +947,18 @@ impl OxigraphEndpoint {
         subject: &OxSubject,
         preds: &[OxNamedNode],
     ) -> Result<(HashMap<OxNamedNode, HashSet<OxTerm>>, Vec<OxNamedNode>)> {
-        let already_fetched = self.dereferenced_subjects.read().unwrap().contains(subject);
+        let already_fetched = self
+            .dereferenced_subjects
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(subject);
         if !already_fetched {
             let this = self.clone();
             let subject = subject.clone();
             http::block_on(async move { this.dereference_subject(&subject).await })?;
         }
 
-        let cache = self.dereference_cache.read().unwrap();
+        let cache = self.dereference_cache.read().unwrap_or_else(|e| e.into_inner());
         let mut results: HashMap<OxNamedNode, HashSet<OxTerm>> = HashMap::new();
         if let Some(subject_data) = cache.get(subject) {
             for pred in preds {
@@ -1031,7 +1045,7 @@ impl FromStr for OxigraphEndpoint {
             // Try to match predefined endpoint names
             match s.to_lowercase().as_str() {
                 "wikidata" => OxigraphEndpoint::wikidata(),
-                name => Err(OxigraphEndpointError::UnknownEndpointName { name: name.to_string() }),
+                name => Err(OxigraphEndpointError::UnknownEndpointName { name: name.to_owned() }),
             }
         }
     }
@@ -1226,16 +1240,16 @@ impl NeighsRDF for OxigraphEndpoint {
         // Build SPARQL query from matchers, only projecting wildcard positions
         let s_str = subject
             .value()
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| "?s".to_string());
+            .map(ToString::to_string)
+            .unwrap_or_else(|| "?s".to_owned());
         let p_str = predicate
             .value()
-            .map(|p| p.to_string())
-            .unwrap_or_else(|| "?p".to_string());
+            .map(ToString::to_string)
+            .unwrap_or_else(|| "?p".to_owned());
         let o_str = object
             .value()
-            .map(|o| o.to_string())
-            .unwrap_or_else(|| "?o".to_string());
+            .map(ToString::to_string)
+            .unwrap_or_else(|| "?o".to_owned());
 
         let mut select_vars = Vec::new();
         if subject.value().is_none() {
@@ -1249,12 +1263,12 @@ impl NeighsRDF for OxigraphEndpoint {
         }
         // SELECT * is valid when all positions are bound (returns one empty row if the triple exists)
         let select_clause = if select_vars.is_empty() {
-            "*".to_string()
+            "*".to_owned()
         } else {
             select_vars.join(" ")
         };
 
-        let query = format!("SELECT {} WHERE {{ {} {} {} }}", select_clause, s_str, p_str, o_str);
+        let query = format!("SELECT {select_clause} WHERE {{ {s_str} {p_str} {o_str} }}");
 
         let solutions = self.query_select(&query)?;
 
@@ -1310,7 +1324,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let mut results: HashMap<OxNamedNode, HashSet<OxTerm>> = HashMap::new();
         let mut uncached: Vec<&OxNamedNode> = Vec::new();
         {
-            let cache = self.triple_cache.read().unwrap();
+            let cache = self.triple_cache.read().unwrap_or_else(|e| e.into_inner());
             if let Some(subject_data) = cache.get(subject) {
                 for pred in preds {
                     if let Some(objects) = subject_data.get(pred) {
@@ -1363,7 +1377,7 @@ impl NeighsRDF for OxigraphEndpoint {
         // --- Cache write pass ---
         // Write back all fetched predicates, including those with no results
         // (so we don't re-query them on the next call).
-        let mut cache = self.triple_cache.write().unwrap();
+        let mut cache = self.triple_cache.write().unwrap_or_else(|e| e.into_inner());
         let subject_entry = cache.entry(subject.clone()).or_default();
         // Pre-insert all fetched preds with empty sets to mark them as "queried".
         for pred in &uncached {
@@ -1417,7 +1431,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let mut results: HashMap<OxNamedNode, HashSet<OxSubject>> = HashMap::new();
         let mut uncached: Vec<&OxNamedNode> = Vec::new();
         {
-            let cache = self.incoming_triple_cache.read().unwrap();
+            let cache = self.incoming_triple_cache.read().unwrap_or_else(|e| e.into_inner());
             if let Some(object_data) = cache.get(object) {
                 for pred in preds {
                     if let Some(subjects) = object_data.get(pred) {
@@ -1460,7 +1474,7 @@ impl NeighsRDF for OxigraphEndpoint {
         let solutions = self.query_select(&query)?;
 
         // --- Cache write pass ---
-        let mut cache = self.incoming_triple_cache.write().unwrap();
+        let mut cache = self.incoming_triple_cache.write().unwrap_or_else(|e| e.into_inner());
         let object_entry = cache.entry(object.clone()).or_default();
         for pred in &uncached {
             object_entry.entry((*pred).clone()).or_default();
@@ -1496,7 +1510,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_construct_async`.
     fn query_construct(&self, query: &str, format: &QueryResultFormat) -> Result<String> {
-        let (this, query, format) = (self.clone(), query.to_string(), format.clone());
+        let (this, query, format) = (self.clone(), query.to_owned(), format.clone());
         http::block_on(async move { this.query_construct_async(&query, &format).await })
     }
 
@@ -1504,7 +1518,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_select_async`.
     fn query_select(&self, query: &str) -> Result<QuerySolutions<Self>> {
-        let (this, query) = (self.clone(), query.to_string());
+        let (this, query) = (self.clone(), query.to_owned());
         http::block_on(async move { this.query_select_async(&query).await })
     }
 
@@ -1512,7 +1526,7 @@ impl QueryRDF for OxigraphEndpoint {
     ///
     /// This is a blocking wrapper around `query_ask_async`.
     fn query_ask(&self, query: &str) -> Result<bool> {
-        let (this, query) = (self.clone(), query.to_string());
+        let (this, query) = (self.clone(), query.to_owned());
         http::block_on(async move { this.query_ask_async(&query).await })
     }
 }
@@ -1556,6 +1570,7 @@ const STUB_ONLY_PREDICATES: &[&str] = &[
 /// document. Appropriate for [`EndpointStrategy::Dereference`]: `body` is a
 /// page we don't control, and getting the triples that *do* parse is more
 /// useful than discarding all of them over one bad one.
+#[expect(clippy::redundant_closure_for_method_calls)]
 fn parse_turtle_lenient(body: &str, base: &str) -> std::result::Result<Vec<OxTriple>, String> {
     let parser = oxttl::TurtleParser::new()
         .lenient()
@@ -1612,7 +1627,7 @@ fn http_status_error(url: &Url, status: u16, body: &str) -> OxigraphEndpointErro
     let body = body.trim();
     let mut body = match body.char_indices().nth(MAX_ERROR_BODY_CHARS) {
         Some((end, _)) => format!("{}…", &body[..end]),
-        None => body.to_string(),
+        None => body.to_owned(),
     };
     if body.is_empty() {
         body.push_str("(empty body)");
@@ -1704,7 +1719,7 @@ async fn http_get_with_retry(
             // request never reached `is_retryable_status` below, so it needs its
             // own retry path with the same exponential backoff.
             Err(SendError::Transient(err)) if retry < MAX_RETRIES => {
-                let delay_secs = (1u64 << retry).min(5);
+                let delay_secs = (1_u64 << retry).min(5);
                 warn!(url = %url, error = %err, delay_secs, retry, "HTTP request failed: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -1726,7 +1741,7 @@ async fn http_get_with_retry(
             // Only the exponential-backoff *fallback* (used when the header is
             // absent, e.g. for 502/503/504 blips that aren't rate-limit responses)
             // is our own guess, so that one stays capped at 5 s.
-            let delay_secs = retry_after_secs(&response).unwrap_or((1u64 << retry).min(5));
+            let delay_secs = retry_after_secs(&response).unwrap_or((1_u64 << retry).min(5));
             warn!(url = %url, status, delay_secs, retry, "HTTP request failed: retrying after delay");
             http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
             continue;
@@ -1764,10 +1779,10 @@ async fn http_post_update_with_retry(
             return Err(OxigraphEndpointError::Cancelled);
         }
         trace!(url = %url, retry, "HTTP POST attempt");
-        let response = match client.post(url, SPARQL_UPDATE, update.to_string()).await {
+        let response = match client.post(url, SPARQL_UPDATE, update.to_owned()).await {
             Ok(response) => response,
             Err(SendError::Transient(err)) if retry < MAX_RETRIES => {
-                let delay_secs = (1u64 << retry).min(5);
+                let delay_secs = (1_u64 << retry).min(5);
                 warn!(url = %url, error = %err, delay_secs, retry, "SPARQL Update could not be sent: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -1780,7 +1795,7 @@ async fn http_post_update_with_retry(
         if status == TOO_MANY_REQUESTS {
             raise_rate_limit(url, rate_limit_ms);
             if retry < MAX_RETRIES {
-                let delay_secs = retry_after_secs(&response).unwrap_or((1u64 << retry).min(5));
+                let delay_secs = retry_after_secs(&response).unwrap_or((1_u64 << retry).min(5));
                 warn!(url = %url, delay_secs, retry, "SPARQL Update rate limited: retrying after delay");
                 http::sleep(std::time::Duration::from_secs(delay_secs)).await?;
                 continue;
@@ -1854,7 +1869,7 @@ fn parse_sparql_ask_results(body: &str) -> Result<bool> {
     match json_parser.for_reader(sanitized.as_bytes())? {
         ReaderQueryResultsParserOutput::Boolean(b) => Ok(b),
         _ => Err(OxigraphEndpointError::ParsingBody {
-            body: format!("Expected boolean ASK result, got: {}", body),
+            body: format!("Expected boolean ASK result, got: {body}"),
         }),
     }
 }
@@ -1911,10 +1926,10 @@ fn parse_sparql_json_results(body: &str) -> Result<Vec<OxQuerySolution>> {
         solutions
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| OxigraphEndpointError::ParsingBody {
-                body: format!("Error parsing solution: {}", e),
+                body: format!("Error parsing solution: {e}"),
             })
     } else {
-        Err(OxigraphEndpointError::ParsingBody { body: body.to_string() })
+        Err(OxigraphEndpointError::ParsingBody { body: body.to_owned() })
     }
 }
 
@@ -1954,7 +1969,7 @@ fn get_iri_solution(solution: &OxQuerySolution, name: &str) -> Result<OxNamedNod
     solution
         .get(name)
         .ok_or_else(|| OxigraphEndpointError::NotFoundInSolution {
-            value: name.to_string(),
+            value: name.to_owned(),
             solution: format!("{solution:?}"),
         })
         .and_then(|v| match v {
@@ -1963,7 +1978,8 @@ fn get_iri_solution(solution: &OxQuerySolution, name: &str) -> Result<OxNamedNod
         })
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod rate_limit_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -2006,7 +2022,7 @@ mod rate_limit_tests {
     #[tokio::test]
     async fn zero_interval_does_not_wait() {
         let e = endpoint("https://example.org/sparql").with_min_request_interval_ms(0);
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         for _ in 0..10 {
             e.enforce_rate_limit().await.unwrap();
         }
@@ -2017,7 +2033,7 @@ mod rate_limit_tests {
     #[tokio::test]
     async fn configured_interval_is_enforced() {
         let e = endpoint("http://localhost/sparql").with_min_request_interval_ms(100);
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         for _ in 0..3 {
             e.enforce_rate_limit().await.unwrap();
         }
@@ -2058,7 +2074,8 @@ mod rate_limit_tests {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod prefetch_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -2208,7 +2225,8 @@ mod prefetch_tests {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod update_tests {
     use super::*;
     use std::io::{BufRead, BufReader, Read, Write};
@@ -2239,9 +2257,9 @@ mod update_tests {
                     let mut reader = BufReader::new(stream.try_clone().unwrap());
                     let mut line = String::new();
                     reader.read_line(&mut line).unwrap();
-                    let request_line = line.trim_end().to_string();
+                    let request_line = line.trim_end().to_owned();
 
-                    let (mut content_type, mut length) = (None, 0usize);
+                    let (mut content_type, mut length) = (None, 0_usize);
                     loop {
                         line.clear();
                         if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
@@ -2249,7 +2267,7 @@ mod update_tests {
                         }
                         let (name, value) = line.split_once(':').unwrap();
                         match name.to_ascii_lowercase().as_str() {
-                            "content-type" => content_type = Some(value.trim().to_string()),
+                            "content-type" => content_type = Some(value.trim().to_owned()),
                             "content-length" => length = value.trim().parse().unwrap(),
                             _ => {},
                         }

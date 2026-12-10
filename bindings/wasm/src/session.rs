@@ -61,7 +61,7 @@ impl Session {
 
     /// The version of the underlying rudof library.
     pub fn version(&self) -> String {
-        self.rudof.version().execute().to_string()
+        self.rudof.version().execute().to_owned()
     }
 
     // ------------------------------------------------------------------------
@@ -107,7 +107,6 @@ impl Session {
     /// Returns `isomorphic`, `equivalent` (each contained in the other, not
     /// isomorphic), `subgraph` (the first contained in the second),
     /// `supergraph` or `different`.
-    #[allow(clippy::too_many_arguments)]
     pub fn compare_data(
         &self,
         data1: &str,
@@ -180,7 +179,6 @@ impl Session {
     /// the triples of each graph that the other one does not have. When neither
     /// graph is contained in the other, the search for the best blank node
     /// mapping takes at most `exact_search_limit` steps (100 000 by default).
-    #[allow(clippy::too_many_arguments)]
     pub fn diff_data(
         &self,
         data1: &str,
@@ -1005,9 +1003,9 @@ impl Session {
         Rudof::list_external_resolvers()
             .into_iter()
             .map(|info| ExternalResolver {
-                name: info.name.to_string(),
-                description: info.description.to_string(),
-                spec_syntax: info.spec_syntax.to_string(),
+                name: info.name.to_owned(),
+                description: info.description.to_owned(),
+                spec_syntax: info.spec_syntax.to_owned(),
             })
             .collect()
     }
@@ -1019,7 +1017,7 @@ impl Session {
     /// Compares two schemas (`mode1`/`mode2`: `shex`, `shacl`, ...), or only
     /// the shapes `label1` and `label2`.
     #[cfg(feature = "comparison")]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     pub fn compare_schemas(
         &mut self,
         schema1: &str,
@@ -1068,7 +1066,6 @@ impl Session {
     /// or render images are not available on `wasm`. The `uml` mode with the
     /// `html` format writes an interactive page, drawn with `viz_engine`.
     #[cfg(feature = "conversion")]
-    #[allow(clippy::too_many_arguments)]
     pub fn convert_schemas(
         &mut self,
         schema: &str,

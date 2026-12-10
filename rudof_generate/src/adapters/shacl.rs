@@ -103,7 +103,7 @@ impl ShaclToUnified {
                     is_closed,
                     ignored_properties,
                 } => {
-                    let mut ignored: Vec<String> = ignored_properties.iter().map(|i| i.as_str().to_string()).collect();
+                    let mut ignored: Vec<String> = ignored_properties.iter().map(|i| i.as_str().to_owned()).collect();
                     ignored.sort();
                     Some((*is_closed, ignored))
                 },
@@ -244,7 +244,7 @@ impl ShaclToUnified {
             (a, b) => a.or(b),
         };
         Some(UnifiedPropertyConstraint {
-            property_iri: property_iri.to_string(),
+            property_iri: property_iri.to_owned(),
             constraints: vec![constraint],
             min_cardinality,
             max_cardinality,
@@ -301,7 +301,7 @@ impl ShaclToUnified {
             },
             ASTComponent::LanguageIn(langs) => {
                 constraints.push(UnifiedConstraint::Language {
-                    tags: langs.iter().map(|l| l.as_str().to_string()).collect(),
+                    tags: langs.iter().map(|l| l.as_str().to_owned()).collect(),
                     ranges: true,
                 });
                 true
@@ -357,7 +357,6 @@ impl ShaclToUnified {
                 constraints.push(UnifiedConstraint::Class(class.to_string()));
                 true
             },
-            ASTComponent::MinCount(_) | ASTComponent::MaxCount(_) => false,
             _ => {
                 // For other components, we might add basic string datatype
                 // or handle them based on specific needs

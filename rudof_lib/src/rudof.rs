@@ -73,6 +73,8 @@ use prefixmap::PrefixMap;
 #[cfg(feature = "rdf-config")]
 use rdf_config::RdfConfigModel;
 use rudof_rdf::rdf_core::query::SparqlQuery;
+#[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
+use rudof_rdf::rdf_impl::OxigraphEndpoint;
 use serde::Serialize;
 use shacl::ir::IRSchema;
 use shacl::validator::report::ValidationReport;
@@ -85,7 +87,6 @@ use shex_ast::{Schema as ShExSchema, ir::map_state::MapState};
 use shex_validation::Validator as ShExValidator;
 use sparql_service::ServiceDescription;
 use std::io;
-#[cfg(all(feature = "pg-db", not(target_family = "wasm")))]
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -267,7 +268,7 @@ impl Rudof {
     /// Use [`Self::list_external_resolvers`] to enumerate the built-in kinds.
     pub fn add_external_resolver(&mut self, spec: &str) -> Result<()> {
         let resolver = resolver_from_spec(spec).map_err(|e| ShExError::InvalidExternalResolverSpec {
-            spec: spec.to_string(),
+            spec: spec.to_owned(),
             error: e.to_string(),
         })?;
         let vc = self
@@ -318,7 +319,7 @@ impl Rudof {
     ///
     /// # Parameters
     /// - `path`: filesystem path to the JSON-encoded MapState file.
-    pub fn load_map_state<'a>(&'a mut self, path: &'a std::path::Path) -> LoadMapStateBuilder<'a> {
+    pub fn load_map_state<'a>(&'a mut self, path: &'a Path) -> LoadMapStateBuilder<'a> {
         LoadMapStateBuilder::new(self, path)
     }
 
@@ -504,8 +505,12 @@ impl Rudof {
     /// retries included, since the endpoint was selected.
     pub fn endpoint_request_count(&self) -> u64 {
         #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
-        if let Some(crate::types::Data::RDFData(rdf_data)) = self.data.as_ref() {
-            return rdf_data.use_endpoints().values().map(|e| e.request_count()).sum();
+        if let Some(Data::RDFData(rdf_data)) = self.data.as_ref() {
+            return rdf_data
+                .use_endpoints()
+                .values()
+                .map(OxigraphEndpoint::request_count)
+                .sum();
         }
         0
     }

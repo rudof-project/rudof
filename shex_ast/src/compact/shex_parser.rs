@@ -107,9 +107,9 @@ struct StatementIterator<'a> {
 }
 
 impl StatementIterator<'_> {
-    pub fn new(src: Span) -> Result<StatementIterator> {
+    pub fn new(src: Span<'_>) -> Result<StatementIterator<'_>> {
         match tws0(src) {
-            Ok((left, _)) => Ok(StatementIterator { src: left, done: false }),
+            Ok((left, ())) => Ok(StatementIterator { src: left, done: false }),
             Err(Err::Incomplete(_)) => Ok(StatementIterator { src, done: false }),
             Err(e) => Err(ParseError::Custom {
                 msg: format!("cannot start parsing. Error: {e}"),
@@ -140,7 +140,7 @@ impl<'a> Iterator for StatementIterator<'a> {
                 self.done = true;
                 r = None;
             },
-            Err(Err::Error(e)) | Err(Err::Failure(e)) => {
+            Err(Err::Error(e) | Err::Failure(e)) => {
                 r = Some(Err(ParseError::NomError { err: Box::new(e) }));
                 self.done = true;
             },
@@ -148,7 +148,7 @@ impl<'a> Iterator for StatementIterator<'a> {
 
         // Skip extra whitespace
         match tws0(self.src) {
-            Ok((left, _)) => {
+            Ok((left, ())) => {
                 self.src = left;
             },
             Err(Err::Incomplete(needed)) => {
@@ -181,7 +181,7 @@ fn check_schema(schema: &Schema) -> Result<()> {
         }
     }
     let mut result = Ok(());
-    let mut check = |item: Item| {
+    let mut check = |item: Item<'_>| {
         if result.is_err() {
             return;
         }
@@ -234,9 +234,7 @@ fn check_node_constraint(nc: &NodeConstraint) -> Result<()> {
     for facet in &facets {
         let name = facet_name(facet);
         if !kinds.insert(name) {
-            return Err(ParseError::DuplicateFacet {
-                facet: name.to_string(),
-            });
+            return Err(ParseError::DuplicateFacet { facet: name.to_owned() });
         }
     }
     if let Some(datatype) = nc.datatype() {
@@ -246,7 +244,7 @@ fn check_node_constraint(nc: &NodeConstraint) -> Result<()> {
             .is_some_and(|local| NUMERIC_DATATYPES.contains(&local));
         if !numeric && let Some(facet) = facets.iter().find(|f| is_numeric_range(f)) {
             return Err(ParseError::NumericFacetWithoutNumericDatatype {
-                facet: facet_name(facet).to_string(),
+                facet: facet_name(facet).to_owned(),
                 datatype,
             });
         }
@@ -288,7 +286,7 @@ enum Item<'a> {
     NodeConstraint(&'a NodeConstraint),
 }
 
-fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item)) {
+fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item<'_>)) {
     match se {
         ShapeExpr::ShapeOr { shape_exprs } | ShapeExpr::ShapeAnd { shape_exprs } => {
             for se in shape_exprs {
@@ -306,7 +304,7 @@ fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item)) {
     }
 }
 
-fn visit_triple_expr(te: &TripleExpr, f: &mut impl FnMut(Item)) {
+fn visit_triple_expr(te: &TripleExpr, f: &mut impl FnMut(Item<'_>)) {
     match te {
         TripleExpr::EachOf { id, expressions, .. } | TripleExpr::OneOf { id, expressions, .. } => {
             if let Some(id) = id {

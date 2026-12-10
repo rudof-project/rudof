@@ -54,13 +54,14 @@ impl JsonLdHtmlParser {
     /// JSON-LD 1.1 does by default.
     pub fn new(base: &str) -> Result<Self, JsonLdError> {
         let base = IriS::new(base).map_err(|e| JsonLdError::InvalidBase {
-            base: base.to_string(),
+            base: base.to_owned(),
             error: e.to_string(),
         })?;
         Ok(Self::with_base(base))
     }
 
     /// Creates a parser for a document at `base`.
+    #[must_use]
     pub fn with_base(base: IriS) -> Self {
         JsonLdHtmlParser {
             base,
@@ -70,12 +71,14 @@ impl JsonLdHtmlParser {
     }
 
     /// Reads only the script element with this `id`, as a fragment of the document URL does.
+    #[must_use]
     pub fn with_fragment(mut self, fragment: &str) -> Self {
-        self.fragment = Some(fragment.to_string());
+        self.fragment = Some(fragment.to_owned());
         self
     }
 
     /// With `false`, reads only the first JSON-LD script element.
+    #[must_use]
     pub fn with_extract_all_scripts(mut self, extract_all_scripts: bool) -> Self {
         self.extract_all_scripts = extract_all_scripts;
         self
@@ -140,7 +143,7 @@ fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<()
         let predicate: IriS = predicate.into();
         let object: Object = object
             .try_into()
-            .map_err(|_| rdf_error("an unexpected object".to_string()))?;
+            .map_err(|_| rdf_error("an unexpected object".to_owned()))?;
         let object: R::Term = match object {
             Object::Iri(iri) => iri.into(),
             Object::BlankNode(label) => blank_node(label, rdf)?.into(),
@@ -149,7 +152,7 @@ fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<()
                 literal.into()
             },
             Object::Triple { .. } => {
-                return Err(JsonLdError::InvalidJsonLd("triple terms are not supported".to_string()));
+                return Err(JsonLdError::InvalidJsonLd("triple terms are not supported".to_owned()));
             },
         };
         rdf.add_triple(subject, predicate, object)

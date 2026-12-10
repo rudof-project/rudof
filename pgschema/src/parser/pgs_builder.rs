@@ -23,7 +23,7 @@ use crate::{
     value_type::ValueType,
 };
 
-pub struct PgsBuilder {}
+pub struct PgsBuilder;
 
 impl Default for PgsBuilder {
     fn default() -> Self {
@@ -107,8 +107,7 @@ fn get_labels(labels: Labels) -> Result<PGLabelPropertySpec, PgsError> {
             let right_spec = get_labels(*disj.right)?;
             Ok(PGLabelPropertySpec::or(left_spec, right_spec))
         },
-        Labels::Paren(labels) => get_labels(*labels),
-        Labels::ParenSquare(labels) => get_labels(*labels),
+        Labels::Paren(labels) | Labels::ParenSquare(labels) => get_labels(*labels),
         Labels::SingleLabel(single_label) => get_single_label(single_label),
     }
 }
@@ -337,7 +336,7 @@ fn get_cond(cond: Cond) -> Result<BooleanExpr, PgsError> {
         },
         Cond::Regex(pattern) => {
             let cleaned = remove_quotes(pattern.as_str());
-            Ok(BooleanExpr::Regex(cleaned.to_string()))
+            Ok(BooleanExpr::Regex(cleaned.to_owned()))
         },
     }
 }
@@ -351,7 +350,7 @@ fn get_value(value: SingleValue) -> Result<Value, PgsError> {
         SingleValue::NumberValue(str_number_) => {
             let number = str_number_
                 .parse::<i32>()
-                .map_err(|_| PgsError::InvalidNumber(format!("Invalid number value: {}", str_number_)))?;
+                .map_err(|_| PgsError::InvalidNumber(format!("Invalid number value: {str_number_}")))?;
             Ok(Value::int(number))
         },
         SingleValue::DateValue(date) => {

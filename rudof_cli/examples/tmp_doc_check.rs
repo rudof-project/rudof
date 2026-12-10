@@ -11,7 +11,7 @@ use std::str::FromStr;
 fn core() {
     let mut rudof = Rudof::new(RudofConfig::default());
     let version = rudof.version().execute();
-    println!("Rudof version: {}", version);
+    println!("Rudof version: {version}");
     rudof.update_config(RudofConfig::default());
     rudof.reset_all().execute();
 }
@@ -45,7 +45,7 @@ fn data_rdf() {
         .unwrap();
 
     let node = "ex:alice";
-    let predicates = vec!["ex:age".to_string()];
+    let predicates = vec!["ex:age".to_owned()];
     rudof
         .show_node_info(node, &mut std::io::stdout())
         .with_show_node_mode(&NodeInspectionMode::Outgoing)
@@ -88,7 +88,7 @@ fn data_endpoint() {
 
     let endpoints = rudof.list_endpoints().execute().unwrap();
     for (name, url) in endpoints {
-        println!("{}, {}", name, url);
+        println!("{name}, {url}");
     }
 }
 

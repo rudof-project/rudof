@@ -114,7 +114,7 @@ impl NodeSelector {
 
     pub fn sparql(query: &str) -> NodeSelector {
         NodeSelector::Sparql {
-            query: query.to_string(),
+            query: query.to_owned(),
         }
     }
 }
@@ -143,8 +143,8 @@ fn mk_vble(p: &Pattern, prefixmap: &PrefixMap) -> Result<String, PrefixMapError>
             },
             ObjectValue::Literal(sliteral) => Ok(sliteral.to_string()),
         },
-        Pattern::Wildcard => Ok("?any".to_string()),
-        Pattern::Focus => Ok("?focus".to_string()),
+        Pattern::Wildcard => Ok("?any".to_owned()),
+        Pattern::Focus => Ok("?focus".to_owned()),
     }
 }
 
@@ -174,7 +174,7 @@ impl NodeSelect for NodeSelector {
     }
 }
 
-#[allow(dead_code)]
+#[expect(dead_code)]
 trait NodeSelect {
     fn select<S>(&self, rdf: S) -> Result<Vec<S::Term>, NodeSelectorError>
     where
@@ -190,7 +190,7 @@ where
     let query_solutions = rdf
         .query_select(query)
         .map_err(|e| ShapemapError::NodeSelectorQueryError {
-            query: query.to_string(),
+            query: query.to_owned(),
             error: e.to_string(),
         })?;
     // trace!("SPARQL NodeSelector query solutions: {}", query_solutions.count());
@@ -220,8 +220,7 @@ impl Display for NodeSelector {
             NodeSelector::TriplePattern { subject, path, object } => {
                 write!(
                     f,
-                    "TriplePattern {{ subject: {}, path: {}, object: {} }}",
-                    subject, path, object
+                    "TriplePattern {{ subject: {subject}, path: {path}, object: {object} }}"
                 )?;
                 Ok(())
             },
@@ -229,7 +228,7 @@ impl Display for NodeSelector {
                 write!(f, "SPARQL \"\"\"{query}\"\"\"")?;
                 Ok(())
             },
-            NodeSelector::Generic { iri: _, param: _ } => todo!(),
+            NodeSelector::Generic { .. } => todo!(),
         }
     }
 }

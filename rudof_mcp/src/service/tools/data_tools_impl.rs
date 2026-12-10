@@ -99,6 +99,7 @@ pub struct ExportPlantUmlResponse {
 ///
 /// `deny_unknown_fields` makes the input schema a closed object, which is what
 /// the specification recommends for a tool that takes no parameters.
+#[expect(clippy::empty_structs_with_brackets)] // Do not remove or serde won't serialize the struct without brackets
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmptyRequest {}
@@ -152,7 +153,7 @@ pub async fn load_rdf_data_from_sources_impl(
         Ok(specs) => specs,
         Err(e) => {
             return Ok(ToolExecutionError::with_hint(
-                format!("Invalid data specification: {}", e),
+                format!("Invalid data specification: {e}"),
                 "Provide valid file paths, URLs, or raw RDF content. \
                  If only querying a SPARQL endpoint, set endpoint and pass data: []",
             )
@@ -218,8 +219,7 @@ pub async fn load_rdf_data_from_sources_impl(
     let structured = serialize_structured(&response, "load_rdf_data_from_sources_impl")?;
 
     let summary = format!(
-        "Successfully loaded RDF data from {} source(s) in {} format. Total triples: {}",
-        sources_count, data_format, triple_count
+        "Successfully loaded RDF data from {sources_count} source(s) in {data_format} format. Total triples: {triple_count}"
     );
 
     let mut result = CallToolResult::success(vec![ContentBlock::text(summary)]);
@@ -282,10 +282,10 @@ pub async fn export_rdf_data_impl(
     let structured = serialize_structured(&response, "export_rdf_data_impl")?;
 
     let preview = code_block_preview(format.as_str(), &serialized, DEFAULT_CONTENT_PREVIEW_CHARS);
-    let summary = format!("RDF export completed.\nFormat: {}\nSize: {} bytes", format, size_bytes);
+    let summary = format!("RDF export completed.\nFormat: {format}\nSize: {size_bytes} bytes");
     let mut result = CallToolResult::success(vec![
         ContentBlock::text(summary),
-        ContentBlock::text(format!("## Data Preview\n\n{}", preview)),
+        ContentBlock::text(format!("## Data Preview\n\n{preview}")),
     ]);
     result.structured_content = Some(structured);
 
@@ -331,10 +331,10 @@ pub async fn export_plantuml_impl(
     let structured = serialize_structured(&response, "export_plantuml_impl")?;
 
     let preview = code_block_preview("plantuml", &str, DEFAULT_CONTENT_PREVIEW_CHARS);
-    let summary = format!("PlantUML export completed. Size: {} chars", size);
+    let summary = format!("PlantUML export completed. Size: {size} chars");
     let mut result = CallToolResult::success(vec![
         ContentBlock::text(summary),
-        ContentBlock::text(format!("## Diagram Preview\n\n{}", preview)),
+        ContentBlock::text(format!("## Diagram Preview\n\n{preview}")),
     ]);
     result.structured_content = Some(structured);
 
@@ -359,7 +359,7 @@ pub async fn export_image_impl(
 
     if let Err(e) = rudof.serialize_data(&mut v).with_result_data_format(&format).execute() {
         return Ok(ToolExecutionError::with_hint(
-            format!("Failed to render the RDF graph as {}: {}", image_format, e),
+            format!("Failed to render the RDF graph as {image_format}: {e}"),
             "Load RDF data first if there is none. Rendering also needs PlantUML: set the PLANTUML \
              environment variable to plantuml.jar, or call export_plantuml for the diagram source.",
         )
@@ -372,16 +372,13 @@ pub async fn export_image_impl(
 
     let response = ExportImageResponse {
         image_format,
-        mime_type: mime_type.to_string(),
+        mime_type: mime_type.to_owned(),
         size_bytes,
     };
 
     let structured = serialize_structured(&response, "export_image_impl")?;
 
-    let summary = format!(
-        "Image generated successfully ({} format, {} bytes)",
-        image_format, size_bytes
-    );
+    let summary = format!("Image generated successfully ({image_format} format, {size_bytes} bytes)");
 
     let mut result = CallToolResult::success(vec![
         ContentBlock::text(summary),

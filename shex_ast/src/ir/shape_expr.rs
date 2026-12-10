@@ -41,20 +41,17 @@ impl ShapeExpr {
 
     pub fn direct_references(&self) -> Vec<ShapeLabelIdx> {
         match self {
-            ShapeExpr::ShapeOr { exprs, .. } => exprs.to_vec(),
-            ShapeExpr::ShapeAnd { exprs, .. } => exprs.to_vec(),
+            ShapeExpr::ShapeOr { exprs, .. } | ShapeExpr::ShapeAnd { exprs, .. } => exprs.to_vec(),
             ShapeExpr::ShapeNot { expr, .. } => vec![*expr],
-            ShapeExpr::NodeConstraint(_) => vec![],
+            ShapeExpr::NodeConstraint(_) | ShapeExpr::External {} | ShapeExpr::Empty => vec![],
             ShapeExpr::Shape(_s) => vec![],
-            ShapeExpr::External {} => vec![],
             ShapeExpr::Ref { idx } => vec![*idx],
-            ShapeExpr::Empty => vec![],
         }
     }
 
     pub fn get_triple_exprs(&self, schema: &SchemaIR) -> Vec<Expr> {
         match self {
-            ShapeExpr::ShapeOr { .. } => Vec::new(), // Should be an error? extending from OR
+            // Should be an error? extending from OR
             ShapeExpr::ShapeAnd { exprs, .. } => exprs
                 .iter()
                 .flat_map(|e| {
@@ -62,18 +59,17 @@ impl ShapeExpr {
                     info.expr().get_triple_exprs(schema)
                 })
                 .collect(),
-            ShapeExpr::ShapeNot { .. } => Vec::new(), /*schema
+            ShapeExpr::ShapeOr { .. } | ShapeExpr::ShapeNot { .. } => Vec::new(), /*schema
             .find_shape_idx(expr)
             .map(|info| info.expr().get_triple_exprs(schema))
             .unwrap_or_default() */
             ShapeExpr::NodeConstraint(_nc) => vec![],
             ShapeExpr::Shape(s) => vec![s.triple_expr().clone()],
-            ShapeExpr::External {} => vec![],
+            ShapeExpr::External {} | ShapeExpr::Empty => vec![],
             ShapeExpr::Ref { idx } => {
                 let info = schema.find_shape_idx(idx).unwrap();
                 info.expr().get_triple_exprs(schema)
             },
-            ShapeExpr::Empty => vec![],
         }
     }
 
@@ -129,7 +125,6 @@ impl ShapeExpr {
             },
             ShapeExpr::NodeConstraint(_nc) => HashMap::new(),
             ShapeExpr::Shape(s) => s.references_visited(schema, visited),
-            ShapeExpr::External {} => HashMap::new(),
             ShapeExpr::Ref { idx } => {
                 let mut map = HashMap::new();
                 map.insert(Pred::default(), vec![*idx]);
@@ -145,7 +140,7 @@ impl ShapeExpr {
                 }
                 map
             },
-            ShapeExpr::Empty => HashMap::new(),
+            ShapeExpr::External {} | ShapeExpr::Empty => HashMap::new(),
         }
     }
 
@@ -184,9 +179,8 @@ impl ShapeExpr {
             ShapeExpr::Shape(s) => {
                 preds.extend(s.preds());
             },
-            ShapeExpr::External {} => {},
             ShapeExpr::Ref { idx } => visit(idx, &mut preds),
-            ShapeExpr::Empty => {},
+            ShapeExpr::External {} | ShapeExpr::Empty => {},
         }
         preds
     }
@@ -201,29 +195,15 @@ impl ShapeExpr {
         visited: &mut Vec<&'a ShapeExpr>,
     ) {
         match self {
-            ShapeExpr::ShapeOr { exprs, .. } => {
+            ShapeExpr::ShapeOr { exprs, .. } | ShapeExpr::ShapeAnd { exprs, .. } => {
                 for expr in exprs {
                     if let Some(info) = schema.find_shape_idx(expr) {
                         let expr = info.expr();
                         if visited.contains(&expr) {
                             continue;
-                        } else {
-                            visited.push(expr);
-                            expr.add_edges(source, graph, pos_neg, schema, visited);
                         }
-                    }
-                }
-            },
-            ShapeExpr::ShapeAnd { exprs, .. } => {
-                for expr in exprs {
-                    if let Some(info) = schema.find_shape_idx(expr) {
-                        let expr = info.expr();
-                        if visited.contains(&expr) {
-                            continue;
-                        } else {
-                            visited.push(expr);
-                            expr.add_edges(source, graph, pos_neg, schema, visited);
-                        }
+                        visited.push(expr);
+                        expr.add_edges(source, graph, pos_neg, schema, visited);
                     }
                 }
             },
@@ -237,13 +217,11 @@ impl ShapeExpr {
                     }
                 }
             },
-            ShapeExpr::NodeConstraint(_) => {},
             ShapeExpr::Shape(s) => s.add_edges(source, graph, pos_neg),
-            ShapeExpr::External {} => {},
             ShapeExpr::Ref { idx } => {
                 graph.add_edge(source, *idx, pos_neg);
             },
-            ShapeExpr::Empty => {},
+            ShapeExpr::NodeConstraint(_) | ShapeExpr::External {} | ShapeExpr::Empty => {},
         }
     }
 

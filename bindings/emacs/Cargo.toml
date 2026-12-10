@@ -11,6 +11,9 @@ repository.workspace = true
 readme = "README.md"
 publish = false
 
+[lints]
+workspace = true
+
 [lib]
 name = "emacs_rudof"
 # "rlib" is only needed so `tests/shextest.rs` (an integration test, compiled

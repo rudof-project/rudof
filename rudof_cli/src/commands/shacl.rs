@@ -31,7 +31,6 @@ impl Command for ShaclCommand {
     /// this just re-serializes whatever SHACL shapes are already loaded in
     /// the session (useful in the interactive shell, where state persists
     /// across commands).
-    #[allow(clippy::unnecessary_fallible_conversions)]
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         let data_format = self.args.data_format.into();
         let reader_mode = self.args.reader_mode.into();

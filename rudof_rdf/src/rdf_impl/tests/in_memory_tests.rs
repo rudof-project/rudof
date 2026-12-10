@@ -445,7 +445,7 @@ fn test_strict_mode_validates_the_terms_it_reads() {
         // A language tag that is not well-formed BCP 47: a subtag of more than eight characters
         (
             RDFFormat::Turtle,
-            "prefix : <http://example.org/> :x :p \"a\"@abcdefghijkl .".to_string(),
+            "prefix : <http://example.org/> :x :p \"a\"@abcdefghijkl .".to_owned(),
         ),
         (
             RDFFormat::TriG,
@@ -453,7 +453,7 @@ fn test_strict_mode_validates_the_terms_it_reads() {
         ),
         (
             RDFFormat::N3,
-            "@prefix : <http://example.org/> . :x :p \"a\"@abcdefghijkl .".to_string(),
+            "@prefix : <http://example.org/> . :x :p \"a\"@abcdefghijkl .".to_owned(),
         ),
     ] {
         let err = OxigraphInMemory::from_str(&data, &format, None, &ReaderMode::Strict).unwrap_err();

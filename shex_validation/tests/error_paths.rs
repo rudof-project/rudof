@@ -89,7 +89,7 @@ impl Failure {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
             .iter()
             .map(|item| {
-                let ty = item.value()["type"].as_str().unwrap_or("?").to_string();
+                let ty = item.value()["type"].as_str().unwrap_or("?").to_owned();
                 match item.value()["predicate"].as_str() {
                     Some(p) => format!("{ty}({})", p.replace("http://example.org/", ":")),
                     None => ty,
@@ -119,139 +119,144 @@ fn failure(node: &str, shape: &str) -> Failure {
     }
 }
 
-#[test]
-fn a_failed_condition_names_its_triple_constraint() {
-    let failure = failure("old", "Person");
-    assert_eq!(
-        failure.reason,
-        ":old does not conform to :Person: property :age: Datatype error: found xsd:string, \
-         expected xsd:integer, lexical form \"old\" (at @:Person~:age)"
-    );
-    assert_eq!(failure.path(), "@:Person~:age");
-    assert_eq!(failure.paths(), ["@:Person", "@:Person~:age"]);
-    assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:age)"]);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn a_failed_cardinality_names_its_triple_constraint() {
-    let failure = failure("noname", "Person");
-    assert_eq!(
-        failure.reason,
-        ":noname does not conform to :Person: property :name: expected exactly 1 value, found 0 \
-         (at @:Person~:name)"
-    );
-    assert_eq!(failure.path(), "@:Person~:name");
-    assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:name)"]);
-}
-
-#[test]
-fn constraints_on_the_same_predicate_are_told_apart() {
-    let failure = failure("once", "Twice");
-    assert_eq!(
-        failure.reason,
-        ":once does not conform to :Twice: property :p: expected exactly 1 value, found 0 \
-         (2nd :p constraint, at @:Twice~:p/self::[1])"
-    );
-    assert_eq!(failure.path(), "@:Twice~:p/self::[1]");
-    // the second constraint on :p, `:p xsd:string`
-    let doc = shexj_document(&failure.schema).expect("ShExJ document");
-    let selected = doc.select(failure.path()).expect("select");
-    assert_eq!(selected.len(), 1);
-    assert_eq!(
-        selected[0].value()["valueExpr"]["datatype"],
-        "http://www.w3.org/2001/XMLSchema#string"
-    );
-}
-
-#[test]
-fn a_nested_shape_is_named_by_where_it_is() {
-    let failure = failure("nested", "Nested");
-    // The anonymous shape is named by its path, the chain of references to it is one line, and
-    // the datatypes of the nested error are written with the prefixes of the schema.
-    assert_eq!(
-        failure.reason,
-        ":nested does not conform to :Nested\n\
-         └── property :q value :inner does not conform to @:Nested~:q/valueExpr\n    \
-         └── property :s: Datatype error: found xsd:integer, expected xsd:string, \
-         lexical form \"3\"^^xsd:integer (at @:Nested~:q/valueExpr~:s)"
-    );
-    assert_eq!(failure.path(), "@:Nested~:q/valueExpr~:s");
-    assert_eq!(
-        failure.paths(),
-        ["@:Nested", "@:Nested~:q/valueExpr", "@:Nested~:q/valueExpr~:s"]
-    );
-    assert_eq!(failure.selected("@:Nested~:q/valueExpr"), ["Shape"]);
-    assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:s)"]);
-}
-
-#[test]
-fn a_node_without_values_names_every_triple_constraint_it_misses() {
-    // `:nobody` has no triples at all
-    let failure = failure("nobody", "Person");
-    assert!(
-        failure.reason.starts_with(":nobody does not conform to :Person\n"),
-        "{}",
-        failure.reason
-    );
-    for line in [
-        "property :name: expected exactly 1 value, found 0 (at @:Person~:name)",
-        "property :age: expected exactly 1 value, found 0 (at @:Person~:age)",
-    ] {
-        assert!(failure.reason.contains(line), "{}", failure.reason);
+    #[test]
+    fn a_failed_condition_names_its_triple_constraint() {
+        let failure = failure("old", "Person");
+        assert_eq!(
+            failure.reason,
+            ":old does not conform to :Person: property :age: Datatype error: found xsd:string, \
+             expected xsd:integer, lexical form \"old\" (at @:Person~:age)"
+        );
+        assert_eq!(failure.path(), "@:Person~:age");
+        assert_eq!(failure.paths(), ["@:Person", "@:Person~:age"]);
+        assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:age)"]);
     }
-    assert!(!failure.reason.contains("No candidates"), "{}", failure.reason);
-    assert_eq!(failure.paths(), ["@:Person", "@:Person~:name", "@:Person~:age"]);
-}
 
-#[test]
-fn a_closed_shape_names_its_shape() {
-    let failure = failure("closed", "Closed");
-    assert_eq!(failure.reason, "Closed shape :Closed does not allow :z (allowed: :p)");
-    assert_eq!(failure.path(), "@:Closed");
-    assert_eq!(failure.selected(failure.path()), ["Shape"]);
-}
+    #[test]
+    fn a_failed_cardinality_names_its_triple_constraint() {
+        let failure = failure("noname", "Person");
+        assert_eq!(
+            failure.reason,
+            ":noname does not conform to :Person: property :name: expected exactly 1 value, found 0 \
+             (at @:Person~:name)"
+        );
+        assert_eq!(failure.path(), "@:Person~:name");
+        assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:name)"]);
+    }
 
-#[test]
-fn every_path_of_a_failure_selects_one_item() {
-    for (node, shape) in [
-        ("old", "Person"),
-        ("noname", "Person"),
-        ("once", "Twice"),
-        ("nested", "Nested"),
-        ("closed", "Closed"),
-        ("neither", "Either"),
-    ] {
-        let failure = failure(node, shape);
-        for entry in &failure.info {
-            for path in entry["paths"].as_array().expect("paths") {
-                let path = path.as_str().expect("path");
-                assert_eq!(failure.selected(path).len(), 1, "{node}@{shape}: {path}");
+    #[test]
+    fn constraints_on_the_same_predicate_are_told_apart() {
+        let failure = failure("once", "Twice");
+        assert_eq!(
+            failure.reason,
+            ":once does not conform to :Twice: property :p: expected exactly 1 value, found 0 \
+             (2nd :p constraint, at @:Twice~:p/self::[1])"
+        );
+        assert_eq!(failure.path(), "@:Twice~:p/self::[1]");
+        // the second constraint on :p, `:p xsd:string`
+        let doc = shexj_document(&failure.schema).expect("ShExJ document");
+        let selected = doc.select(failure.path()).expect("select");
+        assert_eq!(selected.len(), 1);
+        assert_eq!(
+            selected[0].value()["valueExpr"]["datatype"],
+            "http://www.w3.org/2001/XMLSchema#string"
+        );
+    }
+
+    #[test]
+    fn a_nested_shape_is_named_by_where_it_is() {
+        let failure = failure("nested", "Nested");
+        // The anonymous shape is named by its path, the chain of references to it is one line, and
+        // the datatypes of the nested error are written with the prefixes of the schema.
+        assert_eq!(
+            failure.reason,
+            ":nested does not conform to :Nested\n\
+             └── property :q value :inner does not conform to @:Nested~:q/valueExpr\n    \
+             └── property :s: Datatype error: found xsd:integer, expected xsd:string, \
+             lexical form \"3\"^^xsd:integer (at @:Nested~:q/valueExpr~:s)"
+        );
+        assert_eq!(failure.path(), "@:Nested~:q/valueExpr~:s");
+        assert_eq!(
+            failure.paths(),
+            ["@:Nested", "@:Nested~:q/valueExpr", "@:Nested~:q/valueExpr~:s"]
+        );
+        assert_eq!(failure.selected("@:Nested~:q/valueExpr"), ["Shape"]);
+        assert_eq!(failure.selected(failure.path()), ["TripleConstraint(:s)"]);
+    }
+
+    #[test]
+    fn a_node_without_values_names_every_triple_constraint_it_misses() {
+        // `:nobody` has no triples at all
+        let failure = failure("nobody", "Person");
+        assert!(
+            failure.reason.starts_with(":nobody does not conform to :Person\n"),
+            "{}",
+            failure.reason
+        );
+        for line in [
+            "property :name: expected exactly 1 value, found 0 (at @:Person~:name)",
+            "property :age: expected exactly 1 value, found 0 (at @:Person~:age)",
+        ] {
+            assert!(failure.reason.contains(line), "{}", failure.reason);
+        }
+        assert!(!failure.reason.contains("No candidates"), "{}", failure.reason);
+        assert_eq!(failure.paths(), ["@:Person", "@:Person~:name", "@:Person~:age"]);
+    }
+
+    #[test]
+    fn a_closed_shape_names_its_shape() {
+        let failure = failure("closed", "Closed");
+        assert_eq!(failure.reason, "Closed shape :Closed does not allow :z (allowed: :p)");
+        assert_eq!(failure.path(), "@:Closed");
+        assert_eq!(failure.selected(failure.path()), ["Shape"]);
+    }
+
+    #[test]
+    fn every_path_of_a_failure_selects_one_item() {
+        for (node, shape) in [
+            ("old", "Person"),
+            ("noname", "Person"),
+            ("once", "Twice"),
+            ("nested", "Nested"),
+            ("closed", "Closed"),
+            ("neither", "Either"),
+        ] {
+            let failure = failure(node, shape);
+            for entry in &failure.info {
+                for path in entry["paths"].as_array().expect("paths") {
+                    let path = path.as_str().expect("path");
+                    assert_eq!(failure.selected(path).len(), 1, "{node}@{shape}: {path}");
+                }
             }
         }
     }
-}
 
-#[test]
-fn the_branches_of_an_or_are_named_by_where_they_are() {
-    let failure = failure("neither", "Either");
-    assert_eq!(
-        failure.reason,
-        ":neither does not conform to any branch of the OR\n\
-         ├── branch 0 (@:Either/shapeExprs/*[0])\n\
-         │   └── property :p: Datatype error: found xsd:integer, expected xsd:string, \
-         lexical form \"1\"^^xsd:integer (at @:Either/shapeExprs/*[0]~:p)\n\
-         └── branch 1 (@:Either/shapeExprs/*[1])\n    \
-         └── property :q: Datatype error: found xsd:integer, expected xsd:string, \
-         lexical form \"2\"^^xsd:integer (at @:Either/shapeExprs/*[1]~:q)"
-    );
-    assert!(
-        failure.paths().contains(&"@:Either/shapeExprs/*[0]~:p"),
-        "{:?}",
-        failure.paths()
-    );
-    assert!(
-        failure.paths().contains(&"@:Either/shapeExprs/*[1]~:q"),
-        "{:?}",
-        failure.paths()
-    );
+    #[test]
+    fn the_branches_of_an_or_are_named_by_where_they_are() {
+        let failure = failure("neither", "Either");
+        assert_eq!(
+            failure.reason,
+            ":neither does not conform to any branch of the OR\n\
+             ├── branch 0 (@:Either/shapeExprs/*[0])\n\
+             │   └── property :p: Datatype error: found xsd:integer, expected xsd:string, \
+             lexical form \"1\"^^xsd:integer (at @:Either/shapeExprs/*[0]~:p)\n\
+             └── branch 1 (@:Either/shapeExprs/*[1])\n    \
+             └── property :q: Datatype error: found xsd:integer, expected xsd:string, \
+             lexical form \"2\"^^xsd:integer (at @:Either/shapeExprs/*[1]~:q)"
+        );
+        assert!(
+            failure.paths().contains(&"@:Either/shapeExprs/*[0]~:p"),
+            "{:?}",
+            failure.paths()
+        );
+        assert!(
+            failure.paths().contains(&"@:Either/shapeExprs/*[1]~:q"),
+            "{:?}",
+            failure.paths()
+        );
+    }
 }

@@ -40,7 +40,7 @@ pub fn find_annotation(
     annotations: &Option<Vec<Annotation>>,
     predicate: &IriS,
     prefixmap: &PrefixMap,
-) -> std::result::Result<Option<ObjectValue>, PrefixMapError> {
+) -> Result<Option<ObjectValue>, PrefixMapError> {
     if let Some(anns) = annotations {
         for a in anns.iter() {
             let iri_predicate = prefixmap.resolve_iriref(a.predicate())?;

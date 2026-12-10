@@ -34,6 +34,7 @@ impl ShEx2Html {
     }
 
     /// Sets how the embedded diagrams look.
+    #[must_use]
     pub fn with_viz_config(mut self, viz_config: VizConfig) -> Self {
         self.viz_config = viz_config;
         self
@@ -43,7 +44,6 @@ impl ShEx2Html {
         &self.current_html
     }
 
-    #[allow(clippy::result_large_err)]
     pub fn convert(&mut self, shex: &Schema) -> Result<(), ShEx2HtmlError> {
         let prefixmap = shex.prefixmap().unwrap_or_default().without_rich_qualifying();
         let parent = self.create_name_for_schema(shex);
@@ -85,7 +85,6 @@ impl ShEx2Html {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    #[allow(clippy::result_large_err)]
     pub fn create_svg_schema(&self) -> Result<String, ShEx2HtmlError> {
         let mut str_writer = BufWriter::new(Vec::new());
         #[cfg(not(target_family = "wasm"))]
@@ -102,13 +101,12 @@ impl ShEx2Html {
     }
 
     #[cfg(target_family = "wasm")]
-    #[allow(clippy::result_large_err)]
+    #[expect(clippy::result_large_err)]
     pub fn create_svg_shape(&self, _name: &str) -> Result<String, ShEx2HtmlError> {
         Ok(String::new())
     }
 
     #[cfg(not(target_family = "wasm"))]
-    #[allow(clippy::result_large_err)]
     pub fn create_svg_shape(&self, name: &str) -> Result<String, ShEx2HtmlError> {
         let mut str_writer = BufWriter::new(Vec::new());
         self.current_uml_converter.as_image(
@@ -133,7 +131,6 @@ impl ShEx2Html {
         Name::new(&str, None, self.config.landing_page())
     }
 
-    #[allow(clippy::result_large_err)]
     pub fn export_schema<P: AsRef<Path>>(&self, path: P) -> Result<(), ShEx2HtmlError> {
         let environment = create_env(path);
         let landing_page = self.config.landing_page();
@@ -159,16 +156,14 @@ impl ShEx2Html {
         Ok(())
     }
 
-    #[allow(clippy::result_large_err)]
     fn shape_label2name(&mut self, label: &ShapeExprLabel, prefixmap: &PrefixMap) -> Result<Name, ShEx2HtmlError> {
         match label {
             ShapeExprLabel::IriRef { value } => iri_ref2name(value, &self.config, &None, prefixmap),
-            ShapeExprLabel::BNode { value: _ } => todo!(),
+            ShapeExprLabel::BNode { .. } => todo!(),
             ShapeExprLabel::Start => todo!(),
         }
     }
 
-    #[allow(clippy::result_large_err)]
     fn shape_expr2htmlshape(
         &mut self,
         name: &mut Name,
@@ -187,7 +182,6 @@ impl ShEx2Html {
         }
     }
 
-    #[allow(clippy::result_large_err)]
     fn shape2htmlshape(
         &mut self,
         name: &mut Name,
@@ -213,26 +207,16 @@ impl ShEx2Html {
         }
         if let Some(te) = &shape.expression {
             match &te.te {
-                TripleExpr::EachOf {
-                    id: _,
-                    expressions,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
-                } => {
+                TripleExpr::EachOf { expressions, .. } => {
                     for e in expressions {
                         match &e.te {
                             TripleExpr::TripleConstraint {
-                                id: _,
-                                negated: _,
-                                inverse: _,
                                 predicate,
                                 value_expr,
                                 min,
                                 max,
-                                sem_acts: _,
                                 annotations,
+                                ..
                             } => {
                                 let pred_name = mk_name(predicate, annotations, &self.config, prefixmap)?;
                                 let card = mk_card(min, max)?;
@@ -248,12 +232,9 @@ impl ShEx2Html {
                                 } else {
                                     ValueConstraint::default()
                                 };
-                                match value_constraint {
-                                    ValueConstraint::None => {},
-                                    _ => {
-                                        let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
-                                        html_shape.add_entry(entry)
-                                    },
+                                if value_constraint != ValueConstraint::None {
+                                    let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
+                                    html_shape.add_entry(entry)
                                 }
                             },
                             _ => todo!(),
@@ -261,24 +242,14 @@ impl ShEx2Html {
                     }
                     Ok(())
                 },
-                TripleExpr::OneOf {
-                    id: _,
-                    expressions: _,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
-                } => todo!(),
+                TripleExpr::OneOf { .. } => todo!(),
                 TripleExpr::TripleConstraint {
-                    id: _,
-                    negated: _,
-                    inverse: _,
                     predicate,
                     value_expr,
                     min,
                     max,
-                    sem_acts: _,
                     annotations,
+                    ..
                 } => {
                     let pred_name = mk_name(predicate, annotations, &self.config, prefixmap)?;
                     let card = mk_card(min, max)?;
@@ -287,13 +258,10 @@ impl ShEx2Html {
                     } else {
                         ValueConstraint::default()
                     };
-                    match value_constraint {
-                        ValueConstraint::None => {},
-                        _ => {
-                            let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
-                            html_shape.add_entry(entry);
-                        },
-                    };
+                    if value_constraint != ValueConstraint::None {
+                        let entry = ShapeTemplateEntry::new(pred_name, value_constraint, card);
+                        html_shape.add_entry(entry);
+                    }
                     Ok(())
                 },
                 TripleExpr::Ref(tref) => Err(ShEx2HtmlError::not_implemented(
@@ -306,7 +274,6 @@ impl ShEx2Html {
         }
     }
 
-    #[allow(clippy::result_large_err)]
     fn value_expr2value_constraint(
         &mut self,
         value_expr: &ShapeExpr,
@@ -359,7 +326,6 @@ impl ShEx2Html {
     }
 }
 
-#[allow(clippy::result_large_err)]
 fn iri_ref2name(
     iri_ref: &IriRef,
     config: &ShEx2HtmlConfig,
@@ -393,7 +359,6 @@ pub fn create_env<P: AsRef<Path>>(path: P) -> Environment<'static> {
     env
 }
 
-#[allow(clippy::result_large_err)]
 fn mk_card(min: &Option<i32>, max: &Option<i32>) -> Result<Cardinality, ShEx2HtmlError> {
     let min = if let Some(n) = min { *n } else { 1 };
     let max = if let Some(n) = max { *n } else { 1 };
@@ -408,10 +373,9 @@ fn mk_card(min: &Option<i32>, max: &Option<i32>) -> Result<Cardinality, ShEx2Htm
     }
 }
 
-#[allow(clippy::result_large_err)]
 fn generate_shape_page(
     shape: &HtmlShape,
-    template: &Template,
+    template: &Template<'_, '_>,
     _config: &ShEx2HtmlConfig,
 ) -> Result<(), ShEx2HtmlError> {
     let name = shape.name();
@@ -434,7 +398,6 @@ fn generate_shape_page(
     }
 }
 
-#[allow(clippy::result_large_err)]
 fn mk_name(
     iri: &IriRef,
     annotations: &Option<Vec<Annotation>>,
@@ -460,7 +423,7 @@ fn get_label(
 }
 
 #[cfg(target_family = "wasm")]
-#[allow(clippy::result_large_err)]
+#[expect(clippy::result_large_err)]
 fn create_svg_shape<P: AsRef<Path>>(
     _converter: &ShEx2Uml,
     _name: &str,
@@ -471,7 +434,6 @@ fn create_svg_shape<P: AsRef<Path>>(
 }
 
 #[cfg(not(target_family = "wasm"))]
-#[allow(clippy::result_large_err)]
 fn create_svg_shape<P: AsRef<Path>>(
     converter: &ShEx2Uml,
     name: &str,
@@ -503,10 +465,7 @@ mod tests {
         let mut env = Environment::new();
         env.add_template("hello", "Hello {{ name }}!").unwrap();
         let tmpl = env.get_template("hello").unwrap();
-        assert_eq!(
-            tmpl.render(context!(name => "John")).unwrap(),
-            "Hello John!".to_string()
-        )
+        assert_eq!(tmpl.render(context!(name => "John")).unwrap(), "Hello John!".to_owned())
     }
 
     /*    #[test]

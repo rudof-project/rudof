@@ -37,7 +37,7 @@ impl FieldGenerator for PersonGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec!["http://www.w3.org/2001/XMLSchema#string".to_string()]
+        vec!["http://www.w3.org/2001/XMLSchema#string".to_owned()]
     }
 }
 

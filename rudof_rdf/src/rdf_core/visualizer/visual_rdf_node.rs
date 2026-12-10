@@ -45,7 +45,7 @@ impl VisualRDFNode {
             VisualRDFNode::Reifies
         } else {
             let iri_label = rdf.qualify_iri(predicate);
-            let iri_str = predicate.as_str().to_string();
+            let iri_str = predicate.as_str().to_owned();
             VisualRDFNode::Predicate {
                 label: iri_label,
                 url: iri_str,
@@ -129,7 +129,7 @@ impl VisualRDFNode {
                     .with_href(url.clone())
                     .with_stereotype("uri"),
             ),
-            VisualRDFNode::BlankNode { label: _ } => {
+            VisualRDFNode::BlankNode { .. } => {
                 Some(DiagramBox::new(id, Shape::Rectangle, " ").with_stereotype("bnode"))
             },
             VisualRDFNode::Literal { value } => {
@@ -203,7 +203,7 @@ fn object_to_visual_node<R: NeighsRDF>(
             let iri: R::IRI = iri_s.clone().into();
             Ok(VisualRDFNode::Iri {
                 label: rdf.qualify_iri(&iri),
-                url: iri_s.as_str().to_string(),
+                url: iri_s.as_str().to_owned(),
             })
         },
         Object::BlankNode(bnode) => Ok(VisualRDFNode::BlankNode {

@@ -45,6 +45,7 @@ pub enum GraphRelation {
 
 impl GraphRelation {
     /// The relation seen from the other side: `compare(b, a) == compare(a, b).inverse()`.
+    #[must_use]
     pub fn inverse(self) -> Self {
         match self {
             GraphRelation::Subgraph => GraphRelation::Supergraph,

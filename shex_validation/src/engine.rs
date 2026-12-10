@@ -34,6 +34,7 @@ use shex_ast::ir::sem_act::SemAct;
 use shex_ast::ir::semantic_action_context::SemanticActionContext;
 use shex_ast::ir::shape::Shape;
 use shex_ast::ir::shape_expr::ShapeExpr;
+use shex_ast::ir::shape_expr_info::ShapeExprInfo;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::hash_map::Entry;
@@ -50,7 +51,7 @@ type Neighs = (Vec<(Pred, Node)>, Vec<Pred>);
 /// The errors of a referenced pair as they are embedded in the referrer's errors
 /// (see [`ValidatorError::without_nested_references`]).
 fn without_nested_references(errors: Vec<ValidatorError>) -> Vec<ValidatorError> {
-    errors.iter().map(|e| e.without_nested_references()).collect()
+    errors.iter().map(ValidatorError::without_nested_references).collect()
 }
 
 #[derive(Debug, Clone)]
@@ -170,7 +171,7 @@ impl Engine {
             let preds: Vec<R::IRI> = schema
                 .get_preds_extends(&idx)
                 .into_iter()
-                .filter(|pred| pred.is_direct())
+                .filter(Pred::is_direct)
                 .map(|pred| pred.iri().clone().into())
                 .collect();
             if let Err(error) = rdf.prefetch_outgoing_arcs(&subjects, &preds) {
@@ -468,7 +469,7 @@ impl Engine {
                     !self.provisional[*k]
                         .1
                         .iter()
-                        .all(|d| kept.contains(d) || self.typing.get(d).is_some_and(|r| r.is_right()))
+                        .all(|d| kept.contains(d) || self.typing.get(d).is_some_and(Either::is_right))
                 })
                 .cloned()
                 .collect();
@@ -1305,16 +1306,15 @@ impl Engine {
                         shape: Box::new(shape.clone()),
                         reasons: Reasons::new(reasons_in_loop),
                     });
-                } else {
-                    // debug!(" Part {npart}| Partition failed",);
-                    errors_in_partitions.push(ValidatorError::PartitionFailed {
-                        node: Box::new(node.clone()),
-                        shape: Box::new(shape.clone()),
-                        idx: *idx,
-                        partition: partition_display.clone(),
-                        errors: ValidatorErrors::new(errors_in_loop),
-                    });
                 }
+                // debug!(" Part {npart}| Partition failed",);
+                errors_in_partitions.push(ValidatorError::PartitionFailed {
+                    node: Box::new(node.clone()),
+                    shape: Box::new(shape.clone()),
+                    idx: *idx,
+                    partition: partition_display.clone(),
+                    errors: ValidatorErrors::new(errors_in_loop),
+                });
             }
             // If we exhaust all partitions, the shape fails
             // debug!(" Failed shape {idx}. All partitions failed",);
@@ -1350,7 +1350,7 @@ impl Engine {
     where
         R: NeighsRDF + QueryRDF,
     {
-        let mut selector = vec![0usize; parent_alternatives.len()];
+        let mut selector = vec![0_usize; parent_alternatives.len()];
         let mut errors_selections = Vec::new();
         loop {
             // The current selection: one alternative per parent, merged (buckets deduplicated,
@@ -1414,7 +1414,7 @@ impl Engine {
         bucket_exprs.insert(None, vec![shape.triple_expr().clone()]);
         let mut candidate_preds = shape.preds();
         for b in sigma.bucket_shapes() {
-            if let Some(ShapeExpr::Shape(bucket_shape)) = schema.find_shape_idx(b).map(|info| info.expr()) {
+            if let Some(ShapeExpr::Shape(bucket_shape)) = schema.find_shape_idx(b).map(ShapeExprInfo::expr) {
                 bucket_exprs.insert(Some(*b), vec![bucket_shape.triple_expr().clone()]);
                 for p in bucket_shape.preds() {
                     if !candidate_preds.contains(&p) {
@@ -1603,15 +1603,14 @@ impl Engine {
             if ok_partition {
                 reasons.extend(reasons_in_loop);
                 return Ok(Either::Right(reasons));
-            } else {
-                errors_in_partitions.push(ValidatorError::PartitionFailed {
-                    node: Box::new(node.clone()),
-                    shape: Box::new(shape.clone()),
-                    idx: *idx,
-                    partition: partition_display.clone(),
-                    errors: ValidatorErrors::new(errors_in_loop),
-                });
             }
+            errors_in_partitions.push(ValidatorError::PartitionFailed {
+                node: Box::new(node.clone()),
+                shape: Box::new(shape.clone()),
+                idx: *idx,
+                partition: partition_display.clone(),
+                errors: ValidatorErrors::new(errors_in_loop),
+            });
         }
         Ok(Either::Left(errors_in_partitions))
     }
@@ -1704,12 +1703,12 @@ impl Engine {
         if let Some((ncs, maybe_main_shape, rest_exprs)) = schema.get_main_shape_constraints(idx) {
             tracing::debug!(
                 "Main shape {idx} has node constraints: [{}], main shape: {}, rest exprs: [{}]",
-                ncs.iter().map(|nc| nc.to_string()).join(", "),
+                ncs.iter().map(ToString::to_string).join(", "),
                 maybe_main_shape
                     .clone()
                     .map(|ms| ms.to_string())
-                    .unwrap_or("None".to_string()),
-                rest_exprs.iter().map(|e| e.to_string()).join(", ")
+                    .unwrap_or("None".to_owned()),
+                rest_exprs.iter().map(ToString::to_string).join(", ")
             );
             let mut errors = Vec::new();
             let mut reasons = Vec::new();
@@ -2135,7 +2134,6 @@ fn collect_all_exprs_for_shape(
                 .flat_map(|e| collect_all_exprs_for_shape(e, schema, visited))
                 .collect(),
             ShapeExpr::Ref { idx: ref_idx } => collect_all_exprs_for_shape(ref_idx, schema, visited),
-            ShapeExpr::NodeConstraint(_) | ShapeExpr::Empty | ShapeExpr::External {} => vec![],
             _ => vec![],
         }
     } else {
@@ -2151,7 +2149,7 @@ fn collect_all_exprs_for_shape(
 /// `None` means the constraint is not split-validatable (e.g. a negation or a shape
 /// with its own extends) and must keep the whole-neighbourhood check.
 fn try_split_constraint(schema: &SchemaIR, cidx: &ShapeLabelIdx, node: &Node, out: &mut Vec<Expr>) -> Option<bool> {
-    match schema.find_shape_idx(cidx).map(|info| info.expr()) {
+    match schema.find_shape_idx(cidx).map(ShapeExprInfo::expr) {
         Some(ShapeExpr::Shape(s)) if s.extends().is_empty() => {
             out.push(s.triple_expr().clone());
             Some(true)
@@ -2427,18 +2425,17 @@ fn check_expr_neigh(
                                 refs: pending_values.iter_vr().map(|(n, idx, _)| (n.clone(), *idx)).collect(),
                             },
                         });
-                    } else {
-                        /*tracing::trace!(
-                            "Failed pending values: {}",
-                            failed_pending
-                                .iter()
-                                .map(|(n, idx, _ks)| format!("{n}@{idx}"))
-                                .join(", ")
-                        );*/
-                        errors.push(ValidatorError::FailedPending {
-                            failed_pending: failed_pending.clone(),
-                        })
                     }
+                    /*tracing::trace!(
+                        "Failed pending values: {}",
+                        failed_pending
+                            .iter()
+                            .map(|(n, idx, _ks)| format!("{n}@{idx}"))
+                            .join(", ")
+                    );*/
+                    errors.push(ValidatorError::FailedPending {
+                        failed_pending: failed_pending.clone(),
+                    })
                 } else {
                     // No Pending values
                     return pass(Reason::Shape {
@@ -2584,7 +2581,7 @@ fn check_start_acts(start_acts: &[SemAct], _node: &Node, _idx: &ShapeLabelIdx, s
     let registry = schema.semantic_actions_registry();
     let context = SemanticActionContext::new_start_act_context().with_registry(schema.semantic_actions_registry_arc());
     for act in start_acts {
-        let parameter = act.code().map(|code| code.as_str());
+        let parameter = act.code().map(String::as_str);
         let result = registry.run_action(act.name(), parameter, &context);
         if let Err(err) = result {
             tracing::error!("Start action {act} failed with error: {err}");

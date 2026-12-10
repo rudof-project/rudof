@@ -147,7 +147,7 @@ impl ManifestSchemas {
     #[cfg(not(target_family = "wasm"))]
     pub fn run_pretty_print_roundtrip_entry(&self, name: &str, base: &Path) -> Result<(), Box<ManifestError>> {
         match self.map.get(name) {
-            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_string() })),
+            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_owned() })),
             Some(entry) => entry.run_pretty_print_roundtrip(base),
         }
     }
@@ -205,7 +205,7 @@ impl SchemasEntry {
                 base: base.as_os_str().to_os_string(),
                 error: err,
             })?;
-            let base_url = Url::from_file_path(&base_absolute).map_err(|_| ManifestError::BasePathError {
+            let base_url = Url::from_file_path(&base_absolute).map_err(|()| ManifestError::BasePathError {
                 base: base_absolute.as_os_str().to_os_string(),
             })?;
             let base_iri = IriS::new_unchecked(base_url.as_str());
@@ -298,12 +298,12 @@ impl Manifest for ManifestSchemas {
         _manifest_shex_syntax_mode: ManifestShExSyntaxMode,
     ) -> Result<(), Box<ManifestError>> {
         match self.map.get(name) {
-            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_string() })),
+            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_owned() })),
             Some(entry) => entry.run(base),
         }
     }
 
-    fn has_traits(&self, _name: &str) -> Result<Vec<std::string::String>, Box<ManifestError>> {
+    fn has_traits(&self, _name: &str) -> Result<Vec<String>, Box<ManifestError>> {
         Ok(Vec::new())
     }
 }

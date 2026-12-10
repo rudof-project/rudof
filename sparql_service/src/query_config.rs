@@ -18,6 +18,7 @@ impl QueryConfig {
         }
     }
 
+    #[must_use]
     pub fn with_data_config(mut self, cfg: RdfDataConfig) -> Self {
         self.data_config = cfg;
         self
@@ -30,7 +31,6 @@ impl QueryConfig {
     }
 }
 
-#[allow(dead_code)]
 #[rustfmt::skip]
 impl QueryConfig {
     #[inline] fn default_data_config() -> RdfDataConfig { RdfDataConfig::default() }

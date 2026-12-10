@@ -64,43 +64,47 @@ BASE <http://a.example/>
 <Bottom> EXTENDS @<Par> EXTENDS @<Mid> CLOSED { <p> ["z"] }
 "#;
 
-#[test]
-fn split_constraint_sees_only_its_scope() {
-    // "a" goes to the <Or1> branch, "g1" to <Base>, "z" to <Bottom>'s own bucket.
-    // <MidC> (CLOSED { <p> ["g1" "g2"] }) sees only {"g1"} — over the whole
-    // neighbourhood its CLOSED would reject "a" and "z".
-    let data = r#"<http://a.example/s> <http://a.example/p> "a", "g1", "z" ."#;
-    assert!(conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn split_constraint_other_or_branch() {
-    let data = r#"<http://a.example/s> <http://a.example/p> "b", "g2", "z" ."#;
-    assert!(conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
-}
+    #[test]
+    fn split_constraint_sees_only_its_scope() {
+        // "a" goes to the <Or1> branch, "g1" to <Base>, "z" to <Bottom>'s own bucket.
+        // <MidC> (CLOSED { <p> ["g1" "g2"] }) sees only {"g1"} — over the whole
+        // neighbourhood its CLOSED would reject "a" and "z".
+        let data = r#"<http://a.example/s> <http://a.example/p> "a", "g1", "z" ."#;
+        assert!(conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
+    }
 
-#[test]
-fn missing_base_triple_fails() {
-    let data = r#"<http://a.example/s> <http://a.example/p> "a", "z" ."#;
-    assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
-}
+    #[test]
+    fn split_constraint_other_or_branch() {
+        let data = r#"<http://a.example/s> <http://a.example/p> "b", "g2", "z" ."#;
+        assert!(conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
+    }
 
-#[test]
-fn two_base_triples_fail() {
-    // <Base> has cardinality {1,1}: "g1" and "g2" cannot both be allocated.
-    let data = r#"<http://a.example/s> <http://a.example/p> "a", "g1", "g2", "z" ."#;
-    assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
-}
+    #[test]
+    fn missing_base_triple_fails() {
+        let data = r#"<http://a.example/s> <http://a.example/p> "a", "z" ."#;
+        assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
+    }
 
-#[test]
-fn unallocatable_triple_fails() {
-    let data = r#"<http://a.example/s> <http://a.example/p> "c", "g1", "z" ."#;
-    assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
-}
+    #[test]
+    fn two_base_triples_fail() {
+        // <Base> has cardinality {1,1}: "g1" and "g2" cannot both be allocated.
+        let data = r#"<http://a.example/s> <http://a.example/p> "a", "g1", "g2", "z" ."#;
+        assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
+    }
 
-/// A diamond reached through a ShapeOr parent: <D0> arrives via the selected branch of
-/// <DOr> and via the direct EXTENDS @<Da>; its bucket must appear once per selection.
-const DIAMOND_OR_SCHEMA: &str = r#"
+    #[test]
+    fn unallocatable_triple_fails() {
+        let data = r#"<http://a.example/s> <http://a.example/p> "c", "g1", "z" ."#;
+        assert!(!conforms(SPLIT_SCHEMA, data, "http://a.example/Bottom"));
+    }
+
+    /// A diamond reached through a ShapeOr parent: <D0> arrives via the selected branch of
+    /// <DOr> and via the direct EXTENDS @<Da>; its bucket must appear once per selection.
+    const DIAMOND_OR_SCHEMA: &str = r#"
 BASE <http://a.example/>
 <D0>  CLOSED { <p> ["d1" "d2"] }
 <Da>  EXTENDS @<D0> CLOSED { <p> ["da"] }
@@ -109,22 +113,22 @@ BASE <http://a.example/>
 <DBottom> EXTENDS @<DOr> EXTENDS @<Da> CLOSED { <p> ["z"] }
 "#;
 
-#[test]
-fn diamond_through_or_deduplicated() {
-    // One <D0> triple satisfies the shared ancestor for both inheritance paths.
-    let data = r#"<http://a.example/s> <http://a.example/p> "d1", "da", "z" ."#;
-    assert!(conforms(DIAMOND_OR_SCHEMA, data, "http://a.example/DBottom"));
-}
+    #[test]
+    fn diamond_through_or_deduplicated() {
+        // One <D0> triple satisfies the shared ancestor for both inheritance paths.
+        let data = r#"<http://a.example/s> <http://a.example/p> "d1", "da", "z" ."#;
+        assert!(conforms(DIAMOND_OR_SCHEMA, data, "http://a.example/DBottom"));
+    }
 
-#[test]
-fn diamond_through_or_rejects_two_ancestor_triples() {
-    let data = r#"<http://a.example/s> <http://a.example/p> "d1", "d2", "da", "z" ."#;
-    assert!(!conforms(DIAMOND_OR_SCHEMA, data, "http://a.example/DBottom"));
-}
+    #[test]
+    fn diamond_through_or_rejects_two_ancestor_triples() {
+        let data = r#"<http://a.example/s> <http://a.example/p> "d1", "d2", "da", "z" ."#;
+        assert!(!conforms(DIAMOND_OR_SCHEMA, data, "http://a.example/DBottom"));
+    }
 
-/// A NOT conjunct is not expressible as triple expressions over a split; it must keep
-/// the whole-neighbourhood check even on the selections path.
-const NOT_SCHEMA: &str = r#"
+    /// A NOT conjunct is not expressible as triple expressions over a split; it must keep
+    /// the whole-neighbourhood check even on the selections path.
+    const NOT_SCHEMA: &str = r#"
 BASE <http://a.example/>
 <NOr1> CLOSED { <p> ["a"] }
 <NOr2> CLOSED { <p> ["b"] }
@@ -133,14 +137,15 @@ BASE <http://a.example/>
 <NBottom> EXTENDS @<NPar> EXTENDS @<NMid> { <p> ["z"] }
 "#;
 
-#[test]
-fn not_conjunct_checked_against_whole_node() {
-    let ok = r#"<http://a.example/s> <http://a.example/p> "a", "z" ;
-                 <http://a.example/q> "x" ."#;
-    assert!(conforms(NOT_SCHEMA, ok, "http://a.example/NBottom"));
+    #[test]
+    fn not_conjunct_checked_against_whole_node() {
+        let ok = r#"<http://a.example/s> <http://a.example/p> "a", "z" ;
+                     <http://a.example/q> "x" ."#;
+        assert!(conforms(NOT_SCHEMA, ok, "http://a.example/NBottom"));
 
-    let bad = r#"<http://a.example/s> <http://a.example/p> "a", "z" ;
-                  <http://a.example/q> "x" ;
-                  <http://a.example/r> "bad" ."#;
-    assert!(!conforms(NOT_SCHEMA, bad, "http://a.example/NBottom"));
+        let bad = r#"<http://a.example/s> <http://a.example/p> "a", "z" ;
+                      <http://a.example/q> "x" ;
+                      <http://a.example/r> "bad" ."#;
+        assert!(!conforms(NOT_SCHEMA, bad, "http://a.example/NBottom"));
+    }
 }

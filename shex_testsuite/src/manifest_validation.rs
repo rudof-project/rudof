@@ -49,7 +49,6 @@ use tracing::{debug, trace};
 #[cfg(not(target_family = "wasm"))]
 use url::Url;
 
-#[allow(unused)]
 #[derive(Deserialize, Debug)]
 #[serde(from = "ManifestValidationJson")]
 pub struct ManifestValidation {
@@ -145,7 +144,7 @@ impl<'de> Deserialize<'de> for Focus {
         impl<'de> de::Visitor<'de> for FocusVisitor {
             type Value = Focus;
 
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("Focus")
             }
 
@@ -153,7 +152,7 @@ impl<'de> Deserialize<'de> for Focus {
             where
                 E: de::Error,
             {
-                Ok(Focus::Single(value.to_string()))
+                Ok(Focus::Single(value.to_owned()))
             }
 
             fn visit_map<V>(self, mut map: V) -> Result<Self::Value, V::Error>
@@ -352,7 +351,7 @@ impl ValidationEntry {
             }
         }
         match (expected_type, failed_status.is_empty()) {
-            (Validation, true) => Ok(()),
+            (Validation, true) | (Failure, false) => Ok(()),
             (Validation, _) => {
                 debug!("Expected OK but failed {}", &self.name);
                 Err(Box::new(ManifestError::ExpectedOkButObtained {
@@ -361,7 +360,6 @@ impl ValidationEntry {
                     entry: self.name.clone(),
                 }))
             },
-            (Failure, false) => Ok(()),
             (Failure, _) => {
                 debug!("Expected Failure but passed {}", &self.name);
                 Err(Box::new(ManifestError::ExpectedFailureButObtained {
@@ -423,7 +421,7 @@ fn parse_focus(focus: &Focus, base: Option<&str>) -> Result<Node, Box<ManifestEr
 fn parse_node(str: &str, base: Option<&str>) -> Result<Node, Box<ManifestError>> {
     Node::parse(str, base).map_err(|e| {
         Box::new(ManifestError::ParsingFocusNode {
-            value: str.to_string(),
+            value: str.to_owned(),
             error: Box::new(e),
         })
     })
@@ -433,12 +431,12 @@ fn parse_node(str: &str, base: Option<&str>) -> Result<Node, Box<ManifestError>>
 fn parse_shape(str: &str, base: Option<&str>) -> Result<ShapeLabel, Box<ManifestError>> {
     let node = Node::parse(str, base).map_err(|e| {
         Box::new(ManifestError::ParsingShapeLabel {
-            value: str.to_string(),
+            value: str.to_owned(),
             error: e.to_string(),
         })
     })?;
     let shape_label = ShapeLabel::from_object(node.as_object()).map_err(|e| ManifestError::ParsingShapeLabel {
-        value: str.to_string(),
+        value: str.to_owned(),
         error: e.to_string(),
     })?;
     Ok(shape_label)
@@ -449,9 +447,7 @@ fn parse_type(str: &str) -> Result<ValidationType, Box<ManifestError>> {
     match str {
         "sht:ValidationTest" => Ok(Validation),
         "sht:ValidationFailure" => Ok(Failure),
-        _ => Err(Box::new(ManifestError::ParsingValidationType {
-            value: str.to_string(),
-        })),
+        _ => Err(Box::new(ManifestError::ParsingValidationType { value: str.to_owned() })),
     }
 }
 
@@ -463,7 +459,7 @@ pub(crate) fn path_to_iri(path: &Path) -> Result<IriS, Box<ManifestError>> {
             error: err,
         })
     })?;
-    let url = Url::from_file_path(canonical).map_err(|_| ManifestError::FromFilePath {
+    let url = Url::from_file_path(canonical).map_err(|()| ManifestError::FromFilePath {
         path: path.to_path_buf(),
     })?;
     let iri = IriS::new_unchecked(url.as_str());
@@ -473,7 +469,7 @@ pub(crate) fn path_to_iri(path: &Path) -> Result<IriS, Box<ManifestError>> {
 #[cfg(not(target_family = "wasm"))]
 fn get_path_schema(schema: &String, folder: &Path, manifest_shex_syntax_mode: ManifestShExSyntaxMode) -> PathBuf {
     let new_schema_name = match manifest_shex_syntax_mode {
-        ManifestShExSyntaxMode::ShExJ => change_extension(schema.to_string(), ".shex".to_string(), ".json".to_string()),
+        ManifestShExSyntaxMode::ShExJ => change_extension(schema.to_owned(), ".shex".to_owned(), ".json".to_owned()),
         ManifestShExSyntaxMode::ShExC => schema.to_string(),
     };
     let json_path = Path::new(&new_schema_name);
@@ -510,21 +506,22 @@ impl Manifest for ManifestValidation {
         manifest_shex_syntax_mode: ManifestShExSyntaxMode,
     ) -> Result<(), Box<ManifestError>> {
         match self.map.get(name) {
-            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_string() })),
+            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_owned() })),
             Some(entry) => entry.run(base, manifest_shex_syntax_mode),
         }
     }
 
     fn has_traits(&self, name: &str) -> Result<Vec<String>, Box<ManifestError>> {
         match self.map.get(name) {
-            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_string() })),
+            None => Err(Box::new(ManifestError::NotFoundEntry { name: name.to_owned() })),
             Some(entry) => Ok(entry.traits().clone()),
         }
     }
 }
 
 /* This test is flaky as it contains a hardcoded number
-#[cfg(all(not(target_family = "wasm"), test))]
+#[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;

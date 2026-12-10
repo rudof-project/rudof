@@ -32,12 +32,14 @@ impl FormalBaseType {
         }
     }
 
+    #[must_use]
     pub fn with_open(mut self) -> Self {
         self.open_labels = true;
         self
     }
 
     /// Sets the labels for the FormalBaseType.
+    #[must_use]
     pub fn with_labels(mut self, label_sets: impl IntoIterator<Item = impl IntoIterator<Item = LabelName>>) -> Self {
         for labels in label_sets {
             let label_set = LabelSet::from(labels);
@@ -47,12 +49,14 @@ impl FormalBaseType {
     }
 
     /// Adds a RecordType to the content of the FormalBaseType.
+    #[must_use]
     pub fn with_record_type(mut self, record_type: RecordType) -> Self {
         self.content.insert(record_type);
         self
     }
 
     /// Sets the content of the FormalBaseType.
+    #[must_use]
     pub fn with_content(mut self, content: HashSet<RecordType>) -> Self {
         self.content = content;
         self
@@ -66,7 +70,7 @@ impl FormalBaseType {
                 labels.iter().cloned().collect::<Vec<_>>().join(", "),
                 self.labels
                     .iter()
-                    .map(|lblset| lblset.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             );
@@ -74,7 +78,7 @@ impl FormalBaseType {
                 "[{}]",
                 self.labels
                     .iter()
-                    .map(|lblset| lblset.to_string())
+                    .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             );
@@ -88,17 +92,17 @@ impl FormalBaseType {
             if record_type.conforms(content).is_right() {
                 return Either::Right(vec![Evidence::LabelsContentConforms {
                     labels: labels.iter().cloned().collect::<Vec<_>>().join(", ").to_string(),
-                    record: format!("{}", content),
-                    type_content: format!("{}", record_type),
+                    record: format!("{content}"),
+                    type_content: format!("{record_type}"),
                 }]);
             };
         }
         Either::Left(vec![PgsError::RecordContentFails {
-            record: format!("{}", content),
+            record: format!("{content}"),
             type_content: self
                 .content
                 .iter()
-                .map(|rt| rt.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n")
                 .to_string(),
@@ -120,6 +124,7 @@ impl FormalBaseType {
         self.content.insert(record_type);
     }
 
+    #[must_use]
     pub fn union(&self, other: &FormalBaseType) -> Self {
         let mut result = FormalBaseType::new();
         result.labels.extend(self.labels.iter().cloned());
@@ -129,6 +134,7 @@ impl FormalBaseType {
         result
     }
 
+    #[must_use]
     pub fn combine(&self, other: &FormalBaseType) -> Self {
         // The following line was using a simple union following the PGSchema paper,
         // but it doesn't capture the intended semantics of combining labels.
@@ -202,29 +208,21 @@ impl Display for FormalBaseType {
                 write!(
                     f,
                     "Labels([{}])",
-                    labels
-                        .iter()
-                        .map(|lblset| lblset.to_string())
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    labels.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                 )
             },
             FormalBaseType { labels, content, .. } if labels.is_empty() && !content.is_empty() => {
                 write!(
                     f,
                     "Content({})",
-                    content.iter().map(|c| format!("{}", c)).collect::<Vec<_>>().join(", ")
+                    content.iter().map(|c| format!("{c}")).collect::<Vec<_>>().join(", ")
                 )
             },
             FormalBaseType { labels, content, .. } => {
                 let spec = if !labels.is_empty() {
                     format!(
                         "Labels({})",
-                        labels
-                            .iter()
-                            .map(|lblset| lblset.to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
+                        labels.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     )
                 } else {
                     String::new()
@@ -232,17 +230,17 @@ impl Display for FormalBaseType {
                 let value_spec = if !content.is_empty() {
                     format!(
                         "Content({})",
-                        content.iter().map(|c| format!("{}", c)).collect::<Vec<_>>().join(", ")
+                        content.iter().map(|c| format!("{c}")).collect::<Vec<_>>().join(", ")
                     )
                 } else {
                     String::new()
                 };
                 if !spec.is_empty() && !value_spec.is_empty() {
-                    write!(f, "{}, {}", spec, value_spec)
+                    write!(f, "{spec}, {value_spec}")
                 } else if !spec.is_empty() {
-                    write!(f, "{}", spec)
+                    write!(f, "{spec}")
                 } else if !value_spec.is_empty() {
-                    write!(f, "{}", value_spec)
+                    write!(f, "{value_spec}")
                 } else {
                     write!(f, "Empty")
                 }

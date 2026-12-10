@@ -83,21 +83,20 @@ pub(crate) fn pp_bnode<'a, A>(value: &BNode, doc: &'a Arena<'a, A>) -> DocBuilde
 
 fn pp_numeric_literal<'a, A>(value: &NumericLiteral, doc: &'a Arena<'a, A>) -> DocBuilder<'a, Arena<'a, A>, A> {
     match value {
-        NumericLiteral::Integer(n) => doc.text(n.to_string()),
         NumericLiteral::Decimal(decimal) => doc.text(decimal.to_string()),
         NumericLiteral::Double(d) => doc.text(d.to_string()),
         NumericLiteral::Long(l) => doc.text(l.to_string()),
         NumericLiteral::Float(n) => doc.text(n.to_string()),
         NumericLiteral::Byte(n) => doc.text(n.to_string()),
         NumericLiteral::Short(n) => doc.text(n.to_string()),
-        NumericLiteral::NonNegativeInteger(n) => doc.text(n.to_string()),
+        NumericLiteral::NonNegativeInteger(n) | NumericLiteral::PositiveInteger(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedLong(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedInt(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedShort(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedByte(n) => doc.text(n.to_string()),
-        NumericLiteral::PositiveInteger(n) => doc.text(n.to_string()),
-        NumericLiteral::NegativeInteger(n) => doc.text(n.to_string()),
-        NumericLiteral::NonPositiveInteger(n) => doc.text(n.to_string()),
+        NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+            doc.text(n.to_string())
+        },
     }
 }
 
@@ -117,7 +116,7 @@ where
 {
     if let Some(color) = color {
         // use std::borrow::Borrow;
-        let data: Cow<str> = s.into();
+        let data: Cow<'_, str> = s.into();
         let s: String = match data {
             Cow::Owned(t) => t,
             Cow::Borrowed(t) => t.into(),

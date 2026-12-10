@@ -44,7 +44,7 @@ struct Context<S, T> {
     terms: Rc<HashMap<String, String>>,
     vocabulary: Option<String>,
     language: Option<String>,
-    incomplete: Rc<Vec<Incomplete<T>>>,
+    incomplete: Rc<[Incomplete<T>]>,
     lists: ListMapping<T>,
 }
 
@@ -103,7 +103,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
             terms: Rc::new(TERMS.iter().map(|(t, iri)| (t.to_string(), iri.to_string())).collect()),
             vocabulary: None,
             language: None,
-            incomplete: Rc::new(Vec::new()),
+            incomplete: Rc::from(Vec::new()),
             lists: Rc::new(RefCell::new(BTreeMap::new())),
         };
         self.element(root, &context, true)?;
@@ -142,7 +142,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
                     IriS::new_unchecked(USES_VOCABULARY),
                     iri.clone().into(),
                 )?;
-                vocabulary = Some(iri.as_str().to_string());
+                vocabulary = Some(iri.as_str().to_owned());
             }
         }
 
@@ -152,7 +152,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
             .attrs()
             .filter_map(|(name, value)| {
                 name.strip_prefix("xmlns:")
-                    .map(|p| (p.to_lowercase(), value.to_string()))
+                    .map(|p| (p.to_lowercase(), value.to_owned()))
             })
             .collect();
         if let Some(prefix) = attr("prefix") {
@@ -171,7 +171,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
 
         // Step 4: the language, from xml:lang or lang.
         if let Some(lang) = attr("xml:lang").or_else(|| attr("lang")) {
-            language = (!lang.trim().is_empty()).then(|| lang.trim().to_string());
+            language = (!lang.trim().is_empty()).then(|| lang.trim().to_owned());
         }
 
         let local = Local {
@@ -196,7 +196,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
         let html_link_values = |name: &str| -> Option<String> {
             let value = attr(name)?;
             if !property_present {
-                return Some(value.to_string());
+                return Some(value.to_owned());
             }
             let kept: Vec<&str> = value.split_ascii_whitespace().filter(|t| t.contains(':')).collect();
             (!kept.is_empty()).then(|| kept.join(" "))
@@ -410,7 +410,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
                 terms: context.terms.clone(),
                 vocabulary: vocabulary.clone(),
                 language: language.clone(),
-                incomplete: Rc::new(incomplete),
+                incomplete: Rc::from(incomplete),
                 lists: lists.clone(),
             }
         };
@@ -450,7 +450,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
         let content = element.attr("content");
         let datetime = element.attr("datetime");
         let text = || element.text().collect::<String>();
-        let lexical = || -> String { content.or(datetime).map(str::to_string).unwrap_or_else(text) };
+        let lexical = || -> String { content.or(datetime).map(str::to_owned).unwrap_or_else(text) };
         let plain = |value: &str| match language.and_then(|l| Lang::new(l).ok()) {
             Some(lang) => ConcreteLiteral::lang_str(value, lang),
             None => ConcreteLiteral::str(value),
@@ -477,7 +477,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
         // HTML+RDFa: the value of @datetime, or the text of a time element, has a datatype
         // from its lexical form.
         if datetime.is_some() || element.value().name() == "time" {
-            let value = datetime.map(str::to_string).unwrap_or_else(text);
+            let value = datetime.map(str::to_owned).unwrap_or_else(text);
             return Ok(PropertyValue::Literal(match temporal_datatype(&value) {
                 Some(datatype) => typed(&value, datatype),
                 None => plain(&value),
@@ -567,7 +567,7 @@ impl<'g, R: BuildRDF> Processor<'g, R> {
             return Ok(node.clone());
         }
         let node = self.new_blank_node()?;
-        self.labelled.insert(label.to_string(), node.clone());
+        self.labelled.insert(label.to_owned(), node.clone());
         Ok(node)
     }
 
@@ -623,7 +623,7 @@ impl Local<'_> {
         if token.contains(':') {
             return self
                 .curie(token)
-                .or_else(|| IriS::new(token).ok().map(|iri| iri.as_str().to_string()));
+                .or_else(|| IriS::new(token).ok().map(|iri| iri.as_str().to_owned()));
         }
         if let Some(vocabulary) = self.vocabulary {
             return Some(format!("{vocabulary}{token}"));

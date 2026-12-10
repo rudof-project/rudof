@@ -122,9 +122,7 @@ fn main() -> Result<()> {
         .with_writer(io::stderr)
         .without_time();
     // Attempts to get the value of RUST_LOG which can be info, debug, trace, If unset, it uses "info"
-    let filter_layer = EnvFilter::try_from_default_env()
-        .or_else(|_| EnvFilter::try_new("info"))
-        .unwrap();
+    let filter_layer = EnvFilter::try_from_default_env().or_else(|_| EnvFilter::try_new("info"))?;
     tracing_subscriber::registry().with(filter_layer).with(fmt_layer).init();
     let cli = Cli::parse();
 
@@ -150,9 +148,7 @@ fn main() -> Result<()> {
 
     let entries = match (cli.entry_name, config.single_entries.clone()) {
         (None, None) => None,
-        (None, Some(es)) => Some(es),
-        (Some(es), None) => Some(es),
-        (Some(es), Some(_)) => Some(es),
+        (None, Some(es)) | (Some(es), None | Some(_)) => Some(es),
     };
 
     let shex_syntax_mode = if let Some(ssm) = cli.shex_syntax {

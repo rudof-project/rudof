@@ -3,11 +3,14 @@ name = "rudof_cli"
 version.workspace = true
 authors.workspace = true
 description = "rudof command line tool: validate RDF with ShEx, SHACL and PG-Schema, query with SPARQL, convert schemas"
-documentation = "https://rudof-project.github.io/rudof"
+documentation = "https://docs.rs/rudof_cli"
 edition.workspace = true
 license.workspace = true
 homepage.workspace = true
 repository.workspace = true
+
+[lints]
+workspace = true
 
 [[bin]]
 path = "src/main.rs"
@@ -53,7 +56,6 @@ shapes_converter.workspace = true
 shex_ast.workspace = true
 shlex.workspace = true
 sparql_service.workspace = true
-supports-color.workspace = true
 tabled.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

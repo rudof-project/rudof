@@ -15,11 +15,27 @@ use crate::ir::shape_expr_info::ShapeExprLocation;
 use crate::ir::shape_label::ShapeLabel;
 use crate::ir::test_action_extension::TestActionExtension;
 use crate::ir::value_set::ValueSet;
-use crate::ir::value_set_value::ValueSetValue;
 use crate::{CResult, Cond, Expr, Node, Pred, ResolveMethod, ShExFormat, ShExParser, ir};
 use crate::{SchemaIRError, ShapeLabelIdx, ast, ast::Schema as SchemaAST};
 use crate::{ShapeExprLabel, ast::iri_exclusion::IriExclusion};
+use ast::IriRefOrWildcard as ASTIriOrWildcard;
+use ast::LangOrWildcard as ASTLangOrWildcard;
+use ast::ShapeExpr as ASTShapeExpr;
+use ast::StringOrWildcard as ASTStringOrWildcard;
+use ast::TripleExpr as ASTTripleExpr;
+use ast::TripleExprLabel as ASTTripleExprLabel;
+use ast::ValueSetValue as ASTValueSetValue;
+use ast::XsFacet as ASTXsFacet;
+use ast::language_exclusion::LanguageExclusion as ASTLanguageExclusion;
+use ast::literal_exclusion::LiteralExclusion as ASTLiteralExclusion;
 use core::panic;
+use ir::exclusion::IriExclusion as IRIriExclusion;
+use ir::exclusion::LanguageExclusion as IRLanguageExclusion;
+use ir::exclusion::LiteralExclusion as IRLiteralExclusion;
+use ir::value_set_value::IriOrWildcard as IRIriOrWildcard;
+use ir::value_set_value::LangOrWildcard as IRLangOrWildcard;
+use ir::value_set_value::StringOrWildcard as IRStringOrWildcard;
+use ir::value_set_value::ValueSetValue;
 use prefixmap::{IriRef, PrefixMap};
 use rbe::{Cardinality, SingleCond};
 use rbe::{Component, MatchCond, Max, Min, RbeStruct, RbeTable};
@@ -36,7 +52,7 @@ pub struct AST2IR {
     shape_decls_counter: usize,
     resolve_method: ResolveMethod,
     semantic_actions_registry: Arc<SemanticActionsRegistry>,
-    triple_expr_labels: HashMap<ast::TripleExprLabel, ast::TripleExpr>,
+    triple_expr_labels: HashMap<ASTTripleExprLabel, ASTTripleExpr>,
 }
 
 impl AST2IR {
@@ -318,14 +334,14 @@ impl AST2IR {
         Ok(se)
     }
 
-    fn ref2idx(&self, sref: &ast::ShapeExprLabel, compiled_schema: &mut SchemaIR) -> CResult<ShapeLabelIdx> {
+    fn ref2idx(&self, sref: &ShapeExprLabel, compiled_schema: &mut SchemaIR) -> CResult<ShapeLabelIdx> {
         let idx = self.get_shape_label_idx(sref, compiled_schema)?;
         Ok(idx)
     }
 
     fn compile_shape_expr(
         &self,
-        se: &ast::ShapeExpr,
+        se: &ASTShapeExpr,
         idx: &ShapeLabelIdx,
         compiled_schema: &mut SchemaIR,
         source_iri: &IriS,
@@ -333,14 +349,14 @@ impl AST2IR {
     ) -> CResult<ShapeExpr> {
         // trace!("Compiling shape expression {se:?} with index {idx} in schema {source_iri}");
         let result: ShapeExpr = match se {
-            ast::ShapeExpr::Ref(se_ref) => {
+            ASTShapeExpr::Ref(se_ref) => {
                 // let label = self.shape_expr_label_to_shape_label(se_ref)?;
                 // trace!("Compiling ShapeRef with label {label}");
                 let new_idx = self.ref2idx(se_ref, compiled_schema)?;
                 let se: ShapeExpr = ShapeExpr::Ref { idx: new_idx };
                 Ok::<ShapeExpr, SchemaIRError>(se)
             },
-            ast::ShapeExpr::ShapeOr { shape_exprs: ses } => {
+            ASTShapeExpr::ShapeOr { shape_exprs: ses } => {
                 let mut cnv = Vec::new();
                 for (index, sew) in ses.iter().enumerate() {
                     let internal_idx = compiled_schema.new_index(source_iri);
@@ -353,7 +369,7 @@ impl AST2IR {
                 compiled_schema.replace_shape(idx, result.clone());
                 Ok(result)
             },
-            ast::ShapeExpr::ShapeAnd { shape_exprs: ses } => {
+            ASTShapeExpr::ShapeAnd { shape_exprs: ses } => {
                 let mut cnv = Vec::new();
                 for (index, sew) in ses.iter().enumerate() {
                     let internal_idx = compiled_schema.new_index(source_iri);
@@ -366,7 +382,7 @@ impl AST2IR {
                 compiled_schema.replace_shape(idx, result.clone());
                 Ok(result)
             },
-            ast::ShapeExpr::ShapeNot { shape_expr: sew } => {
+            ASTShapeExpr::ShapeNot { shape_expr: sew } => {
                 let internal_idx = compiled_schema.new_index(source_iri);
                 compiled_schema.set_location(&internal_idx, ShapeExprLocation::Negated { parent: *idx });
                 let se = self.compile_shape_expr(&sew.se, &internal_idx, compiled_schema, source_iri, base)?;
@@ -375,7 +391,7 @@ impl AST2IR {
                 compiled_schema.replace_shape(idx, not_se.clone());
                 Ok(not_se)
             },
-            ast::ShapeExpr::Shape(shape) => {
+            ASTShapeExpr::Shape(shape) => {
                 let new_extra = self.cnv_extra(&shape.extra, &compiled_schema.prefixmap())?;
                 let mut rbe_table: Expr = RbeTable::new();
                 rbe_table.set_owner(*idx);
@@ -403,12 +419,12 @@ impl AST2IR {
                 );
                 Ok(ShapeExpr::Shape(Box::new(shape)))
             },
-            ast::ShapeExpr::NodeConstraint(nc) => {
+            ASTShapeExpr::NodeConstraint(nc) => {
                 let (cond, display) = self.cnv_node_constraint_with_sem_acts(nc, &compiled_schema.prefixmap(), base)?;
                 let node_constraint = NodeConstraint::new(nc.clone(), cond, display);
                 Ok(ShapeExpr::NodeConstraint(Box::new(node_constraint)))
             },
-            ast::ShapeExpr::External => Ok(ShapeExpr::External {}),
+            ASTShapeExpr::External => Ok(ShapeExpr::External {}),
         }?;
         // trace!("Result of compilation: {result}");
         Ok(result)
@@ -418,8 +434,8 @@ impl AST2IR {
         &self,
         nk: &Option<ast::NodeKind>,
         dt: &Option<IriRef>,
-        xs_facet: &Option<Vec<ast::XsFacet>>,
-        values: &Option<Vec<ast::ValueSetValue>>,
+        xs_facet: &Option<Vec<ASTXsFacet>>,
+        values: &Option<Vec<ASTValueSetValue>>,
         prefixmap: &PrefixMap,
         base: &Option<IriS>,
     ) -> CResult<(Cond, String)> {
@@ -490,7 +506,7 @@ impl AST2IR {
 
     fn triple_expr2rbe(
         &self,
-        triple_expr: &ast::TripleExpr,
+        triple_expr: &ASTTripleExpr,
         compiled_schema: &mut SchemaIR,
         current_table: &mut RbeTable<Pred, Node, ShapeLabelIdx, SemanticActionContext, CondKind>,
         source_iri: &IriS,
@@ -509,21 +525,20 @@ impl AST2IR {
 
     fn triple_expr2rbe_with_refs(
         &self,
-        triple_expr: &ast::TripleExpr,
+        triple_expr: &ASTTripleExpr,
         compiled_schema: &mut SchemaIR,
         current_table: &mut RbeTable<Pred, Node, ShapeLabelIdx, SemanticActionContext, CondKind>,
         source_iri: &IriS,
-        visited_refs: &mut Vec<ast::TripleExprLabel>,
+        visited_refs: &mut Vec<ASTTripleExprLabel>,
         base: &Option<IriS>,
     ) -> CResult<RbeStruct<Component>> {
         match triple_expr {
-            ast::TripleExpr::EachOf {
-                id: _,
+            ASTTripleExpr::EachOf {
                 expressions,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let mut cs = Vec::new();
                 for e in expressions {
@@ -547,13 +562,12 @@ impl AST2IR {
                 };
                 Ok(Self::mk_card_group(RbeStruct::and(cs), card))
             },
-            ast::TripleExpr::OneOf {
-                id: _,
+            ASTTripleExpr::OneOf {
                 expressions,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let mut cs = Vec::new();
                 for e in expressions {
@@ -573,16 +587,15 @@ impl AST2IR {
                 }
                 Ok(Self::mk_card_group(RbeStruct::or(cs), card))
             },
-            ast::TripleExpr::TripleConstraint {
+            ASTTripleExpr::TripleConstraint {
                 id,
-                negated: _,
                 inverse,
                 predicate,
                 value_expr,
                 min,
                 max,
                 sem_acts,
-                annotations: _,
+                ..
             } => {
                 let min = self.cnv_min(min)?;
                 let max = self.cnv_max(max)?;
@@ -598,7 +611,7 @@ impl AST2IR {
                 let component = current_table.add_component(iri, &cond);
                 // A labelled triple constraint is named by its label, `$label`.
                 if let (
-                    Some(ast::TripleExprLabel::IriRef {
+                    Some(ASTTripleExprLabel::IriRef {
                         value: IriRef::Iri(label),
                     }),
                     Some(owner),
@@ -608,7 +621,7 @@ impl AST2IR {
                 }
                 Ok(RbeStruct::symbol(component, min.value, max))
             },
-            ast::TripleExpr::Ref(r) => {
+            ASTTripleExpr::Ref(r) => {
                 if visited_refs.contains(r) {
                     return Err(Box::new(SchemaIRError::Internal {
                         msg: format!("Cyclic TripleExprRef detected while compiling: {r}"),
@@ -694,7 +707,7 @@ impl AST2IR {
 
     fn value_expr2match_cond(
         &self,
-        value_expr: &Option<Box<ast::ShapeExpr>>,
+        value_expr: &Option<Box<ASTShapeExpr>>,
         actions: Vec<SemAct>,
         location: Option<ShapeExprLocation>,
         compiled_schema: &mut SchemaIR,
@@ -716,15 +729,15 @@ impl AST2IR {
         let mut sem_actions_conds = self.sem_acts_to_conds(actions)?;
         let (cond, display) = if let Some(se) = value_expr.as_deref() {
             match se {
-                ast::ShapeExpr::NodeConstraint(nc) => {
+                ASTShapeExpr::NodeConstraint(nc) => {
                     self.cnv_node_constraint_with_sem_acts(nc, &compiled_schema.prefixmap(), base)
                 },
 
-                ast::ShapeExpr::Ref(sref) => {
+                ASTShapeExpr::Ref(sref) => {
                     let idx = self.ref2idx(sref, compiled_schema)?;
                     Ok((mk_cond_ref(idx), format!("ShapeRef {sref}")))
                 },
-                ast::ShapeExpr::Shape { .. } => {
+                ASTShapeExpr::Shape { .. } => {
                     // TODO: avoid recompiling the same shape expression?
                     // I think this code should be reviewed....
                     let idx = compiled_schema.new_index(source_iri);
@@ -734,7 +747,7 @@ impl AST2IR {
                     // trace!("Returning SHAPE cond with idx {idx}");
                     Ok((mk_cond_ref(idx), format!("Shape {idx}")))
                 },
-                ast::ShapeExpr::ShapeAnd { shape_exprs } => {
+                ASTShapeExpr::ShapeAnd { shape_exprs } => {
                     let mut ands = Vec::new();
                     for shape_expr in shape_exprs {
                         let idx_se = compiled_schema.new_index(source_iri);
@@ -749,11 +762,11 @@ impl AST2IR {
                     locate_operands(compiled_schema, &idx_and, &ands);
                     let display = format!(
                         "AND({})",
-                        ands.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+                        ands.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     );
                     Ok((mk_cond_ref(idx_and), display))
                 },
-                ast::ShapeExpr::ShapeOr { shape_exprs } => {
+                ASTShapeExpr::ShapeOr { shape_exprs } => {
                     let mut ors = Vec::new();
                     for se in shape_exprs {
                         let idx_se = compiled_schema.new_index(source_iri);
@@ -764,7 +777,7 @@ impl AST2IR {
                     let or_se = ShapeExpr::ShapeOr { exprs: ors.clone() };
                     let display = format!(
                         "OR({})",
-                        ors.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", ")
+                        ors.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     );
                     let idx_or = compiled_schema.new_index(source_iri);
                     compiled_schema.replace_shape(&idx_or, or_se);
@@ -772,7 +785,7 @@ impl AST2IR {
                     locate_operands(compiled_schema, &idx_or, &ors);
                     Ok((mk_cond_ref(idx_or), display))
                 },
-                ast::ShapeExpr::ShapeNot { shape_expr } => {
+                ASTShapeExpr::ShapeNot { shape_expr } => {
                     let idx_shape_expr = compiled_schema.new_index(source_iri);
                     trace!(
                         "value_expr2matchcond: Compiling ShapeNot with {shape_expr:?}, idx_shape_expr {idx_shape_expr}"
@@ -789,7 +802,7 @@ impl AST2IR {
                     trace!("Returning NOT cond with idx {idx_not}");
                     Ok((mk_cond_ref(idx_not), display))
                 },
-                ast::ShapeExpr::External => {
+                ASTShapeExpr::External => {
                     let idx_ext = compiled_schema.new_index(source_iri);
                     compiled_schema.replace_shape(&idx_ext, ShapeExpr::External {});
                     locate(compiled_schema, &idx_ext);
@@ -800,14 +813,14 @@ impl AST2IR {
         } else {
             Ok((
                 MatchCond::single(SingleCond::new().with_name(".").with_kind(CondKind::Any)),
-                ".".to_string(),
+                ".".to_owned(),
             ))
         }?;
         if !sem_actions_conds.is_empty() {
             sem_actions_conds.push(cond);
             Ok((
                 MatchCond::and(sem_actions_conds),
-                format!("value expression {} + semantic actions", display),
+                format!("value expression {display} + semantic actions"),
             ))
         } else {
             Ok((cond, display))
@@ -824,26 +837,26 @@ impl AST2IR {
 
     fn get_preds_triple_expr(
         &self,
-        te: &ast::TripleExpr,
-        visited_refs: &mut Vec<ast::TripleExprLabel>,
+        te: &ASTTripleExpr,
+        visited_refs: &mut Vec<ASTTripleExprLabel>,
     ) -> CResult<Vec<Pred>> {
         match te {
-            ast::TripleExpr::EachOf { expressions, .. } => expressions
+            ASTTripleExpr::EachOf { expressions, .. } => expressions
                 .iter()
                 .map(|te| self.get_preds_triple_expr(&te.te, visited_refs))
                 .collect::<CResult<Vec<Vec<Pred>>>>()
                 .map(|vss| vss.into_iter().flatten().collect()),
-            ast::TripleExpr::OneOf { expressions, .. } => expressions
+            ASTTripleExpr::OneOf { expressions, .. } => expressions
                 .iter()
                 .map(|te| self.get_preds_triple_expr(&te.te, visited_refs))
                 .collect::<CResult<Vec<Vec<Pred>>>>()
                 .map(|vss| vss.into_iter().flatten().collect()),
-            ast::TripleExpr::TripleConstraint { predicate, inverse, .. } => {
+            ASTTripleExpr::TripleConstraint { predicate, inverse, .. } => {
                 let pred = iri_ref2iri_s(predicate);
                 let is_direct = if let Some(inverse) = inverse { !inverse } else { true };
                 Ok(vec![Pred::new(pred, is_direct)])
             },
-            ast::TripleExpr::Ref(r) => {
+            ASTTripleExpr::Ref(r) => {
                 if visited_refs.contains(r) {
                     // Ignore already visited references while collecting predicates to avoid loops.
                     return Ok(Vec::new());
@@ -873,43 +886,43 @@ impl AST2IR {
         Ok(())
     }
 
-    fn collect_triple_expr_labels_shape_expr(&mut self, shape_expr: &ast::ShapeExpr) -> CResult<()> {
+    fn collect_triple_expr_labels_shape_expr(&mut self, shape_expr: &ASTShapeExpr) -> CResult<()> {
         match shape_expr {
-            ast::ShapeExpr::ShapeOr { shape_exprs } | ast::ShapeExpr::ShapeAnd { shape_exprs } => {
+            ASTShapeExpr::ShapeOr { shape_exprs } | ASTShapeExpr::ShapeAnd { shape_exprs } => {
                 for sew in shape_exprs {
                     self.collect_triple_expr_labels_shape_expr(&sew.se)?;
                 }
                 Ok(())
             },
-            ast::ShapeExpr::ShapeNot { shape_expr } => self.collect_triple_expr_labels_shape_expr(&shape_expr.se),
-            ast::ShapeExpr::Shape(shape) => {
+            ASTShapeExpr::ShapeNot { shape_expr } => self.collect_triple_expr_labels_shape_expr(&shape_expr.se),
+            ASTShapeExpr::Shape(shape) => {
                 if let Some(expr) = shape.triple_expr() {
                     self.collect_triple_expr_labels_triple_expr(&expr)?;
                 }
                 Ok(())
             },
-            ast::ShapeExpr::NodeConstraint(_) | ast::ShapeExpr::External | ast::ShapeExpr::Ref(_) => Ok(()),
+            ASTShapeExpr::NodeConstraint(_) | ASTShapeExpr::External | ASTShapeExpr::Ref(_) => Ok(()),
         }
     }
 
-    fn collect_triple_expr_labels_triple_expr(&mut self, triple_expr: &ast::TripleExpr) -> CResult<()> {
+    fn collect_triple_expr_labels_triple_expr(&mut self, triple_expr: &ASTTripleExpr) -> CResult<()> {
         match triple_expr {
-            ast::TripleExpr::EachOf { id, expressions, .. } | ast::TripleExpr::OneOf { id, expressions, .. } => {
+            ASTTripleExpr::EachOf { id, expressions, .. } | ASTTripleExpr::OneOf { id, expressions, .. } => {
                 self.register_triple_expr_label(id, triple_expr)?;
                 for tew in expressions {
                     self.collect_triple_expr_labels_triple_expr(&tew.te)?;
                 }
                 Ok(())
             },
-            ast::TripleExpr::TripleConstraint { id, .. } => self.register_triple_expr_label(id, triple_expr),
-            ast::TripleExpr::Ref(_) => Ok(()),
+            ASTTripleExpr::TripleConstraint { id, .. } => self.register_triple_expr_label(id, triple_expr),
+            ASTTripleExpr::Ref(_) => Ok(()),
         }
     }
 
     fn register_triple_expr_label(
         &mut self,
-        maybe_label: &Option<ast::TripleExprLabel>,
-        triple_expr: &ast::TripleExpr,
+        maybe_label: &Option<ASTTripleExprLabel>,
+        triple_expr: &ASTTripleExpr,
     ) -> CResult<()> {
         if let Some(label) = maybe_label {
             if self.triple_expr_labels.contains_key(label) {
@@ -947,7 +960,7 @@ fn iri_ref2iri_s(iri_ref: &IriRef) -> IriS {
 fn node_constraint2match_cond(
     node_kind: &Option<ast::NodeKind>,
     datatype: &Option<IriRef>,
-    xs_facet: &Option<Vec<ast::XsFacet>>,
+    xs_facet: &Option<Vec<ASTXsFacet>>,
     values: &Option<ValueSet>,
     prefixmap: &PrefixMap,
     base: &Option<IriS>,
@@ -974,7 +987,7 @@ fn datatype2match_cond(datatype: &IriRef, prefixmap: &PrefixMap) -> CResult<(Con
     Ok((cond, str))
 }
 
-fn xs_facets2match_cond(xs_facets: &Vec<ast::XsFacet>, base: &Option<IriS>) -> (Cond, String) {
+fn xs_facets2match_cond(xs_facets: &Vec<ASTXsFacet>, base: &Option<IriS>) -> (Cond, String) {
     let mut conds = Vec::new();
     for xs_facet in xs_facets {
         conds.push(xs_facet2match_cond(xs_facet, base))
@@ -982,10 +995,10 @@ fn xs_facets2match_cond(xs_facets: &Vec<ast::XsFacet>, base: &Option<IriS>) -> (
     (MatchCond::And(conds), format!("xs_facets({xs_facets:?})"))
 }
 
-fn xs_facet2match_cond(xs_facet: &ast::XsFacet, base: &Option<IriS>) -> Cond {
+fn xs_facet2match_cond(xs_facet: &ASTXsFacet, base: &Option<IriS>) -> Cond {
     match xs_facet {
-        ast::XsFacet::StringFacet(sf) => string_facet_to_match_cond(sf, base),
-        ast::XsFacet::NumericFacet(nf) => numeric_facet_to_match_cond(nf),
+        ASTXsFacet::StringFacet(sf) => string_facet_to_match_cond(sf, base),
+        ASTXsFacet::NumericFacet(nf) => numeric_facet_to_match_cond(nf),
     }
 }
 
@@ -1026,7 +1039,7 @@ fn valueset2match_cond(vs: ValueSet, prefixmap: &PrefixMap) -> (Cond, String) {
 fn options2match_cond<T: IntoIterator<Item = Option<(Cond, String)>>>(os: T) -> (Cond, String) {
     let vec: Vec<(Cond, String)> = os.into_iter().flatten().collect();
     match &vec[..] {
-        [] => (MatchCond::empty(), ".".to_string()),
+        [] => (MatchCond::empty(), ".".to_owned()),
         [(c, s)] => (c.clone(), s.clone()),
         _ => (
             MatchCond::And(vec.iter().map(|(c, _)| c.clone()).collect()),
@@ -1040,7 +1053,7 @@ fn mk_cond_ref(idx: ShapeLabelIdx) -> Cond {
 }
 
 fn mk_cond_sem_act(name: IriS, code: Option<String>) -> Cond {
-    let display = name.as_str().to_string();
+    let display = name.as_str().to_owned();
     MatchCond::single(
         SingleCond::new()
             .with_name(display.as_str())
@@ -1147,8 +1160,8 @@ fn mk_cond_nodekind(nodekind: ast::NodeKind) -> Cond {
 fn mk_cond_pattern(regex: &str, flags: Option<&str>, base: &Option<IriS>) -> Cond {
     let name = format!("/{regex}/{}", flags.unwrap_or(""));
     MatchCond::single(SingleCond::new().with_name(name.as_str()).with_kind(CondKind::Pattern {
-        regex: regex.to_string(),
-        flags: flags.map(|f| f.to_string()),
+        regex: regex.to_owned(),
+        flags: flags.map(ToOwned::to_owned),
         base: base.clone(),
     }))
 }
@@ -1174,7 +1187,7 @@ fn mk_cond_value_set(value_set: ValueSet, prefixmap: &PrefixMap) -> Cond {
     )
 }
 
-fn create_value_set(values: &Vec<ast::ValueSetValue>, prefixmap: &PrefixMap) -> CResult<ValueSet> {
+fn create_value_set(values: &Vec<ASTValueSetValue>, prefixmap: &PrefixMap) -> CResult<ValueSet> {
     let mut vs = ValueSet::new();
     for v in values {
         let cvalue = cnv_value(v, prefixmap)?;
@@ -1183,35 +1196,35 @@ fn create_value_set(values: &Vec<ast::ValueSetValue>, prefixmap: &PrefixMap) -> 
     Ok(vs)
 }
 
-fn cnv_value(v: &ast::ValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetValue> {
+fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetValue> {
     match &v {
-        ast::ValueSetValue::IriStem { stem, .. } => {
+        ASTValueSetValue::IriStem { stem, .. } => {
             let cnv_stem = cnv_iri_ref(stem, prefixmap)?;
             Ok(ValueSetValue::IriStem { stem: cnv_stem })
         },
-        ast::ValueSetValue::ObjectValue(ovw) => {
+        ASTValueSetValue::ObjectValue(ovw) => {
             let ov = cnv_object_value(ovw, prefixmap)?;
             Ok(ValueSetValue::ObjectValue(ov))
         },
-        ast::ValueSetValue::Language { language_tag, .. } => Ok(ValueSetValue::Language {
+        ASTValueSetValue::Language { language_tag, .. } => Ok(ValueSetValue::Language {
             language_tag: language_tag.clone(),
         }),
-        ast::ValueSetValue::LiteralStem { stem, .. } => Ok(ValueSetValue::LiteralStem { stem: stem.to_string() }),
-        ast::ValueSetValue::LiteralStemRange { stem, exclusions } => {
+        ASTValueSetValue::LiteralStem { stem, .. } => Ok(ValueSetValue::LiteralStem { stem: stem.to_string() }),
+        ASTValueSetValue::LiteralStemRange { stem, exclusions } => {
             let stem = cnv_string_or_wildcard(stem)?;
             let exclusions = cnv_literal_exclusions(exclusions)?;
             Ok(ValueSetValue::LiteralStemRange { stem, exclusions })
         },
-        ast::ValueSetValue::IriStemRange { stem, exclusions } => {
+        ASTValueSetValue::IriStemRange { stem, exclusions } => {
             let stem = cnv_iriref_or_wildcard(stem, prefixmap)?;
             let exclusions = cnv_iri_exclusions(exclusions)?;
             Ok(ValueSetValue::IriStemRange { stem, exclusions })
         },
-        ast::ValueSetValue::LanguageStem { stem } => {
+        ASTValueSetValue::LanguageStem { stem } => {
             let stem = cnv_lang_or_wildcard(stem)?;
             Ok(ValueSetValue::LanguageStem { stem })
         },
-        ast::ValueSetValue::LanguageStemRange { stem, exclusions } => {
+        ASTValueSetValue::LanguageStemRange { stem, exclusions } => {
             let stem = cnv_lang_or_wildcard(stem)?;
             let exclusions = cnv_lang_exclusions(exclusions)?;
             Ok(ValueSetValue::LanguageStemRange { stem, exclusions })
@@ -1219,42 +1232,35 @@ fn cnv_value(v: &ast::ValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetV
     }
 }
 
-fn cnv_lang_or_wildcard(stem: &ast::LangOrWildcard) -> CResult<crate::ir::value_set_value::LangOrWildcard> {
+fn cnv_lang_or_wildcard(stem: &ASTLangOrWildcard) -> CResult<IRLangOrWildcard> {
     match stem {
-        ast::LangOrWildcard::Lang(s) => Ok(crate::ir::value_set_value::LangOrWildcard::Lang(s.clone())),
-        ast::LangOrWildcard::Wildcard => Ok(crate::ir::value_set_value::LangOrWildcard::Wildcard {
-            type_: "Lang wildcard".to_string(),
+        ASTLangOrWildcard::Lang(s) => Ok(IRLangOrWildcard::Lang(s.clone())),
+        ASTLangOrWildcard::Wildcard => Ok(IRLangOrWildcard::Wildcard {
+            type_: "Lang wildcard".to_owned(),
         }),
     }
 }
 
-fn cnv_string_or_wildcard(stem: &ast::StringOrWildcard) -> CResult<crate::ir::value_set_value::StringOrWildcard> {
+fn cnv_string_or_wildcard(stem: &ASTStringOrWildcard) -> CResult<IRStringOrWildcard> {
     match stem {
-        ast::StringOrWildcard::String(s) => Ok(crate::ir::value_set_value::StringOrWildcard::String(s.to_string())),
-        ast::StringOrWildcard::Wildcard => {
-            Ok(crate::ir::value_set_value::StringOrWildcard::Wildcard { type_: "".to_string() })
-        },
+        ASTStringOrWildcard::String(s) => Ok(IRStringOrWildcard::String(s.to_string())),
+        ASTStringOrWildcard::Wildcard => Ok(IRStringOrWildcard::Wildcard { type_: "".to_owned() }),
     }
 }
 
-fn cnv_iriref_or_wildcard(
-    stem: &ast::IriRefOrWildcard,
-    prefixmap: &PrefixMap,
-) -> CResult<crate::ir::value_set_value::IriOrWildcard> {
+fn cnv_iriref_or_wildcard(stem: &ASTIriOrWildcard, prefixmap: &PrefixMap) -> CResult<IRIriOrWildcard> {
     match stem {
-        ast::IriRefOrWildcard::IriRef(iri) => {
+        ASTIriOrWildcard::IriRef(iri) => {
             let cnv_iri = cnv_iri_ref(iri, prefixmap)?;
-            Ok(crate::ir::value_set_value::IriOrWildcard::Iri(cnv_iri))
+            Ok(IRIriOrWildcard::Iri(cnv_iri))
         },
-        ast::IriRefOrWildcard::Wildcard => {
-            Ok(crate::ir::value_set_value::IriOrWildcard::Wildcard { type_: "".to_string() })
-        },
+        ASTIriOrWildcard::Wildcard => Ok(IRIriOrWildcard::Wildcard { type_: "".to_owned() }),
     }
 }
 
 /*fn cnv_exclusions(
-    exclusions: &Option<Vec<ast::StringOrLiteralStemWrapper>>,
-) -> CResult<Option<Vec<crate::ir::value_set_value::StringOrLiteralStem>>> {
+    exclusions: &Option<Vec<ASTStringOrLiteralStemWrapper>>,
+) -> CResult<Option<Vec<IRStringOrLiteralStem>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1268,9 +1274,7 @@ fn cnv_iriref_or_wildcard(
     }
 }*/
 
-fn cnv_literal_exclusions(
-    exclusions: &Option<Vec<ast::literal_exclusion::LiteralExclusion>>,
-) -> CResult<Option<Vec<ir::exclusion::LiteralExclusion>>> {
+fn cnv_literal_exclusions(exclusions: &Option<Vec<ASTLiteralExclusion>>) -> CResult<Option<Vec<IRLiteralExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1284,9 +1288,7 @@ fn cnv_literal_exclusions(
     }
 }
 
-fn cnv_iri_exclusions(
-    exclusions: &Option<Vec<ast::iri_exclusion::IriExclusion>>,
-) -> CResult<Option<Vec<ir::exclusion::IriExclusion>>> {
+fn cnv_iri_exclusions(exclusions: &Option<Vec<IriExclusion>>) -> CResult<Option<Vec<IRIriExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1300,9 +1302,7 @@ fn cnv_iri_exclusions(
     }
 }
 
-fn cnv_lang_exclusions(
-    exclusions: &Option<Vec<ast::language_exclusion::LanguageExclusion>>,
-) -> CResult<Option<Vec<ir::exclusion::LanguageExclusion>>> {
+fn cnv_lang_exclusions(exclusions: &Option<Vec<ASTLanguageExclusion>>) -> CResult<Option<Vec<IRLanguageExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1319,7 +1319,7 @@ fn cnv_lang_exclusions(
 /*
 fn cnv_string_or_literal_exclusions(
     exclusions: &Option<Vec<ast::StringOrLiteralExclusion>>,
-) -> CResult<Option<Vec<crate::ir::value_set_value::StringOrLiteralExclusion>>> {
+) -> CResult<Option<Vec<ir::value_set_value::StringOrLiteralExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1334,7 +1334,7 @@ fn cnv_string_or_literal_exclusions(
 }*/
 
 /*
-fn cnv_string_or_literalstem(sl: &ast::StringOrLiteralStemWrapper) -> CResult<StringOrLiteralStem> {
+fn cnv_string_or_literalstem(sl: &ASTStringOrLiteralStemWrapper) -> CResult<StringOrLiteralStem> {
     match sl.inner() {
         ast::StringOrLiteralStem::String(s) => Ok(StringOrLiteralStem::String(s.to_string())),
         ast::StringOrLiteralStem::LiteralStem { stem } => Ok(StringOrLiteralStem::LiteralStem {
@@ -1343,42 +1343,30 @@ fn cnv_string_or_literalstem(sl: &ast::StringOrLiteralStemWrapper) -> CResult<St
     }
 }*/
 
-fn cnv_literal_exclusion(
-    le: &ast::literal_exclusion::LiteralExclusion,
-) -> CResult<crate::ir::exclusion::LiteralExclusion> {
+fn cnv_literal_exclusion(le: &ASTLiteralExclusion) -> CResult<IRLiteralExclusion> {
     match le {
-        ast::literal_exclusion::LiteralExclusion::Literal(s) => {
-            Ok(crate::ir::exclusion::LiteralExclusion::Literal(s.to_string()))
+        ASTLiteralExclusion::Literal(s) => Ok(IRLiteralExclusion::Literal(s.to_string())),
+        ASTLiteralExclusion::LiteralStem(s) => Ok(IRLiteralExclusion::LiteralStem(s.to_string())),
+    }
+}
+
+fn cnv_iri_exclusion(le: &IriExclusion) -> CResult<IRIriExclusion> {
+    match le {
+        IriExclusion::Iri(s) => {
+            let iri_s = iri_ref2iri_s(s);
+            Ok(IRIriExclusion::Iri(iri_s))
         },
-        ast::literal_exclusion::LiteralExclusion::LiteralStem(s) => {
-            Ok(crate::ir::exclusion::LiteralExclusion::LiteralStem(s.to_string()))
+        IriExclusion::IriStem(s) => {
+            let iri_s = iri_ref2iri_s(s);
+            Ok(IRIriExclusion::IriStem(iri_s))
         },
     }
 }
 
-fn cnv_iri_exclusion(le: &IriExclusion) -> CResult<crate::ir::exclusion::IriExclusion> {
+fn cnv_language_exclusion(le: &ASTLanguageExclusion) -> CResult<IRLanguageExclusion> {
     match le {
-        ast::iri_exclusion::IriExclusion::Iri(s) => {
-            let iri_s = iri_ref2iri_s(s);
-            Ok(crate::ir::exclusion::IriExclusion::Iri(iri_s))
-        },
-        ast::iri_exclusion::IriExclusion::IriStem(s) => {
-            let iri_s = iri_ref2iri_s(s);
-            Ok(crate::ir::exclusion::IriExclusion::IriStem(iri_s))
-        },
-    }
-}
-
-fn cnv_language_exclusion(
-    le: &ast::language_exclusion::LanguageExclusion,
-) -> CResult<crate::ir::exclusion::LanguageExclusion> {
-    match le {
-        ast::language_exclusion::LanguageExclusion::Language(s) => {
-            Ok(crate::ir::exclusion::LanguageExclusion::Language(s.clone()))
-        },
-        ast::language_exclusion::LanguageExclusion::LanguageStem(s) => {
-            Ok(crate::ir::exclusion::LanguageExclusion::LanguageStem(s.clone()))
-        },
+        ASTLanguageExclusion::Language(s) => Ok(IRLanguageExclusion::Language(s.clone())),
+        ASTLanguageExclusion::LanguageStem(s) => Ok(IRLanguageExclusion::LanguageStem(s.clone())),
     }
 }
 

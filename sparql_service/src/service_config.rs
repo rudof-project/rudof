@@ -18,6 +18,7 @@ impl ServiceConfig {
         }
     }
 
+    #[must_use]
     pub fn with_base(mut self, iri: Option<IriS>) -> Self {
         self.base = iri;
         self
@@ -31,7 +32,6 @@ impl ServiceConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
 #[rustfmt::skip]
 impl ServiceConfig {
     #[inline] fn default_iri() -> Option<IriS> { None }
@@ -49,6 +49,7 @@ impl TomlConfig for ServiceConfig {}
 mod tests {
     use super::ServiceConfig;
     use rudof_config::TomlConfig;
+    use rudof_iri::IriS;
 
     #[test]
     fn defaults() {
@@ -58,12 +59,12 @@ mod tests {
     #[test]
     fn partial_toml_fills_remaining_defaults() {
         let c = ServiceConfig::from_toml_str(r#"base_iri = "http://ex/""#).unwrap();
-        assert_eq!(c.base().map(|i| i.as_str()), Some("http://ex/"));
+        assert_eq!(c.base().map(IriS::as_str), Some("http://ex/"));
     }
 
     #[test]
     fn toml_round_trip() {
-        let c = ServiceConfig::new().with_base(Some(rudof_iri::IriS::new_unchecked("http://ex/")));
+        let c = ServiceConfig::new().with_base(Some(IriS::new_unchecked("http://ex/")));
         let s = c.to_toml_string().unwrap();
         let d = ServiceConfig::from_toml_str(&s).unwrap();
         assert_eq!(c, d);

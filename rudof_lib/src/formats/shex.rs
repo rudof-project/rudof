@@ -91,7 +91,7 @@ impl TryFrom<ShExFormat> for RDFFormat {
             ShExFormat::NQuads => Ok(RDFFormat::NQuads),
             other => Err(ShExError::FailedSerializingShExSchema {
                 format: other.to_string(),
-                error: "not an RDF serialization format".to_string(),
+                error: "not an RDF serialization format".to_owned(),
             }),
         }
     }
@@ -142,7 +142,7 @@ impl FromStr for ShExFormat {
             "html" => Ok(ShExFormat::Html),
             "binary" => Ok(ShExFormat::Binary),
             other => Err(ShExError::UnsupportedShExFormat {
-                format: other.to_string(),
+                format: other.to_owned(),
             }),
         }
     }
@@ -151,17 +151,14 @@ impl FromStr for ShExFormat {
 impl MimeType for ShExFormat {
     fn mime_type(&self) -> &'static str {
         match self {
-            ShExFormat::Internal => "text/turtle",
-            ShExFormat::Simple => "text/turtle",
             ShExFormat::ShExC => "text/shex",
-            ShExFormat::ShExJ => "application/json",
-            ShExFormat::Turtle => "text/turtle",
+            ShExFormat::ShExJ | ShExFormat::Json => "application/json",
+            ShExFormat::Internal | ShExFormat::Simple | ShExFormat::Turtle => "text/turtle",
             ShExFormat::NTriples => "application/n-triples",
             ShExFormat::RdfXml => "application/rdf+xml",
             ShExFormat::TriG => "application/trig",
             ShExFormat::N3 => "text/n3",
             ShExFormat::NQuads => "application/n-quads",
-            ShExFormat::Json => "application/json",
             ShExFormat::JsonLd => "application/ld+json",
             ShExFormat::PlantUML => "text/plain",
             ShExFormat::Svg => "image/svg+xml",

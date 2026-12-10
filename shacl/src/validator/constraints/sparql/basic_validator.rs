@@ -76,9 +76,9 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
 
         for (focus_node, _) in value_nodes.iter() {
             // Bind ?this via a VALUES clause and inject it in the WHERE block
-            let values_clause = format!("VALUES ?this {{ {} }}", focus_node);
+            let values_clause = format!("VALUES ?this {{ {focus_node} }}");
             let query_body = inject_values_into_where(&select_with_path, &values_clause);
-            let full_query = format!("{}{}", prefix_header, query_body);
+            let full_query = format!("{prefix_header}{query_body}");
 
             let solutions = store
                 .query_select(&full_query)
@@ -92,7 +92,7 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
                         RDF::term_as_object(failure_term)
                 {
                     return Err(ValidationError::QueryError(
-                        "SPARQL constraint produced a failure".to_string(),
+                        "SPARQL constraint produced a failure".to_owned(),
                     ));
                 }
 

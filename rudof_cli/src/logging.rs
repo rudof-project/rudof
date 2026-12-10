@@ -99,7 +99,7 @@ fn build_filter(directives: &str) -> Result<EnvFilter, ParseError> {
 /// Must be called at most once per process (a second call is a no-op:
 /// `tracing`'s global default subscriber can only be installed once).
 pub fn init() {
-    let requested = std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string());
+    let requested = std::env::var("RUST_LOG").unwrap_or_else(|_| "info".to_owned());
     let env_filter =
         build_filter(&requested).unwrap_or_else(|_| EnvFilter::try_new("info").expect("\"info\" is always valid"));
 

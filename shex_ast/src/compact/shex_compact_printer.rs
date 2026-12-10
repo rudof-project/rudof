@@ -14,7 +14,11 @@ use pretty::{Arena, DocAllocator, DocBuilder, RefDoc};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang, NumericLiteral};
 use rust_decimal::Decimal;
-use std::{borrow::Cow, io, marker::PhantomData};
+use std::{
+    borrow::Cow,
+    io::{self, Write},
+    marker::PhantomData,
+};
 use tracing::trace;
 
 use crate::compact::compact_printer::is_bare_numeric;
@@ -64,31 +68,37 @@ impl ShExFormatter {
         self.localname_color
     }
 
+    #[must_use]
     pub fn with_keyword_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.keyword_color = color;
         self
     }
+    #[must_use]
     pub fn with_prefix_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.prefix_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_semicolon_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.semicolon_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_string_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.string_color = color;
         self
     }
 
+    #[must_use]
     pub fn with_localname_color(mut self, color: Option<Color>) -> ShExFormatter {
         self.localname_color = color;
         self
     }
 
     /// Changes the formatter to avoid showing colors
+    #[must_use]
     pub fn without_colors(self) -> ShExFormatter {
         self.with_keyword_color(None)
             .with_localname_color(None)
@@ -108,7 +118,7 @@ impl ShExFormatter {
         printer.pretty_print()
     }
 
-    pub fn write_schema<W: std::io::Write>(&self, schema: &Schema, writer: &mut W) -> Result<(), std::io::Error> {
+    pub fn write_schema<W: Write>(&self, schema: &Schema, writer: &mut W) -> Result<(), io::Error> {
         let arena = Arena::<()>::new();
         let mut printer = ShExCompactPrinter::new(schema, &arena);
         printer = printer.with_keyword_color(self.keyword_color);
@@ -209,7 +219,7 @@ where
     }
 
     /// Writes a ShEx schema to a `std::io::Write` object
-    pub fn pretty_print_write<W: io::Write>(&self, writer: &mut W) -> Result<(), std::io::Error> {
+    pub fn pretty_print_write<W: Write>(&self, writer: &mut W) -> Result<(), io::Error> {
         let doc = self.pp_schema();
         doc.render(self.width, writer)
     }
@@ -568,11 +578,10 @@ where
 
     fn pp_cardinality(&self, min: &Option<i32>, max: &Option<i32>) -> DocBuilder<'a, Arena<'a, A>, A> {
         match (min, max) {
-            (Some(1), Some(1)) => self.doc.nil(),
+            (Some(1), Some(1)) | (None, None) => self.doc.nil(),
             (Some(0), Some(1)) => self.doc.space().append(self.doc.text("?")),
-            (Some(0), Some(-1)) => self.doc.space().append(self.doc.text("*")),
-            (Some(1), Some(-1)) => self.doc.space().append(self.doc.text("+")),
-            (Some(1), None) => self.doc.space().append(self.doc.text("+")),
+            (Some(0) | None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
+            (Some(1), Some(-1) | None) => self.doc.space().append(self.doc.text("+")),
             (Some(m), Some(n)) => self
                 .doc
                 .space()
@@ -587,14 +596,12 @@ where
                 .append(self.doc.text("{"))
                 .append(self.doc.text(m.to_string()))
                 .append(self.doc.text(",}")),
-            (None, Some(-1)) => self.doc.space().append(self.doc.text("*")),
             (None, Some(n)) => self
                 .doc
                 .space()
                 .append(self.doc.text("{,"))
                 .append(self.doc.text(n.to_string()))
                 .append(self.doc.text("}")),
-            (None, None) => self.doc.nil(),
         }
     }
 
@@ -775,7 +782,7 @@ where
     fn pp_pattern(&self, pattern: &Pattern) -> DocBuilder<'a, Arena<'a, A>, A> {
         let flags = match &pattern.flags {
             Some(flags) => flags.clone(),
-            None => "".to_string(),
+            None => "".to_owned(),
         };
         // '/' terminates the ShExC regexp literal, so any literal '/' in the
         // pattern (already unescaped by the parser, since it has no other
@@ -1018,7 +1025,7 @@ where
         U: Into<Cow<'a, str>>,
     {
         if let Some(color) = self.keyword_color {
-            let data: Cow<str> = s.into();
+            let data: Cow<'_, str> = s.into();
             let s: String = match data {
                 Cow::Owned(t) => t,
                 Cow::Borrowed(t) => t.into(),
@@ -1134,11 +1141,8 @@ where
         use pretty::Doc::*;
         match &**d {
             Nil => true,
-            FlatAlt(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Group(t) => Self::is_empty_ref(t),
-            Nest(_, t) => Self::is_empty_ref(t),
-            Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Annotated(_, t) => Self::is_empty_ref(t),
+            FlatAlt(t1, t2) | Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
+            Group(t) | Nest(_, t) | Annotated(_, t) => Self::is_empty_ref(t),
             _ => false,
         }
     }
@@ -1147,11 +1151,8 @@ where
         use pretty::Doc::*;
         match &**rd {
             Nil => true,
-            FlatAlt(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Group(t) => Self::is_empty_ref(t),
-            Nest(_, t) => Self::is_empty_ref(t),
-            Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
-            Annotated(_, t) => Self::is_empty_ref(t),
+            FlatAlt(t1, t2) | Union(t1, t2) => Self::is_empty_ref(t1) && Self::is_empty_ref(t2),
+            Group(t) | Nest(_, t) | Annotated(_, t) => Self::is_empty_ref(t),
             _ => false,
         }
     }

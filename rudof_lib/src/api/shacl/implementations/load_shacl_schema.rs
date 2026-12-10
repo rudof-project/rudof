@@ -138,16 +138,16 @@ fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {
         ShaclParser::new(rdf_data.clone())
             .parse()
             .map_err(|error| ShaclError::FailedParsingShaclSchema {
-                source_name: "loaded RDF data".to_string(),
-                format: "loaded RDF data format".to_string(),
+                source_name: "loaded RDF data".to_owned(),
+                format: "loaded RDF data format".to_owned(),
                 error: error.to_string(),
             })?;
 
     rudof.shacl_shapes = Some(
         IRSchema::compile_with_recursion(&shacl_schema, recursion_semantics).map_err(|e: IRError| {
             ShaclError::FailedParsingShaclSchema {
-                source_name: "loaded RDF data".to_string(),
-                format: "loaded RDF data format".to_string(),
+                source_name: "loaded RDF data".to_owned(),
+                format: "loaded RDF data format".to_owned(),
                 error: e.to_string(),
             }
         })?,

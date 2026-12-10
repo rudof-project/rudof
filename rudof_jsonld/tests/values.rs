@@ -17,26 +17,31 @@ fn assert_isomorphic(actual: &OxigraphInMemory, turtle: &str) {
     );
 }
 
-#[test]
-fn a_script_type_can_have_parameters() {
-    let html = r##"<script type="application/ld+json; charset=utf-8">
-      {"@id": "#a", "http://example.org/name": "A"}</script>"##;
-    let graph = JsonLdHtmlParser::new(BASE).unwrap().parse(html).unwrap();
-    assert_isomorphic(&graph, r#"<#a> <http://example.org/name> "A" ."#);
-}
+#[cfg(test)]
+mod test {
+    use super::*;
 
-#[test]
-fn parse_into_keeps_the_blank_nodes_of_each_document_apart() {
-    let parser = JsonLdHtmlParser::new(BASE).unwrap();
-    let mut graph = OxigraphInMemory::empty();
-    for name in ["A", "B"] {
-        let html = format!(
-            r#"<script type="application/ld+json">{{"@id": "_:x", "http://example.org/name": "{name}"}}</script>"#
-        );
-        parser.parse_into(&html, &mut graph).unwrap();
+    #[test]
+    fn a_script_type_can_have_parameters() {
+        let html = r##"<script type="application/ld+json; charset=utf-8">
+          {"@id": "#a", "http://example.org/name": "A"}</script>"##;
+        let graph = JsonLdHtmlParser::new(BASE).unwrap().parse(html).unwrap();
+        assert_isomorphic(&graph, r#"<#a> <http://example.org/name> "A" ."#);
     }
-    assert_isomorphic(
-        &graph,
-        r#"_:a <http://example.org/name> "A" . _:b <http://example.org/name> "B" ."#,
-    );
+
+    #[test]
+    fn parse_into_keeps_the_blank_nodes_of_each_document_apart() {
+        let parser = JsonLdHtmlParser::new(BASE).unwrap();
+        let mut graph = OxigraphInMemory::empty();
+        for name in ["A", "B"] {
+            let html = format!(
+                r#"<script type="application/ld+json">{{"@id": "_:x", "http://example.org/name": "{name}"}}</script>"#
+            );
+            parser.parse_into(&html, &mut graph).unwrap();
+        }
+        assert_isomorphic(
+            &graph,
+            r#"_:a <http://example.org/name> "A" . _:b <http://example.org/name> "B" ."#,
+        );
+    }
 }

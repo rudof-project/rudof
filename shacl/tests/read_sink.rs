@@ -58,94 +58,99 @@ fn graph_validation() -> GraphValidation {
     Graph::from(data()).into()
 }
 
-#[test]
-fn records_the_triples_a_property_shape_reads() {
-    let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
-    let (sink, config) = sink();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let report = graph_validation()
-        .validate(&schema, &ShaclValidationMode::Native, &config)
-        .unwrap();
+    #[test]
+    fn records_the_triples_a_property_shape_reads() {
+        let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
+        let (sink, config) = sink();
 
-    assert!(report.conforms());
-    assert_eq!(kept(&sink), BTreeSet::from([ex("<:alice> <:name> \"Alice\"")]));
-}
+        let report = graph_validation()
+            .validate(&schema, &ShaclValidationMode::Native, &config)
+            .unwrap();
 
-#[test]
-fn records_the_type_triples_behind_a_target_class() {
-    let schema = shapes(":S sh:targetClass :Person ; sh:property [ sh:path :age ; sh:minCount 1 ] .");
-    let (sink, config) = sink();
+        assert!(report.conforms());
+        assert_eq!(kept(&sink), BTreeSet::from([ex("<:alice> <:name> \"Alice\"")]));
+    }
 
-    graph_validation()
-        .validate(&schema, &ShaclValidationMode::Native, &config)
-        .unwrap();
+    #[test]
+    fn records_the_type_triples_behind_a_target_class() {
+        let schema = shapes(":S sh:targetClass :Person ; sh:property [ sh:path :age ; sh:minCount 1 ] .");
+        let (sink, config) = sink();
 
-    let kept = kept(&sink);
-    assert!(
-        kept.contains(&ex(
-            "<:alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <:Person>"
-        )),
-        "{kept:?}"
-    );
-    assert!(
-        kept.contains(&ex(
-            "<:alice> <:age> \"30\"^^<http://www.w3.org/2001/XMLSchema#integer>"
-        )),
-        "{kept:?}"
-    );
-    assert!(!kept.iter().any(|t| t.contains("bob")), "{kept:?}");
-}
+        graph_validation()
+            .validate(&schema, &ShaclValidationMode::Native, &config)
+            .unwrap();
 
-#[test]
-fn records_nothing_once_the_validation_is_over() {
-    let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
-    let (sink, config) = sink();
-    let mut validation = graph_validation();
+        let kept = kept(&sink);
+        assert!(
+            kept.contains(&ex(
+                "<:alice> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <:Person>"
+            )),
+            "{kept:?}"
+        );
+        assert!(
+            kept.contains(&ex(
+                "<:alice> <:age> \"30\"^^<http://www.w3.org/2001/XMLSchema#integer>"
+            )),
+            "{kept:?}"
+        );
+        assert!(!kept.iter().any(|t| t.contains("bob")), "{kept:?}");
+    }
 
-    validation
-        .validate(&schema, &ShaclValidationMode::Native, &config)
-        .unwrap();
-    validation
-        .validate(&schema, &ShaclValidationMode::Native, &ShaclConfig::default())
-        .unwrap();
+    #[test]
+    fn records_nothing_once_the_validation_is_over() {
+        let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
+        let (sink, config) = sink();
+        let mut validation = graph_validation();
 
-    assert_eq!(sink.lock().unwrap().report().triples, 1);
-}
+        validation
+            .validate(&schema, &ShaclValidationMode::Native, &config)
+            .unwrap();
+        validation
+            .validate(&schema, &ShaclValidationMode::Native, &ShaclConfig::default())
+            .unwrap();
 
-#[test]
-fn does_not_record_the_data_fetched_in_advance() {
-    let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
-    let (sink, config) = sink();
-    let config = config.with_fetch_strategy(FetchStrategy::ByShape);
+        assert_eq!(sink.lock().unwrap().report().triples, 1);
+    }
 
-    CachedDataValidation::new(data())
-        .validate(&schema, &ShaclValidationMode::Native, &config)
-        .unwrap();
+    #[test]
+    fn does_not_record_the_data_fetched_in_advance() {
+        let schema = shapes(":S sh:targetNode :alice ; sh:property [ sh:path :name ; sh:minCount 1 ] .");
+        let (sink, config) = sink();
+        let config = config.with_fetch_strategy(FetchStrategy::ByShape);
 
-    assert_eq!(kept(&sink), BTreeSet::from([ex("<:alice> <:name> \"Alice\"")]));
-}
+        CachedDataValidation::new(data())
+            .validate(&schema, &ShaclValidationMode::Native, &config)
+            .unwrap();
 
-#[test]
-fn a_read_sink_needs_the_native_engine() {
-    let schema = shapes(":S sh:targetNode :alice .");
-    let (_, config) = sink();
+        assert_eq!(kept(&sink), BTreeSet::from([ex("<:alice> <:name> \"Alice\"")]));
+    }
 
-    let error = graph_validation()
-        .validate(&schema, &ShaclValidationMode::Sparql, &config)
-        .unwrap_err();
+    #[test]
+    fn a_read_sink_needs_the_native_engine() {
+        let schema = shapes(":S sh:targetNode :alice .");
+        let (_, config) = sink();
 
-    assert!(error.to_string().contains("native engine"), "{error}");
-}
+        let error = graph_validation()
+            .validate(&schema, &ShaclValidationMode::Sparql, &config)
+            .unwrap_err();
 
-#[test]
-fn a_processor_that_cannot_record_refuses_the_sink() {
-    let schema = shapes(":S sh:targetNode :alice .");
-    let (_, config) = sink();
-    let mut validation: DataValidation = data().into();
+        assert!(error.to_string().contains("native engine"), "{error}");
+    }
 
-    let error = validation
-        .validate(&schema, &ShaclValidationMode::Native, &config)
-        .unwrap_err();
+    #[test]
+    fn a_processor_that_cannot_record_refuses_the_sink() {
+        let schema = shapes(":S sh:targetNode :alice .");
+        let (_, config) = sink();
+        let mut validation: DataValidation = data().into();
 
-    assert!(error.to_string().contains("no read sink"), "{error}");
+        let error = validation
+            .validate(&schema, &ShaclValidationMode::Native, &config)
+            .unwrap_err();
+
+        assert!(error.to_string().contains("no read sink"), "{error}");
+    }
 }

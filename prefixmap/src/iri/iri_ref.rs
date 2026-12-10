@@ -125,7 +125,7 @@ impl From<IriS> for IriRef {
 impl From<IriRef> for String {
     fn from(iri_ref: IriRef) -> String {
         match iri_ref {
-            IriRef::Iri(i) => i.as_str().to_string(),
+            IriRef::Iri(i) => i.as_str().to_owned(),
             IriRef::Prefixed { prefix, local } => format!("{prefix}:{local}"),
         }
     }

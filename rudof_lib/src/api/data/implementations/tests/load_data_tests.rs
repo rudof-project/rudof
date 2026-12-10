@@ -41,10 +41,7 @@ fn test_load_data_rdf_success() {
     assert!(serialized.contains("ex:alice"));
     assert!(serialized.contains("ex:Person"));
 
-    println!(
-        "\n===== test_load_data_rdf_success =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_rdf_success =====\n{serialized}============================================");
 }
 
 #[test]
@@ -140,10 +137,7 @@ fn test_load_data_rdf_merge() {
     assert!(serialized.contains("ex:a"));
     assert!(serialized.contains("ex:b"));
 
-    println!(
-        "\n===== test_load_data_rdf_merge =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_rdf_merge =====\n{serialized}============================================");
 }
 
 #[test]
@@ -185,10 +179,7 @@ fn test_load_data_rdf_replace() {
     assert!(!serialized.contains("ex:a"));
     assert!(serialized.contains("ex:b"));
 
-    println!(
-        "\n===== test_load_data_rdf_replace =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_rdf_replace =====\n{serialized}============================================");
 }
 
 #[test]
@@ -245,10 +236,7 @@ fn test_load_data_pg_success() {
     assert!(serialized.contains("Alice"));
     assert!(serialized.contains("Robert"));
 
-    println!(
-        "\n===== test_load_data_pg_success =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_pg_success =====\n{serialized}============================================");
 }
 
 #[cfg(feature = "pgschema")]
@@ -291,10 +279,7 @@ fn test_load_data_pg_merge() {
     assert!(serialized.contains("alice"));
     assert!(serialized.contains("bob"));
 
-    println!(
-        "\n===== test_load_data_pg_merge =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_pg_merge =====\n{serialized}============================================");
 }
 
 #[cfg(feature = "pgschema")]
@@ -337,10 +322,7 @@ fn test_load_data_pg_replace() {
     assert!(!serialized.contains("alice"));
     assert!(serialized.contains("bob"));
 
-    println!(
-        "\n===== test_load_data_pg_replace =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_load_data_pg_replace =====\n{serialized}============================================");
 }
 
 #[cfg(feature = "pgschema")]

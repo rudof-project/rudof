@@ -74,13 +74,13 @@ fn mk_error(kind: ErrorKind, message: &'static str, cause: Option<String>, conte
                 }
             },
             other => {
-                map.insert("context".to_string(), other);
+                map.insert("context".to_owned(), other);
             },
         }
     }
 
     if let Some(c) = cause {
-        map.insert("cause".to_string(), json!(c));
+        map.insert("cause".to_owned(), json!(c));
     }
 
     match kind {

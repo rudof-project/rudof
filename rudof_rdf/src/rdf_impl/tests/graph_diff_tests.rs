@@ -7,10 +7,10 @@
 //! checked with the graphs swapped.
 
 use crate::rdf_core::RDFFormat;
-use crate::rdf_impl::{DiffOptions, GraphDiff, GraphRelation, OxigraphInMemory, ReaderMode, SubgraphMode};
+use crate::rdf_impl::{self, DiffOptions, GraphDiff, GraphRelation, OxigraphInMemory, ReaderMode, SubgraphMode};
 use GraphRelation::*;
 use SubgraphMode::{Entailment, Homomorphic, Injective};
-use oxrdf::{BlankNode, Term, Triple};
+use oxrdf::{BlankNode, NamedNode, Term, Triple};
 use std::collections::BTreeSet;
 
 const PREFIXES: &str = r#"
@@ -33,7 +33,7 @@ fn strings(ts: &[Triple]) -> BTreeSet<String> {
 }
 
 const DEFAULT: DiffOptions = DiffOptions {
-    exact_search_limit: crate::rdf_impl::DEFAULT_EXACT_SEARCH_LIMIT,
+    exact_search_limit: rdf_impl::DEFAULT_EXACT_SEARCH_LIMIT,
 };
 const HEURISTIC: DiffOptions = DiffOptions { exact_search_limit: 0 };
 
@@ -86,7 +86,7 @@ fn bnode(label: &str) -> BlankNode {
 }
 
 fn iri(local: &str) -> Term {
-    oxrdf::NamedNode::new_unchecked(format!("http://example.org/{local}")).into()
+    NamedNode::new_unchecked(format!("http://example.org/{local}")).into()
 }
 
 // ---------------------------------------------------------------------------
@@ -432,7 +432,7 @@ mod properties {
     use crate::rdf_impl::tests::graph_comparison_tests::properties::{
         EX, IDENTITY, RawTriple, build, permutation, raw_triples,
     };
-    use oxrdf::{Graph, NamedNode, NamedOrBlankNode};
+    use oxrdf::{Graph, NamedNode, NamedOrBlankNode, TripleRef};
     use proptest::prelude::*;
     use std::collections::{HashMap, HashSet};
 
@@ -467,7 +467,7 @@ mod properties {
     }
 
     fn owned(g: &Graph) -> Vec<Triple> {
-        g.iter().map(|t| t.into_owned()).collect()
+        g.iter().map(TripleRef::into_owned).collect()
     }
 
     /// Checks that `m`, from `source` into `target`, gives the lists: the triples of
@@ -670,7 +670,7 @@ mod properties {
         fn near_miss_diffs_are_sound(
             raw in raw_triples(),
             perm in permutation(),
-            extra in (0u8..8, 0u8..2, 0u8..8, Just(false), Just(0u8), Just(0u8)),
+            extra in (0_u8..8, 0_u8..2, 0_u8..8, Just(false), Just(0_u8), Just(0_u8)),
         ) {
             let g1 = build(&raw, "a", &IDENTITY);
             let mut raw2: Vec<RawTriple> = raw.clone();
@@ -696,7 +696,7 @@ mod properties {
 
         /// Adding one triple to a renamed copy shows exactly that triple
         #[test]
-        fn one_added_triple_is_the_whole_diff(raw in raw_triples(), perm in permutation(), s in 0u8..3, o in 0u8..3) {
+        fn one_added_triple_is_the_whole_diff(raw in raw_triples(), perm in permutation(), s in 0_u8..3, o in 0_u8..3) {
             let g1 = build(&raw, "a", &IDENTITY);
             let mut g2 = build(&raw, "b", &perm);
             let extra = Triple::new(

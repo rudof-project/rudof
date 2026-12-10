@@ -42,7 +42,7 @@ impl MicrodataParser {
     /// `base` must be an absolute IRI.
     pub fn new(base: &str) -> Result<Self, MicrodataError> {
         let base = IriS::new(base).map_err(|e| MicrodataError::InvalidBase {
-            base: base.to_string(),
+            base: base.to_owned(),
             error: e.to_string(),
         })?;
         Ok(Self::with_base(base))
@@ -57,6 +57,7 @@ impl MicrodataParser {
     }
 
     /// Replaces the vocabulary registry.
+    #[must_use]
     pub fn with_registry(mut self, registry: Registry) -> Self {
         self.registry = registry;
         self

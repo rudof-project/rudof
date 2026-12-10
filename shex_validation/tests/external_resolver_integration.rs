@@ -48,26 +48,31 @@ fn validate(focus: &str, config: ValidatorConfig) -> bool {
     result.get_info(&node, &shape).expect("status").is_conformant()
 }
 
-#[test]
-fn default_config_rejects_external_shape() {
-    // No SchemaExternalResolver registered → RejectAllExternalResolver answers
-    // NonConformant for every EXTERNAL. The focus node has the expected `<p2>`
-    // edge but the validator never gets to check it.
-    assert!(!validate("http://a.example/n2", ValidatorConfig::default()));
-    assert!(!validate("http://a.example/n1", ValidatorConfig::default()));
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn schema_resolver_substitutes_and_validates() {
-    let base = IriS::new_unchecked("http://a.example/");
-    let externs_ast = ShExParser::parse(EXTERNS, Some(base.clone()), &base).expect("parse externs");
-    let resolver = SchemaExternalResolver::from_schema("test-externs", externs_ast);
+    #[test]
+    fn default_config_rejects_external_shape() {
+        // No SchemaExternalResolver registered → RejectAllExternalResolver answers
+        // NonConformant for every EXTERNAL. The focus node has the expected `<p2>`
+        // edge but the validator never gets to check it.
+        assert!(!validate("http://a.example/n2", ValidatorConfig::default()));
+        assert!(!validate("http://a.example/n1", ValidatorConfig::default()));
+    }
 
-    let config_with_externs = || ValidatorConfig::default().with_external_resolver(resolver.clone());
+    #[test]
+    fn schema_resolver_substitutes_and_validates() {
+        let base = IriS::new_unchecked("http://a.example/");
+        let externs_ast = ShExParser::parse(EXTERNS, Some(base.clone()), &base).expect("parse externs");
+        let resolver = SchemaExternalResolver::from_schema("test-externs", externs_ast);
 
-    // n2 has <p2> "X" → conforms to <Sext> { <p2> . }
-    assert!(validate("http://a.example/n2", config_with_externs()));
+        let config_with_externs = || ValidatorConfig::default().with_external_resolver(resolver.clone());
 
-    // n1 has no <p2> → does not conform
-    assert!(!validate("http://a.example/n1", config_with_externs()));
+        // n2 has <p2> "X" → conforms to <Sext> { <p2> . }
+        assert!(validate("http://a.example/n2", config_with_externs()));
+
+        // n1 has no <p2> → does not conform
+        assert!(!validate("http://a.example/n1", config_with_externs()));
+    }
 }

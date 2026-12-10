@@ -67,10 +67,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     assert!(serialized.contains("Person") || serialized.contains(":Person"));
     assert!(serialized.contains("schema:name") || serialized.contains("name"));
 
-    println!(
-        "\n===== test_convert_shex_to_shex =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_convert_shex_to_shex =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -106,10 +103,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
             || serialized.to_uppercase().contains("CONSTRUCT")
     );
 
-    println!(
-        "\n===== test_convert_shex_to_sparql =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_convert_shex_to_sparql =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -142,8 +136,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     assert!(serialized.contains("@startuml") || serialized.contains("class") || !serialized.is_empty());
 
     println!(
-        "\n===== test_convert_shex_to_uml_plantuml =====\n{}\n============================================",
-        serialized
+        "\n===== test_convert_shex_to_uml_plantuml =====\n{serialized}\n============================================"
     );
 }
 
@@ -179,10 +172,7 @@ ex:PersonShape a sh:NodeShape ;
 
     assert!(serialized.contains("PersonShape") || serialized.contains("NodeShape"));
 
-    println!(
-        "\n===== test_convert_shacl_to_shacl =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_convert_shacl_to_shacl =====\n{serialized}\n============================================");
 }
 
 #[cfg(feature = "dctap")]
@@ -212,10 +202,7 @@ fn test_convert_dctap_to_uml() {
     // PlantUML output should contain class definitions or diagram markers
     assert!(!serialized.is_empty());
 
-    println!(
-        "\n===== test_convert_dctap_to_uml =====\n{}\n============================================",
-        serialized
-    );
+    println!("\n===== test_convert_dctap_to_uml =====\n{serialized}\n============================================");
 }
 
 #[test]
@@ -265,7 +252,6 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     assert!(serialized.contains("Person"));
 
     println!(
-        "\n===== test_convert_with_shape_filter =====\n{}\n============================================",
-        serialized
+        "\n===== test_convert_with_shape_filter =====\n{serialized}\n============================================"
     );
 }

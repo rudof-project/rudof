@@ -52,13 +52,13 @@ mod run {
             walker
                 .validate_entries()?
                 .into_iter()
-                .map(as_entry(suite.to_string(), Kind::Validate)),
+                .map(as_entry(suite.to_owned(), Kind::Validate)),
         );
         out.extend(
             walker
                 .node_expr_entries()?
                 .into_iter()
-                .map(as_entry(suite.to_string(), Kind::NodeExpr)),
+                .map(as_entry(suite.to_owned(), Kind::NodeExpr)),
         );
 
         Ok(out)
@@ -83,7 +83,7 @@ mod run {
         let previous = IgnoredList::load(path)?;
 
         let mut ignored = Vec::new();
-        let (mut added, mut removed) = (0usize, 0usize);
+        let (mut added, mut removed) = (0_usize, 0_usize);
 
         for entry in entries {
             match run_entry(entry) {
@@ -98,7 +98,7 @@ mod run {
                     }
                     ignored.push(IgnoredEntry {
                         test: entry.name.clone(),
-                        reason: previous.reason_for(&entry.name).map(str::to_string),
+                        reason: previous.reason_for(&entry.name).map(str::to_owned),
                         issue: None,
                     });
                 },
@@ -129,12 +129,11 @@ mod run {
             .map(|entry| {
                 let is_known = ignored.is_ignored(&entry.name);
                 Trial::test(entry.name.clone(), move || match (is_known, run_entry(&entry)) {
-                    (true, TestOutcome::Failed(_)) => Ok(()),
                     (true, TestOutcome::Passed) => Err(Failed::from(
                         "listed in tests/ignored.toml as failing but it now passes; remove the entry",
                     )),
                     (false, TestOutcome::Failed(message)) => Err(Failed::from(message)),
-                    (false, TestOutcome::Passed) => Ok(()),
+                    (true, TestOutcome::Failed(_)) | (false, TestOutcome::Passed) => Ok(()),
                 })
             })
             .collect();

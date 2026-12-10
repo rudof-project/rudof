@@ -44,8 +44,5 @@ fn test_load_service_description() {
     assert!(result.contains("http://www.w3.org/ns/entailment/"));
     assert!(result.contains("SPARQL11Query"));
 
-    println!(
-        "\n===== test_load_service_description =====\n{}============================================",
-        result
-    );
+    println!("\n===== test_load_service_description =====\n{result}============================================");
 }

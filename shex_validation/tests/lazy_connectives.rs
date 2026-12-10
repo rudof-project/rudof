@@ -89,32 +89,37 @@ fn validate(node: &str, shape: &str) -> (bool, Vec<String>) {
     (conforms, nodes)
 }
 
-#[test]
-fn or_stops_at_the_first_branch_that_passes() {
-    let (conforms, nodes) = validate("q42", "Person");
-    assert!(conforms);
-    // :q5 matches [ :q5 ] on its own: none of its superclasses is visited.
-    let superclasses: Vec<_> = nodes.iter().filter(|n| n.contains("/s")).collect();
-    assert!(superclasses.is_empty(), "superclasses were proved: {nodes:?}");
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn or_still_follows_the_second_branch_when_the_first_fails() {
-    let (conforms, _) = validate("alice", "Person");
-    assert!(conforms, ":alice is an instance of a subclass of a subclass of :q5");
-}
+    #[test]
+    fn or_stops_at_the_first_branch_that_passes() {
+        let (conforms, nodes) = validate("q42", "Person");
+        assert!(conforms);
+        // :q5 matches [ :q5 ] on its own: none of its superclasses is visited.
+        let superclasses: Vec<_> = nodes.iter().filter(|n| n.contains("/s")).collect();
+        assert!(superclasses.is_empty(), "superclasses were proved: {nodes:?}");
+    }
 
-#[test]
-fn or_fails_when_every_branch_fails() {
-    let (conforms, _) = validate("rex", "Person");
-    assert!(!conforms);
-}
+    #[test]
+    fn or_still_follows_the_second_branch_when_the_first_fails() {
+        let (conforms, _) = validate("alice", "Person");
+        assert!(conforms, ":alice is an instance of a subclass of a subclass of :q5");
+    }
 
-#[test]
-fn and_with_not_is_checked_lazily() {
-    assert!(validate("dog", "NotHuman").0);
-    // NOT [ :q5 ] fails first, so the shape of :q5 is never checked.
-    let (conforms, nodes) = validate("q5", "NotHuman");
-    assert!(!conforms);
-    assert!(nodes.iter().all(|n| n.ends_with("/q5")), "{nodes:?}");
+    #[test]
+    fn or_fails_when_every_branch_fails() {
+        let (conforms, _) = validate("rex", "Person");
+        assert!(!conforms);
+    }
+
+    #[test]
+    fn and_with_not_is_checked_lazily() {
+        assert!(validate("dog", "NotHuman").0);
+        // NOT [ :q5 ] fails first, so the shape of :q5 is never checked.
+        let (conforms, nodes) = validate("q5", "NotHuman");
+        assert!(!conforms);
+        assert!(nodes.iter().all(|n| n.ends_with("/q5")), "{nodes:?}");
+    }
 }

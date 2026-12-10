@@ -244,7 +244,8 @@ mod tests {
         @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n";
 
     fn parse_shapes(shapes: &str) -> Result<(), String> {
-        let graph = OxigraphInMemory::from_str(shapes, &RDFFormat::Turtle, None, &ReaderMode::default()).unwrap();
+        let graph = OxigraphInMemory::from_str(shapes, &RDFFormat::Turtle, None, &ReaderMode::default())
+            .map_err(|e| e.to_string())?;
         ShaclParser::new(graph).parse().map(|_| ()).map_err(|e| e.to_string())
     }
 

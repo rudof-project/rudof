@@ -143,7 +143,7 @@ impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
 
         let vocabulary = match types.first() {
             Some(first) => Some(self.vocabulary_of(first.as_str())),
-            None => current_vocabulary.map(str::to_string),
+            None => current_vocabulary.map(str::to_owned),
         };
         let vocabulary = vocabulary.as_deref();
 
@@ -221,14 +221,14 @@ impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
     /// the item type without its fragment or last path segment.
     fn vocabulary_of(&self, item_type: &str) -> String {
         if let Some(prefix) = self.registry.matching_prefix(item_type) {
-            return prefix.to_string();
+            return prefix.to_owned();
         }
         if let Some(hash) = item_type.find('#') {
             return item_type[..=hash].to_string();
         }
         match item_type.rfind('/') {
             Some(slash) => item_type[..=slash].to_string(),
-            None => item_type.to_string(),
+            None => item_type.to_owned(),
         }
     }
 
@@ -250,7 +250,7 @@ impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
             if let Some(iri) = iri
                 && !names.iter().any(|(n, _)| n == &iri)
             {
-                names.push((iri, token.to_string()));
+                names.push((iri, token.to_owned()));
             }
         }
         names
@@ -324,7 +324,7 @@ impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
             "data" | "meter" => numeric_literal(self.attr(index, "value").unwrap_or_default()),
             "time" => {
                 let value = match self.attr(index, "datetime") {
-                    Some(datetime) => datetime.to_string(),
+                    Some(datetime) => datetime.to_owned(),
                     None => element.text().collect(),
                 };
                 temporal_literal(&value).unwrap_or_else(|| self.language_literal(index, &value))
@@ -360,10 +360,10 @@ impl<'a, 'g, R: BuildRDF> Extractor<'a, 'g, R> {
     /// A short description of an element for error messages.
     fn describe(&self, index: usize) -> String {
         let element = self.elements[index].element.value();
-        let mut path = vec![element.name().to_string()];
+        let mut path = vec![element.name().to_owned()];
         let mut current = self.elements[index].parent;
         while let Some(i) = current {
-            path.push(self.elements[i].element.value().name().to_string());
+            path.push(self.elements[i].element.value().name().to_owned());
             current = self.elements[i].parent;
         }
         path.reverse();

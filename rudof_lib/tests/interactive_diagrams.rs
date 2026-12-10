@@ -1,9 +1,7 @@
 //! Diagrams: rudof writes RDF data, ShEx schemas and UML conversions as HTML pages drawn with
 //! D3, Cytoscape.js or JointJS, and as PlantUML text. Both follow the `[viz]` configuration.
 
-#[cfg(target_family = "wasm")]
-use wasm_bindgen_test::wasm_bindgen_test as test;
-
+use rudof_lib::errors::RudofError;
 use rudof_lib::{
     Rudof, RudofConfig,
     formats::{DataFormat, InputSpec, ResultDataFormat, VizEngine},
@@ -78,7 +76,7 @@ fn data_as(rudof: &mut Rudof, format: ResultDataFormat, engine: Option<VizEngine
         Some(engine) => builder.with_viz_engine(engine).execute()?,
         None => builder.execute()?,
     }
-    Ok(String::from_utf8(output).unwrap())
+    String::from_utf8(output).map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 fn assert_page(html: &str, library: &str) {
@@ -86,74 +84,81 @@ fn assert_page(html: &str, library: &str) {
     assert!(html.contains(library), "the page doesn't load {library}");
 }
 
-#[test]
-fn html_is_a_result_data_format() {
-    assert_eq!(ResultDataFormat::from_str("html").unwrap(), ResultDataFormat::Html);
-    assert_eq!(ResultDataFormat::Html.to_string(), "html");
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[cfg(target_family = "wasm")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
 
-#[test]
-fn data_as_an_interactive_page_with_each_engine() {
-    let mut rudof = rudof_with_data();
-    for (engine, library) in ENGINES {
-        let html = data_as(&mut rudof, ResultDataFormat::Html, Some(engine)).unwrap();
-        assert_page(&html, library);
-        assert!(html.contains(r#""label":"\"Alice\"""#), "{engine}: {html}");
+    #[test]
+    fn html_is_a_result_data_format() {
+        assert_eq!(ResultDataFormat::from_str("html").unwrap(), ResultDataFormat::Html);
+        assert_eq!(ResultDataFormat::Html.to_string(), "html");
     }
-}
 
-#[test]
-fn data_as_an_interactive_page_uses_d3_by_default() {
-    let mut rudof = rudof_with_data();
-    let html = data_as(&mut rudof, ResultDataFormat::Html, None).unwrap();
-    assert_page(&html, "/d3@");
-}
-
-#[test]
-fn data_as_an_interactive_page_follows_the_viz_config() {
-    let mut rudof = rudof_with_data_and_config(LAYERED);
-    for (engine, _) in ENGINES {
-        let html = data_as(&mut rudof, ResultDataFormat::Html, Some(engine)).unwrap();
-        assert_layered(&html);
+    #[test]
+    fn data_as_an_interactive_page_with_each_engine() {
+        let mut rudof = rudof_with_data();
+        for (engine, library) in ENGINES {
+            let html = data_as(&mut rudof, ResultDataFormat::Html, Some(engine)).unwrap();
+            assert_page(&html, library);
+            assert!(html.contains(r#""label":"\"Alice\"""#), "{engine}: {html}");
+        }
     }
-}
 
-#[test]
-fn data_as_plantuml_follows_the_viz_config() {
-    let mut rudof = rudof_with_data_and_config(WIDE);
-    let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
-    assert_wide(&plantuml);
-}
+    #[test]
+    fn data_as_an_interactive_page_uses_d3_by_default() {
+        let mut rudof = rudof_with_data();
+        let html = data_as(&mut rudof, ResultDataFormat::Html, None).unwrap();
+        assert_page(&html, "/d3@");
+    }
 
-#[test]
-fn data_as_plantuml_without_a_viz_config_keeps_the_defaults() {
-    let mut rudof = rudof_with_data();
-    let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
-    assert!(!plantuml.contains("skinparam nodesep"), "{plantuml}");
-    assert!(!plantuml.contains("left to right direction"), "{plantuml}");
-}
+    #[test]
+    fn data_as_an_interactive_page_follows_the_viz_config() {
+        let mut rudof = rudof_with_data_and_config(LAYERED);
+        for (engine, _) in ENGINES {
+            let html = data_as(&mut rudof, ResultDataFormat::Html, Some(engine)).unwrap();
+            assert_layered(&html);
+        }
+    }
 
-#[test]
-fn data_as_an_interactive_page_rejects_an_image_engine() {
-    let mut rudof = rudof_with_data();
-    let err = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::PlantUml)).unwrap_err();
-    assert!(err.to_string().contains("plantuml"), "{err}");
-}
+    #[test]
+    fn data_as_plantuml_follows_the_viz_config() {
+        let mut rudof = rudof_with_data_and_config(WIDE);
+        let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
+        assert_wide(&plantuml);
+    }
 
-#[test]
-fn data_as_an_image_rejects_an_interactive_engine() {
-    let mut rudof = rudof_with_data();
-    let err = data_as(&mut rudof, ResultDataFormat::Svg, Some(VizEngine::D3)).unwrap_err();
-    assert!(err.to_string().contains("html"), "{err}");
+    #[test]
+    fn data_as_plantuml_without_a_viz_config_keeps_the_defaults() {
+        let mut rudof = rudof_with_data();
+        let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
+        assert!(!plantuml.contains("skinparam nodesep"), "{plantuml}");
+        assert!(!plantuml.contains("left to right direction"), "{plantuml}");
+    }
+
+    #[test]
+    fn data_as_an_interactive_page_rejects_an_image_engine() {
+        let mut rudof = rudof_with_data();
+        let err = data_as(&mut rudof, ResultDataFormat::Html, Some(VizEngine::PlantUml)).unwrap_err();
+        assert!(err.to_string().contains("plantuml"), "{err}");
+    }
+
+    #[test]
+    fn data_as_an_image_rejects_an_interactive_engine() {
+        let mut rudof = rudof_with_data();
+        let err = data_as(&mut rudof, ResultDataFormat::Svg, Some(VizEngine::D3)).unwrap_err();
+        assert!(err.to_string().contains("html"), "{err}");
+    }
 }
 
 #[cfg(feature = "conversion")]
+#[cfg(test)]
 mod shex {
     use super::*;
     use rudof_lib::formats::{
         ConversionFormat, ConversionMode, ResultConversionFormat, ResultConversionMode, ShExFormat,
     };
-    // An explicit import, because the glob import of `test` clashes with the prelude's.
     #[cfg(target_family = "wasm")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -180,7 +185,7 @@ mod shex {
             Some(engine) => builder.with_viz_engine(engine).execute()?,
             None => builder.execute()?,
         }
-        Ok(String::from_utf8(output).unwrap())
+        String::from_utf8(output).map_err(|e| RudofError::Generic { error: e.to_string() })
     }
 
     fn convert_as(format: ResultConversionFormat, engine: Option<VizEngine>) -> rudof_lib::Result<String> {
@@ -207,7 +212,7 @@ mod shex {
             Some(engine) => builder.with_viz_engine(engine).execute()?,
             None => builder.execute()?,
         }
-        Ok(String::from_utf8(output).unwrap())
+        String::from_utf8(output).map_err(|e| RudofError::Generic { error: e.to_string() })
     }
 
     #[test]

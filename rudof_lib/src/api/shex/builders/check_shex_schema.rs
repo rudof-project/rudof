@@ -1,9 +1,13 @@
-use crate::{Result, Rudof, api::shex::ShExOperations};
+use crate::{
+    Result, Rudof,
+    api::shex::ShExOperations,
+    formats::{InputSpec, ShExFormat},
+};
 
 pub struct CheckShexSchemaBuilder<'a, W: std::io::Write> {
-    rudof: &'a crate::Rudof,
-    schema: &'a crate::formats::InputSpec,
-    schema_format: Option<&'a crate::formats::ShExFormat>,
+    rudof: &'a Rudof,
+    schema: &'a InputSpec,
+    schema_format: Option<&'a ShExFormat>,
     base_schema: Option<&'a str>,
     writer: &'a mut W,
 }
@@ -13,7 +17,7 @@ impl<'a, W: std::io::Write> CheckShexSchemaBuilder<'a, W> {
     ///
     /// This is called internally by `Rudof::check_shex_schema()` and should not
     /// be constructed directly.
-    pub(crate) fn new(rudof: &'a crate::Rudof, schema: &'a crate::formats::InputSpec, writer: &'a mut W) -> Self {
+    pub(crate) fn new(rudof: &'a Rudof, schema: &'a InputSpec, writer: &'a mut W) -> Self {
         Self {
             rudof,
             schema,
@@ -28,7 +32,7 @@ impl<'a, W: std::io::Write> CheckShexSchemaBuilder<'a, W> {
     /// # Arguments
     ///
     /// * `schema_format` - The format to use when checking the schema
-    pub fn with_shex_schema_format(mut self, schema_format: &'a crate::formats::ShExFormat) -> Self {
+    pub fn with_shex_schema_format(mut self, schema_format: &'a ShExFormat) -> Self {
         self.schema_format = Some(schema_format);
         self
     }

@@ -51,17 +51,17 @@ pub fn serialize_query_results<W: io::Write>(
                     ResultQueryFormat::Json,
                 ]
                 .iter()
-                .map(|a| a.to_string())
+                .map(ToString::to_string)
                 .collect(),
             })?,
         },
         QueryResult::Construct(results) => {
-            writeln!(writer, "{}", results).map_err(|error| QueryError::FailedSerializingQueryResults {
+            writeln!(writer, "{results}").map_err(|error| QueryError::FailedSerializingQueryResults {
                 error: error.to_string(),
             })?
         },
         QueryResult::Ask(result) => {
-            writeln!(writer, "{}", result).map_err(|error| QueryError::FailedSerializingQueryResults {
+            writeln!(writer, "{result}").map_err(|error| QueryError::FailedSerializingQueryResults {
                 error: error.to_string(),
             })?
         },

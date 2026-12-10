@@ -11,7 +11,6 @@ use crate::Ref;
 use crate::Value;
 use crate::deriv_error::DerivError;
 use crate::match_cond::MatchKind;
-use crate::rbe_error;
 use crate::rbe_struct::RbeStruct;
 use crate::values::Values;
 use core::hash::Hash;
@@ -128,7 +127,6 @@ where
     /// original error's `Display` text as a best-effort fallback.
     /// Only called once matching has already failed, so the extra lookups
     /// here don't cost anything on the success path.
-    #[allow(clippy::type_complexity)]
     pub fn cardinality_violations(
         &self,
         err: &DerivError<Component>,
@@ -166,7 +164,6 @@ where
     /// The cardinality violations of matching no values at all: the components that need at
     /// least one value, each with its key, its cardinality and 0. `Err` as in
     /// [`Self::cardinality_violations`], and `Ok` with none if the expression accepts no values.
-    #[allow(clippy::type_complexity)]
     pub fn violations_without_values(&self) -> Result<Vec<(Component, K, Cardinality, usize)>, String> {
         match self.rbe.match_bag_interval(&Bag::new(), self.open) {
             Ok(()) => Ok(Vec::new()),
@@ -349,7 +346,7 @@ where
         SV: Fn(&V) -> String,
     {
         let rbe_str = self.rbe.inner_rbe().map(&|c| {
-            let key = self.component_key.get(c).unwrap();
+            let key = &self.component_key[c];
             let cond = self.component_cond.get(c).unwrap();
             format!("{} {}", show_key(key), cond.show())
         });
@@ -361,7 +358,7 @@ where
             .keys()
             .map(|k| {
                 let cond = self.find_cond(k).unwrap();
-                format!("{} {}", k, cond)
+                format!("{k} {cond}")
             })
             .collect::<Vec<_>>()
             .join(", ")
@@ -393,8 +390,8 @@ where
     fn next(&mut self) -> Option<Self::Item> {
         if self.current < self.table.component_counter {
             let c = Component::from(self.current);
-            let cond = self.table.component_cond.get(&c).unwrap().clone();
-            let key = self.table.component_key.get(&c).unwrap().clone();
+            let cond = self.table.component_cond.get(&c)?.clone();
+            let key = self.table.component_key[&c].clone();
             self.current += 1;
             Some((c, key, cond))
         } else {
@@ -460,7 +457,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    type Item = Result<Pending<K, V, R>, rbe_error::RbeError<K, V, R, Ctx, P>>;
+    type Item = Result<Pending<K, V, R>, RbeError<K, V, R, Ctx, P>>;
 
     fn next(&mut self) -> Option<Self::Item> {
         match self {
@@ -555,7 +552,7 @@ where
     Ctx: Context,
     P: MatchKind<K, V, R, Ctx> + Clone + PartialEq + Eq + Hash + Debug + Serialize,
 {
-    type Item = Result<Pending<K, V, R>, rbe_error::RbeError<K, V, R, Ctx, P>>;
+    type Item = Result<Pending<K, V, R>, RbeError<K, V, R, Ctx, P>>;
 
     fn next(&mut self) -> Option<Self::Item> {
         let next_state = self.state.next();
@@ -628,7 +625,7 @@ where
             ", Keys: [{}]",
             self.key_components
                 .iter()
-                .map(|(k, c)| format!("{k} -> {{{}}}", c.iter().map(|c| c.to_string()).join(" ")))
+                .map(|(k, c)| format!("{k} -> {{{}}}", c.iter().map(ToString::to_string).join(" ")))
                 .join(", ")
         )?;
         write!(
@@ -643,7 +640,6 @@ where
     }
 }
 
-#[allow(clippy::type_complexity)]
 pub fn show_candidate<K, V, R, Ctx, P>(candidate: &[(K, V, Ctx, Component, MatchCond<K, V, R, Ctx, P>)]) -> String
 where
     K: Key + Display,
@@ -813,8 +809,8 @@ mod tests {
 
         assert_eq!(
             iter.next(),
-            Some(Err(rbe_error::RbeError::MsgError {
-                msg: "Value b!='a'".to_string()
+            Some(Err(RbeError::MsgError {
+                msg: "Value b!='a'".to_owned()
             }))
         );
     }

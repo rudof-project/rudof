@@ -687,7 +687,7 @@ where
     /// or propagates errors from the dynamically selected parser.
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let mut result = Err(RDFError::DefaultError {
-            msg: "Opaque parser failed".to_string(),
+            msg: "Opaque parser failed".to_owned(),
         });
         (self.0.borrow_mut())(&mut |parser| {
             result = parser.parse_focused(rdf);
@@ -710,7 +710,7 @@ where
 /// * `RDF` - The RDF graph type.
 /// * `P` - The predicate function type.
 #[derive(Clone)]
-#[allow(dead_code)]
+#[expect(dead_code)]
 pub struct SatisfyParser<RDF, P> {
     /// The validation predicate.
     predicate: P,
@@ -731,7 +731,7 @@ where
     ///
     /// * `predicate` - The validation function.
     /// * `condition_name` - A descriptive name for the condition used in error messages.
-    #[allow(dead_code)]
+    #[expect(dead_code)]
     pub fn new(predicate: P, condition_name: impl Into<String>) -> Self {
         Self {
             predicate,

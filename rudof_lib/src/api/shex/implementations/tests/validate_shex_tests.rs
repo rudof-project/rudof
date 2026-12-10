@@ -94,10 +94,7 @@ fn test_validate_shex_success() {
 
     assert!(re.is_match(&serialized));
 
-    println!(
-        "\n===== test_validate_shex_success =====\n{}============================================",
-        serialized
-    );
+    println!("\n===== test_validate_shex_success =====\n{serialized}============================================");
 }
 
 #[test]
@@ -226,8 +223,7 @@ fn test_validate_shex_validation_failure() {
         serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Compact));
 
     println!(
-        "\n===== test_validate_shex_validation_failure =====\n{}============================================",
-        serialized
+        "\n===== test_validate_shex_validation_failure =====\n{serialized}============================================"
     );
 }
 
@@ -281,8 +277,7 @@ fn test_serialize_validation_results_compact() {
     assert!(re.is_match(&serialized));
 
     println!(
-        "\n===== test_serialize_validation_results_compact =====\n{}============================================",
-        serialized
+        "\n===== test_serialize_validation_results_compact =====\n{serialized}============================================"
     );
 }
 
@@ -330,12 +325,11 @@ fn test_serialize_validation_results_json() {
     // Test JSON format
     let serialized = serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Json));
 
-    assert!(serialized.contains("{"));
-    assert!(serialized.contains("}"));
+    assert!(serialized.contains('{'));
+    assert!(serialized.contains('}'));
 
     println!(
-        "\n===== test_serialize_validation_results_json =====\n{}============================================",
-        serialized
+        "\n===== test_serialize_validation_results_json =====\n{serialized}============================================"
     );
 }
 
@@ -384,11 +378,10 @@ fn test_serialize_validation_results_csv() {
     let serialized = serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Csv));
 
     // CSV should have comma-separated values
-    assert!(serialized.contains(","));
+    assert!(serialized.contains(','));
 
     println!(
-        "\n===== test_serialize_validation_results_csv =====\n{}============================================",
-        serialized
+        "\n===== test_serialize_validation_results_csv =====\n{serialized}============================================"
     );
 }
 
@@ -442,8 +435,7 @@ fn test_serialize_validation_results_details() {
     assert!(re.is_match(&serialized));
 
     println!(
-        "\n===== test_serialize_validation_results_details =====\n{}============================================",
-        serialized
+        "\n===== test_serialize_validation_results_details =====\n{serialized}============================================"
     );
 }
 
@@ -590,8 +582,7 @@ fn test_validate_shex_multiple_nodes() {
     assert!(re.is_match(&serialized));
 
     println!(
-        "\n===== test_validate_shex_multiple_nodes =====\n{}============================================",
-        serialized
+        "\n===== test_validate_shex_multiple_nodes =====\n{serialized}============================================"
     );
 }
 
@@ -1058,7 +1049,7 @@ fn test_validate_shex_sinks_against_an_endpoint() {
     use std::sync::{Arc, Mutex};
 
     let wd = |local: &str| format!("http://www.wikidata.org/entity/{local}");
-    let p31 = "http://www.wikidata.org/prop/direct/P31".to_string();
+    let p31 = "http://www.wikidata.org/prop/direct/P31".to_owned();
     let url = serve_triples_endpoint(vec![
         (wd("Q42"), p31.clone(), wd("Q5")),
         (wd("Q42"), p31.clone(), wd("Q999")),

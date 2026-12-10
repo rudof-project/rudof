@@ -255,7 +255,7 @@ impl Command for ShexValidateCommand {
 
         if let Some(map_state_path) = map_state {
             ctx.rudof
-                .serialize_map_state(&mut std::fs::File::create(map_state_path)?)
+                .serialize_map_state(&mut File::create(map_state_path)?)
                 .execute()?;
         }
 

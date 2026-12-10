@@ -19,9 +19,9 @@ use rudof_rdf::rdf_impl::EndpointStrategy;
 use rudof_rdf::rdf_impl::OxigraphEndpoint;
 use sparql_service::RdfData;
 use std::io::Read;
+use std::sync::LazyLock;
 use std::{io, str::FromStr};
 
-#[allow(clippy::too_many_arguments)]
 pub fn load_data(
     rudof: &mut Rudof,
     data: Option<&[InputSpec]>,
@@ -38,7 +38,7 @@ pub fn load_data(
     let (data_format, reader_mode, base, merge) = init_defaults(rudof, data_format, reader_mode, base, merge)?;
     match (data, endpoint) {
         (Some(_data), Some(_endpoint)) => Err(Box::new(DataError::DataSourceSpec {
-            message: "Cannot specify both data and endpoint. Please choose one or the other.".to_string(),
+            message: "Cannot specify both data and endpoint. Please choose one or the other.".to_owned(),
         })
         .into()),
         (Some(data), None) => match data_format {
@@ -47,7 +47,7 @@ pub fn load_data(
         },
         (None, Some(endpoint)) => load_data_from_endpoint(rudof, endpoint, endpoint_strategy),
         (None, None) => Err(Box::new(DataError::DataSourceSpec {
-            message: "No data source specified. Please provide either data or an endpoint.".to_string(),
+            message: "No data source specified. Please provide either data or an endpoint.".to_owned(),
         })
         .into()),
     }
@@ -138,7 +138,7 @@ fn load_data_from_specs_rdf(
 fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
     if matches!(input_spec, InputSpec::Stdin) {
         return Err(RudofError::InputSpec(InputSpecError::InvalidInput {
-            error: "Stdin is not supported".to_string(),
+            error: "Stdin is not supported".to_owned(),
         }));
     }
     let mut pm = PrefixMap::new();
@@ -153,10 +153,11 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
         .map_err(|e| RudofError::InputSpec(InputSpecError::InvalidInput { error: e.to_string() }))?;
 
     // Maybe replace with https://www.w3.org/TR/turtle/#grammar-production-PN_PREFIX
-    let prefix_regex = Regex::new(r"^(.*) *: *<(.*)>$").unwrap();
+    #[allow(clippy::unwrap_in_result)] // Valid regex
+    static PREFIX_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*) *: *<(.*)>$").unwrap());
 
     let mut add_prefix = |content: &str| {
-        if let Some(captures) = prefix_regex.captures(content) {
+        if let Some(captures) = PREFIX_REGEX.captures(content) {
             let prefix = captures.get(1).unwrap().as_str().trim();
             let iri = captures.get(2).unwrap().as_str().trim();
             pm.add_prefix(
@@ -167,14 +168,14 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
             Ok(())
         } else {
             Err(RudofError::InputSpec(InputSpecError::InvalidInput {
-                error: format!("Invalid prefix declaration: '{}'", content),
+                error: format!("Invalid prefix declaration: '{content}'"),
             }))
         }
     };
 
     match input_spec {
         InputSpec::Path(_) | InputSpec::Url(_) => {
-            let lines = content.split("\n");
+            let lines = content.split('\n');
             for line in lines {
                 let line = line.trim();
                 if line.is_empty() {
@@ -221,7 +222,7 @@ fn read_rdf_data<R: Read>(
         let mut content = String::new();
         data_reader.read_to_string(&mut content).map_err(|error| {
             Box::new(DataError::FailedParsingRdfData {
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 format: data_format.to_string(),
                 base: base.to_string(),
                 reader_mode: reader_mode.to_string(),
@@ -249,7 +250,7 @@ fn read_rdf_data<R: Read>(
 
     parse_result.map_err(|error| {
         Box::new(DataError::FailedParsingRdfData {
-            source_name: source_name.to_string(),
+            source_name: source_name.to_owned(),
             format: data_format.to_string(),
             base: base.to_string(),
             reader_mode: reader_mode.to_string(),
@@ -261,7 +262,7 @@ fn read_rdf_data<R: Read>(
 }
 
 #[cfg(feature = "pgschema")]
-fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name: &str, merge: bool) -> Result<()> {
+fn read_pg_data<R: Read>(rudof: &mut Rudof, data_reader: &mut R, source_name: &str, merge: bool) -> Result<()> {
     if !merge || rudof.data.is_none() || matches!(rudof.data, Some(ref data) if data.is_rdf()) {
         rudof.data = Some(Data::empty_pg());
     }
@@ -270,7 +271,7 @@ fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name
 
     data_reader.read_to_string(&mut data_content).map_err(|error| {
         Box::new(DataError::DataSourceSpec {
-            message: format!("Failed to read data from '{}': {error}", source_name),
+            message: format!("Failed to read data from '{source_name}': {error}"),
         })
     })?;
 
@@ -278,7 +279,7 @@ fn read_pg_data<R: io::Read>(rudof: &mut Rudof, data_reader: &mut R, source_name
         Ok(pg) => pg,
         Err(error) => {
             return Err(Box::new(DataError::FailedParsingPgData {
-                source_name: source_name.to_string(),
+                source_name: source_name.to_owned(),
                 error: error.to_string(),
             }))?;
         },
@@ -305,41 +306,40 @@ fn load_data_from_endpoint(rudof: &mut Rudof, endpoint_str: &str, endpoint_strat
 fn get_endpoint_name(rudof: &mut Rudof, endpoint_str: &str) -> Result<OxigraphEndpoint> {
     let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
 
-    match rdf_data.find_endpoint(endpoint_str) {
-        Some(endpoint) => Ok(endpoint),
-        None => {
-            let normalized_endpoint = normalize_endpoint_id(endpoint_str);
-            if let Some(endpoint) = rdf_data.endpoints().iter().find_map(|(name, endpoint)| {
-                let endpoint_iri = endpoint.iri().as_str();
-                let matches_name = normalize_endpoint_id(name) == normalized_endpoint;
-                let matches_iri = normalize_endpoint_id(endpoint_iri) == normalized_endpoint;
-                if matches_name || matches_iri {
-                    Some(endpoint.clone())
-                } else {
-                    None
-                }
-            }) {
-                return Ok(endpoint);
-            }
-
-            let iri = IriS::from_str(endpoint_str).map_err(|error| {
-                Box::new(DataError::InvalidEndpoint {
-                    endpoint: (endpoint_str.to_string()),
-                    error: (error.to_string()),
-                })
-            })?;
-
-            let endpoint = OxigraphEndpoint::new(&iri, &PrefixMap::new()).map_err(|error| {
-                Box::new(DataError::InvalidEndpoint {
-                    endpoint: endpoint_str.to_string(),
-                    error: error.to_string(),
-                })
-            })?;
-
-            // Not a registered endpoint, so only the config-wide defaults apply.
-            Ok(endpoint.with_limits(rudof.config.rdf_data().endpoint_limits()))
-        },
+    if let Some(endpoint) = rdf_data.find_endpoint(endpoint_str) {
+        return Ok(endpoint);
     }
+
+    let normalized_endpoint = normalize_endpoint_id(endpoint_str);
+    if let Some(endpoint) = rdf_data.endpoints().iter().find_map(|(name, endpoint)| {
+        let endpoint_iri = endpoint.iri().as_str();
+        let matches_name = normalize_endpoint_id(name) == normalized_endpoint;
+        let matches_iri = normalize_endpoint_id(endpoint_iri) == normalized_endpoint;
+        if matches_name || matches_iri {
+            Some(endpoint.clone())
+        } else {
+            None
+        }
+    }) {
+        return Ok(endpoint);
+    }
+
+    let iri = IriS::from_str(endpoint_str).map_err(|error| {
+        Box::new(DataError::InvalidEndpoint {
+            endpoint: (endpoint_str.to_owned()),
+            error: (error.to_string()),
+        })
+    })?;
+
+    let endpoint = OxigraphEndpoint::new(&iri, &PrefixMap::new()).map_err(|error| {
+        Box::new(DataError::InvalidEndpoint {
+            endpoint: endpoint_str.to_owned(),
+            error: error.to_string(),
+        })
+    })?;
+
+    // Not a registered endpoint, so only the config-wide defaults apply.
+    Ok(endpoint.with_limits(rudof.config.rdf_data().endpoint_limits()))
 }
 
 #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
@@ -408,12 +408,12 @@ pub fn load_data_via_qlever(
 
     let inputs = data.ok_or_else(|| {
         Box::new(DataError::DataSourceSpec {
-            message: "--backend qlever requires at least one --data input".to_string(),
+            message: "--backend qlever requires at least one --data input".to_owned(),
         })
     })?;
     if inputs.is_empty() {
         return Err(Box::new(DataError::DataSourceSpec {
-            message: "--backend qlever requires at least one --data input".to_string(),
+            message: "--backend qlever requires at least one --data input".to_owned(),
         })
         .into());
     }

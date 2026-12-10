@@ -34,6 +34,7 @@ impl GraphVizBackend {
     }
 
     /// Sets the layout, the shape of the edges, the direction and the spacing of the diagrams.
+    #[must_use]
     pub fn with_config(mut self, config: VizConfig) -> Self {
         self.config = config;
         self
@@ -151,7 +152,7 @@ fn write_box<W: Write>(
             };
             let mut attrs = vec![
                 format!("shape={shape_keyword}"),
-                "style=\"filled\"".to_string(),
+                "style=\"filled\"".to_owned(),
                 format!("label=\"{}\"", escape_dot(&text)),
             ];
             if let Some(href) = b.href().or(text_href.as_deref()) {
@@ -184,7 +185,7 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector, external_labels: boo
     let mut attrs = Vec::new();
     match c.kind() {
         ConnectorKind::Generalization => {
-            attrs.push("arrowhead=empty".to_string());
+            attrs.push("arrowhead=empty".to_owned());
         },
         ConnectorKind::Association => {
             let (text, text_href) = strip_links(c.label().unwrap_or(""));
@@ -404,7 +405,7 @@ mod tests {
         use std::io::Write as _;
         use std::process::Stdio;
         let Ok(mut child) = Command::new("dot")
-            .args([format!("-K{program}"), "-Tsvg".to_string()])
+            .args([format!("-K{program}"), "-Tsvg".to_owned()])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -480,7 +481,7 @@ mod tests {
         });
         diagram.add_box(
             DiagramBox::new(BoxId::new(0), Shape::Class, ":Person")
-                .with_compartments(vec!["[[http://schema.org/name schema:name]] : xsd:string".to_string()]),
+                .with_compartments(vec!["[[http://schema.org/name schema:name]] : xsd:string".to_owned()]),
         );
 
         let text = render_to_string(&diagram);
@@ -497,7 +498,7 @@ mod tests {
         let mut diagram = Diagram::new();
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, ":Employee"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":Person"));
-        diagram.add_connector(crate::model::Connector::new(
+        diagram.add_connector(Connector::new(
             BoxId::new(0),
             BoxId::new(1),
             ConnectorKind::Generalization,
@@ -513,12 +514,12 @@ mod tests {
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, ":Person"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Class, ":Company"));
         diagram.add_connector(
-            crate::model::Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
+            Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
                 .with_label(":worksFor")
                 .with_target_decoration("*"),
         );
         diagram.add_connector(
-            crate::model::Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
+            Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association)
                 .with_label("subj")
                 .with_style(ArrowStyle::new().with_line_color(Color::Blue)),
         );
@@ -545,11 +546,7 @@ mod tests {
         let mut diagram = Diagram::new();
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, "B"));
-        diagram.add_connector(crate::model::Connector::new(
-            BoxId::new(0),
-            BoxId::new(1),
-            ConnectorKind::Association,
-        ));
+        diagram.add_connector(Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association));
 
         let backend = GraphVizBackend::default();
         let mut out = Vec::new();

@@ -157,7 +157,7 @@ impl FromStr for DataFormat {
             "pg" => Ok(DataFormat::Pg),
             "html" => Ok(DataFormat::Html),
             other => Err(DataError::UnsupportedDataFormat {
-                format: other.to_string(),
+                format: other.to_owned(),
             }),
         }
     }
@@ -249,9 +249,7 @@ impl FromStr for DataReaderMode {
         match s.to_lowercase().as_str() {
             "strict" => Ok(DataReaderMode::Strict),
             "lax" => Ok(DataReaderMode::Lax),
-            other => Err(DataError::UnsupportedReaderMode {
-                mode: other.to_string(),
-            }),
+            other => Err(DataError::UnsupportedReaderMode { mode: other.to_owned() }),
         }
     }
 }
@@ -311,7 +309,7 @@ impl FromStr for ResultDataFormat {
             "svg" => Ok(ResultDataFormat::Svg),
             "png" => Ok(ResultDataFormat::Png),
             "html" => Ok(ResultDataFormat::Html),
-            _ => Err(DataError::UnsupportedResultDataFormat { format: s.to_string() }),
+            _ => Err(DataError::UnsupportedResultDataFormat { format: s.to_owned() }),
         }
     }
 }
@@ -347,8 +345,7 @@ impl TryFrom<ResultDataFormat> for RDFFormat {
             ResultDataFormat::TriG => Ok(RDFFormat::TriG),
             ResultDataFormat::N3 => Ok(RDFFormat::N3),
             ResultDataFormat::NQuads => Ok(RDFFormat::NQuads),
-            ResultDataFormat::JsonLd => Ok(RDFFormat::JsonLd),
-            ResultDataFormat::Json => Ok(RDFFormat::JsonLd),
+            ResultDataFormat::JsonLd | ResultDataFormat::Json => Ok(RDFFormat::JsonLd),
             _ => Err(Box::new(DataError::NonRdfFormat {
                 format: value.to_string(),
             })),

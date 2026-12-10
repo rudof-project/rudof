@@ -45,14 +45,14 @@ fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
         None,
         &ReaderMode::Strict,
     )
-    .unwrap();
-    graph.ensure_store().unwrap();
+    .map_err(|e| e.to_string())?;
+    graph.ensure_store().map_err(|e| e.to_string())?;
     let solutions = graph
         .query_select(&format!("SELECT ?o WHERE {{ SERVICE <{endpoint}> {{ ?s ?p ?o }} }}"))
         .map_err(|e| e.to_string())?;
     Ok(solutions
         .iter()
-        .filter_map(|solution| solution.find_solution("o").map(|o| o.to_string()))
+        .filter_map(|solution| solution.find_solution("o").map(ToString::to_string))
         .collect())
 }
 
@@ -61,7 +61,7 @@ fn query_service(endpoint: &str) -> Result<Vec<String>, String> {
 fn service_reaches_the_endpoint_with_the_http_client() {
     let (endpoint, requests) = serve();
     let values = query_service(&endpoint).unwrap();
-    assert_eq!(values, vec!["\"remote\"".to_string()]);
+    assert_eq!(values, vec!["\"remote\"".to_owned()]);
     assert!(requests.load(Ordering::SeqCst) > 0);
 }
 

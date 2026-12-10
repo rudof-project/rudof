@@ -130,7 +130,7 @@ fn matches_some(table: &Table, values: &[(C, C, C)]) -> bool {
 /// Exhaustively checks refutation soundness over every sub-bag of the pool.
 fn check_sound(table: &Table, pool: &[(char, char)]) {
     let n = pool.len();
-    for mask in 0..(1u32 << n) {
+    for mask in 0..(1_u32 << n) {
         let values: Vec<(C, C, C)> = (0..n)
             .filter(|i| mask & (1 << i) != 0)
             .map(|i| (C(pool[i].0), C(pool[i].1), C(' ')))
@@ -146,36 +146,41 @@ fn check_sound(table: &Table, pool: &[(char, char)]) {
 
 const POOL: &[(char, char)] = &[('p', 'a'), ('p', 'a'), ('p', 'b'), ('p', 'b'), ('q', 'x'), ('q', 'y')];
 
-#[test]
-fn refutation_sound_shared_key_or() {
-    check_sound(&table_shared_key_or(), POOL);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn refutation_sound_mandatory_pair() {
-    check_sound(&table_mandatory_pair(), POOL);
-}
+    #[test]
+    fn refutation_sound_shared_key_or() {
+        check_sound(&table_shared_key_or(), POOL);
+    }
 
-#[test]
-fn refutation_sound_coupled_plus() {
-    check_sound(&table_coupled_plus(), POOL);
-}
+    #[test]
+    fn refutation_sound_mandatory_pair() {
+        check_sound(&table_mandatory_pair(), POOL);
+    }
 
-#[test]
-fn refutation_sound_star_mix() {
-    check_sound(&table_star_mix(), POOL);
-}
+    #[test]
+    fn refutation_sound_coupled_plus() {
+        check_sound(&table_coupled_plus(), POOL);
+    }
 
-/// The guard must actually refute something: the blowup pattern with `p`-values only
-/// (no `q`) and more than two of them is infeasible and detected as such.
-#[test]
-fn refutation_fires_on_blowup_pattern() {
-    let table = table_shared_key_or();
-    let values: Vec<(C, C, C)> = vec![
-        (C('p'), C('b'), C(' ')),
-        (C('p'), C('b'), C(' ')),
-        (C('p'), C('b'), C(' ')),
-    ];
-    assert!(!table.feasible_neighs(&values));
-    assert!(!matches_some(&table, &values));
+    #[test]
+    fn refutation_sound_star_mix() {
+        check_sound(&table_star_mix(), POOL);
+    }
+
+    /// The guard must actually refute something: the blowup pattern with `p`-values only
+    /// (no `q`) and more than two of them is infeasible and detected as such.
+    #[test]
+    fn refutation_fires_on_blowup_pattern() {
+        let table = table_shared_key_or();
+        let values: Vec<(C, C, C)> = vec![
+            (C('p'), C('b'), C(' ')),
+            (C('p'), C('b'), C(' ')),
+            (C('p'), C('b'), C(' ')),
+        ];
+        assert!(!table.feasible_neighs(&values));
+        assert!(!matches_some(&table, &values));
+    }
 }

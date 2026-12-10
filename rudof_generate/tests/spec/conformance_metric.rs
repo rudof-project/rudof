@@ -61,29 +61,33 @@ const TARGETED: &str = r#"
 /// A shape that declares a target class: entities carry that class, and the
 /// metric has to resolve it back to the shape rather than look for the shape
 /// IRI in the data.
-#[tokio::test]
-async fn validity_is_reported_for_shapes_with_a_target_class() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(&dir, "targeted.ttl", TARGETED);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let (validity, _loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
+    #[tokio::test]
+    async fn validity_is_reported_for_shapes_with_a_target_class() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(&dir, "targeted.ttl", TARGETED);
 
-    assert!(
-        validity > 99.0,
-        "data generated from this schema satisfies it, so validity should be ~100%, got {validity}"
-    );
-    Ok(())
-}
+        let (validity, _loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
 
-/// A shape with no target class is typed with its own IRI, which the metric
-/// must keep resolving as it always did.
-#[tokio::test]
-async fn validity_is_reported_for_shapes_without_a_target_class() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "untargeted.ttl",
-        r#"
+        assert!(
+            validity > 99.0,
+            "data generated from this schema satisfies it, so validity should be ~100%, got {validity}"
+        );
+        Ok(())
+    }
+
+    /// A shape with no target class is typed with its own IRI, which the metric
+    /// must keep resolving as it always did.
+    #[tokio::test]
+    async fn validity_is_reported_for_shapes_without_a_target_class() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "untargeted.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:  <http://example.org/> .
@@ -92,35 +96,36 @@ async fn validity_is_reported_for_shapes_without_a_target_class() -> Result<()> 
 :Widget a sh:NodeShape ;
     sh:property [ sh:path ex:label ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
 "#,
-    );
+        );
 
-    let (validity, _loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
+        let (validity, _loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
 
-    assert!(
-        validity > 99.0,
-        "a shape without a target class is typed with its own IRI and must still \
-         resolve, got {validity}"
-    );
-    Ok(())
-}
+        assert!(
+            validity > 99.0,
+            "a shape without a target class is typed with its own IRI and must still \
+             resolve, got {validity}"
+        );
+        Ok(())
+    }
 
-/// A schema wholly inside the executable fragment loses nothing, and its output
-/// should satisfy every constraint that was carried over.
-#[tokio::test]
-async fn a_fully_represented_schema_yields_full_validity() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(&dir, "targeted.ttl", TARGETED);
+    /// A schema wholly inside the executable fragment loses nothing, and its output
+    /// should satisfy every constraint that was carried over.
+    #[tokio::test]
+    async fn a_fully_represented_schema_yields_full_validity() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(&dir, "targeted.ttl", TARGETED);
 
-    let (validity, loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
+        let (validity, loss) = validity_of(&schema, dir.path().join("out.ttl")).await?;
 
-    assert_eq!(
-        loss, 0.0,
-        "this schema uses only represented constructs, got {loss}% loss"
-    );
-    assert!(
-        validity > 99.0,
-        "with nothing lost in translation the generated data should satisfy the \
-         whole schema, got {validity}"
-    );
-    Ok(())
+        assert_eq!(
+            loss, 0.0,
+            "this schema uses only represented constructs, got {loss}% loss"
+        );
+        assert!(
+            validity > 99.0,
+            "with nothing lost in translation the generated data should satisfy the \
+             whole schema, got {validity}"
+        );
+        Ok(())
+    }
 }

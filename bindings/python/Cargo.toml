@@ -2,21 +2,18 @@
 name = "pyrudof"
 version.workspace = true
 publish = false
-edition = "2024"
+edition.workspace = true
 description = "Python bindings for rudof"
 readme = "README.md"
-license = "MIT OR Apache-2.0"
-authors = [
-    "Jose Emilio Labra Gayo <labra@uniovi.es>",
-    "Samuel Bustamante Larriet <bustamantesamuel@uniovi.es>",
-    "Álvaro García Fernández <garciafalvaro@uniovi.es>",
-    "Ángel Iglesias Préstamo <angel.iglesias.prestamo@gmail.com>",
-    "Marc-Antoine Arnaud <marc-antoine.arnaud@luminvent.com>"
-]
-repository = "https://github.com/rudof-project/rudof"
-homepage = "https://rudof-project.github.io/rudof"
-documentation = "https://rudof-project.github.io/rudof/"
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://pyrudof.readthedocs.io/en/stable/"
 keywords = ["semantic-web", "knowledge-graphs", "data-models", "python"]
+
+[lints]
+workspace = true
 
 [features]
 default = []

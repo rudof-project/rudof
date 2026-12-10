@@ -13,7 +13,6 @@ pub struct ComparatorConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
 #[rustfmt::skip]
 impl ComparatorConfig {
     #[inline] fn default_prefixes_equivalences() -> HashSet<(IriS, IriS)> { HashSet::new() }
@@ -28,11 +27,13 @@ impl ComparatorConfig {
         }
     }
 
+    #[must_use]
     pub fn with_prefixes_equivalences(mut self, value: HashSet<(IriS, IriS)>) -> Self {
         self.prefixes_equivalences = value;
         self
     }
 
+    #[must_use]
     pub fn with_ignore_value_constraints(mut self, flag: bool) -> Self {
         self.ignore_value_constraints = flag;
         self

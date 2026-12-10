@@ -17,40 +17,45 @@ fn assert_isomorphic(actual: &OxigraphInMemory, turtle: &str) {
     );
 }
 
-#[test]
-fn literals_take_the_nearest_language() {
-    let html = r##"<html lang="en"><body vocab="http://schema.org/">
-      <p about="#a"><span property="name">Hello</span> <span property="name" lang="es">Hola</span>
-      <span property="name" lang="">Hi</span></p></body></html>"##;
-    let graph = RdfaParser::new(BASE).unwrap().parse(html).unwrap();
-    assert_isomorphic(
-        &graph,
-        r#"@prefix schema: <http://schema.org/> .
-           <> <http://www.w3.org/ns/rdfa#usesVocabulary> schema: .
-           <#a> schema:name "Hello"@en, "Hola"@es, "Hi" ."#,
-    );
-}
+#[cfg(test)]
+mod test {
+    use super::*;
 
-#[test]
-fn an_html_literal_keeps_the_markup() {
-    let html = r##"<p about="#a" property="http://example.org/p" datatype="rdf:HTML">E = mc<sup>2</sup></p>"##;
-    let graph = RdfaParser::new(BASE).unwrap().parse(html).unwrap();
-    assert_isomorphic(
-        &graph,
-        r#"<#a> <http://example.org/p> "E = mc<sup>2</sup>"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML> ."#,
-    );
-}
-
-#[test]
-fn parse_into_keeps_the_blank_nodes_of_each_document_apart() {
-    let parser = RdfaParser::new(BASE).unwrap();
-    let mut graph = OxigraphInMemory::empty();
-    for name in ["A", "B"] {
-        let html = format!(r#"<p about="_:x" property="http://example.org/name">{name}</p>"#);
-        parser.parse_into(&html, &mut graph).unwrap();
+    #[test]
+    fn literals_take_the_nearest_language() {
+        let html = r##"<html lang="en"><body vocab="http://schema.org/">
+          <p about="#a"><span property="name">Hello</span> <span property="name" lang="es">Hola</span>
+          <span property="name" lang="">Hi</span></p></body></html>"##;
+        let graph = RdfaParser::new(BASE).unwrap().parse(html).unwrap();
+        assert_isomorphic(
+            &graph,
+            r#"@prefix schema: <http://schema.org/> .
+               <> <http://www.w3.org/ns/rdfa#usesVocabulary> schema: .
+               <#a> schema:name "Hello"@en, "Hola"@es, "Hi" ."#,
+        );
     }
-    assert_isomorphic(
-        &graph,
-        r#"_:a <http://example.org/name> "A" . _:b <http://example.org/name> "B" ."#,
-    );
+
+    #[test]
+    fn an_html_literal_keeps_the_markup() {
+        let html = r##"<p about="#a" property="http://example.org/p" datatype="rdf:HTML">E = mc<sup>2</sup></p>"##;
+        let graph = RdfaParser::new(BASE).unwrap().parse(html).unwrap();
+        assert_isomorphic(
+            &graph,
+            r#"<#a> <http://example.org/p> "E = mc<sup>2</sup>"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#HTML> ."#,
+        );
+    }
+
+    #[test]
+    fn parse_into_keeps_the_blank_nodes_of_each_document_apart() {
+        let parser = RdfaParser::new(BASE).unwrap();
+        let mut graph = OxigraphInMemory::empty();
+        for name in ["A", "B"] {
+            let html = format!(r#"<p about="_:x" property="http://example.org/name">{name}</p>"#);
+            parser.parse_into(&html, &mut graph).unwrap();
+        }
+        assert_isomorphic(
+            &graph,
+            r#"_:a <http://example.org/name> "A" . _:b <http://example.org/name> "B" ."#,
+        );
+    }
 }

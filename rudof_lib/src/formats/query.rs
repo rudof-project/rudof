@@ -69,8 +69,7 @@ impl Display for ResultQueryFormat {
 impl From<ResultQueryFormat> for QueryResultFormat {
     fn from(format: ResultQueryFormat) -> Self {
         match format {
-            ResultQueryFormat::Internal => QueryResultFormat::Turtle,
-            ResultQueryFormat::Turtle => QueryResultFormat::Turtle,
+            ResultQueryFormat::Internal | ResultQueryFormat::Turtle => QueryResultFormat::Turtle,
             ResultQueryFormat::NTriples => QueryResultFormat::NTriples,
             ResultQueryFormat::JsonLd => QueryResultFormat::JsonLd,
             ResultQueryFormat::Json => QueryResultFormat::Json,
@@ -109,11 +108,11 @@ impl FromStr for ResultQueryFormat {
             .find(|(aliases, _)| aliases.iter().any(|a| a.eq_ignore_ascii_case(s)))
             .map(|(_, format)| *format)
             .ok_or_else(|| QueryError::UnsupportedResultQueryFormat {
-                format: s.to_string(),
+                format: s.to_owned(),
                 formats: Self::FORMATS
                     .iter()
                     .flat_map(|(aliases, _)| aliases.iter())
-                    .map(|a| a.to_string())
+                    .map(ToString::to_string)
                     .collect(),
             })
     }
@@ -123,7 +122,7 @@ impl FromStr for ResultQueryFormat {
 // ============================================================================
 
 impl Display for QueryType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let s = match self {
             QueryType::Select => "select",
             QueryType::Construct => "construct",
@@ -152,7 +151,7 @@ impl FromStr for QueryType {
             .find(|(name, _)| name.eq_ignore_ascii_case(s))
             .map(|(_, variant)| *variant)
             .ok_or_else(|| QueryError::UnsupportedQueryType {
-                query_type: s.to_string(),
+                query_type: s.to_owned(),
                 variants: QueryType::VARIANTS.iter().map(|(name, _)| name.to_string()).collect(),
             })
     }

@@ -1,3 +1,4 @@
+use crate::errors::RudofError;
 use crate::{
     Rudof, RudofConfig,
     api::shex::implementations::compile_shex_schema_to_file::compile_shex_schema_to_file,
@@ -45,7 +46,7 @@ fn serialize_to_string(rudof: &Rudof, format: Option<ShExFormat>) -> crate::Resu
         None,
         &mut buffer,
     )?;
-    Ok(String::from_utf8(buffer).unwrap())
+    String::from_utf8(buffer).map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 #[test]

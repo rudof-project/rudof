@@ -19,7 +19,7 @@ pub mod node;
 pub mod node_id;
 
 #[rustfmt::skip]
-#[allow(clippy::all)]
+#[allow(clippy::all, clippy::allow_attributes)]
 pub mod parser;
 pub mod pg;
 pub mod pgs;

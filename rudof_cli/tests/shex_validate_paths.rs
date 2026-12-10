@@ -73,51 +73,56 @@ fn paths(value: &Value, out: &mut Vec<String>) {
     }
 }
 
-#[test]
-fn the_details_name_the_failing_triple_constraint() {
-    let dir = fixture();
-    let stdout = validate(dir.path(), "details");
-    // The details are written below the table, each in one line, so the path is not cut. It is
-    // the first of the two constraints on :category.
-    assert!(
-        stdout.contains(
-            "\n  :issue1 does not conform to <#IssueShape>: property :category: expected exactly 1 value, \
-             found 0 (1st :category constraint, at @<#IssueShape>~:category/self::[0])\n"
-        ),
-        "{stdout}"
-    );
-    // The row of the table sums it up, without repeating the node and the shape. How much of the
-    // summary fits depends on the width of the terminal (80 columns when there is none, as in CI),
-    // so only its start, which fits in the narrowest summary, is checked.
-    assert!(stdout.contains("│ property :category"), "{stdout}");
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn the_table_layout_writes_the_details_in_the_table() {
-    let dir = fixture();
-    let stdout = validate_with(dir.path(), &["-r", "details", "--details-layout", "table"]);
-    assert!(stdout.contains("│ Details"), "{stdout}");
-    assert!(!stdout.contains("│ Summary"), "{stdout}");
-    // Nothing is written below the table.
-    assert!(!stdout.contains("\n  :issue1 does not conform to"), "{stdout}");
-    assert!(stdout.trim_end().ends_with('╯'), "{stdout}");
-}
+    #[test]
+    fn the_details_name_the_failing_triple_constraint() {
+        let dir = fixture();
+        let stdout = validate(dir.path(), "details");
+        // The details are written below the table, each in one line, so the path is not cut. It is
+        // the first of the two constraints on :category.
+        assert!(
+            stdout.contains(
+                "\n  :issue1 does not conform to <#IssueShape>: property :category: expected exactly 1 value, \
+                 found 0 (1st :category constraint, at @<#IssueShape>~:category/self::[0])\n"
+            ),
+            "{stdout}"
+        );
+        // The row of the table sums it up, without repeating the node and the shape. How much of the
+        // summary fits depends on the width of the terminal (80 columns when there is none, as in CI),
+        // so only its start, which fits in the narrowest summary, is checked.
+        assert!(stdout.contains("│ property :category"), "{stdout}");
+    }
 
-#[test]
-fn the_json_path_selects_the_failing_triple_constraint() {
-    let dir = fixture();
-    let result: Value = serde_json::from_str(&validate(dir.path(), "json")).expect("JSON result");
-    let mut found = Vec::new();
-    paths(&result, &mut found);
-    assert_eq!(found.len(), 1, "{result}");
-    let path = &found[0];
-    assert!(path.ends_with("~:category/self::[0]"), "{path}");
+    #[test]
+    fn the_table_layout_writes_the_details_in_the_table() {
+        let dir = fixture();
+        let stdout = validate_with(dir.path(), &["-r", "details", "--details-layout", "table"]);
+        assert!(stdout.contains("│ Details"), "{stdout}");
+        assert!(!stdout.contains("│ Summary"), "{stdout}");
+        // Nothing is written below the table.
+        assert!(!stdout.contains("\n  :issue1 does not conform to"), "{stdout}");
+        assert!(stdout.trim_end().ends_with('╯'), "{stdout}");
+    }
 
-    let selected: Value =
-        serde_json::from_str(&rudof_in(dir.path(), &["shex-path", "-s", "schema.shex", "-p", path])).expect("JSON");
-    let selected = selected.as_array().expect("matches");
-    assert_eq!(selected.len(), 1, "{selected:?}");
-    assert_eq!(selected[0]["value"]["type"], "TripleConstraint");
-    assert_eq!(selected[0]["value"]["predicate"], "http://ex.example/ns#category");
-    assert!(selected[0]["value"]["valueExpr"]["values"].is_array(), "{selected:?}");
+    #[test]
+    fn the_json_path_selects_the_failing_triple_constraint() {
+        let dir = fixture();
+        let result: Value = serde_json::from_str(&validate(dir.path(), "json")).expect("JSON result");
+        let mut found = Vec::new();
+        paths(&result, &mut found);
+        assert_eq!(found.len(), 1, "{result}");
+        let path = &found[0];
+        assert!(path.ends_with("~:category/self::[0]"), "{path}");
+
+        let selected: Value =
+            serde_json::from_str(&rudof_in(dir.path(), &["shex-path", "-s", "schema.shex", "-p", path])).expect("JSON");
+        let selected = selected.as_array().expect("matches");
+        assert_eq!(selected.len(), 1, "{selected:?}");
+        assert_eq!(selected[0]["value"]["type"], "TripleConstraint");
+        assert_eq!(selected[0]["value"]["predicate"], "http://ex.example/ns#category");
+        assert!(selected[0]["value"]["valueExpr"]["values"].is_array(), "{selected:?}");
+    }
 }

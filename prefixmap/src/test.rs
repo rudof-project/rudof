@@ -10,6 +10,7 @@ const PREFIX_REGEX: &str = r"[a-zA-Z]{1,3}";
 const LOCAL_REGEX: &str = r"[a-zA-Z]+";
 const URI_REGEX: &str = r"https?://[a-zA-Z0-9]{3,}(\.[a-zA-Z0-9]{3,})+(\/[a-zA-Z0-9/]{1,3})*\/";
 
+#[cfg(test)]
 mod prefixmap_tests {
     use super::*;
 

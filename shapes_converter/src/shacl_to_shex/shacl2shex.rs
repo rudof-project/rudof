@@ -11,7 +11,6 @@ use shex_ast::{
 };
 use tracing::debug;
 
-#[allow(dead_code)] // TODO: only for config...
 pub struct Shacl2ShEx {
     config: Shacl2ShExConfig,
     current_shex: ShExSchema,
@@ -97,8 +96,7 @@ impl Shacl2ShEx {
             let target_class_expr = self.convert_target_decls(shape.targets(), schema)?;
             te = match (te, target_class_expr) {
                 (None, None) => None,
-                (None, Some(t)) => Some(t),
-                (Some(t), None) => Some(t),
+                (None, Some(t)) | (Some(t), None) => Some(t),
                 (Some(t1), Some(t2)) => Some(self.merge_triple_exprs(&t1, &t2)),
             };
         }
@@ -129,7 +127,6 @@ impl Shacl2ShEx {
         _schema: &IRSchema,
     ) -> Result<Option<ValueSetValue>, Shacl2ShExError> {
         match target {
-            IRTarget::Node(_) => Ok(None),
             IRTarget::Class(cls) => {
                 let value_set_value = match cls {
                     Object::Iri(iri) => Ok(ValueSetValue::iri(IriRef::iri(iri.clone()))),
@@ -143,9 +140,9 @@ impl Shacl2ShEx {
                 }?;
                 Ok(Some(value_set_value))
             },
-            IRTarget::SubjectsOf(_) => Ok(None),
-            IRTarget::ObjectsOf(_) => Ok(None),
-            IRTarget::ImplicitClass(_) => Ok(None),
+            IRTarget::Node(_) | IRTarget::SubjectsOf(_) | IRTarget::ObjectsOf(_) | IRTarget::ImplicitClass(_) => {
+                Ok(None)
+            },
             IRTarget::Where(_) => Err(Shacl2ShExError::not_implemented("sh:targetWhere")),
             IRTarget::WrongNode(_)
             | IRTarget::WrongClass(_)
@@ -166,14 +163,7 @@ impl Shacl2ShEx {
                 sem_acts,
                 annotations,
             } => match te2 {
-                TripleExpr::EachOf {
-                    id: _,
-                    expressions: exprs,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
-                } => TripleExpr::EachOf {
+                TripleExpr::EachOf { expressions: exprs, .. } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: Self::merge_expressions(expressions, exprs),
                     min: *min,
@@ -183,14 +173,11 @@ impl Shacl2ShEx {
                 },
                 tc @ TripleExpr::TripleConstraint {
                     id,
-                    negated: _,
-                    inverse: _,
-                    predicate: _,
-                    value_expr: _,
                     min,
                     max,
                     sem_acts,
                     annotations,
+                    ..
                 } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: Self::merge_expressions(expressions, &vec![TripleExprWrapper { te: tc.clone() }]),
@@ -203,23 +190,13 @@ impl Shacl2ShEx {
             },
             tc @ TripleExpr::TripleConstraint {
                 id,
-                negated: _,
-                inverse: _,
-                predicate: _,
-                value_expr: _,
                 min,
                 max,
                 sem_acts,
                 annotations,
+                ..
             } => match te2 {
-                TripleExpr::EachOf {
-                    id: _,
-                    expressions: exprs,
-                    min: _,
-                    max: _,
-                    sem_acts: _,
-                    annotations: _,
-                } => TripleExpr::EachOf {
+                TripleExpr::EachOf { expressions: exprs, .. } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: Self::merge_expressions(&vec![TripleExprWrapper { te: tc.clone() }], exprs),
                     min: *min,
@@ -229,14 +206,11 @@ impl Shacl2ShEx {
                 },
                 tc2 @ TripleExpr::TripleConstraint {
                     id,
-                    negated: _,
-                    inverse: _,
-                    predicate: _,
-                    value_expr: _,
                     min,
                     max,
                     sem_acts,
                     annotations,
+                    ..
                 } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: vec![

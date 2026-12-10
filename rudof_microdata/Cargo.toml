@@ -14,6 +14,9 @@ categories = ["parser-implementations"]
 # The W3C test suite is a git submodule that only the tests use.
 exclude = ["tests/microdata-rdf"]
 
+[lints]
+workspace = true
+
 [dependencies]
 prefixmap.workspace = true
 regex.workspace = true

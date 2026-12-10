@@ -61,13 +61,17 @@ async fn generate(schema: &PathBuf, out: PathBuf, strategy: CardinalityStrategy)
 /// A SHACL property with no `sh:minCount` is optional, so the minimum strategy
 /// may legitimately emit none of it. Defaulting the minimum to 1 instead made
 /// an optional property mandatory.
-#[tokio::test]
-async fn shacl_property_without_min_count_is_optional() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "optional.ttl",
-        r#"
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn shacl_property_without_min_count_is_optional() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "optional.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:  <http://example.org/> .
@@ -77,26 +81,26 @@ async fn shacl_property_without_min_count_is_optional() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:optionalNote ; sh:datatype xsd:string ; sh:maxCount 1 ] .
 "#,
-    );
+        );
 
-    let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Minimum).await?;
-    let counts = counts_per_subject(&content, "optionalNote");
+        let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Minimum).await?;
+        let counts = counts_per_subject(&content, "optionalNote");
 
-    assert!(
-        counts.iter().all(|&n| n == 0),
-        "a property with no sh:minCount must be treated as optional, got {counts:?}"
-    );
-    Ok(())
-}
+        assert!(
+            counts.iter().all(|&n| n == 0),
+            "a property with no sh:minCount must be treated as optional, got {counts:?}"
+        );
+        Ok(())
+    }
 
-/// The same property with an explicit minimum must always be present.
-#[tokio::test]
-async fn shacl_property_with_min_count_is_always_emitted() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "required.ttl",
-        r#"
+    /// The same property with an explicit minimum must always be present.
+    #[tokio::test]
+    async fn shacl_property_with_min_count_is_always_emitted() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "required.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:  <http://example.org/> .
@@ -106,29 +110,29 @@ async fn shacl_property_with_min_count_is_always_emitted() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:requiredNote ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
 "#,
-    );
+        );
 
-    let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Minimum).await?;
-    let counts = counts_per_subject(&content, "requiredNote");
+        let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Minimum).await?;
+        let counts = counts_per_subject(&content, "requiredNote");
 
-    assert!(!counts.is_empty(), "expected generated entities");
-    assert!(
-        counts.iter().all(|&n| n == 1),
-        "a property with sh:minCount 1 must always be present, got {counts:?}"
-    );
-    Ok(())
-}
+        assert!(!counts.is_empty(), "expected generated entities");
+        assert!(
+            counts.iter().all(|&n| n == 1),
+            "a property with sh:minCount 1 must always be present, got {counts:?}"
+        );
+        Ok(())
+    }
 
-/// ShEx defines an omitted cardinality as exactly one, and the converter
-/// normalises it, so the generator must emit it even under the minimum
-/// strategy.
-#[tokio::test]
-async fn shex_property_without_cardinality_is_exactly_one() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "default.shex",
-        r#"
+    /// ShEx defines an omitted cardinality as exactly one, and the converter
+    /// normalises it, so the generator must emit it even under the minimum
+    /// strategy.
+    #[tokio::test]
+    async fn shex_property_without_cardinality_is_exactly_one() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "default.shex",
+            r#"
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX ex:  <http://example.org/>
@@ -139,30 +143,30 @@ PREFIX :    <http://weso.es/shapes/>
    ex:label  xsd:string
 }
 "#,
-    );
+        );
 
-    // Checked under the maximum strategy, which is where an upper bound that
-    // was lost in translation shows up: ShEx's default is exactly one, not one
-    // or more.
-    let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Maximum).await?;
-    let counts = counts_per_subject(&content, "label");
+        // Checked under the maximum strategy, which is where an upper bound that
+        // was lost in translation shows up: ShEx's default is exactly one, not one
+        // or more.
+        let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Maximum).await?;
+        let counts = counts_per_subject(&content, "label");
 
-    assert!(!counts.is_empty(), "expected generated entities");
-    assert!(
-        counts.iter().all(|&n| n == 1),
-        "ShEx's default cardinality is exactly one, got {counts:?}"
-    );
-    Ok(())
-}
+        assert!(!counts.is_empty(), "expected generated entities");
+        assert!(
+            counts.iter().all(|&n| n == 1),
+            "ShEx's default cardinality is exactly one, got {counts:?}"
+        );
+        Ok(())
+    }
 
-/// The maximum strategy must not exceed a declared `sh:maxCount`.
-#[tokio::test]
-async fn maximum_strategy_respects_max_count() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "bounded.ttl",
-        r#"
+    /// The maximum strategy must not exceed a declared `sh:maxCount`.
+    #[tokio::test]
+    async fn maximum_strategy_respects_max_count() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "bounded.ttl",
+            r#"
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix ex:  <http://example.org/> .
@@ -172,29 +176,29 @@ async fn maximum_strategy_respects_max_count() -> Result<()> {
     sh:targetClass ex:Widget ;
     sh:property [ sh:path ex:tag ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 3 ] .
 "#,
-    );
+        );
 
-    let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Maximum).await?;
-    let counts = counts_per_subject(&content, "tag");
+        let content = generate(&schema, dir.path().join("out.ttl"), CardinalityStrategy::Maximum).await?;
+        let counts = counts_per_subject(&content, "tag");
 
-    assert!(!counts.is_empty(), "expected generated entities");
-    assert!(
-        counts.iter().all(|&n| (1..=3).contains(&n)),
-        "realised cardinality must stay inside [1, 3], got {counts:?}"
-    );
-    Ok(())
-}
+        assert!(!counts.is_empty(), "expected generated entities");
+        assert!(
+            counts.iter().all(|&n| (1..=3).contains(&n)),
+            "realised cardinality must stay inside [1, 3], got {counts:?}"
+        );
+        Ok(())
+    }
 
-/// A schema that sets no upper bound permits any number of values, so the
-/// number the generator picks is a configuration choice rather than a
-/// correctness one. It defaults to one and must be raisable.
-#[tokio::test]
-async fn the_unbounded_cap_is_configurable() -> Result<()> {
-    let dir = tempfile::tempdir().unwrap();
-    let schema = write(
-        &dir,
-        "unbounded.shex",
-        r#"
+    /// A schema that sets no upper bound permits any number of values, so the
+    /// number the generator picks is a configuration choice rather than a
+    /// correctness one. It defaults to one and must be raisable.
+    #[tokio::test]
+    async fn the_unbounded_cap_is_configurable() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let schema = write(
+            &dir,
+            "unbounded.shex",
+            r#"
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX ex:  <http://example.org/>
@@ -205,33 +209,34 @@ PREFIX :    <http://weso.es/shapes/>
    ex:tag    xsd:string  *
 }
 "#,
-    );
+        );
 
-    let run = async |cap: usize, name: &str| -> Result<Vec<usize>> {
-        let mut config = GeneratorConfig::default();
-        config.output.path = dir.path().join(name);
-        config.generation.entity_count = 3;
-        config.generation.seed = Some(5);
-        config.generation.cardinality_strategy = CardinalityStrategy::Maximum;
-        config.generation.unbounded_property_values = cap;
+        let run = async |cap: usize, name: &str| -> Result<Vec<usize>> {
+            let mut config = GeneratorConfig::default();
+            config.output.path = dir.path().join(name);
+            config.generation.entity_count = 3;
+            config.generation.seed = Some(5);
+            config.generation.cardinality_strategy = CardinalityStrategy::Maximum;
+            config.generation.unbounded_property_values = cap;
 
-        let mut generator = DataGenerator::new(config.clone())?;
-        generator.load_schema_auto(&schema).await?;
-        generator.generate().await?;
-        let content = std::fs::read_to_string(&config.output.path)?;
-        Ok(counts_per_subject(&content, "tag"))
-    };
+            let mut generator = DataGenerator::new(config.clone())?;
+            generator.load_schema_auto(&schema).await?;
+            generator.generate().await?;
+            let content = std::fs::read_to_string(&config.output.path)?;
+            Ok(counts_per_subject(&content, "tag"))
+        };
 
-    let few = run(2, "few.ttl").await?;
-    let many = run(7, "many.ttl").await?;
+        let few = run(2, "few.ttl").await?;
+        let many = run(7, "many.ttl").await?;
 
-    assert!(
-        few.iter().all(|&n| n <= 2),
-        "a cap of 2 must bound an unbounded property, got {few:?}"
-    );
-    assert!(
-        many.iter().any(|&n| n > 2),
-        "raising the cap must let more values through, got {many:?}"
-    );
-    Ok(())
+        assert!(
+            few.iter().all(|&n| n <= 2),
+            "a cap of 2 must bound an unbounded property, got {few:?}"
+        );
+        assert!(
+            many.iter().any(|&n| n > 2),
+            "raising the cap must let more values through, got {many:?}"
+        );
+        Ok(())
+    }
 }

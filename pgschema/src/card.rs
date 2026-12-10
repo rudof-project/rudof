@@ -27,6 +27,7 @@ impl Card {
         }
     }
 
+    #[must_use]
     pub fn intersection(&self, other: &Card) -> Card {
         match (self, other) {
             (Card::ZeroOrOne, _) | (_, Card::ZeroOrOne) => Card::ZeroOrOne,
@@ -45,7 +46,7 @@ impl Display for Card {
             Card::One => write!(f, "1"),
             Card::ZeroOrMore => write!(f, "0..*"),
             Card::OneOrMore => write!(f, "1..*"),
-            Card::Range(min, max) => write!(f, "{}..{}", min, max),
+            Card::Range(min, max) => write!(f, "{min}..{max}"),
         }
     }
 }
@@ -57,10 +58,10 @@ pub enum Max {
 }
 
 impl Max {
+    #[must_use]
     pub fn min(&self, other: &Max) -> Max {
         match (self, other) {
-            (Max::Unbounded, _) => Max::Unbounded,
-            (_, Max::Unbounded) => Max::Unbounded,
+            (Max::Unbounded, _) | (_, Max::Unbounded) => Max::Unbounded,
             (Max::Bounded(a), Max::Bounded(b)) => Max::Bounded(*a.min(b)),
         }
     }
@@ -70,7 +71,7 @@ impl Display for Max {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Max::Unbounded => write!(f, "∞"),
-            Max::Bounded(n) => write!(f, "{}", n),
+            Max::Bounded(n) => write!(f, "{n}"),
         }
     }
 }

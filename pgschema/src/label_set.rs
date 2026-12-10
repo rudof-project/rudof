@@ -59,10 +59,10 @@ impl Debug for LabelSet {
         let labels_str = self
             .labels
             .iter()
-            .map(|label| label.to_string())
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(", ");
-        write!(f, "{{{}}}", labels_str)
+        write!(f, "{{{labels_str}}}")
     }
 }
 
@@ -71,9 +71,9 @@ impl Display for LabelSet {
         let labels_str = self
             .labels
             .iter()
-            .map(|label| label.to_string())
+            .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(", ");
-        write!(f, "{{{}}}", labels_str)
+        write!(f, "{{{labels_str}}}")
     }
 }

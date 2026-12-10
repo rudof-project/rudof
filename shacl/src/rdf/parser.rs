@@ -103,16 +103,16 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         // elements of `sh:and` list
         let sh_and_values = self.get_triples_list(&ShaclVocab::sh_and().into(), "sh:and", budget, |v, ctx| {
             ShaclParserError::ValueNotExpected {
-                iri: ctx.to_string(),
-                expected: "subject".to_string(),
+                iri: ctx.to_owned(),
+                expected: "subject".to_owned(),
                 found: v.to_string(),
             }
         })?;
         // elements of `sh:or` list
         let sh_or_values = self.get_triples_list(&ShaclVocab::sh_or().into(), "sh:or", budget, |v, ctx| {
             ShaclParserError::ValueNotExpected {
-                iri: ctx.to_string(),
-                expected: "object".to_string(),
+                iri: ctx.to_owned(),
+                expected: "object".to_owned(),
                 found: v.to_string(),
             }
         })?;
@@ -128,8 +128,8 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         // elements of `sh:xone` list
         let sh_xone_values = self.get_triples_list(&ShaclVocab::sh_xone().into(), "sh:xone", budget, |v, ctx| {
             ShaclParserError::ValueNotExpected {
-                iri: ctx.to_string(),
-                expected: "subject".to_string(),
+                iri: ctx.to_owned(),
+                expected: "subject".to_owned(),
                 found: v.to_string(),
             }
         })?;
@@ -228,7 +228,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
 fn term_to_subject<RDF: FocusRDF>(term: &RDF::Term, context: &str) -> Result<RDF::Subject, ShaclParserError> {
     RDF::term_as_subject(term).map_err(|_| ShaclParserError::ExpectedSubject {
         term: term.to_string(),
-        context: context.to_string(),
+        context: context.to_owned(),
     })
 }
 

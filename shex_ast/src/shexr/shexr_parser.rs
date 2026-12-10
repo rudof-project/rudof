@@ -406,7 +406,7 @@ fn current_type<RDF: FocusRDF>(rdf: &mut RDF) -> Result<Option<String>, RDFError
     rdf.set_focus(&node);
     match type_term {
         None => Ok(None),
-        Some(t) => Ok(term_to_iri::<RDF>(&t).ok().map(|iri| iri.as_str().to_string())),
+        Some(t) => Ok(term_to_iri::<RDF>(&t).ok().map(|iri| iri.as_str().to_owned())),
     }
 }
 

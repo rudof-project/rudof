@@ -189,7 +189,7 @@ where
             if let Some((r, k_it)) = self.current_r.as_mut()
                 && let Some(k) = k_it.next()
             {
-                let v = self.current_v.as_ref().unwrap().0;
+                let v = self.current_v.as_ref()?.0;
                 return Some((v, *r, k));
             }
 

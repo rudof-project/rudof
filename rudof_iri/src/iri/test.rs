@@ -9,6 +9,7 @@ const URI_REGEX: &str = r"https?://[a-zA-Z0-9]{3,}(\.[a-zA-Z0-9]{3,})+(\/[a-zA-Z
 const PATH_REGEX: &str = r"([a-zA-Z0-9_\-]{3,5}/){1,10}";
 const FILE_REGEX: &str = concat!("file:///", r"([a-zA-Z0-9_\-]{3,5}/){1,10}");
 
+#[cfg(test)]
 mod tests {
     use super::*;
     use oxrdf::NamedNode;
@@ -44,7 +45,7 @@ mod tests {
         #[test]
         fn from_str_base(base in URI_REGEX, extension in PATH_REGEX) {
             let iri1 = IriS::from_str_base(&extension, Some(&base))?;
-            let iri2 = IriS::from_str_base(&format!("{}{}", base, extension), None)?;
+            let iri2 = IriS::from_str_base(&format!("{base}{extension}"), None)?;
 
             assert_eq!(iri1, iri2)
         }
@@ -52,7 +53,7 @@ mod tests {
         #[test]
         fn from_str_base_file(base in FILE_REGEX, path in PATH_REGEX) {
             let iri1 = IriS::from_str_base(&path, Some(&base))?;
-            let iri2 = IriS::from_str_base(&format!("{}{}", base, path), None)?;
+            let iri2 = IriS::from_str_base(&format!("{base}{path}"), None)?;
 
             assert_eq!(iri1, iri2)
         }
@@ -86,6 +87,7 @@ mod tests_macros_static {
     }
 }
 
+#[cfg(test)]
 mod tests_macros {
     use super::*;
 

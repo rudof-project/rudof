@@ -125,7 +125,7 @@ pub async fn validate_shacl_impl(
     }
     if let Err(e) = loading_shacl_schema.execute() {
         return Ok(ToolExecutionError::with_hint(
-            format!("Failed to load SHACL shapes: {}", e),
+            format!("Failed to load SHACL shapes: {e}"),
             "Check the shapes content and shapes_format parameter",
         )
         .into_call_tool_result());
@@ -134,7 +134,7 @@ pub async fn validate_shacl_impl(
     let validation = rudof.validate_shacl().with_shacl_validation_mode(&parsed_mode);
     if let Err(e) = validation.execute() {
         return Ok(ToolExecutionError::with_hint(
-            format!("SHACL validation failed: {}", e),
+            format!("SHACL validation failed: {e}"),
             "Ensure the RDF data is loaded and the SHACL shapes are correct",
         )
         .into_call_tool_result());
@@ -267,6 +267,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[expect(clippy::redundant_closure_for_method_calls)]
     async fn a_violation_carries_its_focus_node_path_and_value() {
         let service = RudofMcpService::new();
         let response = validate(&service, SHAPES_AND_DATA).await;

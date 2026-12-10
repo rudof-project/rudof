@@ -45,9 +45,9 @@ impl ManifestEntry for NodeExprTest {
 
         let mut scope = HashMap::new();
         for triple in manifest.store().triples_matching(&action, &Any, &Any)? {
-            let predicate = triple.pred().as_str().to_string();
+            let predicate = triple.pred().as_str().to_owned();
             if let Some(name) = predicate.strip_prefix(ShaclTestVocab::SHT_SCOPE_PREFIX) {
-                scope.insert(name.to_string(), triple.obj().clone());
+                scope.insert(name.to_owned(), triple.obj().clone());
             }
         }
 

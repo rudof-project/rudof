@@ -1,11 +1,15 @@
-#[cfg(all(not(target_family = "wasm"), test))]
+#[cfg(not(target_family = "wasm"))]
+#[cfg(test)]
 mod tests {
+    use crate::error::ValidationError;
     use crate::ir::IRSchema;
     use crate::rdf::ShaclParser;
     use crate::validator::RecursionSemantics;
     use crate::validator::ShaclConfig;
     use crate::validator::ShaclValidationMode;
     use crate::validator::processor::{DataValidation, ShaclProcessor};
+    use crate::validator::report::Evidence;
+    use crate::validator::report::ValidationReport;
     use rudof_rdf::rdf_core::RDFFormat;
     use rudof_rdf::rdf_impl::ReaderMode;
     use sparql_service::RdfData;
@@ -44,7 +48,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert_eq!(report.results().len(), 5);
     }
 
-    fn validate_with_config(graph: &str, config: &ShaclConfig) -> crate::validator::report::ValidationReport {
+    fn validate_with_config(graph: &str, config: &ShaclConfig) -> ValidationReport {
         let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().unwrap();
@@ -123,7 +127,7 @@ prefix : <http://example.org/>
             report
                 .evidences()
                 .iter()
-                .any(|e| e.focus_node().to_string().contains("e")
+                .any(|e| e.focus_node().to_string().contains('e')
                     && e.constraint_component().to_string().contains("PersonShape")),
             "{:?}",
             report.evidences()
@@ -135,7 +139,7 @@ prefix : <http://example.org/>
         let full_config = ShaclConfig::default().with_store_evidences(true);
         let full = validate_with_config(MIN_COUNT_GRAPH, &full_config);
         // Sanity check: without the filter, both granularities are present.
-        assert!(full.evidences().iter().any(|e| e.is_shape_level()));
+        assert!(full.evidences().iter().any(Evidence::is_shape_level));
         assert!(full.evidences().iter().any(|e| !e.is_shape_level()));
 
         let shapes_only_config = ShaclConfig::default()
@@ -144,7 +148,7 @@ prefix : <http://example.org/>
         let shapes_only = validate_with_config(MIN_COUNT_GRAPH, &shapes_only_config);
         assert!(!shapes_only.evidences().is_empty());
         assert!(
-            shapes_only.evidences().iter().all(|e| e.is_shape_level()),
+            shapes_only.evidences().iter().all(Evidence::is_shape_level),
             "{:?}",
             shapes_only.evidences()
         );
@@ -244,7 +248,7 @@ prefix : <http://example.org/>
             assert!(report.conforms() && report.evidences().is_empty());
             let result = validator.validate(&schema_ir, &mode, &config.clone().with_store_evidences(true));
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(_, 5))),
+                matches!(result, Err(ValidationError::TooManyResults(_, 5))),
                 "{mode:?}: {result:?}"
             );
         }
@@ -585,7 +589,7 @@ prefix : <http://example.org/>
 :bob a :Person ; :name "Bob"@en ; :age 12 .
 "#;
 
-    fn sparql_message_report(mode: ShaclValidationMode) -> crate::validator::report::ValidationReport {
+    fn sparql_message_report(mode: ShaclValidationMode) -> ValidationReport {
         let rdf = RdfData::from_str(SPARQL_MESSAGE_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().unwrap();
@@ -780,7 +784,7 @@ prefix : <http://example.org/>
             .results()
             .iter()
             .filter_map(|r| r.value())
-            .map(|v| v.to_string())
+            .map(ToString::to_string)
             .collect();
         assert_eq!(values, ["\"02\"^^xsd:long"]);
     }
@@ -831,7 +835,7 @@ prefix : <http://example.org/>
     #[test]
     fn long_cycle_of_node_shapes_is_rejected() {
         on_small_stack(|| {
-            let mut graph = PREFIXES.to_string();
+            let mut graph = PREFIXES.to_owned();
             for i in 0..DEPTH {
                 graph.push_str(&format!(":S{i} sh:node :S{} .\n", i + 1));
             }
@@ -971,7 +975,7 @@ prefix : <http://example.org/>
             let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
             let result = validator.validate(&schema_ir, &ShaclValidationMode::Native, &config);
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(..))),
+                matches!(result, Err(ValidationError::TooManyResults(..))),
                 "{component}: {result:?}"
             );
         }
@@ -1014,7 +1018,7 @@ prefix : <http://example.org/>
             );
             let mut rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
             let report_node = rudof_rdf::rdf_core::term::Object::iri(rudof_iri::iri!("http://example.org/r"));
-            let report = crate::validator::report::ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
+            let report = ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
 
             let [result] = report.results().as_slice() else {
                 panic!("expected one result: {:?}", report.results());
@@ -1029,8 +1033,8 @@ prefix : <http://example.org/>
     const SHNEX: &str = "prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>\n";
 
     /// Parses, compiles and validates `graph`, returning the first error as a string.
-    fn try_validate(graph: &str) -> Result<crate::validator::report::ValidationReport, String> {
-        let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+    fn try_validate(graph: &str) -> Result<ValidationReport, String> {
+        let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).map_err(|e| e.to_string())?;
         let mut validator: DataValidation = rdf.clone().into();
         let schema = ShaclParser::new(rdf).parse().map_err(|e| e.to_string())?;
         let schema_ir =
@@ -1050,9 +1054,9 @@ prefix : <http://example.org/>
                 .map(|i| format!("_:e{i} shnex:exists _:e{} .\n", i + 1))
                 .collect();
             for (expr, error) in [
-                ("_:e0 shnex:distinct _:e0 .\n".to_string(), "cyclic node expression"),
+                ("_:e0 shnex:distinct _:e0 .\n".to_owned(), "cyclic node expression"),
                 (
-                    "_:e0 shnex:count _:e1 .\n_:e1 shnex:if _:e0 ; shnex:then 1 .\n".to_string(),
+                    "_:e0 shnex:count _:e1 .\n_:e1 shnex:if _:e0 ; shnex:then 1 .\n".to_owned(),
                     "cyclic node expression",
                 ),
                 (deep, "cyclic node expression"),
@@ -1595,7 +1599,7 @@ prefix : <http://example.org/>
             let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
             let result = validator.validate(&schema_ir, &ShaclValidationMode::Native, &config);
             assert!(
-                matches!(result, Err(crate::error::ValidationError::TooManyResults(_, 1000))),
+                matches!(result, Err(ValidationError::TooManyResults(_, 1000))),
                 "{name}: {result:?}"
             );
         }
@@ -1620,7 +1624,7 @@ prefix : <http://example.org/>
                 );
                 let mut rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
                 let report_node = rudof_rdf::rdf_core::term::Object::iri(rudof_iri::iri!("http://example.org/r"));
-                let report = crate::validator::report::ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
+                let report = ValidationReport::parse(&mut rdf, report_node.into()).unwrap();
 
                 assert!(report.results()[0].path().is_some());
             });
@@ -1783,7 +1787,7 @@ prefix : <http://example.org/>
                     .next()
                     .unwrap_or_default()
                     .trim_end_matches('>')
-                    .to_string()
+                    .to_owned()
             })
             .collect();
         failing.sort();

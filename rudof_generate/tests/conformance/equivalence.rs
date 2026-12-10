@@ -97,27 +97,32 @@ async fn assert_equivalent(group: &str) {
     assert!(shacl.failing.is_empty(), "{group} SHACL: {}", shacl.report);
 }
 
-#[tokio::test]
-async fn l1_keys_generate_the_same_valid_data_in_three_languages() {
-    assert_equivalent("keys").await;
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[tokio::test]
-async fn l1_facets_generate_the_same_valid_data_in_three_languages() {
-    assert_equivalent("facets").await;
-}
+    #[tokio::test]
+    async fn l1_keys_generate_the_same_valid_data_in_three_languages() {
+        assert_equivalent("keys").await;
+    }
 
-#[tokio::test]
-async fn l2_labels_generate_the_same_valid_data_in_three_languages() {
-    assert_equivalent("labels").await;
-}
+    #[tokio::test]
+    async fn l1_facets_generate_the_same_valid_data_in_three_languages() {
+        assert_equivalent("facets").await;
+    }
 
-#[tokio::test]
-async fn l2_references_generate_the_same_valid_data_in_three_languages() {
-    assert_equivalent("references").await;
-}
+    #[tokio::test]
+    async fn l2_labels_generate_the_same_valid_data_in_three_languages() {
+        assert_equivalent("labels").await;
+    }
 
-#[tokio::test]
-async fn ldbc_snb_generates_the_same_valid_data_in_three_languages() {
-    assert_equivalent("ldbc-snb").await;
+    #[tokio::test]
+    async fn l2_references_generate_the_same_valid_data_in_three_languages() {
+        assert_equivalent("references").await;
+    }
+
+    #[tokio::test]
+    async fn ldbc_snb_generates_the_same_valid_data_in_three_languages() {
+        assert_equivalent("ldbc-snb").await;
+    }
 }

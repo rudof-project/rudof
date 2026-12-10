@@ -2,6 +2,7 @@ use crate::Result;
 use crate::values::{FieldGenerator, GenerationContext};
 use rand::Rng;
 use rand::seq::SliceRandom;
+use serde_json::Value;
 
 // XSD datatypes constants
 pub const XSD_STRING: &str = "http://www.w3.org/2001/XMLSchema#string";
@@ -40,7 +41,7 @@ impl FieldGenerator for StringGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_STRING.to_string()]
+        vec![XSD_STRING.to_owned()]
     }
 }
 
@@ -52,9 +53,9 @@ impl FieldGenerator for IntegerGenerator {
         let mut rng = context.rng();
 
         // Get range from parameters or use defaults
-        let min = context.parameters.get("min").and_then(|v| v.as_i64()).unwrap_or(-1000) as i32;
+        let min = context.parameters.get("min").and_then(Value::as_i64).unwrap_or(-1000) as i32;
 
-        let max = context.parameters.get("max").and_then(|v| v.as_i64()).unwrap_or(10000) as i32;
+        let max = context.parameters.get("max").and_then(Value::as_i64).unwrap_or(10000) as i32;
 
         let value = rng.gen_range(min..=max);
         Ok(value.to_string())
@@ -65,7 +66,7 @@ impl FieldGenerator for IntegerGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_INTEGER.to_string()]
+        vec![XSD_INTEGER.to_owned()]
     }
 }
 
@@ -76,15 +77,11 @@ impl FieldGenerator for DecimalGenerator {
     fn generate(&self, context: &GenerationContext) -> Result<String> {
         let mut rng = context.rng();
 
-        let min = context.parameters.get("min").and_then(|v| v.as_f64()).unwrap_or(-500.0);
+        let min = context.parameters.get("min").and_then(Value::as_f64).unwrap_or(-500.0);
 
-        let max = context.parameters.get("max").and_then(|v| v.as_f64()).unwrap_or(500.0);
+        let max = context.parameters.get("max").and_then(Value::as_f64).unwrap_or(500.0);
 
-        let precision = context
-            .parameters
-            .get("precision")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(2) as usize;
+        let precision = context.parameters.get("precision").and_then(Value::as_u64).unwrap_or(2) as usize;
 
         let value = rng.gen_range(min..=max);
         Ok(format!("{value:.precision$}"))
@@ -95,7 +92,7 @@ impl FieldGenerator for DecimalGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DECIMAL.to_string()]
+        vec![XSD_DECIMAL.to_owned()]
     }
 }
 
@@ -109,7 +106,7 @@ impl FieldGenerator for BooleanGenerator {
         let true_probability = context
             .parameters
             .get("true_probability")
-            .and_then(|v| v.as_f64())
+            .and_then(Value::as_f64)
             .unwrap_or(0.5);
 
         let value = rng.gen_bool(true_probability);
@@ -121,7 +118,7 @@ impl FieldGenerator for BooleanGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_BOOLEAN.to_string()]
+        vec![XSD_BOOLEAN.to_owned()]
     }
 }
 
@@ -135,13 +132,13 @@ impl FieldGenerator for DateGenerator {
         let start_year = context
             .parameters
             .get("start_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(1950) as i32;
 
         let end_year = context
             .parameters
             .get("end_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(2024) as i32;
 
         let year = rng.gen_range(start_year..=end_year);
@@ -156,7 +153,7 @@ impl FieldGenerator for DateGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DATE.to_string()]
+        vec![XSD_DATE.to_owned()]
     }
 }
 
@@ -170,13 +167,13 @@ impl FieldGenerator for DateTimeGenerator {
         let start_year = context
             .parameters
             .get("start_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(1950) as i32;
 
         let end_year = context
             .parameters
             .get("end_year")
-            .and_then(|v| v.as_u64())
+            .and_then(Value::as_u64)
             .unwrap_or(2024) as i32;
 
         let year = rng.gen_range(start_year..=end_year);
@@ -196,7 +193,7 @@ impl FieldGenerator for DateTimeGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_DATETIME.to_string()]
+        vec![XSD_DATETIME.to_owned()]
     }
 }
 
@@ -228,7 +225,7 @@ impl FieldGenerator for UriGenerator {
     }
 
     fn supported_datatypes(&self) -> Vec<String> {
-        vec![XSD_ANYURI.to_string()]
+        vec![XSD_ANYURI.to_owned()]
     }
 }
 
@@ -427,7 +424,7 @@ impl FieldGenerator for OtherXsdGenerator {
                 rng.gen_range(0..60),
                 rng.gen_range(0..60)
             ),
-            _ => "AAAA".to_string(), // base64Binary
+            _ => "AAAA".to_owned(), // base64Binary
         })
     }
 

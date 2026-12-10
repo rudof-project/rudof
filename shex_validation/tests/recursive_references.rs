@@ -65,32 +65,37 @@ fn conforming(schema: &str, shape: &str) -> Vec<String> {
     nodes
         .iter()
         .filter(|node| result.get_info(node, &shape_label).unwrap().is_conformant())
-        .map(|node| node.to_string().trim_start_matches("http://example.org/").to_string())
+        .map(|node| node.to_string().trim_start_matches("http://example.org/").to_owned())
         .collect()
 }
 
-#[test]
-fn self_reference_through_and() {
-    let schema = "prefix : <http://example.org/>\n:A @:A AND { :p . }";
-    assert_eq!(conforming(schema, "A"), ["x", "y"]);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn mutual_reference_through_and() {
-    let schema = "prefix : <http://example.org/>\n:A @:B AND { :p . }\n:B @:A AND { :p [1] }";
-    assert_eq!(conforming(schema, "A"), ["x", "y"]);
-}
+    #[test]
+    fn self_reference_through_and() {
+        let schema = "prefix : <http://example.org/>\n:A @:A AND { :p . }";
+        assert_eq!(conforming(schema, "A"), ["x", "y"]);
+    }
 
-#[test]
-fn self_reference_through_or() {
-    // Under the greatest fixpoint, `:A` holds for every node: assuming it,
-    // the first branch of the OR passes
-    let schema = "prefix : <http://example.org/>\n:A @:A OR { :p . }";
-    assert_eq!(conforming(schema, "A"), ["x", "y", "z"]);
-}
+    #[test]
+    fn mutual_reference_through_and() {
+        let schema = "prefix : <http://example.org/>\n:A @:B AND { :p . }\n:B @:A AND { :p [1] }";
+        assert_eq!(conforming(schema, "A"), ["x", "y"]);
+    }
 
-#[test]
-fn extends_a_shape_that_refers_to_itself_through_and() {
-    let schema = "prefix : <http://example.org/>\nABSTRACT :B @:B AND { :p . }\n:C EXTENDS @:B { }";
-    assert_eq!(conforming(schema, "C"), ["x", "y"]);
+    #[test]
+    fn self_reference_through_or() {
+        // Under the greatest fixpoint, `:A` holds for every node: assuming it,
+        // the first branch of the OR passes
+        let schema = "prefix : <http://example.org/>\n:A @:A OR { :p . }";
+        assert_eq!(conforming(schema, "A"), ["x", "y", "z"]);
+    }
+
+    #[test]
+    fn extends_a_shape_that_refers_to_itself_through_and() {
+        let schema = "prefix : <http://example.org/>\nABSTRACT :B @:B AND { :p . }\n:C EXTENDS @:B { }";
+        assert_eq!(conforming(schema, "C"), ["x", "y"]);
+    }
 }

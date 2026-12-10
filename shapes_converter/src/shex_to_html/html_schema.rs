@@ -26,6 +26,7 @@ impl HtmlSchema {
         Default::default()
     }
 
+    #[must_use]
     pub fn with_prefixmap(mut self, prefixmap: PrefixMap) -> Self {
         self.prefixmap = prefixmap;
         self
@@ -33,7 +34,7 @@ impl HtmlSchema {
 
     /// Tries to get a node from a label. If it exists returns the node and true, otherwise, adds the node and returns false
     pub fn get_node_adding_label(&mut self, label: &str) -> (NodeId, bool) {
-        match self.labels.entry(label.to_string()) {
+        match self.labels.entry(label.to_owned()) {
             Entry::Occupied(c) => (*c.get(), true),
             Entry::Vacant(v) => {
                 self.labels_counter += 1;
@@ -45,10 +46,9 @@ impl HtmlSchema {
     }
 
     pub fn set_svg_schema(&mut self, svg_schema: &str) {
-        self.svg_schema = svg_schema.to_string()
+        self.svg_schema = svg_schema.to_owned()
     }
 
-    #[allow(clippy::result_large_err)]
     pub fn add_component(&mut self, node: NodeId, component: HtmlShape) -> Result<(), ShEx2HtmlError> {
         match self.shapes.entry(node) {
             Entry::Occupied(mut v) => {
@@ -86,7 +86,7 @@ impl HtmlSchema {
 
         LandingHtmlTemplate {
             title: config.title.clone(),
-            rudof_version: VERSION.to_string(),
+            rudof_version: VERSION.to_owned(),
             created_time,
             svg_schema: self.svg_schema.clone(),
             shapes,

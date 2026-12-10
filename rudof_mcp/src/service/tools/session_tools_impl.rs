@@ -190,7 +190,7 @@ mod tests {
         rudof
             .load_data()
             .with_data(&[RudofInputSpec::Str(
-                "<http://a.example/s> <http://a.example/p> <http://a.example/o> .".to_string(),
+                "<http://a.example/s> <http://a.example/p> <http://a.example/o> .".to_owned(),
             )])
             .with_data_format(&DataFormat::NTriples)
             .execute()

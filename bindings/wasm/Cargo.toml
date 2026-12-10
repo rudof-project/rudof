@@ -12,6 +12,9 @@ readme = "README.md"
 keywords = ["rdf", "shex", "shacl", "wasm", "validation"]
 publish = false
 
+[lints]
+workspace = true
+
 [lib]
 name = "rudof_wasm"
 # "cdylib" is the `.wasm` module consumed by `wasm-bindgen`; "rlib" lets the

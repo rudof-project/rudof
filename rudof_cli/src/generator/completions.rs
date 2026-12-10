@@ -1,3 +1,5 @@
+use std::io::ErrorKind;
+
 #[cfg(target_family = "wasm")]
 fn main() {}
 
@@ -18,7 +20,7 @@ fn main() -> std::io::Result<()> {
     if shell.eq_ignore_ascii_case("nushell") {
         generate(Nushell, &mut cmd, "rudof", &mut io::stdout());
     } else {
-        let shell: Shell = shell.parse().expect("unrecognized shell");
+        let shell: Shell = shell.parse().map_err(|e| io::Error::new(ErrorKind::InvalidInput, e))?;
         generate(shell, &mut cmd, "rudof", &mut io::stdout());
     }
 

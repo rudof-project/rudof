@@ -66,7 +66,7 @@ type MandatoryValues<A> = Either<Vec<DerivError<A>>, Vec<A>>;
 
 impl<A> Rbe<A>
 where
-    A: PartialEq + Eq + Hash + Clone + fmt::Debug + fmt::Display,
+    A: PartialEq + Eq + Hash + Clone + Debug + Display,
 {
     pub fn match_bag_deriv(&self, bag: &Bag<A>, open: bool) -> Result<(), DerivError<A>> {
         tracing::trace!("Matching bag {bag} against RBE {self} with open={open}");
@@ -90,10 +90,8 @@ where
 
     pub fn has_repeated_symbols(&self) -> bool {
         match self {
-            Rbe::Fail { .. } => false,
-            Rbe::Empty => false,
-            Rbe::Symbol { .. } => false,
-            Rbe::And { values } | Rbe::Or { values } => values.iter().any(|v| v.has_repeated_symbols()),
+            Rbe::Fail { .. } | Rbe::Empty | Rbe::Symbol { .. } => false,
+            Rbe::And { values } | Rbe::Or { values } => values.iter().any(Self::has_repeated_symbols),
             Rbe::Star { value } | Rbe::Plus { value } => value.has_repeated_symbols(),
             Rbe::Repeat { .. } => true,
         }
@@ -106,7 +104,7 @@ where
     pub fn interval(&self, bag: &Bag<A>) -> Interval {
         // trace!("Computing interval of RBE {self} with bag {bag}");
         match self {
-            Rbe::Fail { error: _ } => Interval::fail(),
+            Rbe::Fail { .. } => Interval::fail(),
             Rbe::Empty => Interval::zero_any(),
             Rbe::Symbol { value, card } => {
                 let wa = bag.contains(value);
@@ -219,16 +217,16 @@ where
                     v.symbol_cardinalities_aux(acc);
                 }
             },
-            Rbe::Star { value } | Rbe::Plus { value } => value.symbol_cardinalities_aux(acc),
-            Rbe::Repeat { value, .. } => value.symbol_cardinalities_aux(acc),
+            Rbe::Star { value } | Rbe::Plus { value } | Rbe::Repeat { value, .. } => {
+                value.symbol_cardinalities_aux(acc)
+            },
         }
     }
 
     fn symbols_aux(&self, set: &mut HashSet<A>) {
         match &self {
-            Rbe::Fail { .. } => (),
-            Rbe::Empty => (),
-            Rbe::Symbol { value, card: _ } => {
+            Rbe::Fail { .. } | Rbe::Empty => (),
+            Rbe::Symbol { value, .. } => {
                 set.insert(value.clone());
             },
             Rbe::And { values } => {
@@ -237,13 +235,7 @@ where
             Rbe::Or { values } => {
                 values.iter().for_each(|v| v.symbols_aux(set));
             },
-            Rbe::Plus { value } => {
-                value.symbols_aux(set);
-            },
-            Rbe::Star { value } => {
-                value.symbols_aux(set);
-            },
-            Rbe::Repeat { value, card: _ } => {
+            Rbe::Plus { value } | Rbe::Star { value } | Rbe::Repeat { value, .. } => {
                 value.symbols_aux(set);
             },
         }
@@ -253,6 +245,7 @@ where
         self.symbols().iter().all(|symbol| bag.contains(symbol) == 0)
     }
 
+    #[must_use]
     pub fn deriv_bag(&self, bag: &Bag<A>, open: bool, controlled: &HashSet<A>) -> Rbe<A> {
         let mut current = (*self).clone();
         let mut processed = Bag::new();
@@ -260,26 +253,22 @@ where
             for _ in 0..count {
                 let deriv = current.deriv(x, 1, open, controlled);
                 // trace!("Deriv of RBE {current} with symbol {x} and open={open} is {deriv}");
-                match deriv {
-                    Rbe::Fail { error } => {
-                        current = Rbe::Fail {
-                            error: DerivError::DerivBagError {
-                                error_msg: format!("{error}"),
-                                processed: Box::new(processed.clone()),
-                                bag: Box::new((*bag).clone()),
-                                expr: Box::new((*self).clone()),
-                                current: Box::new(current.clone()),
-                                value: (*x).clone(),
-                                open,
-                            },
-                        };
-                        break;
-                    },
-                    _ => {
-                        processed.insert((*x).clone());
-                        current = deriv;
-                    },
+                if let Rbe::Fail { error } = deriv {
+                    current = Rbe::Fail {
+                        error: DerivError::DerivBagError {
+                            error_msg: format!("{error}"),
+                            processed: Box::new(processed.clone()),
+                            bag: Box::new((*bag).clone()),
+                            expr: Box::new((*self).clone()),
+                            current: Box::new(current.clone()),
+                            value: (*x).clone(),
+                            open,
+                        },
+                    };
+                    break;
                 }
+                processed.insert((*x).clone());
+                current = deriv;
             }
             if matches!(current, Rbe::Fail { .. }) {
                 break;
@@ -295,7 +284,7 @@ where
     pub fn mandatory_values(&self) -> MandatoryValues<A> {
         match &self {
             Rbe::Fail { error } => Either::Left(vec![error.clone()]),
-            Rbe::Empty => Either::Right(Vec::new()),
+            Rbe::Empty | Rbe::Star { .. } => Either::Right(Vec::new()),
             Rbe::Symbol { card, .. } if card.nullable() => Either::Right(Vec::new()),
             Rbe::Symbol { value, .. } => Either::Right(vec![value.clone()]),
             Rbe::And { values } => {
@@ -314,7 +303,7 @@ where
                 }
             },
             Rbe::Or { values } => {
-                let results: Vec<_> = values.iter().map(|v| v.mandatory_values()).collect();
+                let results: Vec<_> = values.iter().map(Self::mandatory_values).collect();
                 if results.iter().any(|r| matches!(r, Either::Right(vs) if vs.is_empty())) {
                     Either::Right(Vec::new())
                 } else {
@@ -333,10 +322,8 @@ where
                     }
                 }
             },
-            Rbe::Star { .. } => Either::Right(Vec::new()),
-            Rbe::Plus { value } => value.mandatory_values(),
-            Rbe::Repeat { value: _, card } if card.min.is_0() => Either::Right(Vec::new()),
-            Rbe::Repeat { value, card: _ } => value.mandatory_values(),
+            Rbe::Repeat { card, .. } if card.min.is_0() => Either::Right(Vec::new()),
+            Rbe::Plus { value } | Rbe::Repeat { value, .. } => value.mandatory_values(),
         }
     }
 
@@ -346,6 +333,7 @@ where
         matches!(self.mandatory_values(), Either::Right(values) if values.is_empty())
     }
 
+    #[must_use]
     pub fn deriv(&self, x: &A, n: usize, open: bool, controlled: &HashSet<A>) -> Rbe<A>
     where
         A: Eq + Hash + Clone,
@@ -507,8 +495,7 @@ where
         match (v1, v2) {
             (Rbe::Empty, _) => (*v2).clone(),
             (_, Rbe::Empty) => (*v1).clone(),
-            (f @ Rbe::Fail { .. }, _) => f.clone(),
-            (_, f @ Rbe::Fail { .. }) => f.clone(),
+            (f @ Rbe::Fail { .. }, _) | (_, f @ Rbe::Fail { .. }) => f.clone(),
             (_, _) => Rbe::And {
                 values: vec![(*v1).clone(), (*v2).clone()],
             },
@@ -590,9 +577,9 @@ where
 
 impl<A> Debug for Rbe<A>
 where
-    A: Debug + Hash + Eq + fmt::Display,
+    A: Debug + Hash + Eq + Display,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             Rbe::Fail { error } => write!(dest, "Fail {{{error:?}}}"),
             Rbe::Empty => write!(dest, "Empty"),
@@ -628,7 +615,7 @@ impl<A> Display for Rbe<A>
 where
     A: Display + Hash + Eq,
 {
-    fn fmt(&self, dest: &mut fmt::Formatter) -> fmt::Result {
+    fn fmt(&self, dest: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
             Rbe::Fail { error } => write!(dest, "Fail {{{error}}}"),
             Rbe::Empty => write!(dest, "Empty"),
@@ -886,7 +873,7 @@ mod tests {
                 "card": {"min": 1, "max": 2 }
             }
         }"#;
-        let expected = sym("foo".to_string(), 1, Max::IntMax(2));
+        let expected = sym("foo".to_owned(), 1, Max::IntMax(2));
         let rbe: Rbe<String> = serde_json::from_str(str).unwrap();
         assert_eq!(rbe, expected);
     }

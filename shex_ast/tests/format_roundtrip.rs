@@ -117,7 +117,7 @@ fn sort_extra(value: &mut Value) {
     match value {
         Value::Object(map) => {
             if let Some(Value::Array(extra)) = map.get_mut("extra") {
-                extra.sort_by_key(|v| v.to_string());
+                extra.sort_by_key(ToString::to_string);
             }
             map.values_mut().for_each(sort_extra);
         },
@@ -154,7 +154,7 @@ fn via_shexr(schema: &Schema) -> Result<Schema, String> {
     graph
         .serialize(&RDFFormat::Turtle, &mut turtle)
         .map_err(|e| format!("serialize Turtle: {e}"))?;
-    let turtle = String::from_utf8(turtle).unwrap();
+    let turtle = String::from_utf8(turtle).map_err(|e| format!("turtle is not UTF-8: {e}"))?;
     let graph = OxigraphInMemory::from_str(&turtle, &RDFFormat::Turtle, Some(BASE), &ReaderMode::Strict)
         .map_err(|e| format!("parse Turtle: {e}\n{turtle}"))?;
     ShExRParser::new(graph)
@@ -170,7 +170,8 @@ fn via_shexc(schema: &Schema) -> Result<Schema, String> {
 fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> Result<(), String> {
     let back = round_trip(schema)?;
     let mut defs = HashMap::new();
-    collect_triple_expr_defs(&serde_json::to_value(&back).unwrap(), &mut defs);
+    let back_json = serde_json::to_value(&back).map_err(|e| format!("serialize schema: {e}"))?;
+    collect_triple_expr_defs(&back_json, &mut defs);
     let mut twice: Vec<_> = defs
         .iter()
         .filter(|(_, (_, n))| *n > 1)
@@ -184,99 +185,104 @@ fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> 
     if expected == found {
         Ok(())
     } else {
+        let expected_json = serde_json::to_string(&expected).map_err(|e| format!("serialize schema: {e}"))?;
+        let found_json = serde_json::to_string(&found).map_err(|e| format!("serialize schema: {e}"))?;
         Err(format!(
-            "different schema\nexpected: {}\nfound:    {}",
-            serde_json::to_string(&expected).unwrap(),
-            serde_json::to_string(&found).unwrap()
+            "different schema\nexpected: {expected_json}\nfound:    {found_json}"
         ))
     }
 }
 
-#[test]
-fn shextest_schemas_round_trip_between_formats() {
-    let dir = schemas_dir();
-    let entries = read_manifest(&dir);
-    assert!(entries.len() > 400, "expected the full shexTest schemas corpus");
-    let base = IriS::new_unchecked(BASE);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let mut failures: BTreeMap<&str, Vec<(String, String)>> = BTreeMap::new();
-    for entry in &entries {
-        let shex_path = dir.join(&entry.shex);
-        if let Ok(shexc) = std::fs::read_to_string(&shex_path) {
-            match ShExParser::parse(&shexc, Some(base.clone()), &source()) {
-                Ok(schema) => {
-                    for (name, round_trip) in [
-                        ("ShExC -> ShExJ", via_shexj as fn(&Schema) -> Result<Schema, String>),
-                        ("ShExC -> ShExR", via_shexr),
-                        ("ShExC -> ShExC", via_shexc),
-                    ] {
-                        if let Err(e) = check(&schema, round_trip) {
-                            failures.entry(name).or_default().push((entry.name.clone(), e));
+    #[test]
+    fn shextest_schemas_round_trip_between_formats() {
+        let dir = schemas_dir();
+        let entries = read_manifest(&dir);
+        assert!(entries.len() > 400, "expected the full shexTest schemas corpus");
+        let base = IriS::new_unchecked(BASE);
+
+        let mut failures: BTreeMap<&str, Vec<(String, String)>> = BTreeMap::new();
+        for entry in &entries {
+            let shex_path = dir.join(&entry.shex);
+            if let Ok(shexc) = std::fs::read_to_string(&shex_path) {
+                match ShExParser::parse(&shexc, Some(base.clone()), &source()) {
+                    Ok(schema) => {
+                        for (name, round_trip) in [
+                            ("ShExC -> ShExJ", via_shexj as fn(&Schema) -> Result<Schema, String>),
+                            ("ShExC -> ShExR", via_shexr),
+                            ("ShExC -> ShExC", via_shexc),
+                        ] {
+                            if let Err(e) = check(&schema, round_trip) {
+                                failures.entry(name).or_default().push((entry.name.clone(), e));
+                            }
                         }
-                    }
-                },
-                Err(e) => failures
-                    .entry("parse ShExC")
-                    .or_default()
-                    .push((entry.name.clone(), e.to_string())),
+                    },
+                    Err(e) => failures
+                        .entry("parse ShExC")
+                        .or_default()
+                        .push((entry.name.clone(), e.to_string())),
+                }
+            }
+            let json_path = dir.join(&entry.json);
+            if let Ok(json) = std::fs::read_to_string(&json_path) {
+                match Schema::from_json_str(&json) {
+                    Ok(schema) => {
+                        if let Err(e) = check(&schema, via_shexc) {
+                            failures
+                                .entry("ShExJ -> ShExC")
+                                .or_default()
+                                .push((entry.name.clone(), e));
+                        }
+                    },
+                    Err(e) => failures
+                        .entry("parse ShExJ")
+                        .or_default()
+                        .push((entry.name.clone(), e.to_string())),
+                }
+            }
+            let ttl_path = dir.join(&entry.ttl);
+            if let Ok(ttl) = std::fs::read_to_string(&ttl_path) {
+                let parsed =
+                    OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, Some(base.as_str()), &ReaderMode::Strict)
+                        .map_err(|e| e.to_string())
+                        .and_then(|graph| ShExRParser::new(graph).parse().map_err(|e| e.to_string()));
+                match parsed {
+                    Ok(schema) => {
+                        if let Err(e) = check(&schema, via_shexc) {
+                            failures
+                                .entry("ShExR -> ShExC")
+                                .or_default()
+                                .push((entry.name.clone(), e));
+                        }
+                    },
+                    Err(e) => failures.entry("parse ShExR").or_default().push((entry.name.clone(), e)),
+                }
             }
         }
-        let json_path = dir.join(&entry.json);
-        if let Ok(json) = std::fs::read_to_string(&json_path) {
-            match Schema::from_json_str(&json) {
-                Ok(schema) => {
-                    if let Err(e) = check(&schema, via_shexc) {
-                        failures
-                            .entry("ShExJ -> ShExC")
-                            .or_default()
-                            .push((entry.name.clone(), e));
-                    }
-                },
-                Err(e) => failures
-                    .entry("parse ShExJ")
-                    .or_default()
-                    .push((entry.name.clone(), e.to_string())),
+
+        let mut report = String::new();
+        for (name, fails) in &failures {
+            report.push_str(&format!("\n== {name}: {} failures\n", fails.len()));
+            for (entry, e) in fails {
+                report.push_str(&format!(
+                    "-- {entry}: {}\n",
+                    e.lines().take(6).collect::<Vec<_>>().join("\n   ")
+                ));
             }
         }
-        let ttl_path = dir.join(&entry.ttl);
-        if let Ok(ttl) = std::fs::read_to_string(&ttl_path) {
-            let parsed = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, Some(base.as_str()), &ReaderMode::Strict)
-                .map_err(|e| e.to_string())
-                .and_then(|graph| ShExRParser::new(graph).parse().map_err(|e| e.to_string()));
-            match parsed {
-                Ok(schema) => {
-                    if let Err(e) = check(&schema, via_shexc) {
-                        failures
-                            .entry("ShExR -> ShExC")
-                            .or_default()
-                            .push((entry.name.clone(), e));
-                    }
-                },
-                Err(e) => failures.entry("parse ShExR").or_default().push((entry.name.clone(), e)),
-            }
+        if let Ok(path) = std::env::var("ROUNDTRIP_REPORT") {
+            std::fs::write(path, &report).unwrap();
         }
+        assert!(failures.is_empty(), "{report}");
     }
 
-    let mut report = String::new();
-    for (name, fails) in &failures {
-        report.push_str(&format!("\n== {name}: {} failures\n", fails.len()));
-        for (entry, e) in fails {
-            report.push_str(&format!(
-                "-- {entry}: {}\n",
-                e.lines().take(6).collect::<Vec<_>>().join("\n   ")
-            ));
-        }
-    }
-    if let Ok(path) = std::env::var("ROUNDTRIP_REPORT") {
-        std::fs::write(path, &report).unwrap();
-    }
-    assert!(failures.is_empty(), "{report}");
-}
-
-/// A node constraint with nothing in it accepts any node: in ShExC, that is `.`
-#[test]
-fn empty_node_constraint_is_printed_as_a_dot() {
-    let shexr = r#"
+    /// A node constraint with nothing in it accepts any node: in ShExC, that is `.`
+    #[test]
+    fn empty_node_constraint_is_printed_as_a_dot() {
+        let shexr = r#"
 prefix sx: <http://www.w3.org/ns/shex#>
 prefix : <http://example.org/>
 
@@ -288,9 +294,10 @@ prefix : <http://example.org/>
     ]
   ] .
 "#;
-    let graph = OxigraphInMemory::from_str(shexr, &RDFFormat::Turtle, Some(BASE), &ReaderMode::Strict).unwrap();
-    let schema = ShExRParser::new(graph).parse().unwrap();
-    let shexc = ShExFormatter::default().without_colors().format_schema(&schema);
-    assert!(shexc.contains(":Book { :related . }"), "{shexc}");
-    ShExParser::parse(&shexc, None, &source()).expect("the ShExC is valid");
+        let graph = OxigraphInMemory::from_str(shexr, &RDFFormat::Turtle, Some(BASE), &ReaderMode::Strict).unwrap();
+        let schema = ShExRParser::new(graph).parse().unwrap();
+        let shexc = ShExFormatter::default().without_colors().format_schema(&schema);
+        assert!(shexc.contains(":Book { :related . }"), "{shexc}");
+        ShExParser::parse(&shexc, None, &source()).expect("the ShExC is valid");
+    }
 }

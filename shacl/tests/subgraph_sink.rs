@@ -56,7 +56,7 @@ fn kept(sink: &Sink) -> BTreeSet<String> {
 }
 
 fn set(triples: &[&str]) -> BTreeSet<String> {
-    triples.iter().map(|t| t.to_string()).collect()
+    triples.iter().map(ToString::to_string).collect()
 }
 
 /// Validates `DATA` against `schema`, returning whether it conforms and the
@@ -74,118 +74,124 @@ fn validate(schema: &str) -> (bool, BTreeSet<String>, BTreeSet<String>, BTreeSet
     (report.conforms(), kept(&read), kept(&valid), kept(&invalid))
 }
 
-#[test]
-fn splits_the_triples_read_by_the_conformance_of_each_focus_node() {
-    let (conforms, read, valid, invalid) = validate(
-        ":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .",
-    );
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    assert!(!conforms);
-    assert_eq!(
-        valid,
-        set(&[
-            "<:alice> <a> <:Person>",
-            "<:alice> <:name> \"Alice\"",
-            "<:bob> <a> <:Person>",
-            "<:bob> <:name> \"Bob\"",
-        ])
-    );
-    assert_eq!(
-        invalid,
-        set(&[
-            "<:carol> <a> <:Person>",
-            "<:carol> <:name> \"23\"^^<http://www.w3.org/2001/XMLSchema#integer>",
-            "<:dave> <a> <:Person>",
-        ])
-    );
-    assert_eq!(read, valid.union(&invalid).cloned().collect());
-}
+    #[test]
+    fn splits_the_triples_read_by_the_conformance_of_each_focus_node() {
+        let (conforms, read, valid, invalid) = validate(
+            ":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .",
+        );
 
-#[test]
-fn a_conformant_node_brings_the_nodes_it_relies_on() {
-    let (conforms, _, valid, invalid) = validate(
-        r#"
-        :S sh:targetNode :alice ;
-           sh:property [ sh:path :knows ; sh:node :Named ] .
-        :Named sh:property [ sh:path :name ; sh:minCount 1 ] .
-        "#,
-    );
+        assert!(!conforms);
+        assert_eq!(
+            valid,
+            set(&[
+                "<:alice> <a> <:Person>",
+                "<:alice> <:name> \"Alice\"",
+                "<:bob> <a> <:Person>",
+                "<:bob> <:name> \"Bob\"",
+            ])
+        );
+        assert_eq!(
+            invalid,
+            set(&[
+                "<:carol> <a> <:Person>",
+                "<:carol> <:name> \"23\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+                "<:dave> <a> <:Person>",
+            ])
+        );
+        assert_eq!(read, valid.union(&invalid).cloned().collect());
+    }
 
-    assert!(conforms);
-    assert_eq!(valid, set(&["<:alice> <:knows> <:bob>", "<:bob> <:name> \"Bob\""]));
-    assert!(invalid.is_empty(), "{invalid:?}");
-}
+    #[test]
+    fn a_conformant_node_brings_the_nodes_it_relies_on() {
+        let (conforms, _, valid, invalid) = validate(
+            r#"
+            :S sh:targetNode :alice ;
+               sh:property [ sh:path :knows ; sh:node :Named ] .
+            :Named sh:property [ sh:path :name ; sh:minCount 1 ] .
+            "#,
+        );
 
-#[test]
-fn a_non_conformant_node_puts_what_it_read_in_the_invalid_subgraph() {
-    let (conforms, _, valid, invalid) = validate(
-        r#"
-        :S sh:targetNode :bob ;
-           sh:property [ sh:path :knows ; sh:node :Named ] .
-        :Named sh:property [ sh:path :name ; sh:datatype xsd:string ] .
-        "#,
-    );
+        assert!(conforms);
+        assert_eq!(valid, set(&["<:alice> <:knows> <:bob>", "<:bob> <:name> \"Bob\""]));
+        assert!(invalid.is_empty(), "{invalid:?}");
+    }
 
-    assert!(!conforms);
-    assert!(valid.is_empty(), "{valid:?}");
-    assert_eq!(
-        invalid,
-        set(&[
-            "<:bob> <:knows> <:carol>",
-            "<:carol> <:name> \"23\"^^<http://www.w3.org/2001/XMLSchema#integer>",
-        ])
-    );
-}
+    #[test]
+    fn a_non_conformant_node_puts_what_it_read_in_the_invalid_subgraph() {
+        let (conforms, _, valid, invalid) = validate(
+            r#"
+            :S sh:targetNode :bob ;
+               sh:property [ sh:path :knows ; sh:node :Named ] .
+            :Named sh:property [ sh:path :name ; sh:datatype xsd:string ] .
+            "#,
+        );
 
-#[test]
-fn a_triple_read_by_a_conformant_node_is_valid_even_if_a_failing_one_read_it() {
-    let (_, _, valid, invalid) = validate(
-        r#"
-        :Knows sh:targetNode :alice, :carol ;
-           sh:property [ sh:path :knows ; sh:minCount 1 ] .
-        :Named sh:targetNode :alice, :bob ;
-           sh:property [ sh:path :name ; sh:datatype xsd:integer ] .
-        "#,
-    );
+        assert!(!conforms);
+        assert!(valid.is_empty(), "{valid:?}");
+        assert_eq!(
+            invalid,
+            set(&[
+                "<:bob> <:knows> <:carol>",
+                "<:carol> <:name> \"23\"^^<http://www.w3.org/2001/XMLSchema#integer>",
+            ])
+        );
+    }
 
-    // :alice conforms to :Knows but not to :Named, so the triple about her
-    // name is invalid, while the one about whom she knows is valid
-    assert!(valid.contains("<:alice> <:knows> <:bob>"), "{valid:?}");
-    assert!(invalid.contains("<:alice> <:name> \"Alice\""), "{invalid:?}");
-    assert!(invalid.contains("<:bob> <:name> \"Bob\""), "{invalid:?}");
-    assert!(valid.is_disjoint(&invalid));
-}
+    #[test]
+    fn a_triple_read_by_a_conformant_node_is_valid_even_if_a_failing_one_read_it() {
+        let (_, _, valid, invalid) = validate(
+            r#"
+            :Knows sh:targetNode :alice, :carol ;
+               sh:property [ sh:path :knows ; sh:minCount 1 ] .
+            :Named sh:targetNode :alice, :bob ;
+               sh:property [ sh:path :name ; sh:datatype xsd:integer ] .
+            "#,
+        );
 
-#[test]
-fn subgraph_sinks_need_the_native_engine() {
-    let config = ShaclConfig::default().with_valid_sink(TriplesSink::new(new_sink()));
-    let mut validation: GraphValidation = Graph::from(rdf(DATA)).into();
+        // :alice conforms to :Knows but not to :Named, so the triple about her
+        // name is invalid, while the one about whom she knows is valid
+        assert!(valid.contains("<:alice> <:knows> <:bob>"), "{valid:?}");
+        assert!(invalid.contains("<:alice> <:name> \"Alice\""), "{invalid:?}");
+        assert!(invalid.contains("<:bob> <:name> \"Bob\""), "{invalid:?}");
+        assert!(valid.is_disjoint(&invalid));
+    }
 
-    let error = validation
-        .validate(
-            &shapes(":S sh:targetNode :alice ."),
-            &ShaclValidationMode::Sparql,
-            &config,
-        )
-        .unwrap_err();
-
-    assert!(error.to_string().contains("native engine"), "{error}");
-}
-
-#[test]
-fn the_report_is_the_same_with_and_without_subgraph_sinks() {
-    let schema =
-        shapes(":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .");
-    let validate = |config: &ShaclConfig| {
+    #[test]
+    fn subgraph_sinks_need_the_native_engine() {
+        let config = ShaclConfig::default().with_valid_sink(TriplesSink::new(new_sink()));
         let mut validation: GraphValidation = Graph::from(rdf(DATA)).into();
-        let report = validation
-            .validate(&schema, &ShaclValidationMode::Native, config)
-            .unwrap();
-        let mut results: Vec<String> = report.results().iter().map(|r| format!("{r:?}")).collect();
-        results.sort();
-        (report.conforms(), results)
-    };
-    let tracked = ShaclConfig::default().with_invalid_sink(TriplesSink::new(new_sink()));
 
-    assert_eq!(validate(&ShaclConfig::default()), validate(&tracked));
+        let error = validation
+            .validate(
+                &shapes(":S sh:targetNode :alice ."),
+                &ShaclValidationMode::Sparql,
+                &config,
+            )
+            .unwrap_err();
+
+        assert!(error.to_string().contains("native engine"), "{error}");
+    }
+
+    #[test]
+    fn the_report_is_the_same_with_and_without_subgraph_sinks() {
+        let schema = shapes(
+            ":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .",
+        );
+        let validate = |config: &ShaclConfig| {
+            let mut validation: GraphValidation = Graph::from(rdf(DATA)).into();
+            let report = validation
+                .validate(&schema, &ShaclValidationMode::Native, config)
+                .unwrap();
+            let mut results: Vec<String> = report.results().iter().map(|r| format!("{r:?}")).collect();
+            results.sort();
+            (report.conforms(), results)
+        };
+        let tracked = ShaclConfig::default().with_invalid_sink(TriplesSink::new(new_sink()));
+
+        assert_eq!(validate(&ShaclConfig::default()), validate(&tracked));
+    }
 }

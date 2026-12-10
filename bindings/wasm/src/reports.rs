@@ -27,6 +27,7 @@ macro_rules! impl_record_triples {
     ($report:ty) => {
         impl $report {
             /// Adds what the validation recorded of the triples it read.
+            #[must_use]
             pub fn with_triples(mut self, recorded: TriplesRecorded) -> Self {
                 if let Some((reads, distinct, serialized)) = recorded.read {
                     self.triples_read = Some(reads);
@@ -386,7 +387,7 @@ impl From<&CoreNeighborArc> for NeighborArc {
                 ArcDirection::Outgoing => "outgoing",
                 ArcDirection::Incoming => "incoming",
             }
-            .to_string(),
+            .to_owned(),
             depth: arc.depth,
             node: arc.node.to_string(),
             predicate: arc.predicate.to_string(),

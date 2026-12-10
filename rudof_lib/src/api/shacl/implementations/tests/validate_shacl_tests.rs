@@ -90,10 +90,7 @@ fn test_validate_shacl_conforming_data() {
 
     assert!(result.contains("Conforms"));
 
-    println!(
-        "\n===== test_validate_shacl_conforming_data =====\n{}============================================",
-        result
-    );
+    println!("\n===== test_validate_shacl_conforming_data =====\n{result}============================================");
 }
 
 #[test]
@@ -162,8 +159,7 @@ fn test_validate_shacl_non_conforming_data() {
     assert!(result.contains("violations"));
 
     println!(
-        "\n===== test_validate_shacl_non_conforming_data =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_non_conforming_data =====\n{result}============================================"
     );
 }
 
@@ -283,8 +279,7 @@ fn test_validate_shacl_datatype_violations() {
     assert!(result.contains("Does not conform"));
 
     println!(
-        "\n===== test_validate_shacl_datatype_violations =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_datatype_violations =====\n{result}============================================"
     );
 }
 
@@ -348,8 +343,7 @@ fn test_validate_shacl_min_max_violations() {
     assert!(result.contains("violations"));
 
     println!(
-        "\n===== test_validate_shacl_min_max_violations =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_min_max_violations =====\n{result}============================================"
     );
 }
 
@@ -411,8 +405,7 @@ fn test_validate_shacl_pattern_violations() {
     assert!(result.contains("Does not conform"));
 
     println!(
-        "\n===== test_validate_shacl_pattern_violations =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_pattern_violations =====\n{result}============================================"
     );
 }
 
@@ -482,8 +475,7 @@ fn test_validate_shacl_node_shape_violations() {
     assert!(result.contains("Does not conform"));
 
     println!(
-        "\n===== test_validate_shacl_node_shape_violations =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_node_shape_violations =====\n{result}============================================"
     );
 }
 
@@ -540,8 +532,7 @@ fn test_serialize_validation_results_compact() {
     assert!(!result.is_empty());
 
     println!(
-        "\n===== test_serialize_validation_results_compact =====\n{}============================================",
-        result
+        "\n===== test_serialize_validation_results_compact =====\n{result}============================================"
     );
 }
 
@@ -598,8 +589,7 @@ fn test_serialize_validation_results_details() {
     assert!(!result.is_empty());
 
     println!(
-        "\n===== test_serialize_validation_results_details =====\n{}============================================",
-        result
+        "\n===== test_serialize_validation_results_details =====\n{result}============================================"
     );
 }
 
@@ -658,8 +648,7 @@ fn test_serialize_validation_results_turtle() {
     assert!(result.contains("@prefix") || result.contains("sh:") || result.contains("ValidationReport"));
 
     println!(
-        "\n===== test_serialize_validation_results_turtle =====\n{}============================================",
-        result
+        "\n===== test_serialize_validation_results_turtle =====\n{result}============================================"
     );
 }
 
@@ -728,8 +717,7 @@ fn test_validate_shacl_with_validation_mode() {
     assert!(result.contains("Conforms"));
 
     println!(
-        "\n===== test_validate_shacl_with_validation_mode =====\n{}============================================",
-        result
+        "\n===== test_validate_shacl_with_validation_mode =====\n{result}============================================"
     );
 }
 
@@ -801,10 +789,7 @@ fn test_validate_multiple_violations() {
     assert!(result.contains("Does not conform"));
     assert!(result.contains("violations"));
 
-    println!(
-        "\n===== test_validate_multiple_violations =====\n{}============================================",
-        result
-    );
+    println!("\n===== test_validate_multiple_violations =====\n{result}============================================");
 }
 
 /// Loads a fixed schema/data pair (one conforming node, one violating node)

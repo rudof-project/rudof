@@ -157,31 +157,36 @@ fn check(file: &str, actual: impl Fn(&Subgraphs) -> &BTreeSet<String>) {
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
-#[test]
-fn the_valid_subgraph_has_only_the_triples_of_conformant_pairs() {
-    check("valid.nt", |s| &s.valid);
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-#[test]
-fn the_visited_subgraph_has_every_triple_the_validator_read() {
-    check("visited.nt", |s| &s.visited);
-}
+    #[test]
+    fn the_valid_subgraph_has_only_the_triples_of_conformant_pairs() {
+        check("valid.nt", |s| &s.valid);
+    }
 
-#[test]
-fn the_invalid_subgraph_has_the_triples_read_outside_the_valid_subgraph() {
-    check("invalid.nt", |s| &s.invalid);
-}
+    #[test]
+    fn the_visited_subgraph_has_every_triple_the_validator_read() {
+        check("visited.nt", |s| &s.visited);
+    }
 
-#[test]
-fn the_valid_and_invalid_subgraphs_split_the_visited_subgraph() {
-    for case in cases() {
-        let s = run(&case);
-        assert!(
-            s.valid.is_disjoint(&s.invalid),
-            "case `{}`: valid and invalid overlap",
-            case.name()
-        );
-        let union: BTreeSet<String> = s.valid.union(&s.invalid).cloned().collect();
-        assert_eq!(union, s.visited, "case `{}`: valid + invalid != visited", case.name());
+    #[test]
+    fn the_invalid_subgraph_has_the_triples_read_outside_the_valid_subgraph() {
+        check("invalid.nt", |s| &s.invalid);
+    }
+
+    #[test]
+    fn the_valid_and_invalid_subgraphs_split_the_visited_subgraph() {
+        for case in cases() {
+            let s = run(&case);
+            assert!(
+                s.valid.is_disjoint(&s.invalid),
+                "case `{}`: valid and invalid overlap",
+                case.name()
+            );
+            let union: BTreeSet<String> = s.valid.union(&s.invalid).cloned().collect();
+            assert_eq!(union, s.visited, "case `{}`: valid + invalid != visited", case.name());
+        }
     }
 }

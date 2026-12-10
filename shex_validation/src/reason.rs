@@ -178,7 +178,6 @@ impl Reason {
                 }
                 Ok(())
             },
-            Reason::ShapeOr { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
             Reason::ShapeNot { errors_evidences, .. } => {
                 for err in errors_evidences.iter() {
                     let err_str = err.show_qualified(nodes_prefixmap, schema, width)?;
@@ -186,20 +185,13 @@ impl Reason {
                 }
                 Ok(())
             },
-            Reason::ParentShapePassed { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::ShapeExtends { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
-            Reason::DescendantShape { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::ParentShapeMainShapePassed { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::PartitionComponent { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
-            Reason::Partition { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
+            Reason::ShapeOr { reasons, .. }
+            | Reason::ParentShapePassed { reasons, .. }
+            | Reason::ShapeExtends { reasons, .. }
+            | Reason::DescendantShape { reasons, .. }
+            | Reason::ParentShapeMainShapePassed { reasons, .. }
+            | Reason::PartitionComponent { reasons, .. }
+            | Reason::Partition { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
         }
     }
 
@@ -276,7 +268,7 @@ impl Reason {
                 "Partition component for {} matches {}: {}",
                 node.show_qualified(nodes_prefixmap),
                 // schema.show_shape(shape, width),
-                maybe_label.map(|l| schema.show_idx(&l)).unwrap_or("Base".to_string()),
+                maybe_label.map(|l| schema.show_idx(&l)).unwrap_or("Base".to_owned()),
                 partition.show_qualified(nodes_prefixmap, schema, width)?,
                 // neighs,
             )),
@@ -317,7 +309,7 @@ impl Reason {
         let root_str = self.root_qualified(nodes_prefixmap, schema, width)?;
         let mut tree = Tree::new(root_str);
         self.build_tree(&mut tree, nodes_prefixmap, schema, width)?;
-        write!(writer, "{}", tree).map_err(|e| PrefixMapError::IOError { error: e.to_string() })?;
+        write!(writer, "{tree}").map_err(|e| PrefixMapError::IOError { error: e.to_string() })?;
         Ok(())
     }
 
@@ -428,7 +420,7 @@ impl Display for Reason {
             } => write!(
                 f,
                 "Partition component passed. Node {node}, shape: {shape}, idx: {idx}, maybe_label: {}, partition_idx: {}, partition: {}, neighs: {}, reasons: {reasons}",
-                maybe_label.map(|l| l.to_string()).unwrap_or("None".to_string()),
+                maybe_label.map(|l| l.to_string()).unwrap_or("None".to_owned()),
                 partition_idx,
                 partition,
                 neighs,
@@ -441,8 +433,7 @@ impl Display for Reason {
                 reasons,
             } => write!(
                 f,
-                "Partition passed. Node {node}, shape: {shape}, idx: {idx}, partition: {}, reasons: {reasons}",
-                partition,
+                "Partition passed. Node {node}, shape: {shape}, idx: {idx}, partition: {partition}, reasons: {reasons}",
             ),
             Reason::ParentShapeNodeConstraint { node, idx, nc } => write!(
                 f,

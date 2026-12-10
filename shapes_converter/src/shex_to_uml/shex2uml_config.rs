@@ -59,41 +59,49 @@ impl ShEx2UmlConfig {
         }
     }
 
+    #[must_use]
     pub fn with_plantuml_path<P: AsRef<Path>>(mut self, path: P) -> Self {
         self.plantuml_path = path.as_ref().to_path_buf();
         self
     }
 
+    #[must_use]
     pub fn with_annotation_label(mut self, label: Vec<IriS>) -> Self {
         self.annotation_label = label;
         self
     }
 
+    #[must_use]
     pub fn with_replace_iri_by_label(mut self, flag: bool) -> Self {
         self.replace_iri_by_label = flag;
         self
     }
 
+    #[must_use]
     pub fn with_shadowing(mut self, flag: bool) -> Self {
         self.shadowing = flag;
         self
     }
 
+    #[must_use]
     pub fn with_line_type(mut self, line_type: LineType) -> Self {
         self.line_type = line_type;
         self
     }
 
+    #[must_use]
     pub fn with_direction(mut self, direction: Direction) -> Self {
         self.direction = direction;
         self
     }
 
+    #[must_use]
     pub fn with_class_skin(mut self, class_skin: ClassSkin) -> Self {
         self.class_skin = class_skin;
         self
     }
 
+    #[must_use]
     pub fn with_shex(mut self, cfg: ShExConfig) -> Self {
         self.shex = cfg;
         self
@@ -128,7 +136,6 @@ impl ShEx2UmlConfig {
 }
 
 /// Serde stuff
-#[allow(dead_code)]
 #[rustfmt::skip]
 impl ShEx2UmlConfig {
     #[inline] fn default_plantuml_path() -> PathBuf { discover_puml_path(None) }
