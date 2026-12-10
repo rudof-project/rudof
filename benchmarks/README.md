@@ -4,7 +4,7 @@ Performance benchmarks for [rudof](https://github.com/rudof-project/rudof).
 
 | Crate | What it measures |
 | --- | --- |
-| [`bench-shex`](./bench-shex/) | Criterion benchmarks for the ShEx pipeline: parse, compile, validator start, validation and end-to-end, on a fixed corpus and on generated cases whose size grows. |
+| [`bench-shex`](./bench-shex/) | Criterion microbenchmarks for the ShEx engine: parse, compile, validator start and validation, on generated cases. CI runs them with CodSpeed. |
 
 Run them locally:
 
