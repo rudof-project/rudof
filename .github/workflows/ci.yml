@@ -104,6 +104,9 @@ jobs:
   test:
     name: Test Suite
     runs-on: ubuntu-latest
+    env:
+      CC: gcc-13
+      CXX: g++-13
     steps:
       - name: Checkout sources
         uses: actions/checkout@v5
@@ -112,8 +115,8 @@ jobs:
       - name: Install stable toolchain
         uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Install Graphviz
-        run: sudo apt-get update && sudo apt-get install -y graphviz
+      - name: Install Graphviz and GCC 13
+        run: sudo apt-get update && sudo apt-get install -y graphviz g++-13
       - name: Run cargo test
         # pyrudof has no Rust tests, and linking its (empty) test binary needs
         # libpython, which the runner doesn't have. Its Python tests run in the
