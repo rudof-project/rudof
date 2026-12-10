@@ -6,7 +6,7 @@
     };
   };
 
-  perSystem = { system, inputs', ... }: {
+  perSystem = { system, inputs', self', ... }: {
     _module.args.pkgs = import inputs.nixpkgs {
       inherit system;
       overlays = [ inputs.fenix.overlays.default ];
@@ -18,6 +18,11 @@
       "rustfmt"
       "clippy"
       "rust-src"
+    ];
+
+    packages.wasmToolchain = inputs'.fenix.packages.combine [
+      self'.packages.toolchain
+      inputs'.fenix.packages.targets.wasm32-unknown-unknown.stable.rust-std
     ];
   };
 }
