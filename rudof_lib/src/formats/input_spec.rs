@@ -9,6 +9,7 @@ use reqwest::blocking::{Client, Response};
 use reqwest::header::{ACCEPT, HeaderValue, USER_AGENT};
 use rudof_iri::IriS;
 use std::io::Cursor;
+use std::sync::LazyLock;
 use std::{
     fmt::Display,
     fs,
@@ -16,7 +17,6 @@ use std::{
     path::{Path, PathBuf},
     str::FromStr,
 };
-use std::sync::LazyLock;
 #[cfg(not(target_family = "wasm"))]
 use url::Url;
 
@@ -217,7 +217,8 @@ impl FromStr for InputSpec {
         // used by GitHub Actions' Windows runners for temp directories) put
         // it in the middle of a path component, not just at the start.
         #[allow(clippy::unwrap_in_result)] // Valid regex
-        static FILEPATH_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[.~/a-zA-Z0-9]?[/\\a-zA-Z0-9._:~-]*$").unwrap());
+        static FILEPATH_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^[.~/a-zA-Z0-9]?[/\\a-zA-Z0-9._:~-]*$").unwrap());
         // A CURIE-like token (`alias:local`, e.g. `es:E10`) matches the loose
         // filepath regex above (it allows ':') but is never a legitimate
         // filesystem path — unlike a Windows drive-letter path, its "local"
@@ -227,7 +228,8 @@ impl FromStr for InputSpec {
         // expand it against an endpoint's prefix map) get a chance to
         // resolve it before it's treated as a literal string.
         #[allow(clippy::unwrap_in_result)] // Valid regex
-        static CURIE_LIKE_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z][A-Za-z0-9._-]*:[^/\\]+$").unwrap());
+        static CURIE_LIKE_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^[A-Za-z][A-Za-z0-9._-]*:[^/\\]+$").unwrap());
 
         if s.is_empty() {
             return Err(InputSpecError::InvalidInput {

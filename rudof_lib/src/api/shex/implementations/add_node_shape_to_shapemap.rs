@@ -1,3 +1,4 @@
+use crate::utils;
 use crate::{Result, Rudof, errors::ShExError, formats::IriNormalizationMode, utils::get_base_iri};
 use prefixmap::PrefixMap;
 use rudof_rdf::rdf_core::Rdf;
@@ -6,7 +7,6 @@ use shex_ast::{
     shapemap::{QueryShapeMap, ShapeSelector},
 };
 use shex_validation::Validator;
-use crate::utils;
 
 pub fn add_node_shape_to_shapemap(
     rudof: &mut Rudof,
@@ -46,8 +46,7 @@ pub fn add_node_shape_to_shapemap(
         .as_mut()
         .filter(|data| data.is_rdf())
         .and_then(|data| data.unwrap_rdf_mut().prefixmap());
-    let shapes_prefixmap: Option<PrefixMap> =
-        rudof.shex_validator.as_ref().map(Validator::shapes_prefixmap);
+    let shapes_prefixmap: Option<PrefixMap> = rudof.shex_validator.as_ref().map(Validator::shapes_prefixmap);
 
     let shapemap = rudof.shapemap.get_or_insert_with(QueryShapeMap::new);
     if let Some(pm) = &nodes_prefixmap {

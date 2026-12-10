@@ -79,7 +79,8 @@ mod test {
     fn shell_html_extract() {
         let html = fixture("people_mixed.html");
         // The first line loads and prints a stats line. The second, bare line shows the data.
-        let script = format!("data {html} --data-format html --html-extract rdfa --base {BASE}\ndata -r ntriples\nexit\n");
+        let script =
+            format!("data {html} --data-format html --html-extract rdfa --base {BASE}\ndata -r ntriples\nexit\n");
         let out = rudof(&["shell"], &script);
         assert!(out.stdout.contains("http://example.org/people#bob"), "{}", out.stdout);
         assert!(

@@ -304,7 +304,9 @@ pub async fn execute_sparql_query_impl(
         QueryResultKind::Ask => format!("Answer: {}", response.boolean.unwrap_or_default()),
         QueryResultKind::Construct => "Constructed an RDF graph".to_owned(),
     };
-    let summary = format!("SPARQL query executed.\n{outcome}\nResult format: {result_format}\nResult size: {result_size_bytes} bytes");
+    let summary = format!(
+        "SPARQL query executed.\n{outcome}\nResult format: {result_format}\nResult size: {result_size_bytes} bytes"
+    );
 
     let mut result = CallToolResult::success(vec![ContentBlock::text(summary)]);
     result.structured_content = Some(structured);

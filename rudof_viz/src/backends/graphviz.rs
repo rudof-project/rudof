@@ -546,11 +546,7 @@ mod tests {
         let mut diagram = Diagram::new();
         diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
         diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, "B"));
-        diagram.add_connector(Connector::new(
-            BoxId::new(0),
-            BoxId::new(1),
-            ConnectorKind::Association,
-        ));
+        diagram.add_connector(Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association));
 
         let backend = GraphVizBackend::default();
         let mut out = Vec::new();

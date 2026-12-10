@@ -56,7 +56,8 @@ mod tests {
         let config = ValidatorConfig::default();
         let compiled = compile(schema, &config);
         let mut validator = Validator::new(&compiled, &config).expect("validator");
-        let graph = OxigraphInMemory::from_str(data, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let graph =
+            OxigraphInMemory::from_str(data, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
 
         let triple_term = Object::Triple {
             subject: Box::new(IriOrBlankNode::Iri(IriS::new_unchecked("http://a.example/s"))),

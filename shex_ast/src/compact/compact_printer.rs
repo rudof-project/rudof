@@ -94,9 +94,9 @@ fn pp_numeric_literal<'a, A>(value: &NumericLiteral, doc: &'a Arena<'a, A>) -> D
         NumericLiteral::UnsignedInt(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedShort(n) => doc.text(n.to_string()),
         NumericLiteral::UnsignedByte(n) => doc.text(n.to_string()),
-        NumericLiteral::Integer(n)
-        | NumericLiteral::NegativeInteger(n)
-        | NumericLiteral::NonPositiveInteger(n) => doc.text(n.to_string()),
+        NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+            doc.text(n.to_string())
+        },
     }
 }
 

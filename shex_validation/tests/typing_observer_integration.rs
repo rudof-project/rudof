@@ -94,8 +94,8 @@ mod tests {
         let config = ValidatorConfig::default().with_typing_observer(observer.clone());
         let compiled = compile(NESTED_SCHEMA, &config);
         let mut validator = Validator::new(&compiled, &config).expect("validator");
-        let graph =
-            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let graph = OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+            .expect("parse graph");
         let node = Node::parse("http://a.example/n1", None).expect("parse focus");
         let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 
@@ -126,8 +126,8 @@ mod tests {
         let config = ValidatorConfig::default().with_show_intermediate_results(true);
         let compiled = compile(NESTED_SCHEMA, &config);
         let mut validator = Validator::new(&compiled, &config).expect("validator");
-        let graph =
-            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let graph = OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+            .expect("parse graph");
         let node = Node::parse("http://a.example/n1", None).expect("parse focus");
         let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 
@@ -148,8 +148,8 @@ mod tests {
             .with_typing_observer(observer.clone());
         let compiled = compile(NESTED_SCHEMA, &config);
         let mut validator = Validator::new(&compiled, &config).expect("validator");
-        let graph =
-            OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("parse graph");
+        let graph = OxigraphInMemory::from_str(NESTED_DATA, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+            .expect("parse graph");
         let node = Node::parse("http://a.example/n1", None).expect("parse focus");
         let shape = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
 

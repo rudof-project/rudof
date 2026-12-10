@@ -74,7 +74,9 @@ select ?person ?name ?status where {
     assert!(serialized.contains("Alice"));
     assert!(serialized.contains("Bob"));
 
-    println!("\n===== test_run_and_serialize_select_query =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_run_and_serialize_select_query =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]

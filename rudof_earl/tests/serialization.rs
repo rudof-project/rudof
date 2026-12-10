@@ -2,14 +2,14 @@ mod common;
 
 #[cfg(test)]
 mod tests {
-use crate::common::{ORG, TEST, TOOL, submission_report};
-use crate::common::{count_predicate, serialize, triples_of};
-use rudof_earl::model::{Assertion, Outcome, TestMode, TestResult};
-use rudof_earl::report::{Assertor, EarlReport};
-use rudof_iri::IriS;
-use rudof_rdf::rdf_core::RDFFormat;
-use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
+    use crate::common::{ORG, TEST, TOOL, submission_report};
+    use crate::common::{count_predicate, serialize, triples_of};
+    use rudof_earl::model::{Assertion, Outcome, TestMode, TestResult};
+    use rudof_earl::report::{Assertor, EarlReport};
+    use rudof_iri::IriS;
+    use rudof_rdf::rdf_core::RDFFormat;
+    use rudof_rdf::rdf_core::term::Object;
+    use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 
     #[test]
     fn an_assertion_carries_subject_test_and_assertor() {
@@ -114,11 +114,9 @@ use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
         assert!(triples.iter().any(|(s, p, o)| s == &release_node
             && p == "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"
             && o == "<http://usefulinc.com/ns/doap#Version>"));
-        assert!(
-            triples
-                .iter()
-                .any(|(s, p, o)| s == &release_node && p == "<http://usefulinc.com/ns/doap#revision>" && o == "\"0.3.39\"")
-        );
+        assert!(triples.iter().any(|(s, p, o)| s == &release_node
+            && p == "<http://usefulinc.com/ns/doap#revision>"
+            && o == "\"0.3.39\""));
     }
 
     #[test]

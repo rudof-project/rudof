@@ -18,9 +18,7 @@ mod tests {
             "http://www.w3.org/2001/XMLSchema#string".to_owned(),
             "test_subject".to_owned(),
         );
-        context
-            .parameters
-            .insert("pattern".to_owned(), json!("[A-Z]{3}\\d{3}"));
+        context.parameters.insert("pattern".to_owned(), json!("[A-Z]{3}\\d{3}"));
 
         let license_regex = Regex::new(r"^[A-Z]{3}\d{3}$").unwrap();
         for _ in 0..10 {

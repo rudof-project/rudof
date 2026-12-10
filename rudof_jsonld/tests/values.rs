@@ -44,5 +44,4 @@ mod test {
             r#"_:a <http://example.org/name> "A" . _:b <http://example.org/name> "B" ."#,
         );
     }
-
 }

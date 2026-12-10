@@ -234,9 +234,7 @@ fn check_node_constraint(nc: &NodeConstraint) -> Result<()> {
     for facet in &facets {
         let name = facet_name(facet);
         if !kinds.insert(name) {
-            return Err(ParseError::DuplicateFacet {
-                facet: name.to_owned(),
-            });
+            return Err(ParseError::DuplicateFacet { facet: name.to_owned() });
         }
     }
     if let Some(datatype) = nc.datatype() {

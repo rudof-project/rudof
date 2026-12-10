@@ -205,10 +205,9 @@ mod tests {
             "http://www.w3.org/2001/XMLSchema#string".to_owned(),
             "test_subject".to_owned(),
         );
-        context.parameters.insert(
-            "pattern".to_owned(),
-            json!("\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}"),
-        );
+        context
+            .parameters
+            .insert("pattern".to_owned(), json!("\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}"));
 
         for _ in 0..5 {
             let result = generator.generate(&context).unwrap();

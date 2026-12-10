@@ -81,11 +81,7 @@ impl FieldGenerator for DecimalGenerator {
 
         let max = context.parameters.get("max").and_then(Value::as_f64).unwrap_or(500.0);
 
-        let precision = context
-            .parameters
-            .get("precision")
-            .and_then(Value::as_u64)
-            .unwrap_or(2) as usize;
+        let precision = context.parameters.get("precision").and_then(Value::as_u64).unwrap_or(2) as usize;
 
         let value = rng.gen_range(min..=max);
         Ok(format!("{value:.precision$}"))

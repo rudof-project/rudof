@@ -98,8 +98,7 @@ fn load_case(spec: CaseSpec, root: &Path) -> Result<Case> {
     let base = IriS::new(&base_str).with_context(|| format!("create base IRI from {base_str}"))?;
 
     let source_iri_str = file_iri(&schema_path);
-    let source_iri =
-        IriS::new(&source_iri_str).with_context(|| format!("create source IRI from {source_iri_str}"))?;
+    let source_iri = IriS::new(&source_iri_str).with_context(|| format!("create source IRI from {source_iri_str}"))?;
 
     let schema_id = match spec.schema.parent().and_then(|p| p.file_name()) {
         Some(dir) => dir.to_string_lossy().into_owned(),

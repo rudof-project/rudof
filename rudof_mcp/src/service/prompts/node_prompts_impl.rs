@@ -129,6 +129,7 @@ pub async fn explore_rdf_node_prompt_impl(
         ),
     ];
 
-    Ok(GetPromptResult::new(messages)
-        .with_description(format!("Explore RDF node {node} ({mode_description}, predicates: {predicates_display})")))
+    Ok(GetPromptResult::new(messages).with_description(format!(
+        "Explore RDF node {node} ({mode_description}, predicates: {predicates_display})"
+    )))
 }

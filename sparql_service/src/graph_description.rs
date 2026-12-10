@@ -110,7 +110,10 @@ impl Display for GraphDescription {
             writeln!(
                 f,
                 "  property_partition: {}",
-                property_partition.map(ToString::to_string).collect::<Vec<_>>().join(", ")
+                property_partition
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             )?;
         }
         Ok(())

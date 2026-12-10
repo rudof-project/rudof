@@ -220,7 +220,8 @@ mod tests {
       sh:property [ sh:path k:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .";
         let fixture = Fixture::pgschema(pgs);
         let dir = fixture.dir.path();
-        let mut cfg = GeneratorConfig::from_toml_str("version = 2\n[run]\nseed = 3\nscale = { entities = 20 }\n").unwrap();
+        let mut cfg =
+            GeneratorConfig::from_toml_str("version = 2\n[run]\nseed = 3\nscale = { entities = 20 }\n").unwrap();
         cfg.output.path = dir.join("out.pg");
         cfg.output.format = OutputFormat::Pg;
         cfg.output.write_stats = false;

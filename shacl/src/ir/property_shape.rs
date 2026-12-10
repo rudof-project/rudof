@@ -258,8 +258,7 @@ impl IRPropertyShape {
                 OrderValue::Integer(i) => (*i).into(),
                 OrderValue::Decimal(d) => {
                     let decimal_literal = ConcreteLiteral::NumericLiteral(NumericLiteral::Decimal(*d));
-                    let literal: RDF::Literal =
-                        <ConcreteLiteral as Into<RDF::Literal>>::into(decimal_literal);
+                    let literal: RDF::Literal = <ConcreteLiteral as Into<RDF::Literal>>::into(decimal_literal);
                     literal
                 },
             };

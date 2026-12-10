@@ -178,8 +178,9 @@ mod tests {
 
     #[test]
     fn the_report_is_the_same_with_and_without_subgraph_sinks() {
-        let schema =
-            shapes(":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .");
+        let schema = shapes(
+            ":S sh:targetClass :Person ; sh:property [ sh:path :name ; sh:minCount 1 ; sh:datatype xsd:string ] .",
+        );
         let validate = |config: &ShaclConfig| {
             let mut validation: GraphValidation = Graph::from(rdf(DATA)).into();
             let report = validation

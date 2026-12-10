@@ -447,9 +447,7 @@ fn parse_type(str: &str) -> Result<ValidationType, Box<ManifestError>> {
     match str {
         "sht:ValidationTest" => Ok(Validation),
         "sht:ValidationFailure" => Ok(Failure),
-        _ => Err(Box::new(ManifestError::ParsingValidationType {
-            value: str.to_owned(),
-        })),
+        _ => Err(Box::new(ManifestError::ParsingValidationType { value: str.to_owned() })),
     }
 }
 

@@ -19,8 +19,8 @@ use rudof_rdf::rdf_impl::EndpointStrategy;
 use rudof_rdf::rdf_impl::OxigraphEndpoint;
 use sparql_service::RdfData;
 use std::io::Read;
-use std::{io, str::FromStr};
 use std::sync::LazyLock;
+use std::{io, str::FromStr};
 
 pub fn load_data(
     rudof: &mut Rudof,
@@ -154,7 +154,7 @@ fn load_user_prefixes(input_spec: &InputSpec) -> Result<PrefixMap> {
 
     // Maybe replace with https://www.w3.org/TR/turtle/#grammar-production-PN_PREFIX
     #[allow(clippy::unwrap_in_result)] // Valid regex
-    static PREFIX_REGEX: LazyLock<Regex> = LazyLock::new(||Regex::new(r"^(.*) *: *<(.*)>$").unwrap());
+    static PREFIX_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*) *: *<(.*)>$").unwrap());
 
     let mut add_prefix = |content: &str| {
         if let Some(captures) = PREFIX_REGEX.captures(content) {

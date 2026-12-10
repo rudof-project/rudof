@@ -4,12 +4,12 @@
 #[cfg(target_family = "wasm")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
+use rudof_lib::errors::RudofError;
 use rudof_lib::{
     Rudof, RudofConfig,
     formats::{DataFormat, InputSpec, ResultDataFormat, VizEngine},
 };
 use std::str::FromStr;
-use rudof_lib::errors::RudofError;
 
 const DATA: &str = r#"
 prefix : <http://example.org/>
@@ -122,14 +122,14 @@ mod tests {
             assert_layered(&html);
         }
     }
-    
+
     #[test]
     fn data_as_plantuml_follows_the_viz_config() {
         let mut rudof = rudof_with_data_and_config(WIDE);
         let plantuml = data_as(&mut rudof, ResultDataFormat::PlantUML, None).unwrap();
         assert_wide(&plantuml);
     }
-    
+
     #[test]
     fn data_as_plantuml_without_a_viz_config_keeps_the_defaults() {
         let mut rudof = rudof_with_data();
@@ -137,7 +137,7 @@ mod tests {
         assert!(!plantuml.contains("skinparam nodesep"), "{plantuml}");
         assert!(!plantuml.contains("left to right direction"), "{plantuml}");
     }
-    
+
     #[test]
     fn data_as_an_interactive_page_rejects_an_image_engine() {
         let mut rudof = rudof_with_data();

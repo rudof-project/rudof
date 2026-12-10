@@ -106,9 +106,7 @@ mod tests {
 
     #[test]
     fn qualify_shape_label_qualifies_iris_against_the_prefixmap() {
-        let prefixmap: PrefixMap = HashMap::from([("ex", "http://a.example/")])
-            .try_into()
-            .unwrap();
+        let prefixmap: PrefixMap = HashMap::from([("ex", "http://a.example/")]).try_into().unwrap();
         let label = ShapeLabel::iri(IriS::new_unchecked("http://a.example/S"));
         assert_eq!(qualify_shape_label(&label, &prefixmap), "ex:S");
     }

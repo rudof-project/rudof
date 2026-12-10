@@ -222,7 +222,9 @@ fn test_validate_shex_validation_failure() {
     let serialized =
         serialize_validation_results_to_string(&mut rudof, None, Some(ResultShExValidationFormat::Compact));
 
-    println!("\n===== test_validate_shex_validation_failure =====\n{serialized}============================================");
+    println!(
+        "\n===== test_validate_shex_validation_failure =====\n{serialized}============================================"
+    );
 }
 
 #[test]
@@ -274,7 +276,9 @@ fn test_serialize_validation_results_compact() {
 
     assert!(re.is_match(&serialized));
 
-    println!("\n===== test_serialize_validation_results_compact =====\n{serialized}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_compact =====\n{serialized}============================================"
+    );
 }
 
 #[test]
@@ -324,7 +328,9 @@ fn test_serialize_validation_results_json() {
     assert!(serialized.contains('{'));
     assert!(serialized.contains('}'));
 
-    println!("\n===== test_serialize_validation_results_json =====\n{serialized}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_json =====\n{serialized}============================================"
+    );
 }
 
 #[test]
@@ -374,7 +380,9 @@ fn test_serialize_validation_results_csv() {
     // CSV should have comma-separated values
     assert!(serialized.contains(','));
 
-    println!("\n===== test_serialize_validation_results_csv =====\n{serialized}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_csv =====\n{serialized}============================================"
+    );
 }
 
 #[test]
@@ -426,7 +434,9 @@ fn test_serialize_validation_results_details() {
 
     assert!(re.is_match(&serialized));
 
-    println!("\n===== test_serialize_validation_results_details =====\n{serialized}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_details =====\n{serialized}============================================"
+    );
 }
 
 #[test]
@@ -571,7 +581,9 @@ fn test_validate_shex_multiple_nodes() {
 
     assert!(re.is_match(&serialized));
 
-    println!("\n===== test_validate_shex_multiple_nodes =====\n{serialized}============================================");
+    println!(
+        "\n===== test_validate_shex_multiple_nodes =====\n{serialized}============================================"
+    );
 }
 
 /// Regression test for the IRI-pattern bug triggered by `--base-schema`/`--base-data`.

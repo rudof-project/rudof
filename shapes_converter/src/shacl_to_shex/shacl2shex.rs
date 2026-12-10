@@ -163,10 +163,7 @@ impl Shacl2ShEx {
                 sem_acts,
                 annotations,
             } => match te2 {
-                TripleExpr::EachOf {
-                    expressions: exprs,
-                    ..
-                } => TripleExpr::EachOf {
+                TripleExpr::EachOf { expressions: exprs, .. } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: Self::merge_expressions(expressions, exprs),
                     min: *min,
@@ -199,10 +196,7 @@ impl Shacl2ShEx {
                 annotations,
                 ..
             } => match te2 {
-                TripleExpr::EachOf {
-                    expressions: exprs,
-                    ..
-                } => TripleExpr::EachOf {
+                TripleExpr::EachOf { expressions: exprs, .. } => TripleExpr::EachOf {
                     id: id.clone(),
                     expressions: Self::merge_expressions(&vec![TripleExprWrapper { te: tc.clone() }], exprs),
                     min: *min,

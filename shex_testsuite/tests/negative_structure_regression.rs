@@ -2,7 +2,8 @@
 #[cfg(test)]
 mod tests {
     use shex_testsuite::{
-        manifest::Manifest, manifest_mode::ManifestShExSyntaxMode, manifest_negative_structure::ManifestNegativeStructure,
+        manifest::Manifest, manifest_mode::ManifestShExSyntaxMode,
+        manifest_negative_structure::ManifestNegativeStructure,
     };
     use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::{collections::BTreeSet, fs, path::Path};
@@ -42,7 +43,8 @@ mod tests {
         let baseline_path = pkg.join(BASELINE);
 
         let manifest_str = fs::read_to_string(&manifest_path).expect("Failed to read manifest.jsonld");
-        let manifest: ManifestNegativeStructure = serde_json::from_str(&manifest_str).expect("Failed to parse manifest");
+        let manifest: ManifestNegativeStructure =
+            serde_json::from_str(&manifest_str).expect("Failed to parse manifest");
 
         let base = manifest_path.parent().unwrap();
 

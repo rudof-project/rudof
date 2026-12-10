@@ -40,10 +40,8 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for QualifiedValueShapeSiblings<RDF> {
                     if !qvs.is_empty() {
                         let ps = rdf.subjects_for(&ShaclVocab::sh_property().into(), focus)?;
                         for property_parent in ps {
-                            let candidate_siblings = rdf.objects_for_shacl_path(
-                                &property_parent,
-                                &self.property_qualified_value_shape_path,
-                            )?;
+                            let candidate_siblings = rdf
+                                .objects_for_shacl_path(&property_parent, &self.property_qualified_value_shape_path)?;
                             for sibling in candidate_siblings {
                                 if !qvs.contains(&sibling) {
                                     let sibling_node = RDF::term_as_object(&sibling)?;

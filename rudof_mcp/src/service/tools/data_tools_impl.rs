@@ -218,8 +218,9 @@ pub async fn load_rdf_data_from_sources_impl(
 
     let structured = serialize_structured(&response, "load_rdf_data_from_sources_impl")?;
 
-    let summary =
-        format!("Successfully loaded RDF data from {sources_count} source(s) in {data_format} format. Total triples: {triple_count}");
+    let summary = format!(
+        "Successfully loaded RDF data from {sources_count} source(s) in {data_format} format. Total triples: {triple_count}"
+    );
 
     let mut result = CallToolResult::success(vec![ContentBlock::text(summary)]);
     result.structured_content = Some(structured);

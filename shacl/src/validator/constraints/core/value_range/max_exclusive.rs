@@ -37,7 +37,10 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for MaxExclusive {
             value_nodes,
             ValueNodeIteration,
             |n| match S::term_as_sliteral(n) {
-                Ok(lit) => lit.partial_cmp(self.max_exclusive()).map(Ordering::is_ge).unwrap_or(true),
+                Ok(lit) => lit
+                    .partial_cmp(self.max_exclusive())
+                    .map(Ordering::is_ge)
+                    .unwrap_or(true),
                 Err(_) => true,
             },
             &format!("MaxExclusive({}) not satisfied", self.max_exclusive()),

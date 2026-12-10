@@ -208,11 +208,7 @@ impl Display for FormalBaseType {
                 write!(
                     f,
                     "Labels([{}])",
-                    labels
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    labels.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                 )
             },
             FormalBaseType { labels, content, .. } if labels.is_empty() && !content.is_empty() => {
@@ -226,11 +222,7 @@ impl Display for FormalBaseType {
                 let spec = if !labels.is_empty() {
                     format!(
                         "Labels({})",
-                        labels
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join(", ")
+                        labels.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
                     )
                 } else {
                     String::new()

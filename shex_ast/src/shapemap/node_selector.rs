@@ -218,7 +218,10 @@ impl Display for NodeSelector {
                 Ok(())
             },
             NodeSelector::TriplePattern { subject, path, object } => {
-                write!(f, "TriplePattern {{ subject: {subject}, path: {path}, object: {object} }}")?;
+                write!(
+                    f,
+                    "TriplePattern {{ subject: {subject}, path: {path}, object: {object} }}"
+                )?;
                 Ok(())
             },
             NodeSelector::Sparql { query } => {

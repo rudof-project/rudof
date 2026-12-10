@@ -56,8 +56,8 @@ mod tests {
                 continue;
             }
 
-            let expected =
-                OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap_or_else(|e| {
+            let expected = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+                .unwrap_or_else(|e| {
                     panic!(
                         "[{}] failed to parse fixture ttl {}: {e}",
                         entry.name,
@@ -68,8 +68,8 @@ mod tests {
             // A fresh graph each time: `ShExRParser` consumes/mutates the one
             // it's given (moving its focus around), so re-parse from the text
             // rather than reusing `expected`.
-            let parse_graph =
-                OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).expect("re-parsing ttl");
+            let parse_graph = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+                .expect("re-parsing ttl");
             let schema = match ShExRParser::new(parse_graph).parse() {
                 Ok(schema) => schema,
                 Err(e) => {

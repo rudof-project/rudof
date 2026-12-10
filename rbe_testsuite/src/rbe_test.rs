@@ -64,9 +64,7 @@ impl RbeTest {
     /// Runs this test
     pub fn run(&self) -> RbeTestResult {
         match (&self.match_result, self.rbe.match_bag_interval(&self.bag, self.open)) {
-            (MatchResult::Pass, Ok(())) | (MatchResult::Fail, Err(_)) => {
-                RbeTestResult::passed(self.name().to_owned())
-            },
+            (MatchResult::Pass, Ok(())) | (MatchResult::Fail, Err(_)) => RbeTestResult::passed(self.name().to_owned()),
             (MatchResult::Pass, Err(err)) => RbeTestResult::failed(self.name().to_owned(), err),
             (MatchResult::Fail, Ok(())) => RbeTestResult::failed(
                 self.name().to_owned(),

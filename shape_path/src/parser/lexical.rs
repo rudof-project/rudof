@@ -27,9 +27,10 @@ pub(super) fn iri(i: Span<'_>) -> IRes<'_, IriRef> {
 /// `[19t] INTEGER ::= [+-]? [0-9]+`
 pub(super) fn integer(i: Span<'_>) -> IRes<'_, i64> {
     map_error(
-        map_res(preceded(ws, recognize(pair(opt(one_of("+-")), digit1))), |n: Span<'_>| {
-            n.fragment().trim_start_matches('+').parse::<i64>()
-        }),
+        map_res(
+            preceded(ws, recognize(pair(opt(one_of("+-")), digit1))),
+            |n: Span<'_>| n.fragment().trim_start_matches('+').parse::<i64>(),
+        ),
         || ParseError::Integer,
     )(i)
 }

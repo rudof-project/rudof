@@ -251,7 +251,12 @@ impl CachedRdfData {
     ) -> Option<Vec<OxTriple>> {
         match (s, p, o) {
             (Some(s), Some(p), _) => {
-                if let Some(objects) = self.outgoing.read().unwrap_or_else(|e| e.into_inner()).get(&(s.clone(), p.clone())) {
+                if let Some(objects) = self
+                    .outgoing
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(&(s.clone(), p.clone()))
+                {
                     return Some(
                         objects
                             .iter()
@@ -260,19 +265,28 @@ impl CachedRdfData {
                             .collect(),
                     );
                 }
-                self.all_outgoing.read().unwrap_or_else(|e| e.into_inner()).get(s).map(|arcs| {
+                self.all_outgoing
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get(s)
+                    .map(|arcs| {
+                        arcs.iter()
+                            .filter(|(pred, obj)| pred == p && o.is_none_or(|o| o == obj))
+                            .map(|(pred, obj)| OxTriple::new(s.clone(), pred.clone(), obj.clone()))
+                            .collect()
+                    })
+            },
+            (Some(s), None, _) => self
+                .all_outgoing
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(s)
+                .map(|arcs| {
                     arcs.iter()
-                        .filter(|(pred, obj)| pred == p && o.is_none_or(|o| o == obj))
+                        .filter(|(_, obj)| o.is_none_or(|o| o == obj))
                         .map(|(pred, obj)| OxTriple::new(s.clone(), pred.clone(), obj.clone()))
                         .collect()
-                })
-            },
-            (Some(s), None, _) => self.all_outgoing.read().unwrap_or_else(|e| e.into_inner()).get(s).map(|arcs| {
-                arcs.iter()
-                    .filter(|(_, obj)| o.is_none_or(|o| o == obj))
-                    .map(|(pred, obj)| OxTriple::new(s.clone(), pred.clone(), obj.clone()))
-                    .collect()
-            }),
+                }),
             (None, Some(p), Some(o)) => self
                 .incoming
                 .read()

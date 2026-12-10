@@ -61,7 +61,9 @@ fn test_load_shex_schema_shexc_success() {
     assert!(serialized.contains("name"));
     assert!(serialized.contains("age"));
 
-    println!("\n===== test_load_shex_schema_shexc_success =====\n{serialized}============================================");
+    println!(
+        "\n===== test_load_shex_schema_shexc_success =====\n{serialized}============================================"
+    );
 }
 
 #[test]

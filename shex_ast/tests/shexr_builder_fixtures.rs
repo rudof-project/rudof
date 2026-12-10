@@ -79,8 +79,8 @@ mod tests {
             let ttl_path = dir.join(&entry.ttl);
             let ttl = std::fs::read_to_string(&ttl_path)
                 .unwrap_or_else(|e| panic!("[{}] failed to read {}: {e}", entry.name, ttl_path.display()));
-            let expected =
-                OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap_or_else(|e| {
+            let expected = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+                .unwrap_or_else(|e| {
                     panic!(
                         "[{}] failed to parse expected ttl {}: {e}",
                         entry.name,

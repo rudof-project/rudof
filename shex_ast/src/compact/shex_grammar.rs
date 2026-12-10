@@ -32,8 +32,8 @@ use rudof_rdf::rdf_core::{
     RDFError,
     term::literal::{ConcreteLiteral, Lang, NumericLiteral},
 };
-use std::{collections::VecDeque, fmt::Debug};
 use std::num::ParseIntError;
+use std::{collections::VecDeque, fmt::Debug};
 use thiserror::Error;
 
 /// `[1] shexDoc ::= directive* ((notStartAction | startActions) statement*)?`

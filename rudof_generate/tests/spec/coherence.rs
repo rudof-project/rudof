@@ -66,8 +66,14 @@ ex:PersonShape a sh:NodeShape ;
 
         println!("Total property triples generated: {property_triples}");
 
-        assert!(property_triples >= 400, "Too few properties generated: {property_triples}");
-        assert!(property_triples <= 600, "Too many properties generated: {property_triples}");
+        assert!(
+            property_triples >= 400,
+            "Too few properties generated: {property_triples}"
+        );
+        assert!(
+            property_triples <= 600,
+            "Too many properties generated: {property_triples}"
+        );
     }
 
     #[tokio::test]
@@ -86,7 +92,9 @@ ex:ManyPropsShape a sh:NodeShape ;
         );
 
         for i in 1..=20 {
-            shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
+            shacl_schema.push_str(&format!(
+                "    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"
+            ));
         }
         shacl_schema.push_str("    .\n");
 
@@ -142,7 +150,9 @@ ex:RandomPropsShape a sh:NodeShape ;
         );
 
         for i in 1..=10 {
-            shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
+            shacl_schema.push_str(&format!(
+                "    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"
+            ));
         }
         shacl_schema.push_str("    .\n");
 
@@ -189,7 +199,10 @@ ex:RandomPropsShape a sh:NodeShape ;
         // We can't easily parse NTriples here without a parser, but we can check if all p1..p10 are present in the file
         for i in 1..=10 {
             let prop = format!("http://example.org/p{i}");
-            assert!(output_content.contains(&prop), "Property {prop} should appear at least once in 20 entities");
+            assert!(
+                output_content.contains(&prop),
+                "Property {prop} should appear at least once in 20 entities"
+            );
         }
     }
 
@@ -208,7 +221,9 @@ ex:VariancePropsShape a sh:NodeShape ;
         );
 
         for i in 1..=20 {
-            shacl_schema.push_str(&format!("    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"));
+            shacl_schema.push_str(&format!(
+                "    sh:property [ sh:path ex:p{i} ; sh:datatype xsd:integer ; sh:minCount 0 ; ] ;\n"
+            ));
         }
         shacl_schema.push_str("    .\n");
 

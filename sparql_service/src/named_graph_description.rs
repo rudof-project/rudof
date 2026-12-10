@@ -55,7 +55,11 @@ impl Display for NamedGraphDescription {
             writeln!(
                 f,
                 " graphs: {}",
-                self.graphs.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
+                self.graphs
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n")
             )?;
         }
         Ok(())

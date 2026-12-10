@@ -15,11 +15,27 @@ use crate::ir::shape_expr_info::ShapeExprLocation;
 use crate::ir::shape_label::ShapeLabel;
 use crate::ir::test_action_extension::TestActionExtension;
 use crate::ir::value_set::ValueSet;
-use ir::value_set_value::ValueSetValue;
 use crate::{CResult, Cond, Expr, Node, Pred, ResolveMethod, ShExFormat, ShExParser, ir};
 use crate::{SchemaIRError, ShapeLabelIdx, ast, ast::Schema as SchemaAST};
 use crate::{ShapeExprLabel, ast::iri_exclusion::IriExclusion};
+use ast::IriRefOrWildcard as ASTIriOrWildcard;
+use ast::LangOrWildcard as ASTLangOrWildcard;
+use ast::ShapeExpr as ASTShapeExpr;
+use ast::StringOrWildcard as ASTStringOrWildcard;
+use ast::TripleExpr as ASTTripleExpr;
+use ast::TripleExprLabel as ASTTripleExprLabel;
+use ast::ValueSetValue as ASTValueSetValue;
+use ast::XsFacet as ASTXsFacet;
+use ast::language_exclusion::LanguageExclusion as ASTLanguageExclusion;
+use ast::literal_exclusion::LiteralExclusion as ASTLiteralExclusion;
 use core::panic;
+use ir::exclusion::IriExclusion as IRIriExclusion;
+use ir::exclusion::LanguageExclusion as IRLanguageExclusion;
+use ir::exclusion::LiteralExclusion as IRLiteralExclusion;
+use ir::value_set_value::IriOrWildcard as IRIriOrWildcard;
+use ir::value_set_value::LangOrWildcard as IRLangOrWildcard;
+use ir::value_set_value::StringOrWildcard as IRStringOrWildcard;
+use ir::value_set_value::ValueSetValue;
 use prefixmap::{IriRef, PrefixMap};
 use rbe::{Cardinality, SingleCond};
 use rbe::{Component, MatchCond, Max, Min, RbeStruct, RbeTable};
@@ -29,22 +45,6 @@ use rudof_rdf::rdf_core::term::literal::NumericLiteral;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{info, trace};
-use ast::TripleExprLabel as ASTTripleExprLabel;
-use ast::TripleExpr as ASTTripleExpr;
-use ast::ShapeExpr as ASTShapeExpr;
-use ast::ValueSetValue as ASTValueSetValue;
-use ast::XsFacet as ASTXsFacet;
-use ast::LangOrWildcard as ASTLangOrWildcard;
-use ast::StringOrWildcard as ASTStringOrWildcard;
-use ir::value_set_value::LangOrWildcard as IRLangOrWildcard;
-use ir::value_set_value::StringOrWildcard as IRStringOrWildcard;
-use ir::value_set_value::IriOrWildcard as IRIriOrWildcard;
-use ast::IriRefOrWildcard as ASTIriOrWildcard;
-use ir::exclusion::IriExclusion as IRIriExclusion;
-use ast::literal_exclusion::LiteralExclusion as ASTLiteralExclusion;
-use ir::exclusion::LiteralExclusion as IRLiteralExclusion;
-use ast::language_exclusion::LanguageExclusion as ASTLanguageExclusion;
-use ir::exclusion::LanguageExclusion as IRLanguageExclusion;
 
 #[derive(Debug, Default)]
 /// AST2IR compile a Schema in AST (JSON) to IR (Intermediate Representation).
@@ -1244,24 +1244,17 @@ fn cnv_lang_or_wildcard(stem: &ASTLangOrWildcard) -> CResult<IRLangOrWildcard> {
 fn cnv_string_or_wildcard(stem: &ASTStringOrWildcard) -> CResult<IRStringOrWildcard> {
     match stem {
         ASTStringOrWildcard::String(s) => Ok(IRStringOrWildcard::String(s.to_string())),
-        ASTStringOrWildcard::Wildcard => {
-            Ok(IRStringOrWildcard::Wildcard { type_: "".to_owned() })
-        },
+        ASTStringOrWildcard::Wildcard => Ok(IRStringOrWildcard::Wildcard { type_: "".to_owned() }),
     }
 }
 
-fn cnv_iriref_or_wildcard(
-    stem: &ASTIriOrWildcard,
-    prefixmap: &PrefixMap,
-) -> CResult<IRIriOrWildcard> {
+fn cnv_iriref_or_wildcard(stem: &ASTIriOrWildcard, prefixmap: &PrefixMap) -> CResult<IRIriOrWildcard> {
     match stem {
         ASTIriOrWildcard::IriRef(iri) => {
             let cnv_iri = cnv_iri_ref(iri, prefixmap)?;
             Ok(IRIriOrWildcard::Iri(cnv_iri))
         },
-        ASTIriOrWildcard::Wildcard => {
-            Ok(IRIriOrWildcard::Wildcard { type_: "".to_owned() })
-        },
+        ASTIriOrWildcard::Wildcard => Ok(IRIriOrWildcard::Wildcard { type_: "".to_owned() }),
     }
 }
 
@@ -1281,9 +1274,7 @@ fn cnv_iriref_or_wildcard(
     }
 }*/
 
-fn cnv_literal_exclusions(
-    exclusions: &Option<Vec<ASTLiteralExclusion>>,
-) -> CResult<Option<Vec<IRLiteralExclusion>>> {
+fn cnv_literal_exclusions(exclusions: &Option<Vec<ASTLiteralExclusion>>) -> CResult<Option<Vec<IRLiteralExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1297,9 +1288,7 @@ fn cnv_literal_exclusions(
     }
 }
 
-fn cnv_iri_exclusions(
-    exclusions: &Option<Vec<IriExclusion>>,
-) -> CResult<Option<Vec<IRIriExclusion>>> {
+fn cnv_iri_exclusions(exclusions: &Option<Vec<IriExclusion>>) -> CResult<Option<Vec<IRIriExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1313,9 +1302,7 @@ fn cnv_iri_exclusions(
     }
 }
 
-fn cnv_lang_exclusions(
-    exclusions: &Option<Vec<ASTLanguageExclusion>>,
-) -> CResult<Option<Vec<IRLanguageExclusion>>> {
+fn cnv_lang_exclusions(exclusions: &Option<Vec<ASTLanguageExclusion>>) -> CResult<Option<Vec<IRLanguageExclusion>>> {
     match exclusions {
         None => Ok(None),
         Some(exs) => {
@@ -1356,16 +1343,10 @@ fn cnv_string_or_literalstem(sl: &ASTStringOrLiteralStemWrapper) -> CResult<Stri
     }
 }*/
 
-fn cnv_literal_exclusion(
-    le: &ASTLiteralExclusion,
-) -> CResult<IRLiteralExclusion> {
+fn cnv_literal_exclusion(le: &ASTLiteralExclusion) -> CResult<IRLiteralExclusion> {
     match le {
-        ASTLiteralExclusion::Literal(s) => {
-            Ok(IRLiteralExclusion::Literal(s.to_string()))
-        },
-        ASTLiteralExclusion::LiteralStem(s) => {
-            Ok(IRLiteralExclusion::LiteralStem(s.to_string()))
-        },
+        ASTLiteralExclusion::Literal(s) => Ok(IRLiteralExclusion::Literal(s.to_string())),
+        ASTLiteralExclusion::LiteralStem(s) => Ok(IRLiteralExclusion::LiteralStem(s.to_string())),
     }
 }
 
@@ -1382,16 +1363,10 @@ fn cnv_iri_exclusion(le: &IriExclusion) -> CResult<IRIriExclusion> {
     }
 }
 
-fn cnv_language_exclusion(
-    le: &ASTLanguageExclusion,
-) -> CResult<IRLanguageExclusion> {
+fn cnv_language_exclusion(le: &ASTLanguageExclusion) -> CResult<IRLanguageExclusion> {
     match le {
-        ASTLanguageExclusion::Language(s) => {
-            Ok(IRLanguageExclusion::Language(s.clone()))
-        },
-        ASTLanguageExclusion::LanguageStem(s) => {
-            Ok(IRLanguageExclusion::LanguageStem(s.clone()))
-        },
+        ASTLanguageExclusion::Language(s) => Ok(IRLanguageExclusion::Language(s.clone())),
+        ASTLanguageExclusion::LanguageStem(s) => Ok(IRLanguageExclusion::LanguageStem(s.clone())),
     }
 }
 

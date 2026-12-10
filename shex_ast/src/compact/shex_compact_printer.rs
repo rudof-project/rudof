@@ -14,7 +14,11 @@ use pretty::{Arena, DocAllocator, DocBuilder, RefDoc};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang, NumericLiteral};
 use rust_decimal::Decimal;
-use std::{borrow::Cow, io::{self, Write}, marker::PhantomData};
+use std::{
+    borrow::Cow,
+    io::{self, Write},
+    marker::PhantomData,
+};
 use tracing::trace;
 
 use crate::compact::compact_printer::is_bare_numeric;

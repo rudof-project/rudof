@@ -332,11 +332,7 @@ impl ConfigV2 {
 
         // output
         let dir = self.output.dir.clone().unwrap_or_else(|| PathBuf::from("."));
-        let formats = self
-            .output
-            .formats
-            .clone()
-            .unwrap_or_else(|| vec!["turtle".to_owned()]);
+        let formats = self.output.formats.clone().unwrap_or_else(|| vec!["turtle".to_owned()]);
         for format in &formats {
             if !["turtle", "ntriples", "pg"].contains(&format.as_str()) {
                 return Err(config_error(format!(

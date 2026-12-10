@@ -221,16 +221,14 @@ impl NumericLiteral {
             NumericLiteral::Float(f) => Decimal::from_f32(*f),
             NumericLiteral::Byte(b) => Decimal::from_i8(*b),
             NumericLiteral::Short(s) => Decimal::from_i16(*s),
-            NumericLiteral::NonNegativeInteger(n) | NumericLiteral::PositiveInteger(n) => {
-                Decimal::from_u128(*n)
-            }
+            NumericLiteral::NonNegativeInteger(n) | NumericLiteral::PositiveInteger(n) => Decimal::from_u128(*n),
             NumericLiteral::UnsignedLong(n) => Decimal::from_u64(*n),
             NumericLiteral::UnsignedInt(n) => Decimal::from_u32(*n),
             NumericLiteral::UnsignedShort(n) => Decimal::from_u16(*n),
             NumericLiteral::UnsignedByte(n) => Decimal::from_u8(*n),
-            NumericLiteral::Integer(n)
-            | NumericLiteral::NegativeInteger(n)
-            | NumericLiteral::NonPositiveInteger(n) => Decimal::from_i128(*n),
+            NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+                Decimal::from_i128(*n)
+            },
         }
     }
 }
@@ -293,16 +291,12 @@ impl NumericLiteral {
                     d.abs().to_string().len()
                 }
             },
-            NumericLiteral::NonNegativeInteger(d) | NumericLiteral::PositiveInteger(d) => {
-                d.to_string().len()
-            },
+            NumericLiteral::NonNegativeInteger(d) | NumericLiteral::PositiveInteger(d) => d.to_string().len(),
             NumericLiteral::UnsignedLong(d) => d.to_string().len(),
             NumericLiteral::UnsignedInt(d) => d.to_string().len(),
             NumericLiteral::UnsignedShort(d) => d.to_string().len(),
             NumericLiteral::UnsignedByte(d) => d.to_string().len(),
-            NumericLiteral::Integer(d)
-            | NumericLiteral::NegativeInteger(d)
-            | NumericLiteral::NonPositiveInteger(d) => {
+            NumericLiteral::Integer(d) | NumericLiteral::NegativeInteger(d) | NumericLiteral::NonPositiveInteger(d) => {
                 if *d == i128::MIN {
                     39
                 } else {
@@ -431,9 +425,9 @@ impl Hash for NumericLiteral {
             NumericLiteral::UnsignedInt(n) => n.hash(state),
             NumericLiteral::UnsignedShort(n) => n.hash(state),
             NumericLiteral::UnsignedByte(n) => n.hash(state),
-            NumericLiteral::Integer(n)
-            | NumericLiteral::NegativeInteger(n)
-            | NumericLiteral::NonPositiveInteger(n) => n.hash(state),
+            NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+                n.hash(state)
+            },
             NumericLiteral::Long(l) => l.hash(state),
             NumericLiteral::Decimal(d) => d.hash(state),
             _ => {},
@@ -462,16 +456,14 @@ impl Serialize for NumericLiteral {
             NumericLiteral::Float(f) => serializer.serialize_f32(*f),
             NumericLiteral::Byte(b) => serializer.serialize_i8(*b),
             NumericLiteral::Short(s) => serializer.serialize_i16(*s),
-            NumericLiteral::NonNegativeInteger(n) | NumericLiteral::PositiveInteger(n) => {
-                serializer.serialize_u128(*n)
-            },
+            NumericLiteral::NonNegativeInteger(n) | NumericLiteral::PositiveInteger(n) => serializer.serialize_u128(*n),
             NumericLiteral::UnsignedLong(n) => serializer.serialize_u64(*n),
             NumericLiteral::UnsignedInt(n) => serializer.serialize_u32(*n),
             NumericLiteral::UnsignedShort(n) => serializer.serialize_u16(*n),
             NumericLiteral::UnsignedByte(n) => serializer.serialize_u8(*n),
-            NumericLiteral::Integer(n)
-            | NumericLiteral::NegativeInteger(n)
-            | NumericLiteral::NonPositiveInteger(n) => serializer.serialize_i128(*n),
+            NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+                serializer.serialize_i128(*n)
+            },
         }
     }
 }
@@ -617,9 +609,9 @@ impl Display for NumericLiteral {
             NumericLiteral::UnsignedInt(n) => write!(f, "{n}"),
             NumericLiteral::UnsignedShort(n) => write!(f, "{n}"),
             NumericLiteral::UnsignedByte(n) => write!(f, "{n}"),
-            NumericLiteral::Integer(n)
-            | NumericLiteral::NegativeInteger(n)
-            | NumericLiteral::NonPositiveInteger(n) => write!(f, "{n}"),
+            NumericLiteral::Integer(n) | NumericLiteral::NegativeInteger(n) | NumericLiteral::NonPositiveInteger(n) => {
+                write!(f, "{n}")
+            },
         }
     }
 }

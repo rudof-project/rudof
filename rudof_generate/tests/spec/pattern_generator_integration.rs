@@ -21,9 +21,7 @@ mod tests {
             "test_subject".to_owned(),
         );
         // Use a pattern with fixed length to test pattern compliance
-        context
-            .parameters
-            .insert("pattern".to_owned(), json!("[A-Z]{3}\\d{3}"));
+        context.parameters.insert("pattern".to_owned(), json!("[A-Z]{3}\\d{3}"));
 
         for _ in 0..10 {
             let result = generator.generate(&context).unwrap();
@@ -404,9 +402,7 @@ mod tests {
             "http://www.w3.org/2001/XMLSchema#string".to_owned(),
             "test_subject".to_owned(),
         );
-        context
-            .parameters
-            .insert("pattern".to_owned(), json!("[A-Z]{2}\\d{4}"));
+        context.parameters.insert("pattern".to_owned(), json!("[A-Z]{2}\\d{4}"));
 
         let mut results = Vec::new();
         for _ in 0..100 {

@@ -1,4 +1,8 @@
-use crate::{Result, Rudof, api::shex::ShExOperations, formats::{InputSpec, ShExFormat}};
+use crate::{
+    Result, Rudof,
+    api::shex::ShExOperations,
+    formats::{InputSpec, ShExFormat},
+};
 
 pub struct CheckShexSchemaBuilder<'a, W: std::io::Write> {
     rudof: &'a Rudof,

@@ -3,13 +3,13 @@
 //! other ShEx format, instead of requiring the dedicated
 //! `--compile-to`/`--compiled-schema` flags.
 
+use crate::errors::RudofError;
 use crate::{
     Rudof, RudofConfig,
     api::shex::implementations::load_shex_schema::load_shex_schema,
     api::shex::implementations::serialize_shex_schema::serialize_shex_schema,
     formats::{InputSpec, ShExFormat},
 };
-use crate::errors::RudofError;
 
 fn serialize_to_bytes(rudof: &Rudof, format: ShExFormat) -> crate::Result<Vec<u8>> {
     let mut buffer = Vec::new();
@@ -29,8 +29,7 @@ fn serialize_to_bytes(rudof: &Rudof, format: ShExFormat) -> crate::Result<Vec<u8
 }
 
 fn serialize_to_string(rudof: &Rudof, format: ShExFormat) -> crate::Result<String> {
-    String::from_utf8(serialize_to_bytes(rudof, format)?)
-        .map_err(|e| RudofError::Generic { error: e.to_string() })
+    String::from_utf8(serialize_to_bytes(rudof, format)?).map_err(|e| RudofError::Generic { error: e.to_string() })
 }
 
 #[test]

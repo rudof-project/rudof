@@ -180,7 +180,9 @@ pub async fn show_shex_impl(
 
     let structured = serialize_structured(&response, "show_shex_impl")?;
 
-    let summary = format!("ShEx schema serialized.\nResult format: {result_schema_format}\nSchema size: {result_size_bytes} bytes");
+    let summary = format!(
+        "ShEx schema serialized.\nResult format: {result_schema_format}\nSchema size: {result_size_bytes} bytes"
+    );
 
     let preview_language = match result_schema_format.as_str() {
         "json" | "jsonld" | "shexj" => "json",

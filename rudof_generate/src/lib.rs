@@ -13,7 +13,13 @@ pub use config::{GeneratorConfig, SchemaFormat};
 use errors::{DataGeneratorError, Result};
 pub use metrics::{ConformanceMetrics, TranslationMetrics};
 
-use crate::{engine::ParallelGenerator, ir::{UnifiedConstraint, UnifiedConstraintModel, shape_info::{ShapeInfo, ShapeProcessor}}};
+use crate::{
+    engine::ParallelGenerator,
+    ir::{
+        UnifiedConstraint, UnifiedConstraintModel,
+        shape_info::{ShapeInfo, ShapeProcessor},
+    },
+};
 #[cfg(not(target_family = "wasm"))]
 use sinks::OutputWriter;
 use std::{path::Path, str::FromStr};
@@ -167,9 +173,10 @@ impl DataGenerator {
                 violations::write_labels(path, &injected.labels)?;
             }
             if let Some(reading) = &violations.rdf {
-                let rdf_labels = injected.rdf_labels.as_ref().ok_or_else(|| {
-                    DataGeneratorError::Config("[violations.rdf] needs a PG-Schema input".to_owned())
-                })?;
+                let rdf_labels = injected
+                    .rdf_labels
+                    .as_ref()
+                    .ok_or_else(|| DataGeneratorError::Config("[violations.rdf] needs a PG-Schema input".to_owned()))?;
                 violations::write_labels(&reading.labels, rdf_labels)?;
             }
         }
@@ -493,10 +500,7 @@ impl DataGenerator {
     }
 
     // Convert unified model to legacy shape infos for backward compatibility
-    fn convert_unified_to_shape_infos(
-        &self,
-        unified_model: &UnifiedConstraintModel,
-    ) -> Vec<ShapeInfo> {
+    fn convert_unified_to_shape_infos(&self, unified_model: &UnifiedConstraintModel) -> Vec<ShapeInfo> {
         use crate::ir::shape_info::{PropertyInfo, ShapeDependency, ShapeInfo};
 
         let mut shape_infos = Vec::new();
@@ -511,9 +515,7 @@ impl DataGenerator {
                 // carry the class, is generated as a link to one of its instances.
                 let target_of = |c: &UnifiedConstraint| match c {
                     UnifiedConstraint::ShapeReference(sr) => Some(sr.clone()),
-                    UnifiedConstraint::Class(class) => {
-                        unified_model.shape_for_class(class).map(String::from)
-                    },
+                    UnifiedConstraint::Class(class) => unified_model.shape_for_class(class).map(String::from),
                     _ => None,
                 };
 

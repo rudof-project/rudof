@@ -74,7 +74,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // Identical schemas should show some form of equality or empty differences
     assert!(!serialized.is_empty());
 
-    println!("\n===== test_compare_identical_shex_schemas =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_compare_identical_shex_schemas =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]
@@ -123,7 +125,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // Different schemas should show differences
     assert!(!serialized.is_empty());
 
-    println!("\n===== test_compare_different_shex_schemas =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_compare_different_shex_schemas =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]
@@ -171,7 +175,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // JSON output should be valid JSON
     assert!(serialized.contains('{') && serialized.contains('}'));
 
-    println!("\n===== test_compare_shex_schemas_json_output =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_compare_shex_schemas_json_output =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]
@@ -232,5 +238,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // Complex comparison with multiple shapes and properties
     assert!(serialized.contains('{') && serialized.contains('}'));
 
-    println!("\n===== test_compare_complex_shex_schemas =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_compare_complex_shex_schemas =====\n{serialized}\n============================================"
+    );
 }

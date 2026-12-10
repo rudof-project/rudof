@@ -102,9 +102,7 @@ impl FromStr for ConversionMode {
             "shacl" => Ok(ConversionMode::Shacl),
             "shex" => Ok(ConversionMode::ShEx),
             "dctap" => Ok(ConversionMode::Dctap),
-            other => Err(ConversionError::UnsupportedConversionMode {
-                mode: other.to_owned(),
-            }),
+            other => Err(ConversionError::UnsupportedConversionMode { mode: other.to_owned() }),
         }
     }
 }
@@ -210,9 +208,7 @@ impl FromStr for ResultConversionMode {
             "uml" => Ok(ResultConversionMode::Uml),
             "html" => Ok(ResultConversionMode::Html),
             "shacl" => Ok(ResultConversionMode::Shacl),
-            other => Err(ConversionError::UnsupportedResultConversionMode {
-                mode: other.to_owned(),
-            }),
+            other => Err(ConversionError::UnsupportedResultConversionMode { mode: other.to_owned() }),
         }
     }
 }

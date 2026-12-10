@@ -153,7 +153,9 @@ fn test_check_schema_with_neg_cycle() {
     assert!(output_str.contains("dependency graph"));
     assert!(output_str.contains("Negative cycle"));
 
-    println!("\n===== test_check_schema_with_neg_cycle =====\n{output_str}\n=============================================");
+    println!(
+        "\n===== test_check_schema_with_neg_cycle =====\n{output_str}\n============================================="
+    );
 }
 
 #[test]
@@ -174,7 +176,9 @@ fn test_check_schema_with_multiple_neg_cycles() {
     assert!(output_str.contains("negative cycles"));
     assert!(output_str.contains("Negative cycle #1"));
 
-    println!("\n===== test_check_schema_with_multiple_neg_cycles =====\n{output_str}\n========================================================");
+    println!(
+        "\n===== test_check_schema_with_multiple_neg_cycles =====\n{output_str}\n========================================================"
+    );
 }
 
 /// Regression test for non-deterministic negative cycle detection.
@@ -224,5 +228,7 @@ fn test_check_complex_valid_schema() {
     let output_str = String::from_utf8(output.into_inner()).unwrap();
     assert!(output_str.contains("Schema is valid"));
 
-    println!("\n===== test_check_complex_valid_schema =====\n{output_str}\n============================================");
+    println!(
+        "\n===== test_check_complex_valid_schema =====\n{output_str}\n============================================"
+    );
 }

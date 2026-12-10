@@ -72,9 +72,7 @@ impl FromStr for ComparisonMode {
             "shex" => Ok(ComparisonMode::ShEx),
             "dctap" => Ok(ComparisonMode::Dctap),
             "service" => Ok(ComparisonMode::Service),
-            other => Err(ComparisonError::UnsupportedComparisonMode {
-                mode: other.to_owned(),
-            }),
+            other => Err(ComparisonError::UnsupportedComparisonMode { mode: other.to_owned() }),
         }
     }
 }

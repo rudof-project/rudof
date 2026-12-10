@@ -207,10 +207,7 @@ impl ShEx2Html {
         }
         if let Some(te) = &shape.expression {
             match &te.te {
-                TripleExpr::EachOf {
-                    expressions,
-                    ..
-                } => {
+                TripleExpr::EachOf { expressions, .. } => {
                     for e in expressions {
                         match &e.te {
                             TripleExpr::TripleConstraint {
@@ -468,10 +465,7 @@ mod tests {
         let mut env = Environment::new();
         env.add_template("hello", "Hello {{ name }}!").unwrap();
         let tmpl = env.get_template("hello").unwrap();
-        assert_eq!(
-            tmpl.render(context!(name => "John")).unwrap(),
-            "Hello John!".to_owned()
-        )
+        assert_eq!(tmpl.render(context!(name => "John")).unwrap(), "Hello John!".to_owned())
     }
 
     /*    #[test]

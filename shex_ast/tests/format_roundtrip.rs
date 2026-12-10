@@ -187,7 +187,9 @@ fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> 
     } else {
         let expected_json = serde_json::to_string(&expected).map_err(|e| format!("serialize schema: {e}"))?;
         let found_json = serde_json::to_string(&found).map_err(|e| format!("serialize schema: {e}"))?;
-        Err(format!("different schema\nexpected: {expected_json}\nfound:    {found_json}"))
+        Err(format!(
+            "different schema\nexpected: {expected_json}\nfound:    {found_json}"
+        ))
     }
 }
 
@@ -243,9 +245,10 @@ mod tests {
             }
             let ttl_path = dir.join(&entry.ttl);
             if let Ok(ttl) = std::fs::read_to_string(&ttl_path) {
-                let parsed = OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, Some(base.as_str()), &ReaderMode::Strict)
-                    .map_err(|e| e.to_string())
-                    .and_then(|graph| ShExRParser::new(graph).parse().map_err(|e| e.to_string()));
+                let parsed =
+                    OxigraphInMemory::from_str(&ttl, &RDFFormat::Turtle, Some(base.as_str()), &ReaderMode::Strict)
+                        .map_err(|e| e.to_string())
+                        .and_then(|graph| ShExRParser::new(graph).parse().map_err(|e| e.to_string()));
                 match parsed {
                     Ok(schema) => {
                         if let Err(e) = check(&schema, via_shexc) {

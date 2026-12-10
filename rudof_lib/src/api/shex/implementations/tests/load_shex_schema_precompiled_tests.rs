@@ -1,3 +1,4 @@
+use crate::errors::RudofError;
 use crate::{
     Rudof, RudofConfig,
     api::shex::implementations::compile_shex_schema_to_file::compile_shex_schema_to_file,
@@ -7,7 +8,6 @@ use crate::{
     formats::{InputSpec, ShExFormat},
 };
 use std::io::Write;
-use crate::errors::RudofError;
 
 /// Compiles a sample schema to a precompiled `SchemaIR` cache file and
 /// returns an `InputSpec` pointing at it. The returned `NamedTempFile` must

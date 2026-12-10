@@ -399,7 +399,8 @@ fill = 0.0
     async fn an_unreachable_coherence_target_yields_the_closest_graph() {
         let fixture = Fixture::shex(SCHEMA);
         // Required properties alone keep coherence well above 0.1.
-        let mut config = parse("version = 2\n[run]\nseed = 3\nscale = { per_shape = 50 }\n[targets]\ncoherence = 0.1\n");
+        let mut config =
+            parse("version = 2\n[run]\nseed = 3\nscale = { per_shape = 50 }\n[targets]\ncoherence = 0.1\n");
         config.output.path = fixture.output();
         config.output.shapemap = None;
         config.output.write_stats = false;

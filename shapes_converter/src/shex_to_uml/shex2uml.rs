@@ -172,10 +172,7 @@ impl ShEx2Uml {
         }
         if let Some(te) = &shape.expression {
             match &te.te {
-                TripleExpr::EachOf {
-                    expressions,
-                    ..
-                } => {
+                TripleExpr::EachOf { expressions, .. } => {
                     for e in expressions {
                         match &e.te {
                             TripleExpr::TripleConstraint {

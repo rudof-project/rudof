@@ -62,8 +62,7 @@ pub fn check_shex_schema<W: io::Write>(
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
 
             for shape in &shapes {
-                writeln!(writer, "    - {shape}")
-                    .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
+                writeln!(writer, "    - {shape}").map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             }
 
             writeln!(writer, "\n  Negative cycle path:")

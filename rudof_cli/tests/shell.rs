@@ -1091,8 +1091,9 @@ mod tests {
 
     #[test]
     fn shell_prefixes_rm_removes_it() {
-        let out =
-            run_shell("prefixes add rdf http://www.w3.org/1999/02/22-rdf-syntax-ns#\nprefixes rm rdf\nprefixes\nexit\n");
+        let out = run_shell(
+            "prefixes add rdf http://www.w3.org/1999/02/22-rdf-syntax-ns#\nprefixes rm rdf\nprefixes\nexit\n",
+        );
         assert!(out.stdout.contains("Removed prefix rdf"));
         assert!(out.stdout.contains("No default prefixes are defined."));
         assert_eq!(out.code, 0);

@@ -714,7 +714,7 @@ impl Iterator for PrefixMap {
     fn next(&mut self) -> Option<Self::Item> {
         if !self.map.is_empty() {
             let (k, v) = self.map.shift_remove_index(0)?;
-            return Some((k, v))
+            return Some((k, v));
         }
         None
     }

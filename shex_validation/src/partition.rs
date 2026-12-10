@@ -130,12 +130,7 @@ impl Display for PartitionDisplay {
         } else {
             result.push_str("Base = ");
         }
-        let rbe_str = self
-            .rbes
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", ");
+        let rbe_str = self.rbes.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
         result.push_str(&format!(" Expressions [{rbe_str}]\n"));
         let neighs_str = self
             .neighs

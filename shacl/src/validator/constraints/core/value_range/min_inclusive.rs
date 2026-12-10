@@ -37,7 +37,10 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for MinInclusive {
             value_nodes,
             ValueNodeIteration,
             |n| match S::term_as_sliteral(n) {
-                Ok(lit) => lit.partial_cmp(self.min_inclusive()).map(Ordering::is_lt).unwrap_or(true),
+                Ok(lit) => lit
+                    .partial_cmp(self.min_inclusive())
+                    .map(Ordering::is_lt)
+                    .unwrap_or(true),
                 Err(_) => true,
             },
             &format!("MinInclusive({}) not satisfied", self.min_inclusive()),

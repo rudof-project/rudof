@@ -62,9 +62,7 @@ impl SimpleReprSchema {
                 }
             },
             TripleExpr::TripleConstraint {
-                predicate,
-                value_expr,
-                ..
+                predicate, value_expr, ..
             } => {
                 let iri = schema.resolve_iriref(predicate);
                 if iri == IriS::rdf_type() {

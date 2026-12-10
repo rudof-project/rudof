@@ -191,9 +191,7 @@ impl Reason {
             | Reason::DescendantShape { reasons, .. }
             | Reason::ParentShapeMainShapePassed { reasons, .. }
             | Reason::PartitionComponent { reasons, .. }
-            | Reason::Partition { reasons, .. } => {
-                add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width)
-            },
+            | Reason::Partition { reasons, .. } => add_reasons_to_tree(tree, reasons, nodes_prefixmap, schema, width),
         }
     }
 

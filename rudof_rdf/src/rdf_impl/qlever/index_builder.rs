@@ -195,7 +195,7 @@ fn build_argv_and_binds(
             .ok_or_else(|| QleverError::PreFlight(format!("input has no parent dir: {}", input.host_path.display())))?
             .to_path_buf();
 
-        let container_dir = if let Some(d) =  dir_mounts.get(&parent) {
+        let container_dir = if let Some(d) = dir_mounts.get(&parent) {
             d.clone()
         } else {
             let mount_name = if parent == index_dir {

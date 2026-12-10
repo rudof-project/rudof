@@ -46,7 +46,10 @@ fn ntriples(graph: &OxigraphInMemory) -> String {
 /// The RDF of the expected result: N-Quads for `toRdf` tests, JSON-LD for the others.
 fn expected_graph(file: &str, base: &str) -> OxigraphInMemory {
     let content = read_suite_file(file);
-    let format = if Path::new(file).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("nq")) {
+    let format = if Path::new(file)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("nq"))
+    {
         RDFFormat::NQuads
     } else {
         RDFFormat::JsonLd

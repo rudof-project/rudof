@@ -412,8 +412,7 @@ fn get_active_focus_nodes<RDF: NeighsRDF + Debug>(
     let active: Result<Vec<_>, _> = focus_nodes
         .iter()
         .filter_map(|node| {
-            let off = if let Some(off) = shared.and_then(|idx| runner.node_expr_state().deactivated.get(idx).copied())
-            {
+            let off = if let Some(off) = shared.and_then(|idx| runner.node_expr_state().deactivated.get(idx).copied()) {
                 Ok(off)
             } else {
                 runner.node_expr_state().steps = 0;

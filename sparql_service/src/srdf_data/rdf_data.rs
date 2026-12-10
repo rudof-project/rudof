@@ -21,9 +21,9 @@ use serde::Serialize;
 use serde::ser::SerializeStruct;
 #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
 use std::collections::HashMap;
-use std::{collections::HashSet, fmt::Debug, io::Write};
 use std::io;
 use std::str::FromStr;
+use std::{collections::HashSet, fmt::Debug, io::Write};
 
 /// Federation aggregator that pairs a single primary [`RdfBackend`] with an
 /// optional set of secondary SPARQL endpoints.
@@ -478,11 +478,11 @@ impl NeighsRDF for RdfData {
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })?
             .collect();
         #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
-        triples.extend(
-            self.use_endpoints
-                .values()
-                .flat_map(|e| NeighsRDF::triples(e).map(Iterator::collect::<Vec<_>>).unwrap_or_default()),
-        );
+        triples.extend(self.use_endpoints.values().flat_map(|e| {
+            NeighsRDF::triples(e)
+                .map(Iterator::collect::<Vec<_>>)
+                .unwrap_or_default()
+        }));
         let iter: Box<dyn Iterator<Item = OxTriple> + '_> = Box::new(triples.into_iter());
         Ok(iter)
     }
@@ -511,11 +511,7 @@ impl NeighsRDF for RdfData {
         Ok(triples.into_iter())
     }
 
-    fn prefetch_outgoing_arcs(
-        &self,
-        subjects: &[Self::Subject],
-        preds: &[Self::IRI],
-    ) -> Result<(), Self::Err> {
+    fn prefetch_outgoing_arcs(&self, subjects: &[Self::Subject], preds: &[Self::IRI]) -> Result<(), Self::Err> {
         self.primary
             .prefetch_outgoing_arcs(subjects, preds)
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })?;
@@ -530,13 +526,7 @@ impl NeighsRDF for RdfData {
         &self,
         subject: &Self::Subject,
         preds: &[Self::IRI],
-    ) -> Result<
-        (
-            HashMap<Self::IRI, HashSet<Self::Term>>,
-            Vec<Self::IRI>,
-        ),
-        Self::Err,
-    > {
+    ) -> Result<(HashMap<Self::IRI, HashSet<Self::Term>>, Vec<Self::IRI>), Self::Err> {
         if preds.is_empty() {
             return Ok((HashMap::new(), Vec::new()));
         }

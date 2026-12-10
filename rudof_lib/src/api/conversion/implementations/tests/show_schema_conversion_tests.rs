@@ -135,7 +135,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // PlantUML format typically starts with @startuml
     assert!(serialized.contains("@startuml") || serialized.contains("class") || !serialized.is_empty());
 
-    println!("\n===== test_convert_shex_to_uml_plantuml =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_convert_shex_to_uml_plantuml =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]
@@ -249,5 +251,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     // When filtering by shape, should only show Person shape
     assert!(serialized.contains("Person"));
 
-    println!("\n===== test_convert_with_shape_filter =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_convert_with_shape_filter =====\n{serialized}\n============================================"
+    );
 }

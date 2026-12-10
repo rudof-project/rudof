@@ -295,9 +295,9 @@ impl TomlConfig for RdfDataConfig {}
 #[cfg(test)]
 mod tests {
     use super::{EndpointLimits, RdfDataConfig};
+    use rudof_iri::IriS;
     #[cfg(not(target_family = "wasm"))]
     use std::io::Write as _;
-    use rudof_iri::IriS;
 
     #[test]
     fn default_bundles_the_three_builtin_endpoints() {

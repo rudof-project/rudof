@@ -222,8 +222,7 @@ fn serialize_schema(
             let shex_schema_ir = rudof.shex_schema_ir.as_ref().ok_or(ShExError::NoShExSchemaLoaded)?;
             writeln!(writer, "# ShEx Schema Internal Representation (IR):")
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
-            writeln!(writer, "{shex_schema_ir}")
-                .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
+            writeln!(writer, "{shex_schema_ir}").map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
         },
         ShExFormat::Turtle
         | ShExFormat::NTriples
@@ -420,7 +419,11 @@ fn show_triple_exprs(idx: &ShapeLabelIdx, schema: &SchemaIR, writer: &mut impl i
                     writer,
                     "    {} -> {}",
                     label.as_ref().unwrap(),
-                    exprs.iter().map(ToString::to_string).collect::<Vec<String>>().join(", ")
+                    exprs
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<String>>()
+                        .join(", ")
                 )
                 .map_err(|e| ShExError::FailedIoOperation { error: e.to_string() })?;
             }

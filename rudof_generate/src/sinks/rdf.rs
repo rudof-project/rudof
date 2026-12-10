@@ -1,13 +1,13 @@
 use crate::config::OutputConfig;
+use crate::config::OutputFormat;
 use crate::metrics::conformance::ConformanceMetrics;
 use crate::{DataGeneratorError, Result};
+use chrono::Utc;
 use rudof_rdf::rdf_core::{BuildRDF, NeighsRDF, RDFFormat};
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 use std::path::PathBuf;
 use std::time::Duration;
 use std::time::Instant;
-use chrono::Utc;
-use crate::config::OutputFormat;
 
 /// Handles writing generated data to various output formats
 pub struct OutputWriter {

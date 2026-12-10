@@ -2,7 +2,8 @@
 #[cfg(test)]
 mod tests {
     use rudof_generate::config::{
-        CardinalityStrategy, DataQuality, DatatypeConfig, EntityDistribution, GeneratorConfig, OutputFormat, PropertyConfig,
+        CardinalityStrategy, DataQuality, DatatypeConfig, EntityDistribution, GeneratorConfig, OutputFormat,
+        PropertyConfig,
     };
     use std::collections::HashMap;
     use std::path::PathBuf;

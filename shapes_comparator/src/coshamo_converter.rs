@@ -88,10 +88,7 @@ impl CoShaMoConverter {
 
     fn triple_expr2coshamo(&mut self, triple_expr: &TripleExpr, coshamo: &mut CoShaMo) -> Result<(), ComparatorError> {
         match triple_expr {
-            TripleExpr::EachOf {
-                expressions,
-                ..
-            } => {
+            TripleExpr::EachOf { expressions, .. } => {
                 for e in expressions {
                     let (iri, tc) = self.triple_expr_as_constraint2coshamo(&e.te, coshamo)?;
                     let iri_s = self.get_iri(&iri)?;

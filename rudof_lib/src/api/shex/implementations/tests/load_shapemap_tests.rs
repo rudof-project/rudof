@@ -64,7 +64,9 @@ fn test_load_shapemap_compact_success() {
     assert!(serialized.contains("alice"));
     assert!(serialized.contains("PersonShape"));
 
-    println!("\n===== test_load_shapemap_compact_success =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_load_shapemap_compact_success =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]
@@ -262,7 +264,9 @@ fn test_load_shapemap_with_base_nodes() {
 
     assert!(serialized.contains("alice"));
 
-    println!("\n===== test_load_shapemap_with_base_nodes =====\n{serialized}\n============================================");
+    println!(
+        "\n===== test_load_shapemap_with_base_nodes =====\n{serialized}\n============================================"
+    );
 }
 
 #[test]

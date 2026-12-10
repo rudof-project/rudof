@@ -1,11 +1,11 @@
 use crate::cli::parser::ConnectArgs;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::{Context, Result, anyhow};
+use rudof_lib::formats::BackendSpec;
+use std::fs;
 use std::path::{Path, PathBuf};
 use toml::Value;
 use toml::map::Map;
-use rudof_lib::formats::BackendSpec;
-use std::fs;
 
 /// File where `rudof connect` stores connection details by default.
 pub const DEFAULT_CONNECTION_FILE: &str = ".rudof-connection.toml";

@@ -249,9 +249,7 @@ impl FromStr for DataReaderMode {
         match s.to_lowercase().as_str() {
             "strict" => Ok(DataReaderMode::Strict),
             "lax" => Ok(DataReaderMode::Lax),
-            other => Err(DataError::UnsupportedReaderMode {
-                mode: other.to_owned(),
-            }),
+            other => Err(DataError::UnsupportedReaderMode { mode: other.to_owned() }),
         }
     }
 }

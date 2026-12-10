@@ -34,9 +34,7 @@ impl FromStr for EndpointStrategy {
         match s.to_ascii_lowercase().as_str() {
             "sparql" => Ok(EndpointStrategy::Sparql),
             "dereference" => Ok(EndpointStrategy::Dereference),
-            other => Err(OxigraphEndpointError::UnknownEndpointStrategy {
-                name: other.to_owned(),
-            }),
+            other => Err(OxigraphEndpointError::UnknownEndpointStrategy { name: other.to_owned() }),
         }
     }
 }
@@ -749,7 +747,12 @@ impl OxigraphEndpoint {
 
     /// Retrieves or creates an HTTP client for the given `[[QueryResultFormat]]`
     fn get_construct_client(&self, format: &QueryResultFormat) -> Result<HttpClient> {
-        if let Some(client) = self.construct_clients.read().unwrap_or_else(|e| e.into_inner()).get(format) {
+        if let Some(client) = self
+            .construct_clients
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(format)
+        {
             return Ok(client.clone());
         }
         let client = HttpClient::new(format.mime_type())?;
@@ -944,7 +947,11 @@ impl OxigraphEndpoint {
         subject: &OxSubject,
         preds: &[OxNamedNode],
     ) -> Result<(HashMap<OxNamedNode, HashSet<OxTerm>>, Vec<OxNamedNode>)> {
-        let already_fetched = self.dereferenced_subjects.read().unwrap_or_else(|e| e.into_inner()).contains(subject);
+        let already_fetched = self
+            .dereferenced_subjects
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(subject);
         if !already_fetched {
             let this = self.clone();
             let subject = subject.clone();

@@ -158,7 +158,9 @@ fn test_validate_shacl_non_conforming_data() {
     assert!(result.contains("Does not conform"));
     assert!(result.contains("violations"));
 
-    println!("\n===== test_validate_shacl_non_conforming_data =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_non_conforming_data =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -276,7 +278,9 @@ fn test_validate_shacl_datatype_violations() {
 
     assert!(result.contains("Does not conform"));
 
-    println!("\n===== test_validate_shacl_datatype_violations =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_datatype_violations =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -338,7 +342,9 @@ fn test_validate_shacl_min_max_violations() {
     assert!(result.contains("Does not conform"));
     assert!(result.contains("violations"));
 
-    println!("\n===== test_validate_shacl_min_max_violations =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_min_max_violations =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -398,7 +404,9 @@ fn test_validate_shacl_pattern_violations() {
 
     assert!(result.contains("Does not conform"));
 
-    println!("\n===== test_validate_shacl_pattern_violations =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_pattern_violations =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -466,7 +474,9 @@ fn test_validate_shacl_node_shape_violations() {
 
     assert!(result.contains("Does not conform"));
 
-    println!("\n===== test_validate_shacl_node_shape_violations =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_node_shape_violations =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -521,7 +531,9 @@ fn test_serialize_validation_results_compact() {
     // Compact format should produce table output
     assert!(!result.is_empty());
 
-    println!("\n===== test_serialize_validation_results_compact =====\n{result}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_compact =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -576,7 +588,9 @@ fn test_serialize_validation_results_details() {
     // Details format should produce detailed table output
     assert!(!result.is_empty());
 
-    println!("\n===== test_serialize_validation_results_details =====\n{result}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_details =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -633,7 +647,9 @@ fn test_serialize_validation_results_turtle() {
     assert!(!result.is_empty());
     assert!(result.contains("@prefix") || result.contains("sh:") || result.contains("ValidationReport"));
 
-    println!("\n===== test_serialize_validation_results_turtle =====\n{result}============================================");
+    println!(
+        "\n===== test_serialize_validation_results_turtle =====\n{result}============================================"
+    );
 }
 
 #[test]
@@ -700,7 +716,9 @@ fn test_validate_shacl_with_validation_mode() {
 
     assert!(result.contains("Conforms"));
 
-    println!("\n===== test_validate_shacl_with_validation_mode =====\n{result}============================================");
+    println!(
+        "\n===== test_validate_shacl_with_validation_mode =====\n{result}============================================"
+    );
 }
 
 #[test]

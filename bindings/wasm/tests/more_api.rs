@@ -465,7 +465,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
             )
             .unwrap_err();
         assert_eq!(err.name(), "RangeError", "{err}");
-}
+    }
 
     #[cfg(feature = "conversion")]
     #[test]
@@ -762,7 +762,7 @@ CREATE NODE TYPE ( AdultStudentType: Student {
         let err = rudof.dereference("http://example.org/alice", None, None).unwrap_err();
         assert_eq!(err.name(), "DataError", "{err}");
         rudof.read_data(DATA, None, None, None, None).unwrap();
-    assert!(rudof.list_endpoints().unwrap().is_empty());
+        assert!(rudof.list_endpoints().unwrap().is_empty());
     }
 
     #[cfg(feature = "pgschema")]

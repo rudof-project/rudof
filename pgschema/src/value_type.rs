@@ -85,9 +85,7 @@ impl ValueType {
                 let b_evidence = b.conforms(values);
                 match (a_evidence, b_evidence) {
                     (Either::Left(errs_a), Either::Left(errs_b)) => Either::Left([errs_a, errs_b].concat()),
-                    (Either::Left(_), Either::Right(es)) | (Either::Right(es), Either::Left(_)) => {
-                        Either::Right(es)
-                    },
+                    (Either::Left(_), Either::Right(es)) | (Either::Right(es), Either::Left(_)) => Either::Right(es),
                     (Either::Right(evidences_a), Either::Right(evidences_b)) => {
                         Either::Right([evidences_a, evidences_b].concat())
                     },

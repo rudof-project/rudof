@@ -88,8 +88,8 @@ mod tests {
     fn a_path_is_relative_to_the_value_it_is_given() {
         let doc = issue();
         let context = select(&doc, "/shapes/*/shapeExpr")[..1].to_vec();
-        let path =
-            shex_ast::shexpath::ShExPathParser::parse("expression/expressions/*", None, None).expect("the path is parsed");
+        let path = shex_ast::shexpath::ShExPathParser::parse("expression/expressions/*", None, None)
+            .expect("the path is parsed");
         let items = doc.evaluate_from(&path, context).expect("the path is evaluated");
         assert_eq!(
             locations(&items),
