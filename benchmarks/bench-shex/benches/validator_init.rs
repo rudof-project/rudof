@@ -1,35 +1,27 @@
-use bench_shex::{
-    corpus::{self, Size},
-    pipeline,
-};
-use criterion::{BenchmarkId, Criterion};
+//! `validator_init/<family>/<size>`: IR to `Validator`, with the check for negation cycles.
+
+use bench_shex::{cases, pipeline};
+use criterion::{Criterion, criterion_group, criterion_main};
 use shex_validation::ValidatorConfig;
 
 fn bench_validator_init(c: &mut Criterion) {
-    let cases = corpus::load_all().expect("load corpus");
+    let base = pipeline::base();
     let cfg = ValidatorConfig::default();
-
-    for size in [Size::Small, Size::Large] {
-        let mut group = c.benchmark_group(format!("validator_init_{}", size.tag()));
-        if size == Size::Large {
-            // Parsing the FHIR schema takes seconds.
-            group.sample_size(10);
-        }
-        for case in corpus::distinct_schemas(&cases).into_iter().filter(|c| c.size == size) {
-            let schema_ast = pipeline::parse(&case.schema_src, Some(case.base.clone()), &case.source_iri).unwrap();
-            let schema_ir = pipeline::compile(&schema_ast, Some(case.base.clone()), &cfg).unwrap();
-
-            group.bench_with_input(
-                BenchmarkId::from_parameter(&case.schema_id),
-                &(schema_ir, cfg.clone()),
-                |b, (schema_ir, cfg)| {
-                    b.iter(|| pipeline::validator_init(schema_ir, cfg).unwrap());
-                },
-            );
-        }
-        group.finish();
+    let mut group = c.benchmark_group("validator_init");
+    for case in cases::schema_cases() {
+        // CodSpeed runs each benchmark in its own process, so the input is built on the first
+        // call, for the benchmark that runs.
+        let mut ir = None;
+        group.bench_function(&case.id, |b| {
+            let ir = ir.get_or_insert_with(|| {
+                let ast = pipeline::parse(&case.schema, Some(base.clone()), &base).unwrap();
+                pipeline::compile(&ast, Some(base.clone()), &cfg).unwrap()
+            });
+            b.iter(|| pipeline::validator_init(ir, &cfg).unwrap());
+        });
     }
+    group.finish();
 }
 
-criterion::criterion_group!(benches, bench_validator_init);
-criterion::criterion_main!(benches);
+criterion_group!(benches, bench_validator_init);
+criterion_main!(benches);

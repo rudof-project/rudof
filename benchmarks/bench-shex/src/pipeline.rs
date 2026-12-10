@@ -53,6 +53,41 @@ pub fn validate(
 
 // -- Helpers used in bench setup (not measured) --
 
+/// The base IRI of the generated cases.
+pub fn base() -> IriS {
+    IriS::new_unchecked(crate::cases::BASE)
+}
+
+/// The inputs of the `validate` stage, built with the earlier stages.
+pub struct Prepared {
+    pub validator: Validator,
+    pub shapemap: QueryShapeMap,
+    pub rdf: OxigraphInMemory,
+    pub ir: SchemaIR,
+}
+
+impl Prepared {
+    pub fn new(inputs: &crate::cases::Inputs) -> Result<Prepared> {
+        let cfg = ValidatorConfig::default();
+        let base = base();
+        let ast = parse(&inputs.schema, Some(base.clone()), &base)?;
+        let ir = compile(&ast, Some(base.clone()), &cfg)?;
+        let validator = validator_init(&ir, &cfg)?;
+        let rdf = load_rdf(&inputs.data, &base)?;
+        let shapemap = parse_shapemap(&inputs.shapemap, &base)?;
+        Ok(Prepared {
+            validator,
+            shapemap,
+            rdf,
+            ir,
+        })
+    }
+
+    pub fn validate(&self) -> Result<ResultShapeMap> {
+        validate(&self.validator, &self.shapemap, &self.rdf, &self.ir)
+    }
+}
+
 pub fn load_rdf(data_src: &str, base: &IriS) -> Result<OxigraphInMemory> {
     let mut rdf = OxigraphInMemory::from_str(
         data_src,
