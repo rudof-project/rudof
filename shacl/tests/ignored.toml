@@ -159,10 +159,6 @@ test = "shacl12::urn:x-shacl-test:/core/targets/shape-001"
 reason = "sh:shape in the data graph as a target of the shape it points to is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/targets/targetClassImplicit-002"
-reason = "sh:ShapeClass as an implicit class target is not implemented"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/component/optional-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/component/optional-001'"
 

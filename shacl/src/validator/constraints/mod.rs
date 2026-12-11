@@ -262,7 +262,7 @@ fn apply<S: Rdf, I: IterationStrategy<S>>(
     value_nodes: &ValueNodes<S>,
     strategy: I,
     evaluator: impl Fn(&I::Item) -> Result<bool, ValidationError>,
-    msg: &str,
+    msg: impl Fn(&I::Item) -> String,
     maybe_path: Option<&SHACLPath>,
 ) -> Result<ValidationOutcome, ValidationError> {
     let outcome = strategy
@@ -276,7 +276,7 @@ fn apply<S: Rdf, I: IterationStrategy<S>>(
 
             let condition = evaluator(item).ok()?;
             if condition {
-                let mut msg = MessageMap::from(msg);
+                let mut msg = MessageMap::from(msg(item).as_str());
                 if let Some(m) = shape.message() {
                     msg = msg.merge(m.to_owned(), true);
                 }
@@ -368,6 +368,27 @@ fn validate_with<S: Rdf, I: IterationStrategy<S>>(
         value_nodes,
         strategy,
         |item| Ok(evaluator(item)),
+        |_| msg.to_owned(),
+        maybe_path,
+    )
+}
+
+/// Like [`validate_with`], with a message that depends on the item.
+fn validate_with_message<S: Rdf, I: IterationStrategy<S>>(
+    component: &IRComponent,
+    shape: &IRShape,
+    value_nodes: &ValueNodes<S>,
+    strategy: I,
+    evaluator: impl Fn(&I::Item) -> bool,
+    msg: impl Fn(&I::Item) -> String,
+    maybe_path: Option<&SHACLPath>,
+) -> Result<ValidationOutcome, ValidationError> {
+    apply(
+        component,
+        shape,
+        value_nodes,
+        strategy,
+        |item| Ok(evaluator(item)),
         msg,
         maybe_path,
     )
@@ -421,7 +442,7 @@ fn validate_ask_with_opt<S: QueryRDF>(
                 Err(err) => Err(ValidationError::ask_query_error::<S>(err)),
             },
         },
-        msg,
+        |_| msg.to_owned(),
         maybe_path,
     )
 }

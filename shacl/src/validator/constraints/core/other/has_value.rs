@@ -1,7 +1,7 @@
 use crate::error::ValidationError;
 use crate::ir::components::HasValue;
 use crate::ir::{IRComponent, IRSchema, IRShape};
-use crate::validator::constraints::{Validator, validate_with};
+use crate::validator::constraints::{Validator, validate_with_message};
 use crate::validator::engine::Engine;
 use crate::validator::iteration::FocusNodeIteration;
 use crate::validator::nodes::ValueNodes;
@@ -21,7 +21,7 @@ impl<S: NeighsRDF + Debug> Validator<S> for HasValue {
         maybe_path: Option<&SHACLPath>,
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        validate_with(
+        validate_with_message(
             component,
             shape,
             value_nodes,
@@ -30,7 +30,23 @@ impl<S: NeighsRDF + Debug> Validator<S> for HasValue {
                 let value_term = &S::object_as_term(self.value());
                 !t.iter().any(|v| v == value_term)
             },
-            &format!("HasValue({}) not satisfied", self.value()),
+            // sh:value is empty, as no value node is at fault, so the message lists them
+            |values| {
+                let mut shown: Vec<String> = values
+                    .iter()
+                    .map(|v| S::term_as_object(v).map_or_else(|_| v.to_string(), |o| o.to_string()))
+                    .collect();
+                shown.sort();
+                if shown.is_empty() {
+                    format!("HasValue({}) not satisfied, there are no value nodes", self.value())
+                } else {
+                    format!(
+                        "HasValue({}) not satisfied, the value nodes are: {}",
+                        self.value(),
+                        shown.join(", ")
+                    )
+                }
+            },
             maybe_path,
         )
     }

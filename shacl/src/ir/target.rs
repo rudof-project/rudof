@@ -68,7 +68,7 @@ impl IRTarget {
             Target::Class(c) | Target::WrongClass(c) => (ShaclVocab::sh_target_class(), RDF::object_as_term(c)),
             Target::SubjectsOf(s) => (ShaclVocab::sh_target_subjects_of(), s.clone().into()),
             Target::ObjectsOf(o) => (ShaclVocab::sh_target_objects_of(), o.clone().into()),
-            // TODO - Review this code and in SHACL 1.2, add sh_shape_class ?
+            // With the sh:NodeShape type of the shape, the same as a sh:ShapeClass
             Target::ImplicitClass(_) | Target::WrongImplicitClass(_) => {
                 (RdfVocab::rdf_type().clone(), RdfsVocab::rdfs_class().into())
             },

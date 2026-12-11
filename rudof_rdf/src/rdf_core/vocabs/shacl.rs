@@ -36,6 +36,7 @@ vocab_term!(ShaclVocab, SH_SCHEMA, "Schema");
 vocab_term!(ShaclVocab, SH_SHAPE, "Shape");
 vocab_term!(ShaclVocab, SH_NODE_SHAPE, "NodeShape");
 vocab_term!(ShaclVocab, SH_PROPERTY_SHAPE, "PropertyShape");
+vocab_term!(ShaclVocab, SH_SHAPE_CLASS, "ShapeClass"); // SHACL 1.2
 
 // Validation
 vocab_term!(ShaclVocab, SH_VALIDATION_REPORT, "ValidationReport");
