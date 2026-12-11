@@ -274,6 +274,22 @@ In an HTML page, the two boxes overlap at `:timbl`. You can drag a box with its 
 rudof data examples/rdf12/triple_terms.ttl -r html -c examples/rdf12/embed_triple_terms.toml -o triple_terms.html
 ```
 
+In the example, `{| :start "1984" ; :end "1994" |}` and `<< :timbl :worksWith :vint >>` each create a reifier. The reifier is a blank node with an `rdf:reifies` arrow to the triple term. If you also set `merge_reifiers = true`, rudof draws each reifier as its triple term. The arrows of the reifier then start at the triple term. The file `examples/rdf12/merge_reifiers.toml` turns on both keys:
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+merge_reifiers = true
+```
+
+```sh
+rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/merge_reifiers.toml -o merged_reifiers.svg
+```
+
+![Reifiers drawn as their triple terms](../assets/img/merged_reifiers.svg)
+
+`:start` and `:end` start at the box of the `:employer` triple term. `:since` starts at the small box of the `:worksWith` triple term. See [Merged reifiers](../references/config.md#merged-reifiers) for the conditions.
+
 ## RDF Config file
 `--config-file` (`-c` in short form) passes a [TOML](https://toml.io/) configuration file, including the `[rdf]` section (base IRI, registered SPARQL endpoints). See [Configuration](../general/configuration.md) and [config](./config.md).
 

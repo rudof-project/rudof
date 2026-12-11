@@ -1,0 +1,3 @@
+[rdf.visualization]
+embed_triple_terms = true
+merge_reifiers = true
