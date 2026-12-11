@@ -257,6 +257,48 @@ rudof still rejects a negating constraint that points back into a cycle, with ev
 
 To see how rudof classifies each shape of a schema, run `rudof shacl -s shapes.ttl -r internal`. The classes are: not recursive, positive recursive, stratified recursive and non-stratified recursive.
 
+## Shape classes
+A shape class is a node shape that is also a class.
+Its targets are the instances of the class, and the instances of its subclasses.
+You declare it with the `sh:ShapeClass` type of SHACL 1.2.
+It has the same meaning as the two types `rdfs:Class` and `sh:NodeShape`.
+
+```turtle
+prefix sh:   <http://www.w3.org/ns/shacl#>
+prefix :     <http://example.org/>
+
+:Person a sh:ShapeClass ;
+  sh:property [ sh:path :name ; sh:minCount 1 ] .
+```
+
+```turtle
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+prefix :     <http://example.org/>
+
+:Student rdfs:subClassOf :Person .
+
+:alice a :Person ; :name "Alice" .
+:bob   a :Person .
+:carol a :Student .
+```
+
+```sh
+$ rudof shacl-validate --shapes shapes.ttl data.ttl
+╭──────────────┬────────┬────────────────────────────────┬───────┬───────┬────────────────────────────────────┬─────────────────────────────╮
+│ Severity     │ Node   │ Component                      │ Path  │ Value │ Source shape                       │ Details                     │
+├──────────────┼────────┼────────────────────────────────┼───────┼───────┼────────────────────────────────────┼─────────────────────────────┤
+│ sh:Violation │ :bob   │ sh:MinCountConstraintComponent │ :name │       │ _:da9df7d751a360f58f27a531457e052f │ - MinCount(1) not satisfied │
+│              │        │                                │       │       │                                    │                             │
+├──────────────┼────────┼────────────────────────────────┼───────┼───────┼────────────────────────────────────┼─────────────────────────────┤
+│ sh:Violation │ :carol │ sh:MinCountConstraintComponent │ :name │       │ _:da9df7d751a360f58f27a531457e052f │ - MinCount(1) not satisfied │
+│              │        │                                │       │       │                                    │                             │
+╰──────────────┴────────┴────────────────────────────────┴───────┴───────┴────────────────────────────────────┴─────────────────────────────╯
+```
+
+`:bob` is a `:Person`, and `:carol` is a `:Student`, which is a subclass of `:Person`.
+Neither of them has a `:name`, so both fail.
+rudof reads the `rdfs:subClassOf` triples from the data.
+
 ## Computed values
 SHACL 1.2 lets a property shape compute value nodes with node expressions.
 rudof supports two properties for this:

@@ -78,6 +78,12 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
             &RdfVocab::rdf_type().into(),
             &ShaclVocab::sh_property_shape().into(),
         )?;
+        // instances of `sh:ShapeClass`, a subclass of `sh:NodeShape`
+        let shape_class_instances = self.get_triples::<_, RDF::IRI, RDF::Term>(
+            &Any,
+            &RdfVocab::rdf_type().into(),
+            &ShaclVocab::sh_shape_class().into(),
+        )?;
         // instances of `sh:Shape`
         let shape_instances = self.get_triples::<_, RDF::IRI, RDF::Term>(
             &Any,
@@ -147,6 +153,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
 
         node_shapes_instances.extend(property_shapes_instances);
         node_shapes_instances.extend(shape_instances);
+        node_shapes_instances.extend(shape_class_instances);
         node_shapes_instances.extend(subjects_target_class);
         node_shapes_instances.extend(subjects_target_subjects_of);
         node_shapes_instances.extend(subjects_target_objects_of);

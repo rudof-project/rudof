@@ -1,5 +1,7 @@
 pub(crate) mod focus_nodes_ops;
 mod native;
+#[cfg(test)]
+mod shape_class_test;
 #[cfg(feature = "sparql")]
 mod sparql;
 mod validate;
