@@ -160,7 +160,7 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `literal_style` | [node style](#node-style-fields) | black outline, cyan fill, square | Style for literal nodes. |
 | `reifier_style` | [node style](#node-style-fields) | black outline, yellow fill, square | Style for RDF 1.2 reifier nodes. |
 | `asserted_style` | [node style](#node-style-fields) | black outline, white fill, square | Style for asserted triple nodes. |
-| `non_asserted_style` | [node style](#node-style-fields) | blue outline, white fill, square | Style for non-asserted (quoted) triple nodes. |
+| `non_asserted_style` | [node style](#node-style-fields) | blue dashed outline, white fill, square | Style for non-asserted (quoted) triple nodes. |
 | `subject_arrow_style` | [arrow style](#arrow-style-fields) | blue, dashed | Style for subject-role arrows. |
 | `predicate_arrow_style` | [arrow style](#arrow-style-fields) | red, dashed | Style for predicate-role arrows. |
 | `object_arrow_style` | [arrow style](#arrow-style-fields) | green, dashed | Style for object-role arrows. |
@@ -171,11 +171,40 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `subject_text` | string | `"subj"` | Short text on the subject arrow. |
 | `predicate_text` | string | `"pred"` | Short text on the predicate arrow. |
 | `object_text` | string | `"obj"` | Short text on the object arrow. |
-| `unasserted_triple_shape` | `"Cloud"` \| `"Rectangle"` | `"Cloud"` | Node shape for non-asserted triples. |
-| `asserted_triple_shape` | `"Cloud"` \| `"Rectangle"` | `"Rectangle"` | Node shape for asserted triples. |
+| `unasserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"cloud"` | Shape of the node of a non-asserted triple term that is not embedded. |
+| `asserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"rectangle"` | Shape of the node of an asserted triple term that is not embedded. |
+| `embed_triple_terms` | boolean | `false` | Draws each triple term as one box that contains its subject, an arrow with its predicate, and its object. See [Embedded triple terms](#embedded-triple-terms). |
+| `asserted_triple_term_style` | [node style](#node-style-fields) | blue outline, light blue fill, rounded | Style of the box of an embedded asserted triple term. |
+| `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
+| `asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded asserted triple term. |
+| `non_asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded non-asserted triple term. |
 
-> [!NOTE]
-> `unasserted_triple_shape` and `asserted_triple_shape` take the values `"Cloud"` or `"Rectangle"`, with a capital letter. Most other values on this page are lowercase.
+#### Embedded triple terms
+
+By default, rudof draws a triple term as a small node with three arrows to its subject, predicate and object. If you set `embed_triple_terms = true`, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object. Nested triple terms are nested boxes.
+
+The subject and the object in the box are the same nodes as in the rest of the graph. Other arrows can start or end at them. If the triple term is also asserted, the arrow in the box is the asserted triple, and rudof does not draw it twice.
+
+rudof draws every node once. A node can be the subject or the object of several triple terms. The `d3`, `cytoscape` and `jointjs` engines then draw boxes that overlap at that node. If you drag a box, its subject and object move with it. If you drag a node, every box around it follows.
+
+The `plantuml` and `graphviz` engines cannot draw boxes that overlap. The first box gets the shared node. rudof puts asserted triple terms first. Each other triple term is a small box with its predicate. A dashed line joins it to its subject, and a dashed arrow joins it to its object.
+
+The style of the box tells asserted triple terms from non-asserted ones. By default, an asserted triple term has a solid blue outline, and a non-asserted one has a dashed gray outline. The `*_triple_term_style` and `*_triple_term_outline` keys change this. A `"cloud"` outline needs the `plantuml` engine. The other engines draw a box with rounded corners instead.
+
+If the predicate of a triple term is the subject of other triples, the predicate needs its own node. rudof then draws that triple term with the three arrows.
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+non_asserted_triple_term_outline = "cloud"
+
+[rdf.visualization.non_asserted_triple_term_style]
+line_color = "blue"
+line_thickness = 2
+background_color = "white"
+round_corner = 0
+line_style = "dotted"
+```
 
 #### Node-style fields
 
@@ -187,9 +216,10 @@ Each `*_style` above (except the arrow ones) is a table with these keys:
 | `line_thickness` | integer | Outline thickness. |
 | `background_color` | color name | Fill color. |
 | `round_corner` | integer | Corner radius (`0` = square corners). |
+| `line_style` | `"normal"` \| `"bold"` \| `"dashed"` \| `"dotted"` | Outline style. The default is `"normal"`. |
 
 Valid color names (snake_case): `white`, `black`, `cyan`, `gray`, `red`, `green`, `blue`,
-`yellow`, `light_blue`, `light_green`, `light_coral`.
+`yellow`, `light_blue`, `light_green`, `light_coral`, `light_gray`.
 
 #### Arrow-style fields
 

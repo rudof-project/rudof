@@ -1,4 +1,6 @@
-use rudof_viz::{ArrowStyle, BoxStyle as NodeStyle, Color, LineStyle, Shape as UmlShape, StyleRule, StyleSheet};
+use rudof_viz::{
+    ArrowStyle, BoxStyle as NodeStyle, Color, LineStyle, Shape as UmlShape, StyleRule, StyleSheet, TripleOutline,
+};
 use serde::{Deserialize, Serialize};
 
 /// Configuration object controlling the visual appearance of RDF graphs.
@@ -36,6 +38,30 @@ pub struct RDFVisualizationConfig {
         default = "RDFVisualizationConfig::default_non_asserted_style"
     )]
     pub(crate) non_asserted_style: NodeStyle,
+
+    // === Triple terms ===
+    /// Draws each triple term as one compound box with its subject, predicate and object inside.
+    /// A triple term whose predicate is the subject of other triples keeps the separate boxes.
+    #[serde(rename = "embed_triple_terms", default)]
+    pub(crate) embed_triple_terms: bool,
+    /// Style of the box of an embedded asserted triple term.
+    #[serde(
+        rename = "asserted_triple_term_style",
+        default = "RDFVisualizationConfig::default_asserted_triple_term_style"
+    )]
+    pub(crate) asserted_triple_term_style: NodeStyle,
+    /// Style of the box of an embedded non-asserted triple term.
+    #[serde(
+        rename = "non_asserted_triple_term_style",
+        default = "RDFVisualizationConfig::default_non_asserted_triple_term_style"
+    )]
+    pub(crate) non_asserted_triple_term_style: NodeStyle,
+    /// Outline of the box of an embedded asserted triple term.
+    #[serde(rename = "asserted_triple_term_outline", default)]
+    pub(crate) asserted_triple_term_outline: TripleOutline,
+    /// Outline of the box of an embedded non-asserted triple term.
+    #[serde(rename = "non_asserted_triple_term_outline", default)]
+    pub(crate) non_asserted_triple_term_outline: TripleOutline,
 
     // === Labels and shapes ===
     /// Label for subject triple term.
@@ -145,6 +171,23 @@ impl RDFVisualizationConfig {
             .with_line_thickness(2)
             .with_background_color(Color::White)
             .with_round_corner(0)
+            .with_line_style(LineStyle::Dashed)
+    }
+
+    #[inline] fn default_asserted_triple_term_style() -> NodeStyle {
+        NodeStyle::new()
+            .with_line_color(Color::Blue)
+            .with_line_thickness(1)
+            .with_background_color(Color::LightBlue)
+            .with_round_corner(10)
+    }
+    #[inline] fn default_non_asserted_triple_term_style() -> NodeStyle {
+        NodeStyle::new()
+            .with_line_color(Color::Gray)
+            .with_line_thickness(1)
+            .with_background_color(Color::LightGray)
+            .with_round_corner(10)
+            .with_line_style(LineStyle::Dashed)
     }
 
     #[inline] fn default_subject_label() -> String { "subject".to_owned() }
@@ -189,6 +232,12 @@ impl RDFVisualizationConfig {
             literal_style: Self::default_literal_style(),
             non_asserted_style: Self::default_non_asserted_style(),
             reifier_style: Self::default_reifier_style(),
+
+            embed_triple_terms: false,
+            asserted_triple_term_style: Self::default_asserted_triple_term_style(),
+            non_asserted_triple_term_style: Self::default_non_asserted_triple_term_style(),
+            asserted_triple_term_outline: TripleOutline::default(),
+            non_asserted_triple_term_outline: TripleOutline::default(),
 
             triple_term_subject_label: Self::default_subject_label(),
             triple_term_predicate_label: Self::default_predicate_label(),
@@ -247,6 +296,41 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_reifier(mut self, style: NodeStyle) -> Self {
         self.reifier_style = style;
+        self
+    }
+
+    /// Draws each triple term as one compound box with its subject, predicate and object inside
+    #[must_use]
+    pub fn with_embed_triple_terms(mut self, embed: bool) -> Self {
+        self.embed_triple_terms = embed;
+        self
+    }
+
+    /// Sets the style of the box of an embedded asserted triple term
+    #[must_use]
+    pub fn with_asserted_triple_term_style(mut self, style: NodeStyle) -> Self {
+        self.asserted_triple_term_style = style;
+        self
+    }
+
+    /// Sets the style of the box of an embedded non-asserted triple term
+    #[must_use]
+    pub fn with_non_asserted_triple_term_style(mut self, style: NodeStyle) -> Self {
+        self.non_asserted_triple_term_style = style;
+        self
+    }
+
+    /// Sets the outline of the box of an embedded asserted triple term
+    #[must_use]
+    pub fn with_asserted_triple_term_outline(mut self, outline: TripleOutline) -> Self {
+        self.asserted_triple_term_outline = outline;
+        self
+    }
+
+    /// Sets the outline of the box of an embedded non-asserted triple term
+    #[must_use]
+    pub fn with_non_asserted_triple_term_outline(mut self, outline: TripleOutline) -> Self {
+        self.non_asserted_triple_term_outline = outline;
         self
     }
 
@@ -366,6 +450,31 @@ impl RDFVisualizationConfig {
         &self.non_asserted_style
     }
 
+    /// Whether triple terms are drawn as compound boxes
+    pub fn embed_triple_terms(&self) -> bool {
+        self.embed_triple_terms
+    }
+
+    /// Gets the style of the box of an embedded asserted triple term
+    pub fn asserted_triple_term_style(&self) -> &NodeStyle {
+        &self.asserted_triple_term_style
+    }
+
+    /// Gets the style of the box of an embedded non-asserted triple term
+    pub fn non_asserted_triple_term_style(&self) -> &NodeStyle {
+        &self.non_asserted_triple_term_style
+    }
+
+    /// Gets the outline of the box of an embedded asserted triple term
+    pub fn asserted_triple_term_outline(&self) -> TripleOutline {
+        self.asserted_triple_term_outline
+    }
+
+    /// Gets the outline of the box of an embedded non-asserted triple term
+    pub fn non_asserted_triple_term_outline(&self) -> TripleOutline {
+        self.non_asserted_triple_term_outline
+    }
+
     /// Gets the subject triple term label
     pub fn triple_term_subject_label(&self) -> &String {
         &self.triple_term_subject_label
@@ -436,6 +545,14 @@ impl RDFVisualizationConfig {
         sheet.add_rule(node_style_rule("bnode", &self.bnode_style));
         sheet.add_rule(node_style_rule("asserted", &self.asserted_style));
         sheet.add_rule(node_style_rule("non_asserted", &self.non_asserted_style));
+        sheet.add_rule(node_style_rule(
+            "asserted_triple_term",
+            &self.asserted_triple_term_style,
+        ));
+        sheet.add_rule(node_style_rule(
+            "non_asserted_triple_term",
+            &self.non_asserted_triple_term_style,
+        ));
         sheet
     }
 }
@@ -446,6 +563,7 @@ fn node_style_rule(name: &str, style: &NodeStyle) -> StyleRule {
         .with_line_color(style.line_color())
         .with_line_thickness(style.line_thickness())
         .with_round_corner(style.round_corner())
+        .with_line_style(style.line_style())
 }
 
 impl Default for RDFVisualizationConfig {

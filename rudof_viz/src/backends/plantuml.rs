@@ -2,7 +2,10 @@
 //! image by shelling out to `java -jar plantuml.jar`.
 
 use crate::config::{EdgeShape, VizConfig};
-use crate::model::{ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Shape};
+use crate::model::{
+    ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
+    TripleParts,
+};
 use crate::render::{DiagramRenderer, RenderError};
 use crate::style::{ArrowStyle, LineStyle, StyleRule};
 use std::io::Write;
@@ -55,8 +58,16 @@ impl DiagramRenderer for PlantUmlBackend {
         write_preamble(writer, diagram, &self.config)?;
         write_style_sheet(writer, diagram)?;
 
-        for b in diagram.boxes() {
-            write_box(writer, b)?;
+        let nesting = diagram.nesting();
+        for b in diagram.top_level_boxes(&nesting) {
+            write_box(writer, diagram, &nesting, b)?;
+        }
+        // A flat triple box sits between its subject and its object.
+        for b in diagram.boxes().filter(|b| nesting.is_flat(b.id())) {
+            if let Some(parts) = b.triple_parts() {
+                writeln!(writer, "{} .. {}", parts.subject(), b.id())?;
+                writeln!(writer, "{} ..> {}", b.id(), parts.object())?;
+            }
         }
         for c in diagram.connectors() {
             write_connector(writer, c)?;
@@ -132,11 +143,21 @@ fn write_style_rule<W: Write>(writer: &mut W, rule: &StyleRule) -> Result<(), Re
     if let Some(c) = rule.background_color() {
         writeln!(writer, "BackGroundColor {}", c.name())?;
     }
-    if let Some(t) = rule.line_thickness() {
+    // PlantUML has no bold outline, so a bold rule doubles the thickness.
+    let thickness = match (rule.line_thickness(), rule.line_style()) {
+        (t, Some(LineStyle::Bold)) => Some(t.unwrap_or(1).max(1) * 2),
+        (t, _) => t,
+    };
+    if let Some(t) = thickness {
         writeln!(writer, "LineThickness {t}")?;
     }
     if let Some(c) = rule.line_color() {
         writeln!(writer, "LineColor {}", c.name())?;
+    }
+    match rule.line_style() {
+        Some(LineStyle::Dashed) => writeln!(writer, "LineStyle 5-5")?,
+        Some(LineStyle::Dotted) => writeln!(writer, "LineStyle 1-3")?,
+        Some(LineStyle::Normal | LineStyle::Bold) | None => {},
     }
     if let Some(r) = rule.round_corner() {
         writeln!(writer, "RoundCorner {r}")?;
@@ -145,14 +166,60 @@ fn write_style_rule<W: Write>(writer: &mut W, rule: &StyleRule) -> Result<(), Re
     Ok(())
 }
 
-fn write_box<W: Write>(writer: &mut W, b: &DiagramBox) -> Result<(), RenderError> {
+/// The predicate of a triple box, with its link.
+fn predicate_text(parts: &TripleParts) -> String {
+    match parts.predicate_href() {
+        Some(href) => format!("[[{href} {}]]", parts.predicate()),
+        None => parts.predicate().to_owned(),
+    }
+}
+
+fn write_box<W: Write>(
+    writer: &mut W,
+    diagram: &Diagram,
+    nesting: &Nesting,
+    b: &DiagramBox,
+) -> Result<(), RenderError> {
+    let stereotype = b.stereotype().map(|s| format!(" <<{s}>>")).unwrap_or_default();
     let keyword = match b.shape() {
         Shape::Rectangle => "rectangle",
         Shape::Cloud => "cloud",
         Shape::Class => "class",
+        Shape::Triple => match b.triple_parts().map(TripleParts::outline).unwrap_or_default() {
+            TripleOutline::Rectangle => "rectangle",
+            TripleOutline::Cloud => "cloud",
+        },
     };
-    let stereotype = b.stereotype().map(|s| format!(" <<{s}>>")).unwrap_or_default();
     match b.shape() {
+        Shape::Triple if nesting.is_flat(b.id()) => {
+            if let Some(parts) = b.triple_parts() {
+                writeln!(
+                    writer,
+                    "{keyword} \"{}\"{stereotype} as {}",
+                    predicate_text(parts),
+                    b.id()
+                )?;
+            }
+        },
+        Shape::Triple => {
+            // A container with the subject, the object and a horizontal arrow between them.
+            writeln!(writer, "{keyword} \" \"{stereotype} as {} {{", b.id())?;
+            if let Some(parts) = b.triple_parts() {
+                for part in [parts.subject(), parts.object()] {
+                    if let Some(inner) = diagram.get_box(part) {
+                        write_box(writer, diagram, nesting, inner)?;
+                    }
+                }
+                writeln!(
+                    writer,
+                    "{} -> {} : {}",
+                    parts.subject(),
+                    parts.object(),
+                    predicate_text(parts)
+                )?;
+            }
+            writeln!(writer, "}}")?;
+        },
         Shape::Class => {
             let href = b.href().map(|h| format!(" [[{h} {}]]", b.title())).unwrap_or_default();
             writeln!(writer, "{keyword} \"{}\" as {}{stereotype}{href} {{", b.title(), b.id())?;
@@ -295,6 +362,7 @@ fn check_plantuml_jar(path: &Path) -> Result<(), RenderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backends::fixtures::{nested_triple_diagram, shared_subject_diagram};
     use crate::config::{EdgeShape, VizConfig};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
@@ -418,6 +486,55 @@ mod tests {
 
         let text = render_to_string(&diagram);
         assert!(text.contains("0 -|> 1"));
+    }
+
+    #[test]
+    fn renders_a_triple_box_as_a_container_with_its_subject_and_object() {
+        let text = render_to_string(&nested_triple_diagram());
+        let expected = "rectangle \" \" <<asserted>> as 5 {
+rectangle \":alice\" as 1
+cloud \" \" <<non_asserted>> as 4 {
+rectangle \":bob\" as 2
+rectangle \"23\" as 3
+2 -> 3 : :age
+}
+1 -> 4 : [[http://example.org/knows :knows]]
+}
+";
+        assert!(text.contains(expected), "{text}");
+        // The boxes inside a triple box are written once.
+        assert_eq!(text.matches("as 2\n").count(), 1, "{text}");
+        assert!(text.contains("0 --> 5 : reifies"), "{text}");
+    }
+
+    #[test]
+    fn a_shared_box_is_written_once_and_the_second_triple_box_is_flat() {
+        let text = render_to_string(&shared_subject_diagram());
+        assert_eq!(text.matches("\":timbl\" as 0\n").count(), 1, "{text}");
+        let nested = "rectangle \" \" <<asserted>> as 3 {
+rectangle \":timbl\" as 0
+rectangle \":CERN\" as 1
+0 -> 1 : :employer
+}
+";
+        assert!(text.contains(nested), "{text}");
+        // The flat triple box shows the predicate, and dashed lines join it to its parts.
+        assert!(
+            text.contains("cloud \"[[http://example.org/award :award]]\" <<non_asserted>> as 4\n"),
+            "{text}"
+        );
+        assert!(text.contains("0 .. 4\n"), "{text}");
+        assert!(text.contains("4 ..> 2\n"), "{text}");
+        assert!(text.contains("5 --> 4 : reifies"), "{text}");
+    }
+
+    #[test]
+    fn renders_the_line_style_of_a_style_rule() {
+        let text = render_to_string(&nested_triple_diagram());
+        assert!(
+            text.contains(".non_asserted {\nLineColor Blue\nLineStyle 5-5\n}"),
+            "{text}"
+        );
     }
 
     #[cfg(not(target_family = "wasm"))]

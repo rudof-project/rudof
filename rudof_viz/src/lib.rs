@@ -20,7 +20,8 @@ pub use engine::{
     render_image_with_engine, render_with_config, render_with_engine,
 };
 pub use model::{
-    BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, Direction, LineType, Shape,
+    BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, Direction, LineType, Nesting, Shape,
+    TripleOutline, TripleParts,
 };
 #[cfg(not(target_family = "wasm"))]
 pub use render::ExternalToolRenderer;

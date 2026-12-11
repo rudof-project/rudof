@@ -3,7 +3,9 @@
 
 use crate::backends::links::strip_links;
 use crate::config::{EdgeShape, VizConfig};
-use crate::model::{ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Shape};
+use crate::model::{
+    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
+};
 use crate::render::{DiagramRenderer, RenderError};
 use crate::style::{LineStyle, StyleRule, StyleSheet};
 use std::io::Write;
@@ -70,7 +72,8 @@ impl DiagramRenderer for GraphVizBackend {
         if let Some(engine) = self.config.layout.graphviz_engine().filter(|e| *e != "dot") {
             writeln!(writer, "  layout={engine};")?;
         }
-        match self.config.direction.or(diagram.direction()) {
+        let direction = self.config.direction.or(diagram.direction());
+        match direction {
             Some(Direction::LeftToRight) => writeln!(writer, "  rankdir=LR;")?,
             Some(Direction::TopToBottom) => writeln!(writer, "  rankdir=TB;")?,
             None => {},
@@ -94,11 +97,36 @@ impl DiagramRenderer for GraphVizBackend {
             writeln!(writer, "  edge [color=\"{}\"];", skin.arrow_color.name())?;
         }
 
-        for b in diagram.boxes() {
-            write_box(writer, b, diagram.style_sheet(), diagram.class_skin())?;
+        // Edges to a triple box end at the border of its cluster.
+        if diagram.boxes().any(|b| b.triple_parts().is_some()) {
+            writeln!(writer, "  compound=true;")?;
+        }
+        let ctx = Context {
+            diagram,
+            nesting: diagram.nesting(),
+            // In a left to right layout, `dot` already puts the subject and the object side by side.
+            side_by_side: direction != Some(Direction::LeftToRight),
+        };
+        for b in diagram.top_level_boxes(&ctx.nesting) {
+            write_box(writer, &ctx, b, "  ")?;
+        }
+        // A flat triple box sits between its subject and its object.
+        for b in diagram.boxes().filter(|b| ctx.nesting.is_flat(b.id())) {
+            if let Some(parts) = b.triple_parts() {
+                let dashed = || "style=\"dashed\"".to_owned();
+                write_edge(
+                    writer,
+                    &ctx,
+                    "  ",
+                    parts.subject(),
+                    b.id(),
+                    vec![dashed(), "arrowhead=none".to_owned()],
+                )?;
+                write_edge(writer, &ctx, "  ", b.id(), parts.object(), vec![dashed()])?;
+            }
         }
         for c in diagram.connectors() {
-            write_connector(writer, c, orthogonal)?;
+            write_connector(writer, &ctx, c, orthogonal)?;
         }
 
         writeln!(writer, "}}")?;
@@ -106,17 +134,21 @@ impl DiagramRenderer for GraphVizBackend {
     }
 }
 
+struct Context<'a> {
+    diagram: &'a Diagram,
+    nesting: Nesting,
+    side_by_side: bool,
+}
+
 fn style_rule_for<'a>(b: &DiagramBox, sheet: &'a StyleSheet) -> Option<&'a StyleRule> {
     let stereotype = b.stereotype()?;
     sheet.rules().find(|r| r.name() == stereotype)
 }
 
-fn write_box<W: Write>(
-    writer: &mut W,
-    b: &DiagramBox,
-    style_sheet: &StyleSheet,
-    class_skin: Option<ClassSkin>,
-) -> Result<(), RenderError> {
+fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &str) -> Result<(), RenderError> {
+    let diagram = ctx.diagram;
+    let style_sheet = diagram.style_sheet();
+    let class_skin = diagram.class_skin();
     let id = escape_dot(&b.id().to_string());
     match b.shape() {
         Shape::Class => {
@@ -136,7 +168,7 @@ fn write_box<W: Write>(
                 label.push_str(&format!("<TR><TD ALIGN=\"LEFT\">{}</TD></TR>", escape_html(&text)));
             }
             label.push_str("</TABLE>");
-            writeln!(writer, "  \"{id}\" [shape=plaintext, label=<{label}>];")?;
+            writeln!(writer, "{indent}\"{id}\" [shape=plaintext, label=<{label}>];")?;
         },
         Shape::Rectangle | Shape::Cloud => {
             let (text, text_href) = strip_links(b.title());
@@ -150,28 +182,179 @@ fn write_box<W: Write>(
             } else {
                 "box"
             };
-            let mut attrs = vec![
-                format!("shape={shape_keyword}"),
-                "style=\"filled\"".to_owned(),
-                format!("label=\"{}\"", escape_dot(&text)),
-            ];
-            if let Some(href) = b.href().or(text_href.as_deref()) {
-                attrs.push(format!("URL=\"{}\"", escape_dot(href)));
+            let href = b.href().or(text_href.as_deref());
+            write_node(
+                writer,
+                indent,
+                b,
+                shape_keyword,
+                &text,
+                href,
+                style_rule_for(b, style_sheet),
+            )?;
+        },
+        Shape::Triple if ctx.nesting.is_flat(b.id()) => {
+            let Some(parts) = b.triple_parts() else {
+                return Ok(());
+            };
+            let shape_keyword = match parts.outline() {
+                TripleOutline::Cloud => "ellipse",
+                TripleOutline::Rectangle => "box",
+            };
+            let (text, text_href) = strip_links(parts.predicate());
+            let href = parts.predicate_href().or(text_href.as_deref());
+            write_node(
+                writer,
+                indent,
+                b,
+                shape_keyword,
+                &text,
+                href,
+                style_rule_for(b, style_sheet),
+            )?;
+        },
+        Shape::Triple => {
+            let Some(parts) = b.triple_parts() else {
+                return Ok(());
+            };
+            writeln!(writer, "{indent}subgraph \"{}\" {{", cluster_name(b.id()))?;
+            let inner = format!("{indent}  ");
+            writeln!(writer, "{inner}label=\"\";")?;
+            // Clusters cannot have the shape of a cloud, so a cloud gets rounded corners.
+            let rule = style_rule_for(b, style_sheet);
+            let mut styles = Vec::new();
+            let round_corner = rule.and_then(StyleRule::round_corner).is_some_and(|r| r > 0);
+            if parts.outline() == TripleOutline::Cloud || round_corner {
+                styles.push("rounded");
             }
-            if let Some(rule) = style_rule_for(b, style_sheet) {
+            if rule.and_then(StyleRule::background_color).is_some() {
+                styles.push("filled");
+            }
+            styles.extend(rule.and_then(|r| r.line_style()).and_then(line_style_to_dot));
+            if !styles.is_empty() {
+                writeln!(writer, "{inner}style=\"{}\";", styles.join(","))?;
+            }
+            if let Some(rule) = rule {
                 if let Some(bg) = rule.background_color() {
-                    attrs.push(format!("fillcolor=\"{}\"", bg.name()));
+                    writeln!(writer, "{inner}fillcolor=\"{}\";", bg.name())?;
                 }
                 if let Some(lc) = rule.line_color() {
-                    attrs.push(format!("color=\"{}\"", lc.name()));
+                    writeln!(writer, "{inner}color=\"{}\";", lc.name())?;
                 }
                 if let Some(t) = rule.line_thickness() {
-                    attrs.push(format!("penwidth={}", (t as f64).max(1.0)));
+                    writeln!(writer, "{inner}penwidth={};", (t as f64).max(1.0))?;
                 }
             }
-            writeln!(writer, "  \"{id}\" [{}];", attrs.join(", "))?;
+            for part in [parts.subject(), parts.object()] {
+                if let Some(part_box) = diagram.get_box(part) {
+                    write_box(writer, ctx, part_box, &inner)?;
+                }
+            }
+            let (text, text_href) = strip_links(parts.predicate());
+            let mut attrs = vec![format!("label=\"{}\"", escape_dot(&text))];
+            if let Some(href) = parts.predicate_href().or(text_href.as_deref()) {
+                attrs.push(format!("URL=\"{}\"", escape_dot(href)));
+            }
+            write_edge(writer, ctx, &inner, parts.subject(), parts.object(), attrs)?;
+            // Puts a plain subject and object side by side, as in `subject -> object`.
+            let is_plain = |id| diagram.get_box(id).is_some_and(|p| p.triple_parts().is_none());
+            if ctx.side_by_side && is_plain(parts.subject()) && is_plain(parts.object()) {
+                writeln!(
+                    writer,
+                    "{inner}{{ rank=same; \"{}\"; \"{}\"; }}",
+                    parts.subject(),
+                    parts.object()
+                )?;
+            }
+            writeln!(writer, "{indent}}}")?;
         },
     }
+    Ok(())
+}
+
+/// Writes a plain node with the colors and the line style of its style rule.
+fn write_node<W: Write>(
+    writer: &mut W,
+    indent: &str,
+    b: &DiagramBox,
+    shape_keyword: &str,
+    text: &str,
+    href: Option<&str>,
+    rule: Option<&StyleRule>,
+) -> Result<(), RenderError> {
+    let id = escape_dot(&b.id().to_string());
+    let mut styles = vec!["filled"];
+    styles.extend(rule.and_then(|r| r.line_style()).and_then(line_style_to_dot));
+    let mut attrs = vec![
+        format!("shape={shape_keyword}"),
+        format!("style=\"{}\"", styles.join(",")),
+        format!("label=\"{}\"", escape_dot(text)),
+    ];
+    if let Some(href) = href {
+        attrs.push(format!("URL=\"{}\"", escape_dot(href)));
+    }
+    if let Some(rule) = rule {
+        if let Some(bg) = rule.background_color() {
+            attrs.push(format!("fillcolor=\"{}\"", bg.name()));
+        }
+        if let Some(lc) = rule.line_color() {
+            attrs.push(format!("color=\"{}\"", lc.name()));
+        }
+        if let Some(t) = rule.line_thickness() {
+            attrs.push(format!("penwidth={}", (t as f64).max(1.0)));
+        }
+    }
+    writeln!(writer, "{indent}\"{id}\" [{}];", attrs.join(", "))?;
+    Ok(())
+}
+
+fn cluster_name(id: BoxId) -> String {
+    format!("cluster_{id}")
+}
+
+/// The node that an edge to box `id` attaches to: the box itself, or for a triple box that is a
+/// cluster, the first node inside it. The second value is the cluster of the triple box.
+fn edge_end(ctx: &Context, id: BoxId) -> (BoxId, Option<String>) {
+    let mut node = id;
+    // Nesting has no cycles, but the bound keeps a malformed diagram from looping forever.
+    for _ in 0..=ctx.diagram.boxes().count() {
+        if ctx.nesting.is_flat(node) {
+            break;
+        }
+        match ctx.diagram.get_box(node).and_then(DiagramBox::triple_parts) {
+            Some(parts) => node = parts.subject(),
+            None => break,
+        }
+    }
+    let cluster = (node != id).then(|| cluster_name(id));
+    (node, cluster)
+}
+
+/// Writes an edge from `source` to `target`, with `attrs` and the cluster attributes it needs.
+fn write_edge<W: Write>(
+    writer: &mut W,
+    ctx: &Context,
+    indent: &str,
+    source: BoxId,
+    target: BoxId,
+    mut attrs: Vec<String>,
+) -> Result<(), RenderError> {
+    let (source, tail_cluster) = edge_end(ctx, source);
+    let (target, head_cluster) = edge_end(ctx, target);
+    if let Some(cluster) = tail_cluster {
+        attrs.push(format!("ltail=\"{cluster}\""));
+    }
+    if let Some(cluster) = head_cluster {
+        attrs.push(format!("lhead=\"{cluster}\""));
+    }
+    let attr_str = if attrs.is_empty() {
+        String::new()
+    } else {
+        format!(" [{}]", attrs.join(", "))
+    };
+    let source = escape_dot(&source.to_string());
+    let target = escape_dot(&target.to_string());
+    writeln!(writer, "{indent}\"{source}\" -> \"{target}\"{attr_str};")?;
     Ok(())
 }
 
@@ -181,7 +364,12 @@ fn inches(pixels: f64) -> f64 {
 }
 
 /// Writes one edge. With `external_labels`, the label is an `xlabel`.
-fn write_connector<W: Write>(writer: &mut W, c: &Connector, external_labels: bool) -> Result<(), RenderError> {
+fn write_connector<W: Write>(
+    writer: &mut W,
+    ctx: &Context,
+    c: &Connector,
+    external_labels: bool,
+) -> Result<(), RenderError> {
     let mut attrs = Vec::new();
     match c.kind() {
         ConnectorKind::Generalization => {
@@ -212,15 +400,7 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector, external_labels: boo
             }
         },
     }
-    let attr_str = if attrs.is_empty() {
-        String::new()
-    } else {
-        format!(" [{}]", attrs.join(", "))
-    };
-    let source = escape_dot(&c.source().to_string());
-    let target = escape_dot(&c.target().to_string());
-    writeln!(writer, "  \"{source}\" -> \"{target}\"{attr_str};")?;
-    Ok(())
+    write_edge(writer, ctx, "  ", c.source(), c.target(), attrs)
 }
 
 fn line_style_to_dot(style: LineStyle) -> Option<&'static str> {
@@ -270,9 +450,10 @@ impl ExternalToolRenderer for GraphVizBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backends::fixtures::{nested_triple_diagram, shared_subject_diagram};
     use crate::config::{EdgeShape, Layout, VizConfig};
     use crate::model::{BoxId, ClassSkin, Diagram, DiagramBox, Shape};
-    use crate::style::{ArrowStyle, Color, StyleRule, StyleSheet};
+    use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 
     fn render_with(config: VizConfig, diagram: &Diagram) -> String {
         let mut out = Vec::new();
@@ -470,6 +651,109 @@ mod tests {
         assert!(text.contains("shape=ellipse"));
         assert!(!text.contains("shape=box"));
         assert!(!text.contains("shape=cloud"));
+    }
+
+    #[test]
+    fn renders_a_triple_box_as_a_cluster_with_its_subject_and_object() {
+        let text = render_to_string(&nested_triple_diagram());
+        assert!(text.contains("compound=true;"), "{text}");
+        assert!(text.contains("subgraph \"cluster_5\" {"), "{text}");
+        assert!(text.contains("subgraph \"cluster_4\" {"), "{text}");
+        // The cloud outline has rounded corners, and the style sheet makes it dashed.
+        assert!(text.contains("style=\"rounded,dashed\";"), "{text}");
+        assert!(text.contains("\"2\" -> \"3\" [label=\":age\"];"), "{text}");
+        assert!(text.contains("{ rank=same; \"2\"; \"3\"; }"), "{text}");
+        assert!(!text.contains("rank=same; \"1\""), "{text}");
+        // An edge to a nested triple ends at the border of its cluster.
+        assert!(
+            text.contains("\"1\" -> \"2\" [label=\":knows\", URL=\"http://example.org/knows\", lhead=\"cluster_4\"];"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"0\" -> \"1\" [label=\"reifies\", lhead=\"cluster_5\"];"),
+            "{text}"
+        );
+        // Every box is declared once, inside its cluster.
+        assert_eq!(text.matches("\"2\" [shape").count(), 1, "{text}");
+        assert_eq!(text.matches("\"5\" [shape").count(), 0, "{text}");
+    }
+
+    #[test]
+    fn a_triple_box_with_round_corners_is_a_rounded_cluster() {
+        let mut sheet = StyleSheet::new();
+        sheet.add_rule(
+            StyleRule::new("t")
+                .with_round_corner(10)
+                .with_background_color(Color::LightBlue),
+        );
+        let mut diagram = Diagram::new().with_style_sheet(sheet);
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
+        diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, "B"));
+        diagram.add_box(
+            DiagramBox::triple(
+                BoxId::new(2),
+                crate::model::TripleParts::new(BoxId::new(0), "p", BoxId::new(1)),
+            )
+            .with_stereotype("t"),
+        );
+        let text = render_to_string(&diagram);
+        assert!(text.contains("style=\"rounded,filled\";"), "{text}");
+        assert!(text.contains("fillcolor=\"LightBlue\";"), "{text}");
+    }
+
+    #[test]
+    fn a_left_to_right_triple_box_does_not_need_rank_same() {
+        let config = VizConfig {
+            direction: Some(Direction::LeftToRight),
+            ..VizConfig::default()
+        };
+        let text = render_with(config, &nested_triple_diagram());
+        assert!(!text.contains("rank=same"), "{text}");
+    }
+
+    #[test]
+    fn a_shared_box_is_written_once_and_the_second_triple_box_is_flat() {
+        let text = render_to_string(&shared_subject_diagram());
+        assert_eq!(text.matches("\"0\" [shape").count(), 1, "{text}");
+        assert!(text.contains("subgraph \"cluster_3\""), "{text}");
+        assert!(!text.contains("cluster_4"), "{text}");
+        assert!(
+            text.contains(
+                "\"4\" [shape=ellipse, style=\"filled,dashed\", label=\":award\", URL=\"http://example.org/award\""
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"0\" -> \"4\" [style=\"dashed\", arrowhead=none];"),
+            "{text}"
+        );
+        assert!(text.contains("\"4\" -> \"2\" [style=\"dashed\"];"), "{text}");
+        assert!(text.contains("\"5\" -> \"4\" [label=\"reifies\"];"), "{text}");
+    }
+
+    #[test]
+    fn renders_the_line_style_of_a_box() {
+        let mut sheet = StyleSheet::new();
+        sheet.add_rule(StyleRule::new("dotted").with_line_style(LineStyle::Dotted));
+        let mut diagram = Diagram::new().with_style_sheet(sheet);
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A").with_stereotype("dotted"));
+        let text = render_to_string(&diagram);
+        assert!(text.contains("style=\"filled,dotted\""), "{text}");
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn the_real_dot_binary_accepts_triple_boxes() {
+        if !dot_can_run("dot") {
+            return;
+        }
+        for diagram in [nested_triple_diagram(), shared_subject_diagram()] {
+            let mut out = Vec::new();
+            GraphVizBackend::default()
+                .render_image(&diagram, ImageFormat::Svg, &mut out)
+                .expect("dot accepts triple boxes");
+            assert!(String::from_utf8(out).unwrap().contains("<svg"));
+        }
     }
 
     #[test]

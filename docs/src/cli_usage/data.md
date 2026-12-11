@@ -238,6 +238,42 @@ The default library is D3. `--viz-engine cytoscape` and `--viz-engine jointjs` s
 rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.html
 ```
 
+### Triple terms
+
+By default, rudof draws an RDF 1.2 triple term as a small node with three arrows to its subject, predicate and object. If you set `embed_triple_terms = true` in `[rdf.visualization]`, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object.
+
+The file `examples/rdf12/triple_terms.ttl` has an asserted triple term with an annotation, and a non-asserted triple term:
+
+```turtle
+prefix : <http://example.org/>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+:timbl rdfs:label "Tim Berners Lee" ;
+       :employer :CERN {| :start "1984" ; :end "1994" |} .
+<< :timbl :worksWith :vint >> :since "1990" .
+```
+
+The file `examples/rdf12/embed_triple_terms.toml` turns on the boxes:
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+```
+
+```sh
+rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/embed_triple_terms.toml -o triple_terms.svg
+```
+
+![Triple terms drawn as boxes](../assets/img/triple_terms.svg)
+
+The asserted triple term has a solid blue box. The non-asserted triple term has a dashed gray box. rudof draws `:timbl` once. PlantUML cannot draw two boxes around one node, so the second triple term is a small box between `:timbl` and `:vint`.
+
+In an HTML page, the two boxes overlap at `:timbl`. You can drag a box with its subject and object. See [Embedded triple terms](../references/config.md#embedded-triple-terms) to change the styles.
+
+```sh
+rudof data examples/rdf12/triple_terms.ttl -r html -c examples/rdf12/embed_triple_terms.toml -o triple_terms.html
+```
+
 ## RDF Config file
 `--config-file` (`-c` in short form) passes a [TOML](https://toml.io/) configuration file, including the `[rdf]` section (base IRI, registered SPARQL endpoints). See [Configuration](../general/configuration.md) and [config](./config.md).
 

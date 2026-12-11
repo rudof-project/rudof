@@ -20,6 +20,7 @@ pub enum Color {
     LightBlue,
     LightGreen,
     LightCoral,
+    LightGray,
 }
 
 impl Color {
@@ -37,6 +38,7 @@ impl Color {
             Color::LightBlue => "LightBlue",
             Color::LightGreen => "LightGreen",
             Color::LightCoral => "LightCoral",
+            Color::LightGray => "LightGray",
         }
     }
 }
@@ -54,5 +56,6 @@ mod tests {
     fn name_is_pascal_case() {
         assert_eq!(Color::LightCoral.name(), "LightCoral");
         assert_eq!(Color::Red.name(), "Red");
+        assert_eq!(Color::LightGray.name(), "LightGray");
     }
 }
