@@ -4,6 +4,8 @@ mod native;
 mod sparql;
 mod validate;
 mod value_nodes_ops;
+#[cfg(test)]
+mod values_test;
 
 use crate::ir::{IRComponent, IRPropertyShape, IRSchema, IRShape, ShapeLabelIdx};
 use rudof_iri::IriS;
@@ -11,7 +13,7 @@ use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::collections::{HashMap, HashSet};
 
-use crate::error::ValidationError;
+use crate::error::{NodeExprEvalError, ValidationError};
 use crate::validator::RecursionSemantics;
 use crate::validator::nodes::{FocusNodes, ValueNodes};
 use crate::validator::report::ValidationOutcome;
@@ -97,6 +99,11 @@ pub trait Engine<S: NeighsRDF>: Send {
     /// This engine's own node expression state, never shared across forks.
     fn node_expr_state(&mut self) -> &mut NodeExprState;
 
+    /// The values of the only variable `query` projects, for the SPARQL node expressions.
+    fn select_values(&self, _store: &S, _query: &str) -> Result<Vec<S::Term>, NodeExprEvalError> {
+        Err(NodeExprEvalError::SparqlUnsupported)
+    }
+
     /// What validating a shape keeps.
     fn retention(&self) -> Retention {
         Retention::default()
@@ -159,5 +166,25 @@ fn select<S: QueryRDF>(store: &S, query: &str, index: &str) -> Result<HashSet<S:
         }
     }
 
+    Ok(out)
+}
+
+/// The values a SELECT query binds to its only projected variable, in solution order.
+#[cfg(feature = "sparql")]
+fn select_values<S: QueryRDF>(store: &S, query: &str) -> Result<Vec<S::Term>, NodeExprEvalError> {
+    let solutions = store
+        .query_select(query)
+        .map_err(|e| NodeExprEvalError::SparqlQuery(e.to_string()))?;
+
+    let mut out = Vec::new();
+    for solution in solutions.iter() {
+        let [var] = solution.variables().as_slice() else {
+            return Err(NodeExprEvalError::SparqlProjection(solution.variables().len()));
+        };
+        // An unbound value is no value
+        if let Some(term) = solution.find_solution(var) {
+            out.push(term.clone());
+        }
+    }
     Ok(out)
 }

@@ -64,7 +64,7 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
 ///
 /// Follows `sh:declare` to pick up `sh:prefix` / `sh:namespace` pairs, and
 /// `owl:imports` to include prefixes declared in imported ontologies.
-fn collect_prefixes<RDF: FocusRDF>(
+pub(crate) fn collect_prefixes<RDF: FocusRDF>(
     rdf: &mut RDF,
     node: &RDF::Term,
     out: &mut PrefixMap,

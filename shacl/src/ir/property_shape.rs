@@ -25,6 +25,9 @@ pub struct IRPropertyShape {
     property_shapes: Vec<ShapeLabelIdx>,
     closed_info: ClosedInfo,
     deactivated: Option<IRNodeExpr>,
+    // SHACL 1.2: node expressions that add value nodes, for a predicate path only
+    values: Option<IRNodeExpr>,
+    default_value: Option<IRNodeExpr>,
     message: Option<MessageMap>,
     severity: Option<Severity>,
 
@@ -49,6 +52,8 @@ impl IRPropertyShape {
             property_shapes: Vec::new(),
             closed_info,
             deactivated: None,
+            values: None,
+            default_value: None,
             message: None,
             severity: None,
             reifier_info: None,
@@ -77,6 +82,16 @@ impl IRPropertyShape {
     #[must_use]
     pub fn with_deactivated(mut self, deactivated: Option<IRNodeExpr>) -> Self {
         self.deactivated = deactivated;
+        self
+    }
+    #[must_use]
+    pub fn with_values(mut self, values: Option<IRNodeExpr>) -> Self {
+        self.values = values;
+        self
+    }
+    #[must_use]
+    pub fn with_default_value(mut self, default_value: Option<IRNodeExpr>) -> Self {
+        self.default_value = default_value;
         self
     }
     #[must_use]
@@ -140,6 +155,16 @@ impl IRPropertyShape {
 
     pub fn deactivated(&self) -> Option<&IRNodeExpr> {
         self.deactivated.as_ref()
+    }
+
+    /// The `sh:values` expression, whose output nodes are value nodes too.
+    pub fn values(&self) -> Option<&IRNodeExpr> {
+        self.values.as_ref()
+    }
+
+    /// The `sh:defaultValue` expression, whose output nodes are the value nodes when there are no others.
+    pub fn default_value(&self) -> Option<&IRNodeExpr> {
+        self.default_value.as_ref()
     }
 
     pub fn severity(&self) -> &Severity {
@@ -207,11 +232,27 @@ impl IRPropertyShape {
             .map(|ne| IRNodeExpr::compile(ne, ast, ir))
             .transpose()?;
 
+        if (shape.values().is_some() || shape.default_value().is_some())
+            && !matches!(shape.path(), SHACLPath::Predicate { .. })
+        {
+            return Err(IRError::ValuesNeedPredicatePath {
+                shape: Box::new(shape.id().clone()),
+                path: Box::new(shape.path().clone()),
+            });
+        }
+        let values = shape.values().map(|ne| IRNodeExpr::compile(ne, ast, ir)).transpose()?;
+        let default_value = shape
+            .default_value()
+            .map(|ne| IRNodeExpr::compile(ne, ast, ir))
+            .transpose()?;
+
         let compiled_prop_shape = IRPropertyShape::new(shape.id().clone(), shape.path().to_owned(), closed_info)
             .with_components(compiled_components)
             .with_targets(compiled_targets)
             .with_property_shapes(compiled_prop_shapes)
             .with_deactivated(deactivated)
+            .with_values(values)
+            .with_default_value(default_value)
             .with_severity(shape.severity().cloned())
             .with_reifier_info(reifier_info)
             .with_name(shape.name().cloned())
@@ -281,6 +322,18 @@ impl IRPropertyShape {
             .add_triple(id.clone(), ShaclVocab::sh_path(), path)
             .map_err(IRError::add_triple::<RDF>)?;
 
+        for (property, expr) in [
+            (ShaclVocab::sh_values(), &self.values),
+            (ShaclVocab::sh_default_value(), &self.default_value),
+        ] {
+            if let Some(expr) = expr {
+                let value = expr.register(graph, shapes_map)?;
+                graph
+                    .add_triple(id.clone(), property, value)
+                    .map_err(IRError::add_triple::<RDF>)?;
+            }
+        }
+
         self.components
             .iter()
             .try_for_each(|component| component.register(&self.id, graph, shapes_map))?;
@@ -314,6 +367,10 @@ impl IRPropertyShape {
 
         for target in &self.targets {
             target.add_edges(idx, dg, posneg, ir, cache);
+        }
+
+        for expr in self.values.iter().chain(&self.default_value) {
+            expr.add_edges(idx, dg, posneg, ir, cache);
         }
 
         // A reifier that does not conform to a sh:reifierShape fails the shape, as in sh:node
@@ -362,6 +419,12 @@ impl Display for IRPropertyShape {
 
         if let Some(deactivated) = self.deactivated() {
             writeln!(f, " Deactivated: {deactivated}")?;
+        }
+        if let Some(values) = self.values() {
+            writeln!(f, " values: {values}")?;
+        }
+        if let Some(default_value) = self.default_value() {
+            writeln!(f, " default value: {default_value}")?;
         }
         if self.severity() != &Severity::Violation {
             writeln!(f, " Severity: {}", self.severity())?;

@@ -257,6 +257,76 @@ rudof still rejects a negating constraint that points back into a cycle, with ev
 
 To see how rudof classifies each shape of a schema, run `rudof shacl -s shapes.ttl -r internal`. The classes are: not recursive, positive recursive, stratified recursive and non-stratified recursive.
 
+## Computed values
+SHACL 1.2 lets a property shape compute value nodes with node expressions.
+rudof supports two properties for this:
+
+- `sh:values` adds the output nodes of a node expression to the value nodes of each focus node.
+- `sh:defaultValue` gives the value nodes of a focus node when it has no other value nodes.
+
+Both properties need a predicate path.
+If the path of the shape is not a single predicate, rudof rejects the shapes graph.
+
+A node expression can be a constant, a `shnex:` expression or a SHACL-SPARQL expression.
+`sh:select` runs a SPARQL `SELECT` query that projects one variable.
+`sh:sparqlExpr` computes the value of one SPARQL expression.
+In both, `$this` holds the focus node, and `sh:prefixes` gives the prefixes of the query.
+
+In the shapes below, `:fullName` joins the first and last names, and `:country` is `:Spain` when the data has no country.
+
+```turtle
+prefix sh:    <http://www.w3.org/ns/shacl#>
+prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>
+prefix :      <http://example.org/>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property [
+    sh:path :fullName ;
+    sh:values [ sh:select """
+      SELECT ?full WHERE {
+        $this <http://example.org/first> ?f ; <http://example.org/last> ?l .
+        BIND (CONCAT(?f, " ", ?l) AS ?full)
+      }""" ] ;
+    sh:maxLength 10 ;
+  ] ;
+  sh:property [
+    sh:path :country ;
+    sh:defaultValue :Spain ;
+    sh:in ( :Spain :Portugal ) ;
+  ] .
+```
+
+```turtle
+prefix : <http://example.org/>
+
+:alice a :Person ; :first "Alice" ; :last "Smith" .
+:bob   a :Person ; :first "Roberto" ; :last "Fernandez" ; :country :France .
+```
+
+```sh
+$ rudof shacl-validate --shapes shapes.ttl data.ttl
+╭──────────────┬────────┬─────────────────────────────────┬───────────┬─────────────────────┬────────────────────────────────────┬────────────────────────────────────────────────────────────────────╮
+│ Severity     │ Node   │ Component                       │ Path      │ Value               │ Source shape                       │ Details                                                            │
+├──────────────┼────────┼─────────────────────────────────┼───────────┼─────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :alice │ sh:MaxLengthConstraintComponent │ :fullName │ "Alice Smith"       │ _:e47f3c20c10abcc246618cdde0364dbf │ - MaxLength(10) not satisfied                                      │
+│              │        │                                 │           │                     │                                    │                                                                    │
+├──────────────┼────────┼─────────────────────────────────┼───────────┼─────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :bob   │ sh:InConstraintComponent        │ :country  │ :France             │ _:f478b2a6189bd69657c28d8bb87cb456 │ - In constraint not satisfied. Expected one of [:Spain, :Portugal] │
+│              │        │                                 │           │                     │                                    │                                                                    │
+├──────────────┼────────┼─────────────────────────────────┼───────────┼─────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :bob   │ sh:MaxLengthConstraintComponent │ :fullName │ "Roberto Fernandez" │ _:e47f3c20c10abcc246618cdde0364dbf │ - MaxLength(10) not satisfied                                      │
+│              │        │                                 │           │                     │                                    │                                                                    │
+╰──────────────┴────────┴─────────────────────────────────┴───────────┴─────────────────────┴────────────────────────────────────┴────────────────────────────────────────────────────────────────────╯
+```
+
+`:alice` has no country, so its value node is the default `:Spain`.
+`:bob` has the country `:France`, so rudof does not use the default.
+
+> [!NOTE]
+> The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
+> They cannot bind `$this` to a blank node.
+
 ## Validating against a SPARQL endpoint
 
 With an endpoint, rudof reads only the data that the validation needs, through a cache, so that it sends no lookup twice. For data in memory, rudof first builds an index by class. Over an endpoint, that index needs every triple, so rudof skips it. `--fetch-strategy` selects how rudof fetches the data:

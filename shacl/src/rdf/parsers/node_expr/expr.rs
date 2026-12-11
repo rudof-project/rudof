@@ -21,6 +21,7 @@ use crate::rdf::parsers::node_expr::offset::offset;
 use crate::rdf::parsers::node_expr::order_by::order_by;
 use crate::rdf::parsers::node_expr::path_values::path_values;
 use crate::rdf::parsers::node_expr::remove::remove;
+use crate::rdf::parsers::node_expr::sparql::{select, sparql_expr};
 use crate::rdf::parsers::node_expr::sum::sum;
 use crate::rdf::parsers::node_expr::var::var;
 use crate::rdf::parsers::node_expr::{Neighs, to_object};
@@ -146,6 +147,8 @@ fn blank_node_expr<RDF: FocusRDF>(
         filter_shape,
         find_first,
         match_all,
+        select,
+        sparql_expr,
     ];
 
     for fun in expr_fns {

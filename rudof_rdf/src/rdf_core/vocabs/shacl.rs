@@ -118,9 +118,9 @@ vocab_term!(ShaclVocab, SH_NODE_BY_EXPRESSION, "nodeByExpression"); // SHACL 1.2
 // Node expression based
 vocab_term!(ShaclVocab, SH_EXPRESSION, "expression"); // SHACL 1.2
 
-// TODO - For node expressions, do not delete
-// vocab_term!(ShaclVocab, SH_DEFAULT_VALUE, "defaultValue");
-// vocab_term!(ShaclVocab, SH_VALUES, "values");
+// Value nodes of property shapes, from node expressions
+vocab_term!(ShaclVocab, SH_DEFAULT_VALUE, "defaultValue"); // SHACL 1.2
+vocab_term!(ShaclVocab, SH_VALUES, "values"); // SHACL 1.2
 
 // Targets
 vocab_term!(ShaclVocab, SH_TARGET_NODE, "targetNode");
@@ -133,6 +133,7 @@ vocab_term!(ShaclVocab, SH_TARGET_WHERE, "targetWhere");
 vocab_term!(ShaclVocab, SH_SOURCE_CONSTRAINT, "sourceConstraint");
 vocab_term!(ShaclVocab, SH_SPARQL, "sparql");
 vocab_term!(ShaclVocab, SH_SELECT, "select");
+vocab_term!(ShaclVocab, SH_SPARQL_EXPR, "sparqlExpr"); // SHACL 1.2 SPARQL
 vocab_term!(ShaclVocab, SH_PREFIXES, "prefixes");
 vocab_term!(ShaclVocab, SH_PREFIX, "prefix");
 vocab_term!(ShaclVocab, SH_DECLARE, "declare");
