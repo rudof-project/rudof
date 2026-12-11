@@ -101,7 +101,18 @@ function textAttrs(text, extra) {
 }
 function makeElement(n, position) {
   const size = nodeSize(n);
-  const box = { fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth };
+  const box = { fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth, strokeDasharray: dashArray(n.lineStyle) || "none" };
+  if (isGroup(n)) {
+    // fitGroups sets the place and the size of a triple box from its members. The fill is
+    // translucent, so two triple boxes that share a box show where they overlap.
+    const radius = n.outline === "cloud" ? 24 : 10;
+    return new joint.shapes.standard.Rectangle({
+      position: { x: position.x, y: position.y },
+      size: { width: 1, height: 1 },
+      href: null,
+      attrs: { root: { title: n.label }, body: Object.assign({ rx: radius, ry: radius, fillOpacity: 0.6 }, box), label: { text: "" } }
+    });
+  }
   const common = { position: { x: position.x - size.width / 2, y: position.y - size.height / 2 }, size: size, href: n.href };
   if (n.shape === "class") {
     const header = LINE_HEIGHT + 2 * PADDING;
@@ -137,15 +148,39 @@ function labelAttrs(text, color) {
 const nodeIds = new Set(diagram.nodes.map(n => n.id));
 const links = diagram.edges.filter(e => nodeIds.has(e.source) && nodeIds.has(e.target)).map(e => Object.assign({}, e));
 assignBends(links);
+const info = groupInfo(diagram.nodes);
 const placed = await placeWithGraphviz(diagram.nodes.map(n => Object.assign({}, n, nodeSize(n))), links);
-const positions = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
+const positions = placed
+  ? placed.positions
+  : layeredLayout(diagram.nodes.filter(n => !isGroup(n)), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+if (!placed) { separateGroups(diagram.nodes, info, positions); }
 const elements = new Map();
 diagram.nodes.forEach(n => {
-  const element = makeElement(n, positions.get(n.id));
-  element.set("home", placed ? element.position() : null);
+  const element = makeElement(n, positions.get(n.id) || { x: 0, y: 0 });
+  element.set({ home: placed && !isGroup(n) ? element.position() : null, rudofId: n.id });
   elements.set(n.id, element);
 });
-graph.addCells(Array.from(elements.values()));
+// The outermost triple boxes first, so the boxes inside them are drawn on top. JointJS can embed
+// an element in one parent only, and a box can be in several triple boxes, so the page moves
+// the members of a triple box itself.
+const groupElements = info.groups.slice().reverse().map(id => elements.get(id));
+graph.addCells(groupElements.concat(diagram.nodes.filter(n => !isGroup(n)).map(n => elements.get(n.id))));
+// Fits the triple boxes around their members, from the innermost to the outermost.
+function fitGroups() {
+  const box = id => {
+    const b = elements.get(id).getBBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, width: b.width, height: b.height };
+  };
+  info.groups.forEach(id => {
+    const b = enclose(info.members.get(id).map(box));
+    elements.get(id).set({
+      position: { x: b.x - b.width / 2, y: b.y - b.height / 2 },
+      size: { width: b.width, height: b.height }
+    }, { fitting: true });
+  });
+}
+fitGroups();
+groupElements.forEach(g => g.set("home", placed ? g.position() : null));
 
 const curved = options.edges === "curved" || options.edges === "spline";
 const linkCells = links.map(e => {
@@ -225,8 +260,21 @@ function route(link) {
 }
 graph.addCells(linkCells);
 linkCells.forEach(route);
-graph.on("change:position", cell => {
-  if (cell.isElement()) { graph.getConnectedLinks(cell).forEach(route); }
+const groupIds = new Set(info.groups);
+const idOf = new Map([...elements].map(([id, element]) => [element.id, id]));
+graph.on("change:position change:size", (cell, value, opt) => {
+  if (!cell.isElement()) { return; }
+  graph.getConnectedLinks(cell).forEach(route);
+  if (opt && opt.fitting) { return; }
+  const id = idOf.get(cell.id);
+  if (groupIds.has(id) && cell.hasChanged("position")) {
+    // Dragging a triple box moves every box inside it.
+    const before = cell.previous("position"), now = cell.position();
+    const dx = now.x - before.x, dy = now.y - before.y;
+    info.leaves(id).forEach(leaf => elements.get(leaf).translate(dx, dy, { withGroup: true }));
+  }
+  // A box that moves makes the triple boxes around it fit again, once for a whole triple box.
+  if (!(opt && opt.withGroup)) { fitGroups(); }
 });
 
 paper.on("cell:pointerdblclick", view => openLink(view.model.get("href")));

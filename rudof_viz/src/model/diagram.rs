@@ -36,6 +36,77 @@ pub enum Shape {
     Rectangle,
     /// A UML class box (title + attribute compartments), used for ShEx shapes.
     Class,
+    /// An RDF triple term drawn as one compound box: the subject box, an arrow labeled with the
+    /// predicate, and the object box. The parts are described by [`TripleParts`].
+    Triple,
+}
+
+/// The outline of a [`Shape::Triple`] box. Backends that cannot draw a cloud around other boxes
+/// fall back to a rectangle with rounded corners.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TripleOutline {
+    #[default]
+    Rectangle,
+    Cloud,
+}
+
+/// The parts of a [`Shape::Triple`] box.
+///
+/// The subject and the object are other boxes of the same [`Diagram`]. A box can be part of
+/// several triple boxes, and it is still one box. Backends that can only nest boxes use
+/// [`Diagram::nesting`] to choose the triple box that holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TripleParts {
+    subject: BoxId,
+    predicate: String,
+    predicate_href: Option<String>,
+    object: BoxId,
+    outline: TripleOutline,
+}
+
+impl TripleParts {
+    pub fn new(subject: BoxId, predicate: impl Into<String>, object: BoxId) -> Self {
+        TripleParts {
+            subject,
+            predicate: predicate.into(),
+            predicate_href: None,
+            object,
+            outline: TripleOutline::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_predicate_href(mut self, href: impl Into<String>) -> Self {
+        self.predicate_href = Some(href.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_outline(mut self, outline: TripleOutline) -> Self {
+        self.outline = outline;
+        self
+    }
+
+    pub fn subject(&self) -> BoxId {
+        self.subject
+    }
+
+    pub fn predicate(&self) -> &str {
+        &self.predicate
+    }
+
+    pub fn predicate_href(&self) -> Option<&str> {
+        self.predicate_href.as_deref()
+    }
+
+    pub fn object(&self) -> BoxId {
+        self.object
+    }
+
+    pub fn outline(&self) -> TripleOutline {
+        self.outline
+    }
 }
 
 /// How a connector between two boxes should be drawn.
@@ -99,6 +170,8 @@ pub struct DiagramBox {
     stereotype: Option<String>,
     /// Pre-formatted attribute lines shown inside a [`Shape::Class`] box; ignored otherwise.
     compartments: Vec<String>,
+    /// The parts of a [`Shape::Triple`] box; `None` for every other shape.
+    triple: Option<TripleParts>,
 }
 
 impl DiagramBox {
@@ -110,6 +183,15 @@ impl DiagramBox {
             href: None,
             stereotype: None,
             compartments: Vec::new(),
+            triple: None,
+        }
+    }
+
+    /// A [`Shape::Triple`] box. Its title is empty: backends draw its parts instead.
+    pub fn triple(id: BoxId, parts: TripleParts) -> Self {
+        DiagramBox {
+            triple: Some(parts),
+            ..DiagramBox::new(id, Shape::Triple, "")
         }
     }
 
@@ -153,6 +235,11 @@ impl DiagramBox {
 
     pub fn compartments(&self) -> &[String] {
         &self.compartments
+    }
+
+    /// The parts of a [`Shape::Triple`] box.
+    pub fn triple_parts(&self) -> Option<&TripleParts> {
+        self.triple.as_ref()
     }
 }
 
@@ -235,6 +322,26 @@ impl Connector {
     }
 }
 
+/// Where a backend that can only nest boxes draws each box. See [`Diagram::nesting`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Nesting {
+    parents: std::collections::HashMap<BoxId, BoxId>,
+    flat: std::collections::HashSet<BoxId>,
+}
+
+impl Nesting {
+    /// The triple box that holds the box `id`.
+    pub fn parent(&self, id: BoxId) -> Option<BoxId> {
+        self.parents.get(&id).copied()
+    }
+
+    /// Whether the triple box `id` does not hold its subject and object. A backend draws it as a
+    /// small box with arrows to them.
+    pub fn is_flat(&self, id: BoxId) -> bool {
+        self.flat.contains(&id)
+    }
+}
+
 /// A technology-agnostic diagram: boxes, connectors between them, a style sheet, and a handful
 /// of opt-in presentation hints backends may or may not honor.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -313,6 +420,46 @@ impl Diagram {
         self.connectors.iter()
     }
 
+    /// The box with this id.
+    pub fn get_box(&self, id: BoxId) -> Option<&DiagramBox> {
+        self.boxes.iter().find(|b| b.id() == id)
+    }
+
+    /// Decides which boxes a backend can draw inside which [`Shape::Triple`] boxes.
+    ///
+    /// A box is never drawn twice. The triple boxes are visited in insertion order. A triple box
+    /// holds its subject and object if neither of them is held by another triple box, they are
+    /// different boxes, and holding them makes no cycle. Otherwise the triple box is flat.
+    pub fn nesting(&self) -> Nesting {
+        let mut nesting = Nesting::default();
+        for b in &self.boxes {
+            let Some(t) = b.triple_parts() else { continue };
+            let (s, o) = (t.subject(), t.object());
+            let free = |id: BoxId| id != b.id() && !nesting.parents.contains_key(&id) && self.get_box(id).is_some();
+            let mut ancestor = nesting.parent(b.id());
+            let mut cycle = false;
+            while let Some(a) = ancestor {
+                if a == s || a == o {
+                    cycle = true;
+                    break;
+                }
+                ancestor = nesting.parent(a);
+            }
+            if s != o && free(s) && free(o) && !cycle {
+                nesting.parents.insert(s, b.id());
+                nesting.parents.insert(o, b.id());
+            } else {
+                nesting.flat.insert(b.id());
+            }
+        }
+        nesting
+    }
+
+    /// The boxes that the `nesting` does not put inside a triple box, in insertion order.
+    pub fn top_level_boxes<'a>(&'a self, nesting: &'a Nesting) -> impl Iterator<Item = &'a DiagramBox> {
+        self.boxes.iter().filter(move |b| nesting.parent(b.id()).is_none())
+    }
+
     pub fn style_sheet(&self) -> &StyleSheet {
         &self.style_sheet
     }
@@ -379,6 +526,17 @@ impl Diagram {
         for c in &neigh_connectors {
             keep.insert(c.source());
             keep.insert(c.target());
+        }
+        // A triple box needs the boxes inside it, at any depth.
+        let mut pending: Vec<BoxId> = keep.iter().copied().collect();
+        while let Some(id) = pending.pop() {
+            if let Some(t) = self.get_box(id).and_then(DiagramBox::triple_parts) {
+                for part in [t.subject(), t.object()] {
+                    if keep.insert(part) {
+                        pending.push(part);
+                    }
+                }
+            }
         }
         let boxes = self.boxes.iter().filter(|b| keep.contains(&b.id())).cloned().collect();
         Diagram {
@@ -519,6 +677,117 @@ mod tests {
                 arrow_color: Color::Black
             })
         );
+    }
+
+    /// `:alice :knows :bob` as a triple box with id 2, and an outside box 3 that points to it.
+    fn triple_diagram() -> Diagram {
+        let mut d = Diagram::new();
+        d.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, ":alice"));
+        d.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, ":bob"));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(2),
+            TripleParts::new(BoxId::new(0), ":knows", BoxId::new(1)).with_outline(TripleOutline::Cloud),
+        ));
+        d.add_box(DiagramBox::new(BoxId::new(3), Shape::Rectangle, ":belief"));
+        d.add_connector(Connector::new(BoxId::new(3), BoxId::new(2), ConnectorKind::Association).with_label("reifies"));
+        d
+    }
+
+    #[test]
+    fn a_triple_box_holds_its_subject_predicate_and_object() {
+        let d = triple_diagram();
+        let triple = d.get_box(BoxId::new(2)).unwrap();
+        assert_eq!(triple.shape(), Shape::Triple);
+        let parts = triple.triple_parts().unwrap();
+        assert_eq!(parts.subject(), BoxId::new(0));
+        assert_eq!(parts.predicate(), ":knows");
+        assert_eq!(parts.predicate_href(), None);
+        assert_eq!(parts.object(), BoxId::new(1));
+        assert_eq!(parts.outline(), TripleOutline::Cloud);
+        assert_eq!(d.get_box(BoxId::new(0)).unwrap().triple_parts(), None);
+    }
+
+    #[test]
+    fn the_subject_and_object_of_a_triple_are_nested_in_it() {
+        let d = triple_diagram();
+        let nesting = d.nesting();
+        assert_eq!(nesting.parent(BoxId::new(0)), Some(BoxId::new(2)));
+        assert_eq!(nesting.parent(BoxId::new(1)), Some(BoxId::new(2)));
+        assert_eq!(nesting.parent(BoxId::new(2)), None);
+        assert!(!nesting.is_flat(BoxId::new(2)));
+        let top: Vec<_> = d.top_level_boxes(&nesting).map(DiagramBox::id).collect();
+        assert_eq!(top, vec![BoxId::new(2), BoxId::new(3)]);
+    }
+
+    /// `:timbl` is the subject of two triple boxes, as in `:timbl :employer :CERN` and
+    /// `:timbl :award :PA`.
+    fn shared_subject_diagram() -> Diagram {
+        let mut d = Diagram::new();
+        d.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, ":timbl"));
+        d.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, ":CERN"));
+        d.add_box(DiagramBox::new(BoxId::new(2), Shape::Rectangle, ":PA"));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(3),
+            TripleParts::new(BoxId::new(0), ":employer", BoxId::new(1)),
+        ));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(4),
+            TripleParts::new(BoxId::new(0), ":award", BoxId::new(2)),
+        ));
+        d
+    }
+
+    #[test]
+    fn a_box_in_two_triples_is_nested_in_the_first_and_the_second_is_flat() {
+        let d = shared_subject_diagram();
+        let nesting = d.nesting();
+        assert_eq!(nesting.parent(BoxId::new(0)), Some(BoxId::new(3)));
+        assert_eq!(nesting.parent(BoxId::new(1)), Some(BoxId::new(3)));
+        assert_eq!(nesting.parent(BoxId::new(2)), None);
+        assert!(!nesting.is_flat(BoxId::new(3)));
+        assert!(nesting.is_flat(BoxId::new(4)));
+        let top: Vec<_> = d.top_level_boxes(&nesting).map(DiagramBox::id).collect();
+        assert_eq!(top, vec![BoxId::new(2), BoxId::new(3), BoxId::new(4)]);
+    }
+
+    #[test]
+    fn a_triple_with_the_same_subject_and_object_is_flat() {
+        let mut d = Diagram::new();
+        d.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, ":alice"));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(1),
+            TripleParts::new(BoxId::new(0), ":knows", BoxId::new(0)),
+        ));
+        let nesting = d.nesting();
+        assert!(nesting.is_flat(BoxId::new(1)));
+        assert_eq!(nesting.parent(BoxId::new(0)), None);
+    }
+
+    #[test]
+    fn a_triple_that_contains_itself_is_flat() {
+        let mut d = Diagram::new();
+        d.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, ":alice"));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(1),
+            TripleParts::new(BoxId::new(0), ":knows", BoxId::new(2)),
+        ));
+        d.add_box(DiagramBox::triple(
+            BoxId::new(2),
+            TripleParts::new(BoxId::new(1), ":says", BoxId::new(3)),
+        ));
+        d.add_box(DiagramBox::new(BoxId::new(3), Shape::Rectangle, ":bob"));
+        let nesting = d.nesting();
+        assert_eq!(nesting.parent(BoxId::new(2)), Some(BoxId::new(1)));
+        assert!(nesting.is_flat(BoxId::new(2)));
+        assert_eq!(nesting.parent(BoxId::new(3)), None);
+    }
+
+    #[test]
+    fn scoping_to_a_triple_keeps_the_boxes_inside_it() {
+        let d = triple_diagram();
+        let scoped = d.scoped_by_id(BoxId::new(3));
+        let ids: std::collections::HashSet<_> = scoped.boxes().map(DiagramBox::id).collect();
+        assert_eq!(ids, std::collections::HashSet::from([0, 1, 2, 3].map(BoxId::new)));
     }
 
     #[test]

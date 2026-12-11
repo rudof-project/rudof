@@ -4,8 +4,10 @@ use crate::rdf_core::{
     visualizer::{RDFVisualizationConfig, VisualRDFEdge, VisualRDFNode, errors::RdfVisualizerError, utils::UsageCount},
 };
 
+use crate::rdf_core::vocabs::RdfVocab;
 use rudof_viz::{
-    BoxId, Connector, ConnectorKind, Diagram, DiagramRenderer, DiagramScope, backends::plantuml::PlantUmlBackend,
+    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramRenderer, DiagramScope, Shape, TripleParts,
+    backends::plantuml::PlantUmlBackend,
 };
 use std::collections::{HashMap, HashSet};
 use std::fmt::Display;
@@ -259,11 +261,17 @@ impl VisualRDFGraph {
     /// Builds the technology-agnostic [`Diagram`] for this graph: one box per visualized node
     /// (see [`Self::show_node`]), one connector per RDF edge, and one connector per
     /// subject/predicate/object role for every triple term.
+    ///
+    /// If [`RDFVisualizationConfig::embed_triple_terms`] is set, a triple term is one
+    /// [`Shape::Triple`] box instead, unless its predicate is the subject of other triples.
     pub fn to_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
+        if self.config.embed_triple_terms() {
+            return self.to_embedded_diagram();
+        }
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
 
         for (node, node_id) in &self.nodes_map {
-            if let Some(b) = node.to_diagram_box(*node_id, self.show_node(node)) {
+            if let Some(b) = self.diagram_box(node, *node_id, self.show_node(node)) {
                 diagram.add_box(b);
             }
         }
@@ -285,6 +293,159 @@ impl VisualRDFGraph {
         }
 
         Ok(diagram)
+    }
+
+    /// The diagram with embedded triple terms. It draws only the nodes that an edge or a triple
+    /// term that is not embedded needs.
+    ///
+    /// A triple box holds the same subject and object boxes as the rest of the diagram, so every
+    /// node is drawn once, and an asserted triple term is drawn once, as the arrow of its box.
+    fn to_embedded_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
+        let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
+        let with_outgoing_triples = self.iris_with_outgoing_triples();
+        let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
+
+        let mut pending: Vec<NodeId> = self.edges.iter().flat_map(|(s, _, t)| [*s, *t]).collect();
+        let mut drawn: HashSet<NodeId> = HashSet::new();
+        let mut boxes: Vec<(NodeId, DiagramBox)> = Vec::new();
+        // The asserted triples that the arrow of a triple box draws.
+        let mut drawn_edges: HashSet<(NodeId, VisualRDFEdge, NodeId)> = HashSet::new();
+        while let Some(node_id) = pending.pop() {
+            if !drawn.insert(node_id) {
+                continue;
+            }
+            let node = ids[&node_id];
+            match node {
+                VisualRDFNode::NonAssertedTriple(subj, pred, obj) | VisualRDFNode::AssertedTriple(subj, pred, obj) => {
+                    if self.can_embed(node, &with_outgoing_triples) {
+                        let (s, o) = (self.get_node_id(subj)?, self.get_node_id(obj)?);
+                        pending.extend([s, o]);
+                        if let VisualRDFNode::AssertedTriple(..) = node {
+                            drawn_edges.insert((s, edge_of_predicate(pred), o));
+                        }
+                        boxes.push((
+                            node_id,
+                            self.triple_box(node, to_box_id(node_id), to_box_id(s), to_box_id(o)),
+                        ));
+                    } else {
+                        boxes.push((node_id, self.triple_term_box(node, node_id)));
+                        self.add_triple_term_connectors(&mut diagram, &node_id, subj, pred, obj)?;
+                        for part in [subj, pred, obj] {
+                            pending.push(self.get_node_id(part)?);
+                        }
+                    }
+                },
+                _ => {
+                    if let Some(b) = node.to_diagram_box(node_id, true) {
+                        boxes.push((node_id, b));
+                    }
+                },
+            }
+        }
+        // Backends that can only nest boxes give a shared node to the first triple box. Asserted
+        // triple terms go first, because their boxes then draw their asserted triples. The ids
+        // depend on the order of the triples in the store, so the boxes are sorted by content.
+        boxes.sort_by_cached_key(|(id, _)| {
+            let node = ids[id];
+            let rank = match node {
+                VisualRDFNode::AssertedTriple(..) => 0,
+                VisualRDFNode::NonAssertedTriple(..) => 1,
+                _ => 2,
+            };
+            (rank, format!("{node:?}"))
+        });
+        for (_, b) in boxes {
+            diagram.add_box(b);
+        }
+        for (source, edge, target) in &self.edges {
+            if drawn_edges.contains(&(*source, edge.clone(), *target)) {
+                continue;
+            }
+            diagram.add_connector(
+                Connector::new(to_box_id(*source), to_box_id(*target), ConnectorKind::Association)
+                    .with_label(edge.to_label()),
+            );
+        }
+        Ok(diagram)
+    }
+
+    /// The [`Shape::Triple`] box `id` of the triple term `node`, with the given subject and
+    /// object boxes.
+    fn triple_box(&self, node: &VisualRDFNode, id: BoxId, subj: BoxId, obj: BoxId) -> DiagramBox {
+        let (VisualRDFNode::NonAssertedTriple(_, pred, _) | VisualRDFNode::AssertedTriple(_, pred, _)) = node else {
+            return DiagramBox::new(id, Shape::Rectangle, " ");
+        };
+        let (predicate, href) = match pred.as_ref() {
+            VisualRDFNode::Predicate { label, url } => (label.clone(), url.clone()),
+            _ => (self.config.reifies_label().clone(), RdfVocab::RDF_REIFIES.to_owned()),
+        };
+        let (outline, stereotype) = match node {
+            VisualRDFNode::AssertedTriple(..) => (self.config.asserted_triple_term_outline(), "asserted_triple_term"),
+            _ => (
+                self.config.non_asserted_triple_term_outline(),
+                "non_asserted_triple_term",
+            ),
+        };
+        let parts = TripleParts::new(subj, predicate, obj)
+            .with_predicate_href(href)
+            .with_outline(outline);
+        DiagramBox::triple(id, parts).with_stereotype(stereotype)
+    }
+
+    /// The URLs of the IRIs that are the subject of an asserted triple.
+    fn iris_with_outgoing_triples(&self) -> HashSet<&str> {
+        self.usage_count
+            .iter()
+            .filter_map(|(node, count)| match node {
+                VisualRDFNode::Iri { url, .. } if count.as_subject() > 0 => Some(url.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Whether `node` is a triple term that can be one compound box: its predicate, and the
+    /// predicates of the triple terms inside it, are not the subject of other triples. Such a
+    /// predicate needs its own box, so that its triples have a source.
+    fn can_embed(&self, node: &VisualRDFNode, with_outgoing_triples: &HashSet<&str>) -> bool {
+        match node {
+            VisualRDFNode::NonAssertedTriple(subj, pred, obj) | VisualRDFNode::AssertedTriple(subj, pred, obj) => {
+                let predicate_url = match pred.as_ref() {
+                    VisualRDFNode::Predicate { url, .. } => url.as_str(),
+                    _ => RdfVocab::RDF_REIFIES,
+                };
+                !with_outgoing_triples.contains(predicate_url)
+                    && [subj, obj].iter().all(|part| match part.as_ref() {
+                        VisualRDFNode::NonAssertedTriple(..) | VisualRDFNode::AssertedTriple(..) => {
+                            self.can_embed(part, with_outgoing_triples)
+                        },
+                        _ => true,
+                    })
+            },
+            _ => false,
+        }
+    }
+
+    /// The box of `node`. A triple term gets the shape that the configuration sets.
+    fn diagram_box(&self, node: &VisualRDFNode, node_id: NodeId, show_if_predicate: bool) -> Option<DiagramBox> {
+        match node {
+            VisualRDFNode::NonAssertedTriple(..) | VisualRDFNode::AssertedTriple(..) => {
+                Some(self.triple_term_box(node, node_id))
+            },
+            _ => node.to_diagram_box(node_id, show_if_predicate),
+        }
+    }
+
+    /// The box of a triple term that is not embedded: a cloud or a rectangle, as configured.
+    fn triple_term_box(&self, node: &VisualRDFNode, node_id: NodeId) -> DiagramBox {
+        let (shape, stereotype) = match node {
+            VisualRDFNode::AssertedTriple(..) => (self.config.asserted_triple_shape(), "asserted"),
+            _ => (self.config.unasserted_triple_shape(), "non_asserted"),
+        };
+        let shape = match shape {
+            Shape::Cloud => Shape::Cloud,
+            _ => Shape::Rectangle,
+        };
+        DiagramBox::new(to_box_id(node_id), shape, " ").with_stereotype(stereotype)
     }
 
     /// Adds the three fan-out connectors (subject/predicate/object) from a triple-term box to
@@ -398,6 +559,17 @@ impl VisualRDFGraph {
             // All nodes are visualized by default
             _ => true,
         }
+    }
+}
+
+/// The edge of an asserted triple with the predicate `pred`.
+fn edge_of_predicate(pred: &VisualRDFNode) -> VisualRDFEdge {
+    match pred {
+        VisualRDFNode::Predicate { label, url } => VisualRDFEdge::Iri {
+            label: label.clone(),
+            url: url.clone(),
+        },
+        _ => VisualRDFEdge::Reifies,
     }
 }
 
@@ -570,5 +742,266 @@ mod tests {
             .find(|b| b.href() == Some("http://example.org/knows"))
             .expect("the reified :knows predicate should be visualized with a plain, unbracketed href");
         assert!(!predicate_box.title().contains('<'));
+    }
+
+    fn diagram_of(turtle: &str, config: RDFVisualizationConfig) -> Diagram {
+        let rdf = OxigraphInMemory::from_str(turtle, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        VisualRDFGraph::from_rdf(&rdf, config).unwrap().to_diagram().unwrap()
+    }
+
+    fn embedding() -> RDFVisualizationConfig {
+        RDFVisualizationConfig::default().with_embed_triple_terms(true)
+    }
+
+    fn top_level_titles(diagram: &Diagram) -> HashSet<String> {
+        let nesting = diagram.nesting();
+        diagram
+            .top_level_boxes(&nesting)
+            .filter(|b| b.triple_parts().is_none())
+            .map(|b| b.title().to_owned())
+            .collect()
+    }
+
+    fn triple_boxes(diagram: &Diagram) -> Vec<&rudof_viz::DiagramBox> {
+        diagram
+            .boxes()
+            .filter(|b| b.shape() == rudof_viz::Shape::Triple)
+            .collect()
+    }
+
+    fn title_of(diagram: &Diagram, id: BoxId) -> String {
+        diagram.get_box(id).unwrap().title().to_owned()
+    }
+
+    #[test]
+    fn triple_terms_are_not_embedded_by_default() {
+        let diagram = diagram_of(REIFIED_GRAPH, RDFVisualizationConfig::default());
+        assert!(triple_boxes(&diagram).is_empty());
+        let roles: HashSet<_> = diagram.connectors().filter_map(|c| c.label()).collect();
+        assert!(roles.is_superset(&HashSet::from(["subj", "pred", "obj"])), "{roles:?}");
+    }
+
+    #[test]
+    fn an_embedded_non_asserted_triple_term_is_a_triple_box() {
+        let diagram = diagram_of(REIFIED_GRAPH, embedding());
+        let triples = triple_boxes(&diagram);
+        assert_eq!(triples.len(), 1);
+        let triple = triples[0];
+        assert_eq!(triple.stereotype(), Some("non_asserted_triple_term"));
+        let parts = triple.triple_parts().unwrap();
+        assert_eq!(parts.outline(), rudof_viz::TripleOutline::Rectangle);
+        assert_eq!(parts.predicate(), ":knows");
+        assert_eq!(parts.predicate_href(), Some("http://example.org/knows"));
+        assert_eq!(title_of(&diagram, parts.subject()), ":alice");
+        assert_eq!(title_of(&diagram, parts.object()), ":bob");
+
+        // :alice, :bob and :knows are only drawn inside the triple box.
+        let nesting = diagram.nesting();
+        let literals = diagram
+            .top_level_boxes(&nesting)
+            .filter(|b| b.stereotype() == Some("literal"))
+            .count();
+        assert_eq!(literals, 1);
+        let titles = top_level_titles(&diagram);
+        assert!(titles.contains(":belief1"), "{titles:?}");
+        assert_eq!(titles.len(), 2, "{titles:?}");
+        let labels: Vec<_> = diagram.connectors().filter_map(|c| c.label()).collect();
+        assert!(!labels.contains(&"subj"), "{labels:?}");
+        let reifies = diagram
+            .connectors()
+            .find(|c| c.target() == triple.id())
+            .expect("the reifier points to the triple box");
+        assert_eq!(title_of(&diagram, reifies.source()), ":belief1");
+    }
+
+    /// The first example of the issue: the triple box holds the same :timbl and :CERN boxes as
+    /// the rest of the graph, and the asserted triple is the arrow inside the box.
+    const TIMBL: &str = r#"
+        prefix : <http://example.org/>
+        prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        :timbl rdfs:label "Tim Berners Lee" ;
+               :employer :CERN .
+        :r1 rdf:reifies <<( :timbl :employer :CERN )>> ; :start "1984" ; :end "1994" .
+        :r2 rdf:reifies <<( :timbl :employer :CERN )>> ; :start "1980" ; :end "1980" .
+    "#;
+
+    fn box_with_title<'a>(diagram: &'a Diagram, title: &str) -> &'a rudof_viz::DiagramBox {
+        let mut boxes = diagram.boxes().filter(|b| b.title().contains(title));
+        let found = boxes.next().unwrap_or_else(|| panic!("no box {title}"));
+        assert!(boxes.next().is_none(), "two boxes {title}");
+        found
+    }
+
+    #[test]
+    fn an_embedded_asserted_triple_term_shares_its_subject_and_object() {
+        let diagram = diagram_of(TIMBL, embedding());
+        let triples = triple_boxes(&diagram);
+        assert_eq!(triples.len(), 1, "both reifiers point to the same triple box");
+        let triple = triples[0];
+        assert_eq!(triple.stereotype(), Some("asserted_triple_term"));
+        let parts = triple.triple_parts().unwrap();
+        assert_eq!(parts.outline(), rudof_viz::TripleOutline::Rectangle);
+        let timbl = box_with_title(&diagram, ":timbl").id();
+        assert_eq!(parts.subject(), timbl);
+        assert_eq!(parts.object(), box_with_title(&diagram, ":CERN").id());
+        // The label still leaves the :timbl inside the box.
+        assert!(
+            diagram
+                .connectors()
+                .any(|c| c.source() == timbl && c.label().is_some_and(|l| l.contains("label")))
+        );
+        // The asserted :employer triple is the arrow of the box, not a second connector.
+        assert!(
+            !diagram
+                .connectors()
+                .any(|c| c.label().is_some_and(|l| l.contains(":employer"))),
+        );
+        let reifiers = diagram.connectors().filter(|c| c.target() == triple.id()).count();
+        assert_eq!(reifiers, 2);
+    }
+
+    #[test]
+    fn a_node_in_two_triple_terms_is_one_box_in_both() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :timbl :employer :CERN ; :award :PA .
+            :r1 rdf:reifies <<( :timbl :employer :CERN )>> .
+            :r2 rdf:reifies <<( :timbl :award :PA )>> .
+        "#;
+        let diagram = diagram_of(turtle, embedding());
+        let triples = triple_boxes(&diagram);
+        assert_eq!(triples.len(), 2);
+        let timbl = box_with_title(&diagram, ":timbl").id();
+        for t in &triples {
+            assert_eq!(t.triple_parts().unwrap().subject(), timbl);
+        }
+        // One box holds :timbl. A backend that can only nest boxes draws the other one flat.
+        let nesting = diagram.nesting();
+        let holder = nesting.parent(timbl).expect(":timbl is inside a box");
+        assert!(triples.iter().any(|t| t.id() == holder));
+        assert_eq!(triples.iter().filter(|t| nesting.is_flat(t.id())).count(), 1);
+        // Both asserted triples are drawn by their triple boxes, not by connectors.
+        assert!(!diagram.connectors().any(|c| {
+            c.label()
+                .is_some_and(|l| l.contains(":award") || l.contains(":employer"))
+        }));
+    }
+
+    #[test]
+    fn asserted_triple_terms_hold_the_shared_nodes_first() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :timbl rdfs:label "Tim Berners Lee" ;
+                   :employer :CERN {| :start "1984" |} .
+            << :timbl :worksWith :vint >> :since "1990" .
+            << :timbl :knows :tom >> :since "1991" .
+        "#;
+        // The order of the triples can change from one load to the next.
+        for _ in 0..10 {
+            let diagram = diagram_of(turtle, embedding());
+            let asserted = triple_boxes(&diagram)
+                .into_iter()
+                .find(|b| b.stereotype() == Some("asserted_triple_term"))
+                .unwrap();
+            let timbl = box_with_title(&diagram, ":timbl").id();
+            assert_eq!(diagram.nesting().parent(timbl), Some(asserted.id()));
+            assert!(
+                !diagram
+                    .connectors()
+                    .any(|c| c.label().is_some_and(|l| l.contains(":employer")))
+            );
+        }
+    }
+
+    #[test]
+    fn a_triple_term_whose_predicate_has_outgoing_triples_is_not_embedded() {
+        let turtle = format!("{REIFIED_GRAPH}\n:knows :since 1990 .");
+        let diagram = diagram_of(&turtle, embedding());
+        assert!(triple_boxes(&diagram).is_empty());
+        let roles: HashSet<_> = diagram.connectors().filter_map(|c| c.label()).collect();
+        assert!(roles.is_superset(&HashSet::from(["subj", "pred", "obj"])), "{roles:?}");
+    }
+
+    #[test]
+    fn nested_triple_terms_are_nested_triple_boxes() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :claim rdf:reifies <<( :alice :says <<( :bob :age 23 )>> )>> .
+        "#;
+        let diagram = diagram_of(turtle, embedding());
+        let triples = triple_boxes(&diagram);
+        assert_eq!(triples.len(), 2);
+        let outer = triples
+            .iter()
+            .find(|b| b.triple_parts().unwrap().predicate() == ":says")
+            .unwrap();
+        let inner_id = outer.triple_parts().unwrap().object();
+        let inner = diagram.get_box(inner_id).unwrap().triple_parts().unwrap();
+        assert_eq!(inner.predicate(), ":age");
+        assert_eq!(title_of(&diagram, inner.subject()), ":bob");
+        assert_eq!(diagram.nesting().parent(inner_id), Some(outer.id()));
+        assert_eq!(top_level_titles(&diagram), HashSet::from([":claim".to_owned()]));
+    }
+
+    #[test]
+    fn the_outline_and_the_line_style_of_triple_boxes_are_configurable() {
+        let config: RDFVisualizationConfig = toml::from_str(
+            r#"
+            embed_triple_terms = true
+            non_asserted_triple_term_outline = "cloud"
+            [non_asserted_triple_term_style]
+            line_style = "dotted"
+            "#,
+        )
+        .unwrap();
+        let diagram = diagram_of(REIFIED_GRAPH, config);
+        let triple = triple_boxes(&diagram)[0];
+        assert_eq!(
+            triple.triple_parts().unwrap().outline(),
+            rudof_viz::TripleOutline::Cloud
+        );
+        let rule = diagram
+            .style_sheet()
+            .rules()
+            .find(|r| r.name() == "non_asserted_triple_term")
+            .unwrap();
+        assert_eq!(rule.line_style(), Some(rudof_viz::LineStyle::Dotted));
+    }
+
+    #[test]
+    fn non_asserted_triple_terms_have_a_dashed_outline_by_default() {
+        let diagram = diagram_of(REIFIED_GRAPH, RDFVisualizationConfig::default());
+        let rule = |name: &str| {
+            diagram
+                .style_sheet()
+                .rules()
+                .find(|r| r.name() == name)
+                .and_then(|r| r.line_style())
+        };
+        assert_eq!(rule("non_asserted"), Some(rudof_viz::LineStyle::Dashed));
+        assert_eq!(rule("asserted"), Some(rudof_viz::LineStyle::Normal));
+        assert_eq!(rule("non_asserted_triple_term"), Some(rudof_viz::LineStyle::Dashed));
+        assert_eq!(rule("asserted_triple_term"), Some(rudof_viz::LineStyle::Normal));
+    }
+
+    #[test]
+    fn as_plantuml_draws_an_embedded_triple_term_as_a_container() {
+        let rdf = OxigraphInMemory::from_str(REIFIED_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let graph = VisualRDFGraph::from_rdf(&rdf, embedding()).unwrap();
+        let mut out = Vec::new();
+        graph
+            .as_plantuml(&mut out, &DiagramScope::all(), &rudof_viz::VizConfig::default())
+            .unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(
+            text.contains("rectangle \" \" <<non_asserted_triple_term>> as"),
+            "{text}"
+        );
+        assert!(text.contains("LineStyle 5-5"), "{text}");
+        assert!(text.contains(" -> "), "{text}");
     }
 }

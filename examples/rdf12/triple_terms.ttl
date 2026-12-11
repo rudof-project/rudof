@@ -1,0 +1,6 @@
+prefix : <http://example.org/>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+:timbl rdfs:label "Tim Berners Lee" ;
+       :employer :CERN {| :start "1984" ; :end "1994" |} .
+<< :timbl :worksWith :vint >> :since "1990" .

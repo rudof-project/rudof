@@ -1,4 +1,4 @@
-use crate::style::Color;
+use crate::style::{Color, LineStyle};
 
 /// A named style rule (e.g. for a PlantUML `<<stereotype>>`), with every attribute optional so
 /// backends can fall back to their own defaults for whatever is left unset.
@@ -9,6 +9,7 @@ pub struct StyleRule {
     line_thickness: Option<u32>,
     line_color: Option<Color>,
     round_corner: Option<u32>,
+    line_style: Option<LineStyle>,
 }
 
 impl StyleRule {
@@ -19,6 +20,7 @@ impl StyleRule {
             line_thickness: None,
             line_color: None,
             round_corner: None,
+            line_style: None,
         }
     }
 
@@ -46,6 +48,13 @@ impl StyleRule {
         self
     }
 
+    /// Sets the style of the outline, for example dashed.
+    #[must_use]
+    pub fn with_line_style(mut self, style: LineStyle) -> Self {
+        self.line_style = Some(style);
+        self
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -64,6 +73,10 @@ impl StyleRule {
 
     pub fn round_corner(&self) -> Option<u32> {
         self.round_corner
+    }
+
+    pub fn line_style(&self) -> Option<LineStyle> {
+        self.line_style
     }
 }
 
@@ -110,7 +123,8 @@ mod tests {
                 .with_background_color(Color::White)
                 .with_line_color(Color::Blue)
                 .with_line_thickness(1)
-                .with_round_corner(25),
+                .with_round_corner(25)
+                .with_line_style(LineStyle::Dashed),
         );
         assert!(!sheet.is_empty());
         let rule = sheet.rules().next().unwrap();
@@ -119,5 +133,6 @@ mod tests {
         assert_eq!(rule.line_color(), Some(Color::Blue));
         assert_eq!(rule.line_thickness(), Some(1));
         assert_eq!(rule.round_corner(), Some(25));
+        assert_eq!(rule.line_style(), Some(LineStyle::Dashed));
     }
 }

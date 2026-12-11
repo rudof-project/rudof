@@ -99,8 +99,8 @@ struct D3Options<'a> {
 
 const STYLE: &str = r#"svg { display: block; }
 svg text { font: 12px Helvetica, Arial, sans-serif; }
-.node { cursor: grab; }
-.node:active { cursor: grabbing; }
+.node, .group { cursor: grab; }
+.node:active, .group:active { cursor: grabbing; }
 .node a text { fill: #0645ad; text-decoration: underline; }
 .edge-label, .edge-decoration { font-size: 11px; paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round; }"#;
 
@@ -127,24 +127,33 @@ const zoom = d3.zoom().scaleExtent([0.05, 8]).on("zoom", event => root.attr("tra
 svg.call(zoom).on("dblclick.zoom", null);
 
 (async function () {
-  const nodes = diagram.nodes.map(n => Object.assign({}, n, nodeSize(n)));
-  const byId = new Map(nodes.map(n => [n.id, n]));
+  const all = diagram.nodes.map(n => Object.assign({}, n, nodeSize(n)));
+  const byId = new Map(all.map(n => [n.id, n]));
+  const info = groupInfo(all);
+  // The simulation moves the boxes. A triple box follows the boxes inside it.
+  const nodes = all.filter(n => !isGroup(n));
+  const groups = info.groups.map(id => byId.get(id));
   const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
   assignBends(links);
-  const placed = await placeWithGraphviz(nodes, links);
-  const start = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
+  const placed = await placeWithGraphviz(all, links);
+  const start = placed ? placed.positions : layeredLayout(nodes, leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+  // From the innermost triple box to the outermost one, so a box fits around the boxes inside it.
+  function fitGroups() {
+    groups.forEach(g => Object.assign(g, enclose(info.members.get(g.id).map(id => byId.get(id)))));
+  }
   nodes.forEach(n => {
     const p = start.get(n.id);
     Object.assign(n, { x: p.x, y: p.y, startX: p.x, startY: p.y, home: placed ? { x: p.x, y: p.y } : null });
   });
   if (placed) { links.forEach(l => { l.route = placed.routes.get(l.id) || null; }); }
+  fitGroups();
 
   // The point where the line from the center of `n` toward (px, py) leaves its box.
   function boundary(n, px, py) {
     const dx = px - n.x, dy = py - n.y;
     if (dx === 0 && dy === 0) { return { x: n.x, y: n.y }; }
     let t;
-    if (n.shape === "cloud") {
+    if (n.shape === "cloud" || (isGroup(n) && n.outline === "cloud")) {
       const a = n.width / 2, b = n.height / 2;
       t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
     } else {
@@ -153,6 +162,7 @@ svg.call(zoom).on("dblclick.zoom", null);
     return { x: n.x + dx * t, y: n.y + dy * t };
   }
   function atHome(n) {
+    if (isGroup(n)) { return info.leaves(n.id).every(id => atHome(byId.get(id))); }
     return n.home !== null && Math.abs(n.x - n.home.x) < 1 && Math.abs(n.y - n.home.y) < 1;
   }
   function selfLoop(l, s) {
@@ -208,6 +218,15 @@ svg.call(zoom).on("dblclick.zoom", null);
     return { x: p.x + offset, y: p.y - offset };
   }
 
+  const groupLayer = root.append("g").attr("class", "groups");
+  // The outermost triple boxes first, so the inner ones are drawn on top of them. The fill is
+  // translucent, so two triple boxes that share a box show where they overlap.
+  const group = groupLayer.selectAll("g").data(groups.slice().reverse()).join("g").attr("class", "group");
+  group.append("title").text(d => d.label);
+  group.append("rect").attr("rx", d => d.outline === "cloud" ? 24 : 10)
+    .attr("fill", d => d.fill).attr("fill-opacity", 0.6)
+    .attr("stroke", d => d.stroke).attr("stroke-width", d => d.strokeWidth)
+    .attr("stroke-dasharray", d => dashArray(d.lineStyle));
   const edgeLayer = root.append("g").attr("class", "edges");
   const nodeLayer = root.append("g").attr("class", "nodes");
   const edge = edgeLayer.selectAll("g").data(links).join("g").attr("class", "edge");
@@ -232,7 +251,8 @@ svg.call(zoom).on("dblclick.zoom", null);
       ? g.append("ellipse").attr("rx", d.width / 2).attr("ry", d.height / 2)
       : g.append("rect").attr("x", -d.width / 2).attr("y", -d.height / 2).attr("width", d.width).attr("height", d.height)
         .attr("rx", d.shape === "class" ? 0 : 4);
-    shape.attr("fill", d.fill).attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth);
+    shape.attr("fill", d.fill).attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth)
+      .attr("stroke-dasharray", dashArray(d.lineStyle));
     if (d.shape !== "class") {
       g.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").text(d.label);
       return;
@@ -251,16 +271,36 @@ svg.call(zoom).on("dblclick.zoom", null);
     });
   });
 
+  // Pushes the boxes that are not inside a triple box out of it.
+  function groupForce(alpha) {
+    fitGroups();
+    groups.forEach(g => {
+      const inside = new Set(info.leaves(g.id));
+      nodes.forEach(n => {
+        if (inside.has(n.id)) { return; }
+        const dx = n.x - g.x, dy = n.y - g.y;
+        const ox = (g.width + n.width) / 2 + options.spacing / 2 - Math.abs(dx);
+        const oy = (g.height + n.height) / 2 + options.spacing / 2 - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) { return; }
+        if (ox < oy) { n.vx += (dx < 0 ? -1 : 1) * ox * alpha; } else { n.vy += (dy < 0 ? -1 : 1) * oy * alpha; }
+      });
+    });
+  }
   const simulation = d3.forceSimulation(nodes)
-    .force("collide", d3.forceCollide().radius(d => Math.hypot(d.width, d.height) / 2 + options.spacing / 4));
+    .force("collide", d3.forceCollide().radius(d => Math.hypot(d.width, d.height) / 2 + options.spacing / 4))
+    .force("groups", groupForce);
   if (placed) {
     // Boxes make room for a dragged box, then go back to their Graphviz position.
     simulation.force("x", d3.forceX(d => d.home.x).strength(0.2)).force("y", d3.forceY(d => d.home.y).strength(0.2));
   } else {
     simulation
-      .force("link", d3.forceLink(links.filter(l => l.source !== l.target).map(l => ({ source: l.source, target: l.target })))
+      .force("link", d3.forceLink(leafEdges(links, info).filter(l => l.source !== l.target)
+        .map(l => ({ source: l.source, target: l.target, inner: info.together(l.source, l.target) })))
         .id(d => d.id)
-        .distance(l => (Math.hypot(l.source.width, l.source.height) + Math.hypot(l.target.width, l.target.height)) / 2 + 2 * options.spacing))
+        // The subject and the object of a triple box stay close.
+        .distance(l => (Math.hypot(l.source.width, l.source.height) + Math.hypot(l.target.width, l.target.height)) / 2
+          + (l.inner ? options.spacing : 2 * options.spacing))
+        .strength(l => l.inner ? 1 : 0.5))
       .force("charge", d3.forceManyBody().strength(-800))
       .force("x", d3.forceX(d => d.startX).strength(0.05))
       .force("y", d3.forceY(d => d.startY).strength(0.05));
@@ -268,6 +308,9 @@ svg.call(zoom).on("dblclick.zoom", null);
   simulation.stop();
 
   function ticked() {
+    fitGroups();
+    group.select("rect").attr("x", d => d.x - d.width / 2).attr("y", d => d.y - d.height / 2)
+      .attr("width", d => d.width).attr("height", d => d.height);
     node.attr("transform", d => `translate(${d.x},${d.y})`);
     edge.each(function (l) {
       const geo = geometry(l);
@@ -303,6 +346,28 @@ svg.call(zoom).on("dblclick.zoom", null);
         d.y = event.y;
         ticked();
       }
+    })
+    .on("end", event => {
+      if (options.physics && !event.active) { simulation.alphaTarget(0); }
+    }));
+
+  // Dragging a triple box moves every box inside it.
+  group.call(d3.drag()
+    .on("start", (event, g) => {
+      if (options.physics && !event.active) { simulation.alphaTarget(0.3).restart(); }
+      info.leaves(g.id).forEach(id => { const n = byId.get(id); n.fx = n.x; n.fy = n.y; });
+    })
+    .on("drag", (event, g) => {
+      info.leaves(g.id).forEach(id => {
+        const n = byId.get(id);
+        n.fx += event.dx;
+        n.fy += event.dy;
+        if (!options.physics) {
+          n.x = n.fx;
+          n.y = n.fy;
+        }
+      });
+      if (!options.physics) { ticked(); }
     })
     .on("end", event => {
       if (options.physics && !event.active) { simulation.alphaTarget(0); }

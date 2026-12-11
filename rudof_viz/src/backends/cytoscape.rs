@@ -82,6 +82,7 @@ impl DiagramRenderer for CytoscapeBackend {
 // With a Graphviz layout, a connector follows its Graphviz route while both of its boxes stay
 // where Graphviz put them. Cytoscape.js keeps the bends relative to the boxes.
 const SCRIPT: &str = r##"function nodeText(n) {
+  if (isGroup(n)) { return ""; }
   return [n.label].concat(n.compartments.map(c => c.text)).join("\n");
 }
 function cytoscapeLineStyle(lineStyle) {
@@ -110,8 +111,13 @@ const freeStyle = {
   const byId = new Map(nodes.map(n => [n.id, n]));
   const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
   assignBends(links);
+  // A triple box is a node behind its members. The page fits it around them, and moves them with it.
+  // Compound nodes cannot overlap, and two triple boxes overlap when they share a box.
+  const info = groupInfo(nodes);
   const placed = await placeWithGraphviz(nodes, links);
-  const start = placed ? placed.positions : layeredLayout(diagram.nodes, diagram.edges, options.direction, options.spacing * 1.5);
+  const start = placed
+    ? placed.positions
+    : layeredLayout(nodes.filter(n => !isGroup(n)), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
 
   // The style of an edge that follows its Graphviz route: its bends relative to the centers of
   // its boxes, and its ends on the borders of the boxes.
@@ -119,6 +125,7 @@ const freeStyle = {
     const route = placed && placed.routes.get(l.id);
     if (!route || l.source === l.target) { return null; }
     const s = start.get(l.source), t = start.get(l.target);
+    if (!s || !t) { return null; }
     const curved = options.edges === "curved" || options.edges === "spline";
     // A curve of one piece has no bends, so it bends at its middle. Cytoscape.js hides the label
     // of a round segment without a turn, so the bends on the straight line go.
@@ -143,22 +150,28 @@ const freeStyle = {
     const n = byId.get(id);
     return Math.max(n.width, n.height) / 2 + 30;
   }
-  const elements = nodes.map(n => ({
-    group: "nodes",
-    grabbable: true,
-    classes: n.shape,
-    position: Object.assign({}, start.get(n.id)),
-    data: {
+  const elements = nodes.map(n => {
+    const data = {
       id: n.id, text: nodeText(n), href: n.href, fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth,
-      width: n.width, height: n.height, home: placed ? start.get(n.id) : null
-    }
-  })).concat(links.map(l => ({
+      borderStyle: cytoscapeLineStyle(n.lineStyle), width: n.width, height: n.height,
+      home: placed && !isGroup(n) ? start.get(n.id) : null
+    };
+    const element = { group: "nodes", grabbable: true, classes: isGroup(n) ? "triple " + n.outline : n.shape, data: data };
+    element.position = Object.assign({ x: 0, y: 0 }, start.get(n.id));
+    return element;
+  }).concat(links.map(l => ({
     group: "edges",
     classes: l.kind,
     data: {
       id: l.id, source: l.source, target: l.target, label: l.label || "", decoration: l.decoration || "", href: l.href,
       color: l.color, textColor: l.textColor, lineStyle: cytoscapeLineStyle(l.lineStyle), width: lineWidth(l.lineStyle),
       loopSize: loopSize(l.source), bend: l.bend
+    }
+  }))).concat(placed ? [] : leafEdges(links, info).filter(l => l.source !== l.target).map(l => ({
+    // The force layout places boxes only, so these hidden edges pull the boxes inside triple boxes.
+    group: "edges", classes: "proxy", data: {
+      id: "proxy-" + l.id, source: l.source, target: l.target, label: "", decoration: "", color: "white",
+      textColor: "white", lineStyle: "solid", width: 1, loopSize: 0, bend: 0
     }
   })));
 
@@ -177,6 +190,7 @@ const freeStyle = {
           "background-color": "data(fill)",
           "border-color": "data(stroke)",
           "border-width": "data(strokeWidth)",
+          "border-style": "data(borderStyle)",
           "label": "data(text)",
           "text-wrap": "wrap",
           "text-valign": "center",
@@ -189,6 +203,12 @@ const freeStyle = {
       },
       { selector: "node.class", style: { "shape": "rectangle", "text-justification": "left" } },
       { selector: "node.cloud", style: { "shape": "ellipse" } },
+      // Triple boxes are behind the edges, and the edges are behind the other boxes.
+      { selector: "node, edge", style: { "z-index-compare": "manual", "z-index": 3 } },
+      { selector: "edge", style: { "z-index": 2 } },
+      { selector: "node.triple", style: { "shape": "round-rectangle", "label": "", "background-opacity": 0.6, "z-index": 1 } },
+      { selector: "node.triple.cloud", style: { "corner-radius": 24 } },
+      { selector: "edge.proxy", style: { "opacity": 0, "events": "no" } },
       { selector: "node:selected", style: { "border-color": "#0645ad", "border-width": 3 } },
       {
         selector: "edge",
@@ -212,9 +232,26 @@ const freeStyle = {
       { selector: "edge.generalization", style: { "target-arrow-fill": "hollow" } },
       { selector: "edge:loop", style: { "curve-style": "bezier", "control-point-step-size": "data(loopSize)", "loop-direction": "-45deg", "loop-sweep": "-60deg" } }
     ],
-    layout: placed || nodes.length === 0
-      ? { name: "preset", fit: true, padding: 30 }
-      : {
+    layout: { name: "preset", fit: false }
+  });
+  const leafNodes = cy.nodes().not(".triple");
+  // Fits the triple boxes around their members, from the innermost to the outermost.
+  let fitting = false;
+  function fitGroups() {
+    fitting = true;
+    const boxes = new Map();
+    const box = n => boxes.get(n.id()) || Object.assign({ width: n.data("width"), height: n.data("height") }, n.position());
+    info.groups.forEach(id => {
+      const g = cy.getElementById(id);
+      const b = enclose(info.members.get(id).map(m => box(cy.getElementById(m))));
+      boxes.set(id, b);
+      g.data({ width: b.width, height: b.height });
+      g.position({ x: b.x, y: b.y });
+    });
+    fitting = false;
+  }
+  if (!placed && leafNodes.length > 0) {
+    leafNodes.union(leafNodes.edgesWith(leafNodes)).layout({
         name: "cose",
         animate: false,
         randomize: false,
@@ -226,8 +263,11 @@ const freeStyle = {
         nodeRepulsion: () => 125 * options.spacing * options.spacing,
         nodeOverlap: options.spacing,
         componentSpacing: 2 * options.spacing
-      }
-  });
+    }).run();
+  }
+  fitGroups();
+  cy.fit(undefined, 30);
+  cy.remove("edge.proxy");
   // A connector keeps its Graphviz route while both of its boxes are where Graphviz put them.
   function atHome(node) {
     const home = node.data("home"), p = node.position();
@@ -238,8 +278,30 @@ const freeStyle = {
     if (!style) { return; }
     if (atHome(edge.source()) && atHome(edge.target())) { edge.style(style); } else { edge.removeStyle(); }
   }
+  // A triple box is at home while the boxes inside it are.
+  cy.nodes(".triple").forEach(n => n.data("home", placed ? Object.assign({}, n.position()) : null));
   cy.edges().forEach(restyle);
-  cy.on("position", "node", event => event.target.connectedEdges().forEach(restyle));
+  // Dragging a triple box moves every box inside it.
+  let last = null;
+  cy.on("grab", "node.triple", event => { last = Object.assign({}, event.target.position()); });
+  cy.on("drag", "node.triple", event => {
+    if (fitting || !last) { return; }
+    const p = event.target.position(), dx = p.x - last.x, dy = p.y - last.y;
+    last = Object.assign({}, p);
+    info.leaves(event.target.id()).forEach(id => {
+      const n = cy.getElementById(id), q = n.position();
+      n.position({ x: q.x + dx, y: q.y + dy });
+    });
+  });
+  cy.on("free", "node.triple", () => { last = null; });
+  // A box that moves refits the triple boxes around it.
+  cy.on("position", "node", event => {
+    if (fitting) { return; }
+    const n = event.target;
+    if (!n.hasClass("triple")) { fitGroups(); }
+    const moved = [n.id()].concat(info.containers(n.id()));
+    moved.forEach(id => cy.getElementById(id).connectedEdges().forEach(restyle));
+  });
   cy.on("dbltap", "node, edge", event => openLink(event.target.data("href")));
 })().catch(error => console.error("rudof: could not draw the diagram", error));"##;
 
