@@ -16,33 +16,12 @@ shex_ast.workspace = true
 shex_validation.workspace = true
 rudof_rdf = { workspace = true, features = ["sparql"] }
 rudof_iri.workspace = true
-serde.workspace = true
-toml.workspace = true
-walkdir.workspace = true
 anyhow.workspace = true
-# `default-features = false` drops `zip`'s `zstd` feature only: its compiled
-# zstd symbols clash at link time with the ones bundled in `lbug` (now a
-# transitive dependency via rudof_lib, a dev-dependency here). The corpus
-# archive this crate reads doesn't use zstd compression, so every other
-# default codec (deflate/bzip2/lzma/xz/aes) stays enabled. Declared directly
-# rather than via `zip.workspace = true`: Cargo won't let a member override
-# `default-features` on an inherited workspace dependency.
-zip = { version = "2", default-features = false, features = [
-    "aes-crypto",
-    "bzip2",
-    "deflate64",
-    "deflate",
-    "lzma",
-    "time",
-    "xz",
-] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-criterion.workspace = true
-# Without default features, `cargo bench -p bench-shex` does not build lbug, which needs
-# OpenSSL at link time. A workspace build still enables them through other members, so the
-# zstd note above stays true.
-rudof_lib = { path = "../../rudof_lib", default-features = false }
+# The CodSpeed layer over Criterion. Outside CodSpeed it runs as plain Criterion. Declared
+# directly because a member cannot rename the package of a workspace dependency.
+criterion = { package = "codspeed-criterion-compat", version = "6.1", features = ["html_reports"] }
 
 [[bench]]
 name = "parse"
@@ -58,16 +37,4 @@ harness = false
 
 [[bench]]
 name = "validate"
-harness = false
-
-[[bench]]
-name = "end_to_end"
-harness = false
-
-[[bench]]
-name = "validate_precompiled"
-harness = false
-
-[[bench]]
-name = "scaling"
 harness = false
