@@ -44,6 +44,10 @@ pub struct RDFVisualizationConfig {
     /// A triple term whose predicate is the subject of other triples keeps the separate boxes.
     #[serde(rename = "embed_triple_terms", default)]
     pub(crate) embed_triple_terms: bool,
+    /// Draws a reifier as the box of the triple term that it reifies, if it reifies only that
+    /// triple term, is its only reifier, and is the subject or object of other triples.
+    #[serde(rename = "merge_reifiers", default)]
+    pub(crate) merge_reifiers: bool,
     /// Style of the box of an embedded asserted triple term.
     #[serde(
         rename = "asserted_triple_term_style",
@@ -234,6 +238,7 @@ impl RDFVisualizationConfig {
             reifier_style: Self::default_reifier_style(),
 
             embed_triple_terms: false,
+            merge_reifiers: false,
             asserted_triple_term_style: Self::default_asserted_triple_term_style(),
             non_asserted_triple_term_style: Self::default_non_asserted_triple_term_style(),
             asserted_triple_term_outline: TripleOutline::default(),
@@ -303,6 +308,13 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_embed_triple_terms(mut self, embed: bool) -> Self {
         self.embed_triple_terms = embed;
+        self
+    }
+
+    /// Draws a reifier with other triples as the box of the triple term that it reifies
+    #[must_use]
+    pub fn with_merge_reifiers(mut self, merge: bool) -> Self {
+        self.merge_reifiers = merge;
         self
     }
 
@@ -453,6 +465,11 @@ impl RDFVisualizationConfig {
     /// Whether triple terms are drawn as compound boxes
     pub fn embed_triple_terms(&self) -> bool {
         self.embed_triple_terms
+    }
+
+    /// Whether a reifier with other triples is drawn as the box of the triple term it reifies
+    pub fn merge_reifiers(&self) -> bool {
+        self.merge_reifiers
     }
 
     /// Gets the style of the box of an embedded asserted triple term

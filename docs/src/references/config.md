@@ -174,6 +174,7 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `unasserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"cloud"` | Shape of the node of a non-asserted triple term that is not embedded. |
 | `asserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"rectangle"` | Shape of the node of an asserted triple term that is not embedded. |
 | `embed_triple_terms` | boolean | `false` | Draws each triple term as one box that contains its subject, an arrow with its predicate, and its object. See [Embedded triple terms](#embedded-triple-terms). |
+| `merge_reifiers` | boolean | `false` | Draws a reifier as the box or node of the triple term that it reifies. See [Merged reifiers](#merged-reifiers). |
 | `asserted_triple_term_style` | [node style](#node-style-fields) | blue outline, light blue fill, rounded | Style of the box of an embedded asserted triple term. |
 | `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
 | `asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded asserted triple term. |
@@ -204,6 +205,27 @@ line_thickness = 2
 background_color = "white"
 round_corner = 0
 line_style = "dotted"
+```
+
+#### Merged reifiers
+
+A reifier is a node with an `rdf:reifies` arrow to a triple term. The annotation syntax `{| ... |}` creates one. By default, rudof draws the reifier as its own node, with an arrow to the triple term.
+
+If you set `merge_reifiers = true`, rudof draws the reifier as the triple term. The arrows that start or end at the reifier start or end at the triple term instead. rudof does not draw the reifier node or its `rdf:reifies` arrow. This works with and without `embed_triple_terms`.
+
+rudof merges a reifier only if all these conditions are true:
+
+- The reifier reifies one triple term only.
+- The triple term has no other reifier.
+- The reifier is the subject or the object of other triples.
+- The reifier is not inside a triple term.
+
+Otherwise, rudof draws the reifier as its own node. In this way, a triple term never stands for two reifiers, and no triple is lost.
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+merge_reifiers = true
 ```
 
 #### Node-style fields

@@ -269,14 +269,18 @@ impl VisualRDFGraph {
             return self.to_embedded_diagram();
         }
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
+        let merged = self.merged_reifiers();
 
         for (node, node_id) in &self.nodes_map {
+            if merged.contains_key(node_id) {
+                continue;
+            }
             if let Some(b) = self.diagram_box(node, *node_id, self.show_node(node)) {
                 diagram.add_box(b);
             }
         }
 
-        for (source, edge, target) in &self.edges {
+        for (source, edge, target) in &self.visible_edges(&merged) {
             diagram.add_connector(
                 Connector::new(to_box_id(*source), to_box_id(*target), ConnectorKind::Association)
                     .with_label(edge.to_label()),
@@ -304,8 +308,9 @@ impl VisualRDFGraph {
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
         let with_outgoing_triples = self.iris_with_outgoing_triples();
         let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
+        let edges = self.visible_edges(&self.merged_reifiers());
 
-        let mut pending: Vec<NodeId> = self.edges.iter().flat_map(|(s, _, t)| [*s, *t]).collect();
+        let mut pending: Vec<NodeId> = edges.iter().flat_map(|(s, _, t)| [*s, *t]).collect();
         let mut drawn: HashSet<NodeId> = HashSet::new();
         let mut boxes: Vec<(NodeId, DiagramBox)> = Vec::new();
         // The asserted triples that the arrow of a triple box draws.
@@ -357,7 +362,7 @@ impl VisualRDFGraph {
         for (_, b) in boxes {
             diagram.add_box(b);
         }
-        for (source, edge, target) in &self.edges {
+        for (source, edge, target) in &edges {
             if drawn_edges.contains(&(*source, edge.clone(), *target)) {
                 continue;
             }
@@ -367,6 +372,61 @@ impl VisualRDFGraph {
             );
         }
         Ok(diagram)
+    }
+
+    /// The reifiers that [`RDFVisualizationConfig::merge_reifiers`] draws as the box of the triple
+    /// term that they reify, mapped to that triple term. A reifier is merged if it reifies only
+    /// that triple term, is its only reifier, has other triples and is not inside a triple term.
+    /// Otherwise the box would stand for more than one node, or lose some of its triples.
+    fn merged_reifiers(&self) -> HashMap<NodeId, NodeId> {
+        if !self.config.merge_reifiers() {
+            return HashMap::new();
+        }
+        let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
+        let is_triple_term = |id: &NodeId| {
+            matches!(
+                ids.get(id),
+                Some(VisualRDFNode::NonAssertedTriple(..) | VisualRDFNode::AssertedTriple(..))
+            )
+        };
+
+        let mut reified: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
+        let mut reifiers: HashMap<NodeId, usize> = HashMap::new();
+        let mut triples: HashMap<NodeId, usize> = HashMap::new();
+        for (source, edge, target) in &self.edges {
+            if *edge == VisualRDFEdge::Reifies {
+                reified.entry(*source).or_default().push(*target);
+                *reifiers.entry(*target).or_default() += 1;
+            } else {
+                *triples.entry(*source).or_default() += 1;
+                *triples.entry(*target).or_default() += 1;
+            }
+        }
+
+        reified
+            .into_iter()
+            .filter_map(|(reifier, targets)| match targets.as_slice() {
+                [triple_term] if is_triple_term(triple_term) => Some((reifier, *triple_term)),
+                _ => None,
+            })
+            .filter(|(reifier, triple_term)| {
+                reifiers[triple_term] == 1
+                    && triples.contains_key(reifier)
+                    && !is_triple_term(reifier)
+                    && !self.usage_count.get(ids[reifier]).is_some_and(UsageCount::in_triple)
+            })
+            .collect()
+    }
+
+    /// The edges to draw, with each merged reifier replaced by its triple term, and without the
+    /// `rdf:reifies` edges of the merged reifiers.
+    fn visible_edges(&self, merged: &HashMap<NodeId, NodeId>) -> HashSet<(NodeId, VisualRDFEdge, NodeId)> {
+        let swap = |id: &NodeId| *merged.get(id).unwrap_or(id);
+        self.edges
+            .iter()
+            .filter(|(source, edge, _)| !(*edge == VisualRDFEdge::Reifies && merged.contains_key(source)))
+            .map(|(source, edge, target)| (swap(source), edge.clone(), swap(target)))
+            .collect()
     }
 
     /// The [`Shape::Triple`] box `id` of the triple term `node`, with the given subject and
@@ -1003,5 +1063,108 @@ mod tests {
         );
         assert!(text.contains("LineStyle 5-5"), "{text}");
         assert!(text.contains(" -> "), "{text}");
+    }
+
+    fn merging(embed: bool) -> RDFVisualizationConfig {
+        RDFVisualizationConfig::default()
+            .with_embed_triple_terms(embed)
+            .with_merge_reifiers(true)
+    }
+
+    fn titles(diagram: &Diagram) -> HashSet<String> {
+        diagram.boxes().map(|b| b.title().to_owned()).collect()
+    }
+
+    fn connector_labelled<'a>(diagram: &'a Diagram, label: &str) -> &'a rudof_viz::Connector {
+        diagram
+            .connectors()
+            .find(|c| c.label().is_some_and(|l| l.contains(label)))
+            .unwrap_or_else(|| panic!("no connector {label}"))
+    }
+
+    #[test]
+    fn reifiers_are_not_merged_by_default() {
+        let diagram = diagram_of(REIFIED_GRAPH, embedding());
+        assert!(titles(&diagram).contains(":belief1"));
+    }
+
+    #[test]
+    fn a_merged_reifier_is_drawn_as_its_triple_box() {
+        let diagram = diagram_of(REIFIED_GRAPH, merging(true));
+        assert!(!titles(&diagram).contains(":belief1"), "{:?}", titles(&diagram));
+        let triple = triple_boxes(&diagram)[0].id();
+        assert_eq!(connector_labelled(&diagram, ":since").source(), triple);
+        // The rdf:reifies arrow goes with the reifier.
+        assert!(!diagram.connectors().any(|c| c.target() == triple));
+    }
+
+    #[test]
+    fn the_incoming_triples_of_a_merged_reifier_point_to_its_triple_box() {
+        let turtle = format!("{REIFIED_GRAPH}\n:doc :mentions :belief1 .");
+        let diagram = diagram_of(&turtle, merging(true));
+        let triple = triple_boxes(&diagram)[0].id();
+        assert_eq!(connector_labelled(&diagram, ":mentions").target(), triple);
+    }
+
+    #[test]
+    fn a_reifier_is_merged_into_a_triple_term_that_is_not_embedded() {
+        let diagram = diagram_of(REIFIED_GRAPH, merging(false));
+        assert!(!titles(&diagram).contains(":belief1"));
+        let source = connector_labelled(&diagram, ":since").source();
+        let triple_term = diagram.get_box(source).unwrap();
+        assert_eq!(triple_term.stereotype(), Some("non_asserted"));
+        // The triple term keeps its arrows to its subject, predicate and object.
+        assert!(
+            diagram
+                .connectors()
+                .any(|c| c.source() == source && c.label() == Some("subj"))
+        );
+    }
+
+    #[test]
+    fn a_reifier_with_no_other_triples_is_not_merged() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :belief1 rdf:reifies <<( :alice :knows :bob )>> .
+        "#;
+        let diagram = diagram_of(turtle, merging(true));
+        assert!(titles(&diagram).contains(":belief1"));
+    }
+
+    #[test]
+    fn the_reifiers_of_a_triple_term_with_two_reifiers_are_not_merged() {
+        let diagram = diagram_of(TIMBL, merging(true));
+        let titles = titles(&diagram);
+        assert!(titles.contains(":r1") && titles.contains(":r2"), "{titles:?}");
+    }
+
+    #[test]
+    fn a_reifier_of_two_triple_terms_is_not_merged() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :r rdf:reifies <<( :alice :knows :bob )>>, <<( :bob :knows :alice )>> ; :since 2020 .
+        "#;
+        let diagram = diagram_of(turtle, merging(true));
+        assert!(titles(&diagram).contains(":r"));
+    }
+
+    #[test]
+    fn a_reifier_inside_a_triple_term_is_not_merged() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :r rdf:reifies <<( :alice :knows :bob )>> ; :since 2020 .
+            :s rdf:reifies <<( :carol :doubts :r )>> .
+        "#;
+        let diagram = diagram_of(turtle, merging(true));
+        assert!(titles(&diagram).contains(":r"));
+    }
+
+    #[test]
+    fn merge_reifiers_is_read_from_the_configuration() {
+        let config: RDFVisualizationConfig = toml::from_str("merge_reifiers = true").unwrap();
+        assert!(config.merge_reifiers());
     }
 }
