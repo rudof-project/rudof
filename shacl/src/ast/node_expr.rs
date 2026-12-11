@@ -1,4 +1,4 @@
-use prefixmap::IriRef;
+use prefixmap::{IriRef, PrefixMap};
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
@@ -80,6 +80,18 @@ pub enum ASTNodeExpr {
         node: Box<ASTNodeExpr>,
         shape: Box<ASTNodeExpr>,
     },
+
+    // SHACL-SPARQL expressions
+    /// `sh:select`: the bindings of the only variable a SPARQL SELECT query projects.
+    Select {
+        query: String,
+        prefixes: PrefixMap,
+    },
+    /// `sh:sparqlExpr`: the value of a SPARQL expression.
+    SparqlExpr {
+        expr: String,
+        prefixes: PrefixMap,
+    },
 }
 
 impl Display for ASTNodeExpr {
@@ -146,6 +158,8 @@ impl Display for ASTNodeExpr {
             ASTNodeExpr::InstancesOf(i) => write!(f, "instancesOf({i})"),
             ASTNodeExpr::NodesMatching(n) => write!(f, "nodesMatching({n})"),
             ASTNodeExpr::ConformsToShape { node, shape } => write!(f, "conformsToShape({node}, {shape})"),
+            ASTNodeExpr::Select { query, .. } => write!(f, "select({query})"),
+            ASTNodeExpr::SparqlExpr { expr, .. } => write!(f, "sparqlExpr({expr})"),
         }
     }
 }

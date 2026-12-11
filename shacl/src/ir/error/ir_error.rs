@@ -36,6 +36,11 @@ pub enum IRError {
     )]
     InvalidReifierShapePath { shape: Box<Object>, path: Box<SHACLPath> },
 
+    #[error(
+        "The property shape {shape} has sh:values or sh:defaultValue, so its path must be a predicate path, but got: {path}"
+    )]
+    ValuesNeedPredicatePath { shape: Box<Object>, path: Box<SHACLPath> },
+
     #[error(transparent)]
     RdfRegexError(#[from] Box<RDFRegexError>),
 

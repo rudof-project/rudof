@@ -26,4 +26,19 @@ pub enum NodeExprEvalError {
 
     #[error("{0} depends on itself through sh:deactivated")]
     CyclicNodesMatching(String),
+
+    #[error("A SPARQL node expression cannot bind $this to {0}: a VALUES clause cannot hold a blank node")]
+    SparqlBlankNode(String),
+
+    #[error("A SPARQL node expression cannot run on a scope with a variable named this")]
+    SparqlThisInScope,
+
+    #[error("SPARQL node expressions need a data graph that answers SPARQL queries")]
+    SparqlUnsupported,
+
+    #[error("The SPARQL query of a node expression failed: {0}")]
+    SparqlQuery(String),
+
+    #[error("The SPARQL query of a node expression must project exactly one variable, but it projects {0}")]
+    SparqlProjection(usize),
 }

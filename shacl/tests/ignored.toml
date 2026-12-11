@@ -203,13 +203,5 @@ test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005'"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/property/property-select-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/property/property-select-001'"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/property/property-sparqlExpr-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/property/property-sparqlExpr-001'"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/targets/targetNode-select-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/targets/targetNode-select-001'"

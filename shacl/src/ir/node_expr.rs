@@ -5,12 +5,12 @@ use crate::ir::node_expr_register::{NodeExprRegister, Shapes};
 use crate::ir::node_exprs::{
     Concat, ConformsToShape, Count, Distinct, Empty, Exists, Filter, FindFirst, FlatMap, IfExpression, InstancesOf,
     Intersection, Iri, Limit, List, Literal, MatchAll, Max, Min, NodesMatching, Offset, OrderBy, PathValues, Remove,
-    Sum, TripleTerm, Var,
+    Select, SparqlExpr, Sum, TripleTerm, Var,
 };
 use crate::ir::{IRSchema, ShapeLabelIdx, add_shape_edge, convert_iri_ref};
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
-use rudof_rdf::rdf_core::vocabs::ShaclNodeExprVocab;
+use rudof_rdf::rdf_core::vocabs::{ShaclNodeExprVocab, ShaclVocab};
 use rudof_rdf::rdf_core::{BuildRDF, NeighsRDF};
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Display, Formatter};
@@ -67,6 +67,10 @@ pub enum IRNodeExpr {
     InstancesOf(InstancesOf),
     NodesMatching(NodesMatching),
     ConformsToShape(ConformsToShape),
+
+    // SHACL-SPARQL expressions
+    Select(Select),
+    SparqlExpr(SparqlExpr),
 }
 
 impl IRNodeExpr {
@@ -180,6 +184,8 @@ impl IRNodeExpr {
                 let s = IRNodeExpr::compile(sum.as_ref(), ast, ir)?;
                 Self::Sum(Sum::new(s))
             },
+            ASTNodeExpr::Select { query, prefixes } => Self::Select(Select::new(query, prefixes)),
+            ASTNodeExpr::SparqlExpr { expr, prefixes } => Self::SparqlExpr(SparqlExpr::new(expr, prefixes)),
             ASTNodeExpr::InstancesOf(instances) => Self::InstancesOf(InstancesOf::new(convert_iri_ref(instances)?)),
             ASTNodeExpr::NodesMatching(node) => {
                 let idx = ir.register_shape(&shape_id(node), None, ast)?;
@@ -283,6 +289,14 @@ impl IRNodeExpr {
             IRNodeExpr::Min(m) => register.expr(ShaclNodeExprVocab::shnex_min(), m.min()),
             IRNodeExpr::Max(m) => register.expr(ShaclNodeExprVocab::shnex_max(), m.max()),
             IRNodeExpr::Sum(s) => register.expr(ShaclNodeExprVocab::shnex_sum(), s.sum()),
+            IRNodeExpr::Select(sel) => {
+                register.string(ShaclVocab::sh_select(), sel.query())?;
+                register.prefixes(sel.prefixes())
+            },
+            IRNodeExpr::SparqlExpr(se) => {
+                register.string(ShaclVocab::sh_sparql_expr(), se.expr())?;
+                register.prefixes(se.prefixes())
+            },
             IRNodeExpr::InstancesOf(io) => register.iri(ShaclNodeExprVocab::shnex_instances_of(), io.iri()),
             IRNodeExpr::NodesMatching(nm) => register.shape(ShaclNodeExprVocab::shnex_nodes_matching(), nm.shape()),
             IRNodeExpr::ConformsToShape(cts) => {
@@ -312,7 +326,9 @@ impl IRNodeExpr {
             | IRNodeExpr::Var(_)
             | IRNodeExpr::List(_)
             | IRNodeExpr::InstancesOf(_)
-            | IRNodeExpr::NodesMatching(_) => Vec::new(),
+            | IRNodeExpr::NodesMatching(_)
+            | IRNodeExpr::Select(_)
+            | IRNodeExpr::SparqlExpr(_) => Vec::new(),
             IRNodeExpr::PathValues(pv) => pv.focus_nodes().into_iter().collect(),
             IRNodeExpr::Exists(e) => vec![e.exists()],
             IRNodeExpr::IfExpression(ie) => [Some(ie.if_condition()), ie.then(), ie.else_expression()]
@@ -382,8 +398,9 @@ impl IRNodeExpr {
             | IRNodeExpr::List(_)
             | IRNodeExpr::InstancesOf(_)
             | IRNodeExpr::NodesMatching(_) => false,
-            // The focus node, or a variable of the scope
-            IRNodeExpr::Var(_) => true,
+            // The focus node, or a variable of the scope, which SPARQL expressions bind as $this
+            // and as variables
+            IRNodeExpr::Var(_) | IRNodeExpr::Select(_) | IRNodeExpr::SparqlExpr(_) => true,
             IRNodeExpr::PathValues(pv) => pv.focus_nodes().is_none_or(Self::reads_focus),
             IRNodeExpr::Exists(e) => e.exists().reads_focus(),
             IRNodeExpr::IfExpression(ie) => [Some(ie.if_condition()), ie.then(), ie.else_expression()]
@@ -446,6 +463,8 @@ impl IRNodeExpr {
             IRNodeExpr::InstancesOf(io) => io.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::NodesMatching(nm) => nm.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::ConformsToShape(cts) => cts.evaluate(store, focus, scope, runner, ir),
+            IRNodeExpr::Select(sel) => sel.evaluate(store, focus, scope, runner, ir),
+            IRNodeExpr::SparqlExpr(se) => se.evaluate(store, focus, scope, runner, ir),
         }?;
 
         // The data can fan an expression out exponentially, as nested shnex:flatMap over
@@ -490,6 +509,8 @@ impl Display for IRNodeExpr {
             IRNodeExpr::InstancesOf(io) => write!(f, "{io}"),
             IRNodeExpr::NodesMatching(nm) => write!(f, "{nm}"),
             IRNodeExpr::ConformsToShape(cts) => write!(f, "{cts}"),
+            IRNodeExpr::Select(sel) => write!(f, "{sel}"),
+            IRNodeExpr::SparqlExpr(se) => write!(f, "{se}"),
         }
     }
 }

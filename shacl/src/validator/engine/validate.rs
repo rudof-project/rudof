@@ -209,7 +209,7 @@ impl IRShape {
 
         // ValueNodes = set of nodes that are going to be used during validation
         // This set of nodes is obtained from the set of (uncached) focus nodes
-        let value_nodes = self.value_nodes(store, &uncached_focus_nodes, runner)?;
+        let value_nodes = self.value_nodes(store, &uncached_focus_nodes, runner, shapes_graph)?;
 
         let components = self.components();
 

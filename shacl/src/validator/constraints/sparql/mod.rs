@@ -25,9 +25,10 @@ fn path_to_sparql(path: &SHACLPath) -> String {
     }
 }
 
-#[cfg(feature = "sparql")]
-fn inject_values_into_where(query: &str, values_clause: &str) -> String {
-    let upper = query.to_uppercase();
+/// Puts `values_clause` first in the outermost `WHERE` block of `query`.
+pub(crate) fn inject_values_into_where(query: &str, values_clause: &str) -> String {
+    // ASCII only, so the byte offsets match those of the query
+    let upper = query.to_ascii_uppercase();
     if let Some(where_pos) = upper.find("WHERE")
         && let Some(brace_offset) = query[where_pos..].find('{')
     {
