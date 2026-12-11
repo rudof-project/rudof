@@ -34,6 +34,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: JSON-LD data now resolves relative IRIs, such as `"@id": ""`, against the base IRI. Before, rudof ignored the base and dropped the triples with relative IRIs ([#986](https://github.com/rudof-project/rudof/issues/986)).
 
 ### Changed
+- `shacl`: the message of an `sh:hasValue` result lists the value nodes of the focus node, or says that there are none. These include the values that `sh:values` computes. The result still has no `sh:value`, as the SHACL specification defines.
 - `rudof_rdf`: non-asserted triple terms have a dashed outline by default, so they differ from asserted ones in every engine. The new `line_style` key of `non_asserted_style` changes it ([#1003](https://github.com/rudof-project/rudof/issues/1003)).
 - `shapes_converter`, `rudof_rdf`: `ShEx2Uml::as_html` and `VisualRDFGraph::as_html` take a `&VizConfig` argument ([#994](https://github.com/rudof-project/rudof/issues/994)).
 - `shapes_converter`, `rudof_rdf`: `ShEx2Uml::as_plantuml`, `ShEx2Uml::as_image`, `VisualRDFGraph::as_plantuml` and `VisualRDFGraph::as_image` take a `&VizConfig` argument. `VizConfig::spacing` is an `Option<u32>` ([#995](https://github.com/rudof-project/rudof/issues/995)).

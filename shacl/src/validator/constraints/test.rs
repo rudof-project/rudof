@@ -1794,4 +1794,45 @@ prefix : <http://example.org/>
         failing.dedup();
         assert_eq!(failing, ["int", "int_range"]);
     }
+
+    const HAS_VALUE_GRAPH: &str = r#"
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix : <http://example.org/>
+
+:S a sh:NodeShape ;
+  sh:targetNode :two, :none ;
+  sh:property [ sh:path :p ; sh:hasValue "c" ] .
+
+:two :p "b", "a" .
+"#;
+
+    /// The message of the result for `focus`, in `mode`.
+    fn has_value_message(mode: ShaclValidationMode, focus: &str) -> String {
+        let rdf = RdfData::from_str(HAS_VALUE_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let mut validator: DataValidation = rdf.clone().into();
+        let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
+        let report = validator.validate(&schema_ir, &mode, &ShaclConfig::default()).unwrap();
+        let result = report
+            .results()
+            .iter()
+            .find(|r| r.focus_node().to_string() == format!("http://example.org/{focus}"))
+            .unwrap();
+        result.message().to_string()
+    }
+
+    #[test]
+    fn a_has_value_message_lists_the_value_nodes() {
+        for mode in [ShaclValidationMode::Native, ShaclValidationMode::Sparql] {
+            let message = has_value_message(mode, "two");
+            assert!(message.contains(r#"the value nodes are: "a", "b""#), "{message}");
+        }
+    }
+
+    #[test]
+    fn a_has_value_message_says_when_there_are_no_value_nodes() {
+        for mode in [ShaclValidationMode::Native, ShaclValidationMode::Sparql] {
+            let message = has_value_message(mode, "none");
+            assert!(message.contains("there are no value nodes"), "{message}");
+        }
+    }
 }
