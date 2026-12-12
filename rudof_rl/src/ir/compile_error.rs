@@ -10,9 +10,6 @@ pub enum CompileError {
 
     #[error("IMPORTS is not supported: {iri}")]
     ImportsNotSupported { iri: String },
-
-    #[error("{msg}")]
-    NotImplemented { msg: String },
 }
 
 impl CompileError {
