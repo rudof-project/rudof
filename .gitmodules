@@ -14,3 +14,7 @@
 [submodule "rudof_jsonld/tests/json-ld-api"]
 	path = rudof_jsonld/tests/json-ld-api
 	url = https://github.com/w3c/json-ld-api
+[submodule "rudof_rl/tests/data-shapes"]
+	path = rudof_rl/tests/data-shapes
+	url = https://github.com/w3c/data-shapes.git
+	branch = gh-pages

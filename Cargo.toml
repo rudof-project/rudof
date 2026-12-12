@@ -15,6 +15,7 @@ members = [
     "rudof_earl",
     "rudof_rdf",
     "rudof_rdf_sink",
+    "rudof_rl",
     "rudof_viz",
     "rudof_cli",
     "rudof_lib",
@@ -343,6 +344,7 @@ rudof_iri = { version = "0.3.48", path = "./rudof_iri" }
 rudof_jsonld = { version = "0.3.48", path = "./rudof_jsonld" }
 rudof_rdf = { version = "0.3.48", path = "./rudof_rdf", default-features = false }
 rudof_rdf_sink = { version = "0.3.48", path = "./rudof_rdf_sink" }
+rudof_rl = { version = "0.3.48", path = "./rudof_rl" }
 rudof_typing = { version = "0.3.48", path = "./rudof_typing" }
 rudof_viz = { version = "0.3.48", path = "./rudof_viz" }
 rudof_generate = { version = "0.3.48", path = "./rudof_generate" }

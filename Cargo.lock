@@ -4568,6 +4568,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "rudof_rl"
+version = "0.3.48"
+dependencies = [
+ "libtest-mimic",
+ "nom 8.0.0",
+ "nom_locate",
+ "prefixmap",
+ "regex",
+ "rudof_iri",
+ "rudof_rdf",
+ "rudof_rdf_sink",
+ "rust_decimal",
+ "thiserror 2.0.20",
+ "tracing",
+]
+
+[[package]]
 name = "rudof_typing"
 version = "0.3.48"
 dependencies = [
