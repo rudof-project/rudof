@@ -4,12 +4,14 @@ use std::path::Path;
 
 mod entry;
 mod graph;
+mod infer;
 mod node_expr;
 mod validate;
 mod walker;
 
 pub use entry::ManifestEntry;
 pub use graph::ManifestGraph;
+pub use infer::{ExpectedInference, InferManifest, InferTest};
 pub use node_expr::NodeExprManifest;
 pub use validate::{TestInstance, ValidateManifest};
 pub use walker::{ManifestTestEntry, ManifestWalker};

@@ -57,8 +57,8 @@ impl ManifestEntry for TestInstance<RdfData> {
     }
 }
 
-/// Turns an IRI of a grpah into a path on disk
-fn graph_path(term: String) -> String {
+/// Turns an IRI of a graph into a path on disk
+pub(crate) fn graph_path(term: String) -> String {
     let mut chars = term.chars();
     chars.next();
     chars.next_back();

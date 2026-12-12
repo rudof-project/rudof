@@ -1,4 +1,4 @@
-//! Runner for the SHACL W3C test manifests (`sht:Validate`, `sht:EvalNodeExpr`).
+//! Runner for the SHACL W3C test manifests (`sht:Validate`, `sht:EvalNodeExpr`, `sht:Infer`).
 
 #[cfg(not(target_family = "wasm"))]
 mod error;

@@ -29,6 +29,11 @@ impl ManifestWalker {
         self.entries_of_type(ShaclTestVocab::sht_validate().into())
     }
 
+    /// Every approved `sht:Infer` entry
+    pub fn infer_entries(&self) -> Result<Vec<ManifestTestEntry>, TestSuiteError> {
+        self.entries_of_type(ShaclTestVocab::sht_infer().into())
+    }
+
     /// Every approved `sht:EvalNodeExpr` entry
     pub fn node_expr_entries(&self) -> Result<Vec<ManifestTestEntry>, TestSuiteError> {
         self.entries_of_type(ShaclTestVocab::sht_eval_node_expr().into())

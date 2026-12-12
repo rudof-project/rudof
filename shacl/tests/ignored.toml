@@ -189,6 +189,99 @@ test = "shacl12::urn:x-shacl-test:/core/targets/shape-001"
 reason = "sh:shape in the data graph as a target of the shape it points to is not implemented"
 
 [[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRule-focus-nodes-isolated"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-example-Multiply"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-example-SymmetricProperty"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-optional-param"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-cross-product"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-example-childCount"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-example-squares"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-global"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-skips-ill-formed"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/base-graph"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/condition-shape-class-superclass"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/deactivated-shape"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-also-inferred"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-example"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-layers"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/global-symmetric"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/layers-decimal"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/layers-example"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/multiple-rule-types"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-domain-1"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-domain-2"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-range-1"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-range-2"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-subclass-1"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-subproperty-1"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-condition"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-deactivated"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-order"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-prefixes"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-simple"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/rule-order-visibility"
+
+[[ignored]]
 test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-and-all"
 
 [[ignored]]
@@ -202,6 +295,21 @@ test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-vali
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-validation"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-blank-node-feed"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-example"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-shared-shapes"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/same-order"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/inference-rules/temp-triples-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/custom/listParameter-argument-sees-outer-scope"
