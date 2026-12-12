@@ -443,13 +443,18 @@ impl Session {
         Ok(b.execute()?)
     }
 
-    /// Serializes the current SHACL shapes graph.
-    pub fn serialize_shacl(&self, format: Option<&str>) -> Result<String> {
+    /// Serializes the current SHACL shapes graph. The `plantuml`, `svg`, `png` and `html`
+    /// formats draw it, with the engine `viz_engine`.
+    pub fn serialize_shacl(&self, format: Option<&str>, viz_engine: Option<&str>) -> Result<String> {
         let format: Option<ShaclFormat> = parse(format, "SHACL format")?;
+        let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         capture(|w| {
             let mut s = self.rudof.serialize_shacl_shapes(w);
             if let Some(f) = &format {
                 s = s.with_shacl_result_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })

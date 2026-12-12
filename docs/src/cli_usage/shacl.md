@@ -74,6 +74,33 @@ Each recursive shape is reported as one of:
 
 The section does not list shapes outside cycles. If the schema has no recursion, the section shows "none". See [Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation, and for the choice between `lfp` and `gfp` with `--recursion-semantics`.
 
+## Shapes visualization
+
+`shacl` can draw a shapes graph as a class diagram, in the same way as [`shex`](./shex.md) draws a ShEx schema. Set `--result-shapes-format` to `plantuml`, `svg`, `png` or `html`. The engines are the same as for RDF data. See [data: RDF visualization](./data.md#rdf-visualization).
+
+Each shape is a box with the name of the shape at the top. The targets and the node constraints come next, such as `targetClass=schema:Person` or `closed=true`. Below a line, each property shape has a line with its path, its values and its cardinality. The cardinalities are the same as in the diagrams of ShEx schemas: `?`, `*`, `+`, `{m}` or `m-n`. A property shape without a cardinality has `*`, and exactly one has no mark.
+
+Some constraints are arrows:
+
+- A `sh:node` in a property shape is an arrow to the box of the shape, with the path as its label.
+- A `sh:node` in a node shape is an arrow with a hollow head.
+- A `sh:qualifiedValueShape` is an arrow with the qualified cardinality.
+- `sh:or`, `sh:and`, `sh:xone` and `sh:not` are small boxes with an arrow to each shape. If each shape only has a datatype, a class or a node kind, they stay in the line, as in `xsd:string OR rdf:langString`.
+
+```sh
+rudof shacl -s examples/shacl/person_shapes.ttl -r svg -o person_shapes.svg
+```
+
+![A SHACL shapes graph](../assets/img/shacl.svg)
+
+The `html` result format writes an interactive web page. `--viz-engine` selects the library that draws it:
+
+```sh
+rudof shacl -s examples/shacl/person_shapes.ttl -r html --viz-engine cytoscape -o person_shapes.html
+```
+
+The `[shacl.visualization]` section of the configuration file changes the colors of the boxes. See [`[shacl.visualization]`](../references/config.md#shaclvisualization).
+
 ## Options
 
 ```text
@@ -106,7 +133,7 @@ Options:
           Shapes file format
 
           [default: turtle]
-          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json, plantuml, svg, png, html]
 
       --base-data <IRI>
           Base RDF Data (used to resolve relative IRIs in RDF data)
@@ -118,7 +145,12 @@ Options:
           Result shapes format
 
           [default: turtle]
-          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json, plantuml, svg, png, html]
+
+      --viz-engine <ENGINE>
+          Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]
+
+          [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
 
   -c, --config-file <FILE>
           Config file name

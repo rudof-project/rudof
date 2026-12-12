@@ -539,10 +539,16 @@ impl JsRudof {
         )?)
     }
 
-    /// Serializes the current SHACL shapes graph.
+    /// Serializes the current SHACL shapes graph. The `plantuml`, `svg`, `png` and `html`
+    /// formats draw it. With the `html` format, `vizEngine` selects the library that draws the
+    /// page: `d3` (the default), `cytoscape` or `jointjs`.
     #[wasm_bindgen(js_name = serializeShacl)]
-    pub fn serialize_shacl(&self, format: Option<String>) -> Result<String, JsValue> {
-        Ok(self.session.serialize_shacl(format.as_deref())?)
+    pub fn serialize_shacl(
+        &self,
+        format: Option<String>,
+        #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
+    ) -> Result<String, JsValue> {
+        Ok(self.session.serialize_shacl(format.as_deref(), viz_engine.as_deref())?)
     }
 
     /// Validates the current data against the SHACL shapes graph, with the

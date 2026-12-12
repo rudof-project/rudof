@@ -41,7 +41,6 @@ pub use remove_triples::remove_triples;
 pub use reset_data::reset_data;
 pub use reset_service_description::reset_service_description;
 pub use rollback_staging::rollback_staging;
-#[cfg(feature = "pgschema")]
 pub(crate) use serialize_data::plantuml_path;
 pub use serialize_data::serialize_data;
 pub(crate) use serialize_data::write_pretty_json;

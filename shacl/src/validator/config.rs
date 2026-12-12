@@ -1,4 +1,5 @@
 use crate::validator::{FetchStrategy, RecursionSemantics};
+use crate::visualizer::ShaclVisualizationConfig;
 use rudof_config::TomlConfig;
 use rudof_rdf::rdf_core::RdfDataConfig;
 use rudof_rdf_sink::TriplesSink;
@@ -60,6 +61,10 @@ pub struct ShaclConfig {
     #[serde(rename = "max_results", skip_serializing_if = "Option::is_none")]
     pub(crate) max_results: Option<usize>,
 
+    /// Appearance of shapes graph diagrams (the `[shacl.visualization]` table).
+    #[serde(rename = "visualization")]
+    pub(crate) visualization: ShaclVisualizationConfig,
+
     /// Sink that receives every triple the native engine reads from the
     /// data. Cannot be loaded from TOML — install it with
     /// [`Self::with_read_sink`].
@@ -89,6 +94,7 @@ impl ShaclConfig {
             prefetch_batch_size: Self::default_prefetch_batch_size(),
             prefetch_max_rounds: Self::default_prefetch_max_rounds(),
             max_results: Self::default_max_results(),
+            visualization: ShaclVisualizationConfig::default(),
             read_sink: None,
             valid_sink: None,
             invalid_sink: None,
@@ -146,6 +152,12 @@ impl ShaclConfig {
     #[must_use]
     pub fn with_max_results(mut self, max: Option<usize>) -> Self {
         self.max_results = max;
+        self
+    }
+
+    #[must_use]
+    pub fn with_visualization(mut self, visualization: ShaclVisualizationConfig) -> Self {
+        self.visualization = visualization;
         self
     }
 
@@ -214,6 +226,10 @@ impl ShaclConfig {
         self.max_results
     }
 
+    pub fn visualization(&self) -> &ShaclVisualizationConfig {
+        &self.visualization
+    }
+
     pub fn read_sink(&self) -> Option<&TriplesSink> {
         self.read_sink.as_ref()
     }
@@ -270,6 +286,21 @@ mod tests {
         assert_eq!(c.recursion_semantics(), crate::validator::RecursionSemantics::Lfp);
         assert_eq!(c.max_results(), None);
         assert!(c.read_sink().is_none());
+    }
+
+    #[test]
+    fn toml_configures_the_visualization() {
+        let c: ShaclConfig = toml::from_str(
+            r#"
+            [visualization.shape_style]
+            background_color = "yellow"
+        "#,
+        )
+        .unwrap();
+        assert_eq!(
+            c.visualization().shape_style().background_color(),
+            rudof_viz::Color::Yellow
+        );
     }
 
     #[test]

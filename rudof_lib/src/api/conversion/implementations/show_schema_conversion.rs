@@ -404,7 +404,7 @@ fn show_schema_conversion_shacl_to_shacl<W: io::Write>(
         reader_mode,
     )?;
 
-    serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), writer)?;
+    serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), None, writer)?;
 
     Ok(())
 }

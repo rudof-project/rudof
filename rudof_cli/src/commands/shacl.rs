@@ -2,7 +2,7 @@ use crate::cli::parser::ShaclArgs;
 use crate::cli::wrappers::resolve_backend;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::Result;
-use rudof_lib::formats::BackendSpec;
+use rudof_lib::formats::{BackendSpec, VizEngine};
 
 /// Implementation of the `shacl` command.
 ///
@@ -77,10 +77,15 @@ impl Command for ShaclCommand {
             loading_schema.execute()?;
         }
 
-        ctx.rudof
+        let viz_engine: Option<VizEngine> = self.args.viz_engine.map(Into::into);
+        let mut serialization = ctx
+            .rudof
             .serialize_shacl_shapes(&mut ctx.writer)
-            .with_shacl_result_format(&result_format)
-            .execute()?;
+            .with_shacl_result_format(&result_format);
+        if let Some(engine) = &viz_engine {
+            serialization = serialization.with_viz_engine(engine);
+        }
+        serialization.execute()?;
 
         Ok(())
     }

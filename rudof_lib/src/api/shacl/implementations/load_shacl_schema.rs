@@ -37,12 +37,15 @@ fn init_defaults(
     reader_mode: Option<&DataReaderMode>,
 ) -> Result<(ShaclFormat, IriS, DataReaderMode)> {
     let base = get_base_iri(rudof, base)?;
+    let schema_format = schema_format.copied().unwrap_or_default();
+    if schema_format.is_visualization_format() {
+        return Err(ShaclError::OutputOnlyShaclFormat {
+            format: schema_format.to_string(),
+        }
+        .into());
+    }
 
-    Ok((
-        schema_format.copied().unwrap_or_default(),
-        base,
-        reader_mode.copied().unwrap_or_default(),
-    ))
+    Ok((schema_format, base, reader_mode.copied().unwrap_or_default()))
 }
 
 fn read_shacl_schema(

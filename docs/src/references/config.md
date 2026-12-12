@@ -369,6 +369,25 @@ prefetch_batch_size = 50
 prefetch_max_rounds = 16
 ```
 
+### `[shacl.visualization]`
+
+Source: [`shacl/src/visualizer/shacl_visualization_config.rs`](https://github.com/rudof-project/rudof/blob/master/shacl/src/visualizer/shacl_visualization_config.rs)
+
+These keys control how `rudof shacl` draws a shapes graph with the `plantuml`, `svg`, `png` and `html` result formats. See [Shapes visualization](../cli_usage/shacl.md#shapes-visualization).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `shape_style` | [node style](#node-style-fields) | green outline, light green fill, square | Style of the boxes of shapes. |
+| `logical_style` | [node style](#node-style-fields) | black outline, white fill, square | Style of the boxes of `sh:or`, `sh:and`, `sh:xone` and `sh:not`. |
+
+```toml
+[shacl.visualization.shape_style]
+line_color = "black"
+line_thickness = 1
+background_color = "yellow"
+round_corner = 10
+```
+
 ## `[shex2uml]` — ShEx → UML/PlantUML conversion
 
 Source: [`shapes_converter/src/shex_to_uml/shex2uml_config.rs`](https://github.com/rudof-project/rudof/blob/master/shapes_converter/src/shex_to_uml/shex2uml_config.rs)

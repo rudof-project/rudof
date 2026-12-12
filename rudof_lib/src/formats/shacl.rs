@@ -27,6 +27,24 @@ pub enum ShaclFormat {
     JsonLd,
     /// JSON - alias for JSON-LD
     Json,
+    /// PlantUML - text of a class diagram of the shapes (output only)
+    PlantUML,
+    /// SVG - image of a class diagram of the shapes (output only)
+    Svg,
+    /// PNG - image of a class diagram of the shapes (output only)
+    Png,
+    /// HTML - interactive page with a class diagram of the shapes (output only)
+    Html,
+}
+
+impl ShaclFormat {
+    /// The formats that draw the shapes. They can be written, but not read.
+    pub fn is_visualization_format(&self) -> bool {
+        matches!(
+            self,
+            ShaclFormat::PlantUML | ShaclFormat::Svg | ShaclFormat::Png | ShaclFormat::Html
+        )
+    }
 }
 
 impl From<ShaclFormat> for InnerShaclFormat {
@@ -38,7 +56,10 @@ impl From<ShaclFormat> for InnerShaclFormat {
             ShaclFormat::TriG => InnerShaclFormat::TriG,
             ShaclFormat::N3 => InnerShaclFormat::N3,
             ShaclFormat::NQuads => InnerShaclFormat::NQuads,
-            ShaclFormat::Internal => InnerShaclFormat::Internal,
+            // The visual formats are not RDF: like the internal format, they only describe the shapes.
+            ShaclFormat::Internal | ShaclFormat::PlantUML | ShaclFormat::Svg | ShaclFormat::Png | ShaclFormat::Html => {
+                InnerShaclFormat::Internal
+            },
             ShaclFormat::JsonLd | ShaclFormat::Json => InnerShaclFormat::JsonLd,
         }
     }
@@ -63,6 +84,11 @@ impl TryFrom<ShaclFormat> for RDFFormat {
             ShaclFormat::NQuads => Ok(RDFFormat::NQuads),
             ShaclFormat::JsonLd | ShaclFormat::Json => Ok(RDFFormat::JsonLd),
             ShaclFormat::Internal => Err(ShaclError::InternalSHACLFormatNonReadable),
+            ShaclFormat::PlantUML | ShaclFormat::Svg | ShaclFormat::Png | ShaclFormat::Html => {
+                Err(ShaclError::OutputOnlyShaclFormat {
+                    format: format.to_string(),
+                })
+            },
         }
     }
 }
@@ -79,6 +105,10 @@ impl Display for ShaclFormat {
             ShaclFormat::NQuads => write!(dest, "nquads"),
             ShaclFormat::JsonLd => write!(dest, "jsonld"),
             ShaclFormat::Json => write!(dest, "json"),
+            ShaclFormat::PlantUML => write!(dest, "plantuml"),
+            ShaclFormat::Svg => write!(dest, "svg"),
+            ShaclFormat::Png => write!(dest, "png"),
+            ShaclFormat::Html => write!(dest, "html"),
         }
     }
 }
@@ -97,6 +127,10 @@ impl FromStr for ShaclFormat {
             "nquads" => Ok(ShaclFormat::NQuads),
             "jsonld" => Ok(ShaclFormat::JsonLd),
             "json" => Ok(ShaclFormat::Json),
+            "plantuml" => Ok(ShaclFormat::PlantUML),
+            "svg" => Ok(ShaclFormat::Svg),
+            "png" => Ok(ShaclFormat::Png),
+            "html" => Ok(ShaclFormat::Html),
             other => Err(ShaclError::UnsupportedShaclSchemaFormat {
                 format: other.to_owned(),
             }),
@@ -114,6 +148,10 @@ impl MimeType for ShaclFormat {
             ShaclFormat::NQuads => "application/n-quads",
             ShaclFormat::Turtle | ShaclFormat::Internal => "text/turtle",
             ShaclFormat::JsonLd | ShaclFormat::Json => "application/ld+json",
+            ShaclFormat::PlantUML => "text/plain",
+            ShaclFormat::Svg => "image/svg+xml",
+            ShaclFormat::Png => "image/png",
+            ShaclFormat::Html => "text/html",
         }
     }
 }

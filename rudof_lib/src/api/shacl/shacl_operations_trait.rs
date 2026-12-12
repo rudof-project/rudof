@@ -9,6 +9,7 @@ use crate::{
         ShaclValidationSortByMode,
     },
 };
+use rudof_viz::VizEngine;
 use std::io;
 
 /// Operations for SHACL (Shapes Constraint Language) validation.
@@ -49,12 +50,19 @@ pub trait ShaclOperations {
     /// # Arguments
     ///
     /// * `shacl_format` - Optional output format (uses default if None)
+    /// * `viz_engine` - Optional engine that draws the visual formats (PlantUML for images and
+    ///   D3 for HTML if None)
     /// * `writer` - The destination to write to
     ///
     /// # Errors
     ///
     /// Returns an error if no schema is loaded or serialization fails.
-    fn serialize_shacl_schema<W: io::Write>(&self, shacl_format: Option<&ShaclFormat>, writer: &mut W) -> Result<()>;
+    fn serialize_shacl_schema<W: io::Write>(
+        &self,
+        shacl_format: Option<&ShaclFormat>,
+        viz_engine: Option<&VizEngine>,
+        writer: &mut W,
+    ) -> Result<()>;
 
     /// Resets the SHACL schema.
     fn reset_shacl_schema(&mut self);
@@ -109,8 +117,13 @@ impl ShaclOperations for crate::Rudof {
         load_shacl_schema(self, schema, schema_format, base, reader_mode)
     }
 
-    fn serialize_shacl_schema<W: io::Write>(&self, shacl_format: Option<&ShaclFormat>, writer: &mut W) -> Result<()> {
-        serialize_shacl_schema(self, shacl_format, writer)
+    fn serialize_shacl_schema<W: io::Write>(
+        &self,
+        shacl_format: Option<&ShaclFormat>,
+        viz_engine: Option<&VizEngine>,
+        writer: &mut W,
+    ) -> Result<()> {
+        serialize_shacl_schema(self, shacl_format, viz_engine, writer)
     }
 
     fn reset_shacl_schema(&mut self) {

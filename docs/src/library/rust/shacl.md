@@ -70,3 +70,5 @@ rudof.reset_shacl_shapes().execute();
 // Reset SHACL validation state (SHACL schema and validation results)
 rudof.reset_shacl().execute();
 ```
+
+`serialize_shacl_shapes` draws the loaded shapes with the `PlantUML`, `Svg`, `Png` and `Html` formats of `ShaclFormat`. Each shape is a box with a line for each property shape. `with_viz_engine` selects the engine that draws them. The `[shacl.visualization]` section of the configuration changes the appearance. See [Shapes visualization](../../cli_usage/shacl.md#shapes-visualization).

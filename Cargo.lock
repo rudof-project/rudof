@@ -5213,6 +5213,7 @@ dependencies = [
  "rudof_rdf",
  "rudof_rdf_sink",
  "rudof_typing",
+ "rudof_viz",
  "rust_decimal",
  "schemars 1.2.2",
  "serde",

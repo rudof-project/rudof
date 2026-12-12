@@ -17,6 +17,10 @@ cli_wrapper!(
         NQuads,
         JsonLd,
         Json,
+        PlantUML,
+        Svg,
+        Png,
+        Html,
     }
 );
 
