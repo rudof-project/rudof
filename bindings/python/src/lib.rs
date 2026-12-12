@@ -25,19 +25,20 @@ pub mod _pyrudof {
     pub use crate::error::{
         ComparisonError, ConfigError, ConversionError, DCTapError, DataError, GenerateError, InputError, InternalError,
         IriError, MapStateError, MaterializeError, NodeInspectionError, PgDbError, PgSchemaError, PrefixesError,
-        QueryError, RdfConfigError, RudofError, ServiceError, ShExError, ShaclError, ShapeMapError,
+        QueryError, RdfConfigError, RudofError, RulesError, ServiceError, ShExError, ShaclError, ShapeMapError,
         UnsupportedOperationError, ValidationError,
     };
 
     #[pymodule_export]
     pub use crate::formats::{
         PyArcDirection, PyConversionFormat, PyConversionMode, PyDCTapFormat, PyDbEngine, PyDdlDialect, PyGraphDiff,
-        PyGraphRelation, PyHtmlExtraction, PyNeighborArc, PyNodeNeighborhood, PyPgSchemaFormat, PyQueryResultFormat,
-        PyQueryType, PyRDFFormat, PyRdfConfigFormat, PyReaderMode, PyResultConversionFormat, PyResultConversionMode,
-        PyResultDCTapFormat, PyResultDataFormat, PyResultPgSchemaValidationFormat, PyResultRdfConfigFormat,
-        PyResultShaclValidationFormat, PyResultShexValidationFormat, PyServiceDescriptionFormat, PyShExFormat,
-        PyShaclFetchStrategy, PyShaclFormat, PyShaclValidationMode, PyShaclValidationSortMode, PyShapeMapFormat,
-        PyShapesGraphSource, PyShexValidationSortMode, PySubgraphMode, PyTriple, PyTriples, PyVizEngine,
+        PyGraphRelation, PyHtmlExtraction, PyInferenceStrategy, PyNeighborArc, PyNodeNeighborhood, PyPgSchemaFormat,
+        PyQueryResultFormat, PyQueryType, PyRDFFormat, PyRdfConfigFormat, PyReaderMode, PyResultConversionFormat,
+        PyResultConversionMode, PyResultDCTapFormat, PyResultDataFormat, PyResultPgSchemaValidationFormat,
+        PyResultRdfConfigFormat, PyResultShaclValidationFormat, PyResultShexValidationFormat, PyRulesFormat,
+        PyServiceDescriptionFormat, PyShExFormat, PyShaclFetchStrategy, PyShaclFormat, PyShaclValidationMode,
+        PyShaclValidationSortMode, PyShapeMapFormat, PyShapesGraphSource, PyShexValidationSortMode, PySubgraphMode,
+        PyTriple, PyTriples, PyVizEngine,
     };
 
     #[pymodule_export]

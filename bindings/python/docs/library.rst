@@ -134,6 +134,13 @@ Materialization
 .. automethod:: Rudof.read_map_state
 .. automethod:: Rudof.materialize
 
+Rules and inference
+~~~~~~~~~~~~~~~~~~~
+
+.. automethod:: Rudof.read_rules
+.. automethod:: Rudof.infer
+.. automethod:: Rudof.reset_rules
+
 Prefixes
 ~~~~~~~~
 
@@ -228,6 +235,9 @@ would miss.
    :show-inheritance:
 
 .. autoexception:: MaterializeError
+   :show-inheritance:
+
+.. autoexception:: RulesError
    :show-inheritance:
 
 .. autoexception:: NodeInspectionError
@@ -439,6 +449,17 @@ SHACL
    :undoc-members:
 
 .. autoclass:: ShapesGraphSource
+   :members:
+   :undoc-members:
+
+Rules
+~~~~~
+
+.. autoclass:: RulesFormat
+   :members:
+   :undoc-members:
+
+.. autoclass:: InferenceStrategy
    :members:
    :undoc-members:
 

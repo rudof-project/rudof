@@ -38,6 +38,10 @@ description = """Examples for deriving DDL from RDF data, and connecting to, loa
 title = "Materialize"
 description = """Examples for materializing RDF graphs from ShEx schemas with Map semantic actions."""
 
+[categories.rules]
+title = "Rules and Inference"
+description = """Examples for inferring RDF triples with SPARQL 1.2 RL rules."""
+
 [categories.prefixes]
 title = "Prefix Management"
 description = """Examples for managing the default prefix map (add, rename, copy, remove)."""
@@ -59,7 +63,7 @@ title = "Utility & Introspection"
 description = """Examples for config loading, resets, versioning, error handling, and module introspection."""
 
 [category_order]
-order = ["rdf", "prefixes", "sparql", "shex", "materialize", "shacl", "pgschema", "pg_db", "dctap", "rdf_config", "endpoint", "generate", "utility"]
+order = ["rdf", "prefixes", "sparql", "shex", "materialize", "rules", "shacl", "pgschema", "pg_db", "dctap", "rdf_config", "endpoint", "generate", "utility"]
 
 [[example]]
 key = "shex_validate_inline"
@@ -189,6 +193,17 @@ files = {}
 expected_output = [
     "<http://example.org/name>",
     "<http://example.org/Alice>",
+]
+
+[[example]]
+key = "rules_infer_inline"
+source_file = "rules/infer_inline.py"
+title = "Infer Triples with Rules"
+description = "Apply recursive SPARQL 1.2 RL rules to inline data and print the inferred triples"
+category = "rules"
+files = {}
+expected_output = [
+    "<http://example.org/alice> <http://example.org/ancestor> <http://example.org/carol> .",
 ]
 
 [[example]]
