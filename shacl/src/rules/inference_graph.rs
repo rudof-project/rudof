@@ -1,4 +1,5 @@
 use oxrdf::Graph;
+use rudof_rdf_sink::{RdfSink, RdfSinkError};
 
 /// The triples inferred by the execution of a rule set.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -27,5 +28,13 @@ impl InferenceGraph {
 
     pub fn is_empty(&self) -> bool {
         self.graph.is_empty()
+    }
+
+    /// Pushes the inferred triples into `sink`. The caller finishes the sink.
+    pub fn write_to(&self, sink: &mut dyn RdfSink) -> Result<(), RdfSinkError> {
+        for triple in &self.graph {
+            sink.push(triple.into_owned())?;
+        }
+        Ok(())
     }
 }

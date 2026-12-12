@@ -8,6 +8,7 @@ mod node_expr;
 mod node_shape;
 mod property_shape;
 mod reifier_info;
+mod rule;
 mod schema;
 mod shape;
 
@@ -20,6 +21,7 @@ pub use property_shape::ASTPropertyShape;
 pub use reifier_info::ReifierInfo;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
+pub use rule::{ASTRule, ASTRuleKind, ASTRuleSet, ASTRules, SparqlRuleQuery, TripleRuleExprs};
 pub use schema::ASTSchema;
 pub use shape::ASTShape;
 use std::collections::HashSet;

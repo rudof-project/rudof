@@ -23,6 +23,9 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-005"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-005'"
 
 [[ignored]]
+test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-006"
+
+[[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007'"
 
@@ -31,12 +34,20 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001'"
 
 [[ignored]]
+test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
+
+[[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002'"
 
 [[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005'"
+test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003"
+
+[[ignored]]
+test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-004"
+
+[[ignored]]
+test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/misc/deactivated-003"
@@ -189,42 +200,6 @@ test = "shacl12::urn:x-shacl-test:/core/targets/shape-001"
 reason = "sh:shape in the data graph as a target of the shape it points to is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRule-focus-nodes-isolated"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-example-Multiply"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-example-SymmetricProperty"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/SPARQLRuleTemplate-optional-param"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-cross-product"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-example-childCount"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-example-squares"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-global"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/TripleRule-skips-ill-formed"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/base-graph"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/condition-shape-class-superclass"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/deactivated-shape"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-also-inferred"
 
 [[ignored]]
@@ -232,84 +207,6 @@ test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/inference-rules/expectedPredicate-layers"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/global-symmetric"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/layers-decimal"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/layers-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/multiple-rule-types"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-domain-1"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-domain-2"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-range-1"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-range-2"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-subclass-1"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rdfs/rdfs-subproperty-1"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-condition"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-deactivated"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-order"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-prefixes"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rectangle-simple"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rule-order-visibility"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-and-all"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-includes"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-multiple"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-ruleset-validation"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/rules-entailment-validation"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-blank-node-feed"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/run-once-shared-shapes"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/same-order"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/inference-rules/temp-triples-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/custom/listParameter-argument-sees-outer-scope"
@@ -802,12 +699,6 @@ test = "shacl12::urn:x-shacl-test:/sparql/node/sparql-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/node/sparql-001'"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/sparql-failure-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/sparql-syntax-error-001"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-002"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-002'"
 
@@ -824,15 +715,16 @@ test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007'"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002'"
+test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-005'"
+test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-prebound-as-draft/admission-prebound-as-draft"
+test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
+
+[[ignored]]
+test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-minus-draft/admission-minus-draft"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-prebound-values-draft/admission-prebound-values-draft"
@@ -905,9 +797,6 @@ test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/projected-subquery-
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/select-validator-parameter-violating/select-validator-parameter-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/solution-declared-failure/solution-declared-failure"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-blank-conforming/union-absence-blank-conforming"

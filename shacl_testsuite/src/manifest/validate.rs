@@ -1,6 +1,6 @@
 use crate::TestSuiteError;
 use crate::manifest::{Manifest, ManifestEntry, ManifestGraph};
-use oxrdf::NamedOrBlankNode;
+use oxrdf::{NamedOrBlankNode, Term};
 use rudof_rdf::rdf_core::vocabs::{ShaclTestVocab, TestManifestVocab};
 use rudof_rdf::rdf_core::{RDFFormat, Rdf};
 use shacl::ast::ASTSchema;
@@ -17,11 +17,12 @@ pub type ValidateManifest = Manifest<TestInstance<RdfData>>;
 pub struct TestInstance<RDF: Rdf> {
     pub data: RDF,
     pub shapes: ASTSchema,
-    pub report: ValidationReport,
+    /// The expected report, or `None` if the test expects a failure (`sht:Failure`)
+    pub report: Option<ValidationReport>,
 }
 
 impl<RDF: Rdf> TestInstance<RDF> {
-    pub fn new(data: RDF, shapes: ASTSchema, report: ValidationReport) -> Self {
+    pub fn new(data: RDF, shapes: ASTSchema, report: Option<ValidationReport>) -> Self {
         Self { data, shapes, report }
     }
 }
@@ -33,8 +34,14 @@ impl ManifestEntry for TestInstance<RdfData> {
             .try_into()?;
 
         let results = manifest.required_value(&entry, &TestManifestVocab::mf_result().into())?;
-        let report = ValidationReport::parse(manifest.store_mut(), results)
-            .map_err(|e| TestSuiteError::Validation(e.to_string()))?;
+        let report = if results == Term::NamedNode(ShaclTestVocab::sht_failure().into()) {
+            None
+        } else {
+            Some(
+                ValidationReport::parse(manifest.store_mut(), results)
+                    .map_err(|e| TestSuiteError::Validation(e.to_string()))?,
+            )
+        };
 
         let data_graph_iri = manifest.required_value(&action, &ShaclTestVocab::sht_data_graph().into())?;
         let shapes_graph_iri = manifest.required_value(&action, &ShaclTestVocab::sht_shapes_graph().into())?;

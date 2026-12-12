@@ -15,7 +15,7 @@ cargo add shacl
 
 | Feature | Default | Description |
 | --- | --- | --- |
-| `sparql` | yes | SHACL-SPARQL constraints and the `Sparql` validation mode. |
+| `sparql` | yes | SHACL-SPARQL constraints, the `Sparql` validation mode and SPARQL inference rules. |
 | `http-client` | no | Lets a `SERVICE` clause in an in-memory SHACL-SPARQL constraint reach the remote endpoint that it names. Native targets only. |
 
 ## Usage
@@ -26,6 +26,10 @@ The crate has two validation engines. `ShaclValidationMode` selects one of them:
 
 - `Native` is for in-memory graphs. Rust code evaluates the constraints. With the `sparql` feature, this mode also validates inline `sh:sparql` constraints. If the data is already in the process, use this mode.
 - `Sparql` is for a remote SPARQL endpoint. The engine translates each constraint to SPARQL `SELECT` or `ASK` queries. If you cannot load the data graph in memory, use this mode. It needs the `sparql` feature.
+
+### Inference rules
+
+The `rules` module runs the [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/) of a shapes graph on in-memory data. `rules::infer` returns the inferred triples. `rules::infer_with` runs only the rules of some rule sets. `rules::entail` adds the inferred triples to the data graph. If the shapes graph has `sh:entailment sh:RulesEntailment`, call `entail` before the validation. Triple rules work without features. SPARQL rules need the `sparql` feature.
 
 ## Documentation
 
@@ -39,6 +43,7 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `rdf` | Reads and writes shapes graphs as RDF. |
 | `ir` | The compiled internal representation that the validator uses. |
 | `validator` | The two engines, the validation report and the subgraph tracking. |
+| `rules` | Runs the inference rules of a shapes graph. |
 | `visualizer` | Draws a shapes graph as a class diagram. |
 | `types` | Shared types. |
 
