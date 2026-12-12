@@ -4435,6 +4435,7 @@ dependencies = [
  "rudof_rdf",
  "rudof_rdf_sink",
  "rudof_rdfa",
+ "rudof_rl",
  "rudof_viz",
  "schemars 1.2.2",
  "semver 1.0.28",

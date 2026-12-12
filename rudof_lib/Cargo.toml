@@ -71,6 +71,8 @@ reqwest.workspace = true
 regex.workspace = true
 rudof_rdf.workspace = true
 rudof_rdf_sink.workspace = true
+# Loads SPARQL 1.2 RL rule sets and infers triples.
+rudof_rl.workspace = true
 rudof_viz.workspace = true
 semver.workspace = true
 schemars.workspace = true
