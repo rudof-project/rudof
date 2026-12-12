@@ -290,6 +290,40 @@ rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/merge_reifie
 
 `:start` and `:end` start at the box of the `:employer` triple term. `:since` starts at the small box of the `:worksWith` triple term. See [Merged reifiers](../references/config.md#merged-reifiers) for the conditions.
 
+## Property graph visualization
+
+`data` can also draw property graphs. Read the graph with `--data-format pg` and set `--result-format` to `plantuml`, `svg`, `png` or `html`. The engines are the same as for RDF graphs.
+
+Each node and each edge is a box, like a UML class. The top of the box has the identifier and the labels. Below a line, each key of the record has a line with its values, separated by commas. Node boxes are blue. Edge boxes are red, between the source and the target of the edge.
+
+The file `examples/property_graphs/timbl.pg` has four nodes and four edges:
+
+```text
+(n1 {Person} [ name: "Tim Berners-Lee", birthDate: 1955 ])
+(n2 {City, Metropolis} [ name: "London" ])
+(n3 {Country} [ name: "UK" ])
+(n4 {Organization} [ name: "CERN" ])
+
+(n1) - (r1 {birthPlace}) -> (n2)
+(n2) - (r2 {country}) -> (n3)
+(n1) - (r3 {employer} [ start: 1980, end: 1980 ]) -> (n4)
+(n1) - (r4 {employer} [ start: 1984, end: 1994 ]) -> (n4)
+```
+
+```sh
+rudof data examples/property_graphs/timbl.pg --data-format pg -r svg -o property_graph.svg
+```
+
+![A property graph](../assets/img/property_graph.svg)
+
+The `html` result format writes an interactive web page:
+
+```sh
+rudof data examples/property_graphs/timbl.pg --data-format pg -r html -o property_graph.html
+```
+
+The `[pg.visualization]` section of the configuration file changes the colors of the boxes, and can hide the identifiers. See [`[pg.visualization]`](../references/config.md#pgvisualization).
+
 ## RDF Config file
 `--config-file` (`-c` in short form) passes a [TOML](https://toml.io/) configuration file, including the `[rdf]` section (base IRI, registered SPARQL endpoints). See [Configuration](../general/configuration.md) and [config](./config.md).
 

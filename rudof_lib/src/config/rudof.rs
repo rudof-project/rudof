@@ -1,3 +1,5 @@
+#[cfg(feature = "pgschema")]
+use crate::config::PgConfig;
 use crate::config::{CommonConfig, LoggingConfig};
 #[cfg(feature = "dctap")]
 use dctap::TapConfig;
@@ -70,6 +72,9 @@ pub struct RudofConfig {
     pub(crate) comparator: ComparatorConfig,
     #[serde(rename = "viz")]
     pub(crate) viz: VizConfig,
+    #[cfg(feature = "pgschema")]
+    #[serde(rename = "pg")]
+    pub(crate) pg: PgConfig,
 }
 
 impl RudofConfig {
@@ -99,6 +104,8 @@ impl RudofConfig {
             #[cfg(feature = "comparison")]
             comparator: Self::default_comparator_config(),
             viz: VizConfig::default(),
+            #[cfg(feature = "pgschema")]
+            pg: PgConfig::default(),
         };
         cfg.resolve();
         cfg
@@ -275,6 +282,14 @@ impl RudofConfig {
         self.viz = cfg;
         self
     }
+
+    /// Sets the settings of property graphs (the `[pg]` table).
+    #[cfg(feature = "pgschema")]
+    #[must_use]
+    pub fn with_pg(mut self, cfg: PgConfig) -> Self {
+        self.pg = cfg;
+        self
+    }
 }
 
 impl RudofConfig {
@@ -308,6 +323,11 @@ impl RudofConfig {
 
     pub fn shacl(&self) -> &ShaclConfig {
         &self.shacl
+    }
+
+    #[cfg(feature = "pgschema")]
+    pub fn pg(&self) -> &PgConfig {
+        &self.pg
     }
 
     #[cfg(feature = "conversion")]

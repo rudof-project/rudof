@@ -479,6 +479,19 @@ expected_output = [
 ]
 
 [[example]]
+key = "pg_diagram"
+source_file = "pgschema/pg_diagram.py"
+title = "Draw PG Data"
+description = "Draw property graph data as PlantUML and as an interactive HTML page, with the labels and the properties of each node and edge in a box"
+category = "pgschema"
+files = {}
+expected_output = [
+    "node box: True",
+    "node fields: True",
+    "html=True, edge=True",
+]
+
+[[example]]
 key = "pg_db_ddl"
 source_file = "pg_db/pg_db_ddl.py"
 title = "Derive Property Graph DDL"

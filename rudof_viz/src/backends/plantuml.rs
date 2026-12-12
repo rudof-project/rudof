@@ -246,19 +246,23 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector) -> Result<(), Render
             writeln!(writer, "{} -|> {}", c.source(), c.target())?;
         },
         ConnectorKind::Association => {
-            let label = c.label().unwrap_or("");
+            let label = c
+                .label()
+                .filter(|label| !label.is_empty())
+                .map(|label| format!(" : {label}"))
+                .unwrap_or_default();
             if let Some(decoration) = c.target_decoration() {
-                writeln!(writer, "{} --> \"{decoration}\" {} : {label}", c.source(), c.target())?;
+                writeln!(writer, "{} --> \"{decoration}\" {}{label}", c.source(), c.target())?;
             } else if let Some(style) = c.style() {
                 writeln!(
                     writer,
-                    "{}-->{} {} : {label}",
+                    "{}-->{} {}{label}",
                     c.source(),
                     c.target(),
                     arrow_style_plantuml(style)
                 )?;
             } else {
-                writeln!(writer, "{} --> {} : {label}", c.source(), c.target())?;
+                writeln!(writer, "{} --> {}{label}", c.source(), c.target())?;
             }
         },
     }
@@ -417,6 +421,18 @@ mod tests {
 
         let text = render_to_string(&diagram);
         assert!(text.contains("0 --> 1 : knows"));
+    }
+
+    #[test]
+    fn an_edge_without_a_label_has_no_colon() {
+        // PlantUML rejects a colon that is not followed by a label.
+        let mut diagram = Diagram::new();
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
+        diagram.add_box(DiagramBox::new(BoxId::new(1), Shape::Rectangle, "B"));
+        diagram.add_connector(Connector::new(BoxId::new(0), BoxId::new(1), ConnectorKind::Association));
+
+        let text = render_to_string(&diagram);
+        assert!(text.contains("0 --> 1\n"), "{text}");
     }
 
     #[test]

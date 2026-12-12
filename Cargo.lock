@@ -3369,6 +3369,7 @@ dependencies = [
  "either",
  "itertools 0.14.0",
  "regex",
+ "rudof_viz",
  "rustemo",
  "rustemo-compiler",
  "serde",

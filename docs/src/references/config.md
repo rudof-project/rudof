@@ -488,6 +488,31 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 | `ignore_value_constraints` | boolean | `false` | Treat two shapes as equivalent even if their value constraints differ. |
 | `prefixes_equivalences` | list of `[iri, iri]` pairs | empty | Pairs of IRIs that rudof treats as equivalent prefixes when it compares shapes, for example `[["http://a/", "http://b/"]]`. |
 
+## `[pg]` — property graphs
+
+### `[pg.visualization]`
+
+Source: [`pgschema/src/visualizer/pg_visualizer_config.rs`](https://github.com/rudof-project/rudof/blob/master/pgschema/src/visualizer/pg_visualizer_config.rs)
+
+These keys control how `rudof data --data-format pg` draws a property graph with the `plantuml`, `svg`, `png` and `html` result formats. See [Property graph visualization](../cli_usage/data.md#property-graph-visualization).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `node_style` | [node style](#node-style-fields) | blue outline, light blue fill, square | Style of the boxes of nodes. |
+| `edge_style` | [node style](#node-style-fields) | red outline, light coral fill, square | Style of the boxes of edges. |
+| `show_ids` | boolean | `true` | Shows the identifier before the labels, as in `n1 : Person`. If it is `false`, the box shows the labels only. |
+
+```toml
+[pg.visualization]
+show_ids = false
+
+[pg.visualization.edge_style]
+line_color = "black"
+line_thickness = 1
+background_color = "yellow"
+round_corner = 10
+```
+
 ## `[viz]` — diagram appearance
 
 Source: [`rudof_viz/src/config.rs`](https://github.com/rudof-project/rudof/blob/master/rudof_viz/src/config.rs)

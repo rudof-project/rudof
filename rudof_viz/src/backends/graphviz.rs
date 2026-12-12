@@ -152,8 +152,18 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
     let id = escape_dot(&b.id().to_string());
     match b.shape() {
         Shape::Class => {
-            let border_color = class_skin.map(|s| s.border_color.name()).unwrap_or("black");
-            let background_color = class_skin.map(|s| s.background_color.name()).unwrap_or("white");
+            // The rule of its stereotype, then the class skin of the diagram
+            let rule = style_rule_for(b, style_sheet);
+            let border_color = rule
+                .and_then(StyleRule::line_color)
+                .map(|c| c.name())
+                .or(class_skin.map(|s| s.border_color.name()))
+                .unwrap_or("black");
+            let background_color = rule
+                .and_then(StyleRule::background_color)
+                .map(|c| c.name())
+                .or(class_skin.map(|s| s.background_color.name()))
+                .unwrap_or("white");
             let href_attr = b
                 .href()
                 .map(|h| format!(" HREF=\"{}\"", escape_html(h)))
@@ -165,7 +175,14 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
             label.push_str(&format!("<TR><TD><B>{}</B></TD></TR>", escape_html(&title)));
             for line in b.compartments() {
                 let (text, _) = strip_links(line);
-                label.push_str(&format!("<TR><TD ALIGN=\"LEFT\">{}</TD></TR>", escape_html(&text)));
+                // A compartment of several lines is one cell, with its lines aligned to the left
+                let text = escape_html(&text);
+                if text.contains('\n') {
+                    let text = text.replace('\n', "<BR/>");
+                    label.push_str(&format!("<TR><TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">{text}</TD></TR>"));
+                } else {
+                    label.push_str(&format!("<TR><TD ALIGN=\"LEFT\">{text}</TD></TR>"));
+                }
             }
             label.push_str("</TABLE>");
             writeln!(writer, "{indent}\"{id}\" [shape=plaintext, label=<{label}>];")?;
@@ -840,5 +857,37 @@ mod tests {
 
         let svg = String::from_utf8(out).unwrap();
         assert!(svg.contains("<svg"), "expected SVG output, got: {svg}");
+    }
+
+    fn class_rule_diagram() -> Diagram {
+        let mut sheet = StyleSheet::new();
+        sheet.add_rule(
+            StyleRule::new("pg_node")
+                .with_background_color(Color::LightBlue)
+                .with_line_color(Color::Blue),
+        );
+        Diagram::new().with_style_sheet(sheet)
+    }
+
+    #[test]
+    fn a_class_box_takes_the_colours_of_the_rule_of_its_stereotype() {
+        let mut diagram = class_rule_diagram();
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, "n1 : Person").with_stereotype("pg_node"));
+        let text = render_to_string(&diagram);
+        assert!(text.contains("COLOR=\"Blue\" BGCOLOR=\"LightBlue\""), "{text}");
+    }
+
+    #[test]
+    fn a_line_break_in_a_compartment_is_a_new_line_of_the_same_cell() {
+        let mut diagram = Diagram::new();
+        diagram.add_box(
+            DiagramBox::new(BoxId::new(0), Shape::Class, "n1 : Person")
+                .with_compartments(vec!["name: Tim\nbirthDate: 1955".to_owned()]),
+        );
+        let text = render_to_string(&diagram);
+        assert!(
+            text.contains("<TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">name: Tim<BR/>birthDate: 1955</TD>"),
+            "{text}"
+        );
     }
 }

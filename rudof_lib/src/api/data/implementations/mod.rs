@@ -58,4 +58,6 @@ mod tests {
     mod show_node_info_tests;
     mod staging_tests;
     mod triple_tests;
+    #[cfg(feature = "pgschema")]
+    mod visualize_pg_data_tests;
 }

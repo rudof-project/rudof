@@ -24,6 +24,8 @@ either.workspace = true
 itertools.workspace = true
 regex.workspace = true
 rustemo.workspace = true
+# The diagram model and its renderers, for the visualizer module
+rudof_viz.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

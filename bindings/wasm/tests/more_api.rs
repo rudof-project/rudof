@@ -793,6 +793,13 @@ CREATE NODE TYPE ( AdultStudentType: Student {
         let json = rudof.serialize_data(Some("json"), None).unwrap();
         assert!(json.contains("\"source\": \"n1\""), "{json}");
         assert!(json.contains("\"Student\""), "{json}");
+
+        // Each node and edge is a box with its labels over its properties
+        let plantuml = rudof.serialize_data(Some("plantuml"), None).unwrap();
+        assert!(plantuml.contains(r#"class "n1 : Person, Student""#), "{plantuml}");
+        assert!(plantuml.contains("age: 23\nname: Alice"), "{plantuml}");
+        let page = rudof.serialize_data(Some("html"), Some("d3")).unwrap();
+        assert!(page.contains("e1 : knows"), "{page}");
     }
 
     #[test]
