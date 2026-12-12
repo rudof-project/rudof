@@ -36,37 +36,37 @@ impl<V> Expression<V> {
     /// Rewrites the variables of the expression.
     pub fn try_map_vars<W, E>(&self, f: &mut dyn FnMut(&V) -> Result<W, E>) -> Result<Expression<W>, E> {
         use Expression::*;
-        let mut b = |e: &Expression<V>| e.try_map_vars(f).map(Box::new);
+        let mut boxed = |e: &Expression<V>| e.try_map_vars(f).map(Box::new);
         Ok(match self {
             Var(v) => Var(f(v)?),
             Constant(t) => Constant(t.clone()),
-            Or(x, y) => Or(b(x)?, b(y)?),
-            And(x, y) => And(b(x)?, b(y)?),
-            Equal(x, y) => Equal(b(x)?, b(y)?),
-            NotEqual(x, y) => NotEqual(b(x)?, b(y)?),
-            Less(x, y) => Less(b(x)?, b(y)?),
-            Greater(x, y) => Greater(b(x)?, b(y)?),
-            LessOrEqual(x, y) => LessOrEqual(b(x)?, b(y)?),
-            GreaterOrEqual(x, y) => GreaterOrEqual(b(x)?, b(y)?),
-            Add(x, y) => Add(b(x)?, b(y)?),
-            Subtract(x, y) => Subtract(b(x)?, b(y)?),
-            Multiply(x, y) => Multiply(b(x)?, b(y)?),
-            Divide(x, y) => Divide(b(x)?, b(y)?),
+            Or(x, y) => Or(boxed(x)?, boxed(y)?),
+            And(x, y) => And(boxed(x)?, boxed(y)?),
+            Equal(x, y) => Equal(boxed(x)?, boxed(y)?),
+            NotEqual(x, y) => NotEqual(boxed(x)?, boxed(y)?),
+            Less(x, y) => Less(boxed(x)?, boxed(y)?),
+            Greater(x, y) => Greater(boxed(x)?, boxed(y)?),
+            LessOrEqual(x, y) => LessOrEqual(boxed(x)?, boxed(y)?),
+            GreaterOrEqual(x, y) => GreaterOrEqual(boxed(x)?, boxed(y)?),
+            Add(x, y) => Add(boxed(x)?, boxed(y)?),
+            Subtract(x, y) => Subtract(boxed(x)?, boxed(y)?),
+            Multiply(x, y) => Multiply(boxed(x)?, boxed(y)?),
+            Divide(x, y) => Divide(boxed(x)?, boxed(y)?),
             In(x, list) => In(
-                b(x)?,
-                list.iter().map(|e| b(e).map(|e| *e)).collect::<Result<_, _>>()?,
+                boxed(x)?,
+                list.iter().map(|e| boxed(e).map(|e| *e)).collect::<Result<_, _>>()?,
             ),
             NotIn(x, list) => NotIn(
-                b(x)?,
-                list.iter().map(|e| b(e).map(|e| *e)).collect::<Result<_, _>>()?,
+                boxed(x)?,
+                list.iter().map(|e| boxed(e).map(|e| *e)).collect::<Result<_, _>>()?,
             ),
-            UnaryPlus(x) => UnaryPlus(b(x)?),
-            UnaryMinus(x) => UnaryMinus(b(x)?),
-            Not(x) => Not(b(x)?),
-            Triple(x, y, z) => Triple(b(x)?, b(y)?, b(z)?),
+            UnaryPlus(x) => UnaryPlus(boxed(x)?),
+            UnaryMinus(x) => UnaryMinus(boxed(x)?),
+            Not(x) => Not(boxed(x)?),
+            Triple(x, y, z) => Triple(boxed(x)?, boxed(y)?, boxed(z)?),
             Call(func, args) => Call(
                 func.clone(),
-                args.iter().map(|e| b(e).map(|e| *e)).collect::<Result<_, _>>()?,
+                args.iter().map(|e| boxed(e).map(|e| *e)).collect::<Result<_, _>>()?,
             ),
         })
     }

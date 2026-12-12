@@ -6,9 +6,15 @@ pub enum RuleElement {
     Triple(TriplePattern),
     Filter(Expression<Var>),
     /// `NOT GROUND? { ... }`. The inner elements are triple patterns and filters.
-    Negation { ground: bool, inner: Vec<RuleElement> },
+    Negation {
+        ground: bool,
+        inner: Vec<RuleElement>,
+    },
     /// `SET (?var := expression)`.
-    Assignment { var: Var, expr: Expression<Var> },
+    Assignment {
+        var: Var,
+        expr: Expression<Var>,
+    },
     /// `GROUP BY keys { pattern } [ aggregations ]`. The pattern has triple
     /// patterns, filters and assignments.
     Group {

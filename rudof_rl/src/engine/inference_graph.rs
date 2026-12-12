@@ -34,7 +34,9 @@ impl InferenceGraph {
     pub fn add_to<B: BuildRDF>(&self, graph: &mut B) -> Result<(), EvalError> {
         for triple in &self.triples {
             let (s, p, o) = rdf_components::<B>(triple)?;
-            graph.add_triple(s, p, o).map_err(|e| EvalError::Output { msg: e.to_string() })?;
+            graph
+                .add_triple(s, p, o)
+                .map_err(|e| EvalError::Output { msg: e.to_string() })?;
         }
         Ok(())
     }

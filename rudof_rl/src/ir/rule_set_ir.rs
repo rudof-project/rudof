@@ -3,7 +3,7 @@ use crate::ir::CompileError;
 
 /// A compiled rule set, ready for evaluation.
 #[derive(Debug, Clone)]
-pub struct RuleSetIR {}
+pub struct RuleSetIR;
 
 impl RuleSetIR {
     /// Checks the well-formedness conditions of the rule set.
