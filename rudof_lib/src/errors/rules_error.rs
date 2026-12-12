@@ -26,6 +26,9 @@ pub enum RulesError {
     #[error("Inference failed: {error}")]
     FailedInference { error: String },
 
+    #[error("The result format '{format}' is not an RDF format")]
+    UnsupportedResultFormat { format: String },
+
     #[error("Failed to write the inferred triples: {error}")]
     FailedWritingTriples { error: String },
 }

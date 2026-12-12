@@ -40,7 +40,7 @@ use crate::{
             LoadSparqlQueryBuilder, ResetQueryResultsBuilder, ResetSparqlQueryBuilder, RunQueryBuilder,
             SerializeQueryResultsBuilder, SerializeSparqlQueryBuilder,
         },
-        rules::builders::{InferBuilder, LoadRulesBuilder, ResetRulesBuilder},
+        rules::builders::{InferBuilder, LoadRulesBuilder, ResetRulesBuilder, SerializeInferenceBuilder},
         shacl::builders::{
             LoadShaclShapesBuilder, ResetShaclBuilder, ResetShaclShapesBuilder, SerializeShaclShapesBuilder,
             SerializeShaclValidationResultsBuilder, ValidateShaclBuilder,
@@ -361,6 +361,15 @@ impl Rudof {
     /// - `sink`: destination of the inferred triples. The caller finishes it.
     pub fn infer<'a>(&'a self, sink: &'a mut dyn RdfSink) -> InferBuilder<'a> {
         InferBuilder::new(self, sink)
+    }
+
+    /// Returns a `SerializeInferenceBuilder` that infers the triples like [`Self::infer`] and
+    /// writes them to `writer` in an RDF format.
+    ///
+    /// # Parameters
+    /// - `writer`: output target for the inferred triples.
+    pub fn serialize_inference<'a, W: io::Write>(&'a self, writer: &'a mut W) -> SerializeInferenceBuilder<'a, W> {
+        SerializeInferenceBuilder::new(self, writer)
     }
 
     /// Returns a `ResetRulesBuilder` that forgets the loaded rule set.

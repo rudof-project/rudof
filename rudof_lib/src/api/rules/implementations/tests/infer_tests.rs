@@ -1,6 +1,6 @@
 use crate::{
     Rudof, RudofConfig,
-    formats::{DataFormat, InferenceStrategy, InputSpec, RulesFormat},
+    formats::{DataFormat, InferenceStrategy, InputSpec, ResultDataFormat, RulesFormat},
     types::{GraphSink, RdfSink},
 };
 use prefixmap::PrefixMap;
@@ -157,4 +157,42 @@ fn rules_formats_and_strategies_parse_from_their_names() {
     assert_eq!("SPARQL-RL".parse::<RulesFormat>().unwrap(), RulesFormat::Srl);
     assert!("shexc".parse::<RulesFormat>().is_err());
     assert_eq!("naive".parse::<InferenceStrategy>().unwrap(), InferenceStrategy::Naive);
+}
+
+#[test]
+fn serialize_inference_writes_every_rdf_format() {
+    let rudof = rudof_with(Some(DATA), RULES);
+    let cases = [
+        (
+            ResultDataFormat::NTriples,
+            "<http://example.org/alice> <http://example.org/ancestor>",
+        ),
+        (ResultDataFormat::Turtle, ":alice :ancestor"),
+        (ResultDataFormat::RdfXml, "rdf:RDF"),
+        (ResultDataFormat::JsonLd, "http://example.org/ancestor"),
+    ];
+    for (format, expected) in cases {
+        let mut out = Vec::new();
+        let report = rudof
+            .serialize_inference(&mut out)
+            .with_result_format(&format)
+            .with_strategy(&InferenceStrategy::Naive)
+            .execute()
+            .unwrap();
+        assert_eq!(report.triples, 3);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains(expected), "{format}: {text}");
+    }
+}
+
+#[test]
+fn serialize_inference_rejects_formats_that_are_not_rdf() {
+    let rudof = rudof_with(Some(DATA), RULES);
+    let mut out = Vec::new();
+    let error = rudof
+        .serialize_inference(&mut out)
+        .with_result_format(&ResultDataFormat::Svg)
+        .execute()
+        .unwrap_err();
+    assert!(error.to_string().contains("not an RDF format"), "{error}");
 }

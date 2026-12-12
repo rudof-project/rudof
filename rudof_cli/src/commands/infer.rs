@@ -5,10 +5,9 @@ use anyhow::{Context, Result, anyhow};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_lib::formats::{BackendSpec, ResultDataFormat};
-use rudof_lib::types::{GraphSink, RdfSink, RdfSinkError};
-use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
-use rudof_rdf::rdf_impl::{OxigraphEndpoint, OxigraphInMemory};
-use rudof_rdf_sink::{SparqlUpdateSink, WriterSink};
+use rudof_lib::types::RdfSink;
+use rudof_rdf::rdf_impl::OxigraphEndpoint;
+use rudof_rdf_sink::SparqlUpdateSink;
 
 /// Implementation of the `infer` command.
 ///
@@ -83,23 +82,11 @@ impl InferCommand {
     fn infer_to_writer(&self, ctx: &mut CommandContext) -> Result<()> {
         let strategy = self.args.strategy.into();
         let result_format: ResultDataFormat = self.args.result_format.into();
-        let rdf_format: RDFFormat = result_format.try_into().map_err(|e| anyhow!("{e}"))?;
-        match WriterSink::new(&mut ctx.writer).with_format(&rdf_format) {
-            Ok(mut sink) => {
-                ctx.rudof.infer(&mut sink).with_strategy(&strategy).execute()?;
-                sink.finish().context("Failed to write the inferred triples")?;
-            },
-            // RDF/XML, JSON-LD and N3 do not stream: keep the triples in a graph first.
-            Err(RdfSinkError::NotStreamable { .. }) => {
-                let mut sink = GraphSink::new(OxigraphInMemory::new());
-                ctx.rudof.infer(&mut sink).with_strategy(&strategy).execute()?;
-                sink.finish().context("Failed to write the inferred triples")?;
-                sink.graph()
-                    .serialize(&rdf_format, &mut ctx.writer)
-                    .map_err(|e| anyhow!("Failed to write the inferred triples: {e}"))?;
-            },
-            Err(e) => return Err(e).context("Failed to write the inferred triples"),
-        }
+        ctx.rudof
+            .serialize_inference(&mut ctx.writer)
+            .with_strategy(&strategy)
+            .with_result_format(&result_format)
+            .execute()?;
         Ok(())
     }
 }

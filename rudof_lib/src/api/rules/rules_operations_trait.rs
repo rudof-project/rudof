@@ -1,9 +1,10 @@
 use crate::{
     Result, Rudof,
-    api::rules::implementations::{infer, load_rules, reset_rules},
-    formats::{InferenceStrategy, InputSpec, RulesFormat},
+    api::rules::implementations::{infer, load_rules, reset_rules, serialize_inference},
+    formats::{InferenceStrategy, InputSpec, ResultDataFormat, RulesFormat},
 };
 use rudof_rdf_sink::RdfSink;
+use std::io;
 
 /// What an inference produced.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -40,6 +41,19 @@ pub trait RulesOperations {
     /// the sink rejects a triple.
     fn infer(&self, strategy: Option<&InferenceStrategy>, sink: &mut dyn RdfSink) -> Result<InferenceReport>;
 
+    /// Infers the triples like [`infer`](Self::infer) and writes them to `writer` in
+    /// `result_format`, Turtle by default.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of `infer`, and an error if `result_format` is not an RDF format.
+    fn serialize_inference<W: io::Write>(
+        &self,
+        strategy: Option<&InferenceStrategy>,
+        result_format: Option<&ResultDataFormat>,
+        writer: &mut W,
+    ) -> Result<InferenceReport>;
+
     /// Forgets the loaded rule set.
     fn reset_rules(&mut self);
 }
@@ -51,6 +65,15 @@ impl RulesOperations for Rudof {
 
     fn infer(&self, strategy: Option<&InferenceStrategy>, sink: &mut dyn RdfSink) -> Result<InferenceReport> {
         infer(self, strategy, sink)
+    }
+
+    fn serialize_inference<W: io::Write>(
+        &self,
+        strategy: Option<&InferenceStrategy>,
+        result_format: Option<&ResultDataFormat>,
+        writer: &mut W,
+    ) -> Result<InferenceReport> {
+        serialize_inference(self, strategy, result_format, writer)
     }
 
     fn reset_rules(&mut self) {
