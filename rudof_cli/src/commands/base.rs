@@ -3,7 +3,7 @@ use crate::cli::parser::{
 };
 use crate::commands::{
     CompareCommand, ConfigCommand, ConnectCommand, ConvertCommand, DataCommand, DctapCommand, DdlCommand,
-    GenerateCommand, LoadCommand, MaterializeCommand, McpCommand, NodeCommand, PgschemaCommand,
+    GenerateCommand, InferCommand, LoadCommand, MaterializeCommand, McpCommand, NodeCommand, PgschemaCommand,
     PgschemaValidateCommand, QueryCommand, RdfConfigCommand, ServiceCommand, ShaclCommand, ShaclValidateCommand,
     ShapemapCommand, ShexCheckCommand, ShexCommand, ShexPathCommand, ShexValidateCommand, SparqlCommand,
     ValidateCommand,
@@ -157,6 +157,7 @@ impl CommandFactory {
             CliCommand::Sparql(args) => Ok(Box::new(SparqlCommand::new(args))),
             CliCommand::Generate(args) => Ok(Box::new(GenerateCommand::new(args))),
             CliCommand::Materialize(args) => Ok(Box::new(MaterializeCommand::new(args))),
+            CliCommand::Infer(args) => Ok(Box::new(InferCommand::new(args))),
             CliCommand::PgschemaValidate(args) => Ok(Box::new(PgschemaValidateCommand::new(args))),
             CliCommand::Config(args) => Ok(Box::new(ConfigCommand::new(args))),
             CliCommand::Shell(args) => Ok(Box::new(ShellCommand::new(args))),
@@ -317,6 +318,7 @@ pub(crate) fn extract_common(cmd: &CliCommand) -> CommonArgs {
             output: a.common.output.clone(),
             force_overwrite: a.common.force_overwrite,
         }),
+        CliCommand::Infer(a) => CommonArgs::All(a.common.clone()),
         CliCommand::Materialize(a) => CommonArgs::NoBackend(CommonArgsNoBackend {
             config: a.common.config.clone(),
             output: a.common.output.clone(),

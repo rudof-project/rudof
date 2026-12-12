@@ -1,5 +1,5 @@
 use crate::cli::parser::{
-    CompareArgs, ConfigArgs, ConnectArgs, ConvertArgs, DCTapArgs, DataArgs, DdlArgs, GenerateArgs, LoadArgs,
+    CompareArgs, ConfigArgs, ConnectArgs, ConvertArgs, DCTapArgs, DataArgs, DdlArgs, GenerateArgs, InferArgs, LoadArgs,
     MaterializeArgs, McpArgs, NodeArgs, PgschemaArgs, PgschemaValidateArgs, QueryArgs, RdfConfigArgs, ServiceArgs,
     ShaclArgs, ShaclValidateArgs, ShapemapArgs, ShellArgs, ShexArgs, ShexCheckArgs, ShexPathArgs, ShexValidateArgs,
     SparqlArgs, ValidateArgs,
@@ -73,6 +73,8 @@ pub enum Command {
     Generate(GenerateArgs),
     /// Materialize an RDF graph from a ShEx schema and Map semantic-action state
     Materialize(MaterializeArgs),
+    /// Infer RDF triples from data with SPARQL 1.2 RL rules
+    Infer(InferArgs),
     /// Validate Property Graph data using PGSchema
     PgschemaValidate(PgschemaValidateArgs),
     /// Dump the effective configuration rudof is using as TOML
