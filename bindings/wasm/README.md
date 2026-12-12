@@ -48,13 +48,14 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 | ShEx | `readShex(schema, format?, base?, readerMode?)`, `checkShex(schema, format?, base?)`, `serializeCurrentShex(format?, shapeLabel?, vizEngine?)`, `evaluateShexPath(path)`, `readShapemap(shapemap, format?, baseNodes?, baseShapes?)`, `serializeShapemap(format?)`, `validateShex(readTriples?, readTriplesFormat?, subgraphs?)`, `serializeShexValidationResults(format?, sortMode?)`, `materialize(format?, node?)`, `addExternalResolver(spec)`, `clearExternalResolvers()`, `Rudof.listExternalResolvers()` |
 | SHACL | `readShacl(shapes?, format?, base?, readerMode?)` (without `shapes`, they are taken from the data), `serializeShacl(format?, vizEngine?)`, `validateShacl(mode?, fetchStrategy?, readTriples?, readTriplesFormat?, subgraphs?)` (`readTriples` and `subgraphs` need the `native` mode), `serializeShaclValidationResults(format?, sortMode?)` |
 | SPARQL | `readQuery(query, queryType?)`, `runQuery()`, `serializeQueryResults(format?)` |
+| SPARQL 1.2 RL rules | `readRules(rules, format?, base?)`, `infer(format?, strategy?)`: infer triples from the loaded data with the loaded rules, and return them in an RDF format (`turtle` by default). The strategy is `naive` (the default) |
 | Schemas | `convertSchemas(schema, inputMode, outputMode, inputFormat, outputFormat, base?, readerMode?, shape?, vizEngine?)`, `compareSchemas(schema1, schema2, mode1, mode2, format1, format2, base1?, base2?, label1?, label2?, readerMode?)` |
 | DCTAP | `readDctap(dctap, format?)`, `serializeDctap(format?)` |
 | rdf-config | `readRdfConfig(rdfConfig, format?)`, `serializeRdfConfig(format?)` |
 | Service descriptions | `readServiceDescription(serviceDescription, format?, base?, readerMode?)`, `serializeServiceDescription(format?)` |
 | Property graph schemas | `readPgschema(pgschema, format?)`, `serializePgschema(format?, vizEngine?)`, `readTypemap(typemap)`, `validatePgschema()` (with property graph data loaded with `readData(data, "pg")`), `serializePgschemaValidationResults(format?)` |
 | Prefixes | `prefixes()`, `addPrefix(alias, iri)`, `removePrefix(alias)`, `renamePrefix(old, new)`, `copyPrefix(old, new)` |
-| Resets | `resetAll()`, `resetData()`, `resetShex()`, `resetShexSchema()`, `resetShapemap()`, `resetShacl()`, `resetShaclValidation()`, `resetQuery()`, `resetQueryResults()`, `resetDctap()`, `resetRdfConfig()`, `resetServiceDescription()`, `resetPgschema()`, `resetTypemap()`, `resetPgschemaValidation()`, `resetValidationResults()` |
+| Resets | `resetAll()`, `resetData()`, `resetShex()`, `resetShexSchema()`, `resetShapemap()`, `resetShacl()`, `resetShaclValidation()`, `resetQuery()`, `resetQueryResults()`, `resetDctap()`, `resetRdfConfig()`, `resetServiceDescription()`, `resetPgschema()`, `resetTypemap()`, `resetPgschemaValidation()`, `resetRules()`, `resetValidationResults()` |
 
 Everything in the Python bindings is available, except what needs files or
 native libraries: `read_map_state`, `compile_shex_to_file` and

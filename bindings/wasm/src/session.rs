@@ -23,10 +23,10 @@ use rudof_lib::formats::{ConversionFormat, ConversionMode, ResultConversionForma
 #[cfg(feature = "dctap")]
 use rudof_lib::formats::{DCTapFormat, ResultDCTapFormat};
 use rudof_lib::formats::{
-    DataFormat, DataReaderMode, InputSpec, IriNormalizationMode, NodeInspectionMode, QueryType, ResultDataFormat,
-    ResultQueryFormat, ResultServiceFormat, ResultShExValidationFormat, ResultShaclValidationFormat, ShExFormat,
-    ShExValidationSortByMode, ShaclFetchStrategy, ShaclFormat, ShaclValidationMode, ShaclValidationSortByMode,
-    ShapeMapFormat,
+    DataFormat, DataReaderMode, InferenceStrategy, InputSpec, IriNormalizationMode, NodeInspectionMode, QueryType,
+    ResultDataFormat, ResultQueryFormat, ResultServiceFormat, ResultShExValidationFormat, ResultShaclValidationFormat,
+    RulesFormat, ShExFormat, ShExValidationSortByMode, ShaclFetchStrategy, ShaclFormat, ShaclValidationMode,
+    ShaclValidationSortByMode, ShapeMapFormat,
 };
 #[cfg(feature = "pgschema")]
 use rudof_lib::formats::{PgSchemaFormat, ResultPgSchemaValidationFormat};
@@ -960,6 +960,46 @@ impl Session {
             }
             m.execute()
         })
+    }
+
+    // ------------------------------------------------------------------------
+    // Rules and inference
+    // ------------------------------------------------------------------------
+
+    /// Loads a SPARQL 1.2 RL rule set from a string (`srl` by default) and compiles it.
+    pub fn read_rules(&mut self, rules: &str, format: Option<&str>, base: Option<&str>) -> Result<()> {
+        let input = InputSpec::str(rules);
+        let format: Option<RulesFormat> = parse(format, "rules format")?;
+        let mut b = self.rudof.load_rules(&input);
+        if let Some(f) = &format {
+            b = b.with_rules_format(f);
+        }
+        if let Some(base) = base {
+            b = b.with_base(base);
+        }
+        Ok(b.execute()?)
+    }
+
+    /// Applies the loaded rules to the loaded data and returns the inferred triples in
+    /// an RDF format, Turtle by default.
+    pub fn infer(&self, format: Option<&str>, strategy: Option<&str>) -> Result<String> {
+        let format: Option<ResultDataFormat> = parse(format, "result data format")?;
+        let strategy: Option<InferenceStrategy> = parse(strategy, "inference strategy")?;
+        capture(|w| {
+            let mut b = self.rudof.serialize_inference(w);
+            if let Some(f) = &format {
+                b = b.with_result_format(f);
+            }
+            if let Some(s) = &strategy {
+                b = b.with_strategy(s);
+            }
+            b.execute().map(|_| ())
+        })
+    }
+
+    /// Forgets the loaded rule set.
+    pub fn reset_rules(&mut self) {
+        self.rudof.reset_rules().execute();
     }
 
     // ------------------------------------------------------------------------
