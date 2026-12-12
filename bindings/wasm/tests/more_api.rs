@@ -707,8 +707,15 @@ CREATE NODE TYPE ( AdultStudentType: Student {
                 None,
             )
             .unwrap();
-        let schema = rudof.serialize_pgschema(None).unwrap();
+        let schema = rudof.serialize_pgschema(None, None).unwrap();
         assert!(schema.contains("Node Types"), "{schema}");
+        // Each type is a box with its labels over its properties
+        let plantuml = rudof.serialize_pgschema(Some("plantuml"), None).unwrap();
+        assert!(plantuml.contains(r#"class "AdultStudentType : Student""#), "{plantuml}");
+        assert!(plantuml.contains("age: INTEGER CHECK > 18"), "{plantuml}");
+        let page = rudof.serialize_pgschema(Some("html"), Some("cytoscape")).unwrap();
+        assert!(page.contains("/cytoscape@"), "{page}");
+        assert!(rudof.read_pgschema("CREATE NODE TYPE ( T : A )", Some("svg")).is_err());
         rudof
             .read_typemap("n1: AdultStudentType, n2: AdultStudentType")
             .unwrap();

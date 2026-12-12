@@ -52,7 +52,7 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 | DCTAP | `readDctap(dctap, format?)`, `serializeDctap(format?)` |
 | rdf-config | `readRdfConfig(rdfConfig, format?)`, `serializeRdfConfig(format?)` |
 | Service descriptions | `readServiceDescription(serviceDescription, format?, base?, readerMode?)`, `serializeServiceDescription(format?)` |
-| Property graph schemas | `readPgschema(pgschema, format?)`, `serializePgschema(format?)`, `readTypemap(typemap)`, `validatePgschema()` (with property graph data loaded with `readData(data, "pg")`), `serializePgschemaValidationResults(format?)` |
+| Property graph schemas | `readPgschema(pgschema, format?)`, `serializePgschema(format?, vizEngine?)`, `readTypemap(typemap)`, `validatePgschema()` (with property graph data loaded with `readData(data, "pg")`), `serializePgschemaValidationResults(format?)` |
 | Prefixes | `prefixes()`, `addPrefix(alias, iri)`, `removePrefix(alias)`, `renamePrefix(old, new)`, `copyPrefix(old, new)` |
 | Resets | `resetAll()`, `resetData()`, `resetShex()`, `resetShexSchema()`, `resetShapemap()`, `resetShacl()`, `resetShaclValidation()`, `resetQuery()`, `resetQueryResults()`, `resetDctap()`, `resetRdfConfig()`, `resetServiceDescription()`, `resetPgschema()`, `resetTypemap()`, `resetPgschemaValidation()`, `resetValidationResults()` |
 

@@ -74,7 +74,7 @@ rudof.reset_pg_schema_validation().execute();
 
 ## Property graph visualization
 
-`serialize_data` draws the loaded property graph with the `PlantUML`, `Svg`, `Png` and `Html` result formats. Each node and each edge is a box with its labels over its properties. The `[pg.visualization]` section of the configuration changes the appearance. See [Property graph visualization](../../cli_usage/data.md#property-graph-visualization).
+`serialize_data` draws the loaded property graph with the `PlantUML`, `Svg`, `Png` and `Html` result formats. `serialize_pg_schema` draws the loaded PG-Schema with the same formats of `PgSchemaFormat`. Each node and each edge is a box with its labels over its properties. The `[pg.visualization]` section of the configuration changes the appearance. See [Property graph visualization](../../cli_usage/data.md#property-graph-visualization).
 
 ```rust
 use rudof_lib::{Rudof, RudofConfig};

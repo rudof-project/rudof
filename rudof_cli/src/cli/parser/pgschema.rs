@@ -1,5 +1,5 @@
 use crate::cli::parser::CommonArgsNoBackend;
-use crate::cli::wrappers::PgSchemaFormatCli;
+use crate::cli::wrappers::{PgSchemaFormatCli, VizEngineCli};
 use clap::Args;
 use rudof_lib::formats::InputSpec;
 
@@ -42,6 +42,14 @@ pub struct PgschemaArgs {
         value_enum
     )]
     pub result_schema_format: PgSchemaFormatCli,
+
+    #[arg(
+        long = "viz-engine",
+        ignore_case = true,
+        value_name = "ENGINE",
+        help = "Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]"
+    )]
+    pub viz_engine: Option<VizEngineCli>,
 
     #[arg(short = 't', value_name = "BOOL", help = "Show processing time", long = "show-time")]
     pub show_time: Option<bool>,

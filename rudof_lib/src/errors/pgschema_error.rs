@@ -4,12 +4,24 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum PgSchemaError {
     /// The Property Graph schema format specified is not supported by Rudof.
-    #[error("Unsupported Property Graph schema format: '{format}'. Valid formats are: compact, pgschemac")]
+    #[error(
+        "Unsupported Property Graph schema format: '{format}'. Valid formats are: compact, pgschemac, plantuml, svg, png, html"
+    )]
     UnsupportedPgSchemaFormat { format: String },
 
     /// Errors related to specifying the data source.
     #[error("Property Graph schema source specification error: {message}")]
     DataSourceSpec { message: String },
+
+    /// The format can be used to write a Property Graph schema, but not to read one.
+    #[error(
+        "Cannot read a Property Graph schema in the '{format}' format. It can only be written. Use compact instead"
+    )]
+    OutputOnlyPgSchemaFormat { format: String },
+
+    /// Failed to draw the Property Graph schema.
+    #[error("Failed to draw the Property Graph schema as {format}: {error}")]
+    FailedDrawingPgSchema { format: String, error: String },
 
     /// Errors related to parsing the Property Graph schema.
     #[error("Failed to parse Property Graph schema: {error}")]

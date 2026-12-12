@@ -20,4 +20,5 @@ pub use validate_pgschema::validate_pgschema;
 mod tests {
     mod load_pgschema_tests;
     mod validate_pgschema_tests;
+    mod visualize_pgschema_tests;
 }

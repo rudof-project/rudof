@@ -8,6 +8,14 @@ pyenum! {
     "PgSchemaFormat": PyPgSchemaFormat => PgSchemaFormat, default = PgSchemaC, from_str {
         /// PgSchemaC - compact property graph schema syntax.
         PgSchemaC => PgSchemaC,
+        /// PlantUML - text of a class diagram of the schema. Output only.
+        PlantUML  => PlantUML,
+        /// SVG - image of a class diagram of the schema. Output only.
+        Svg       => Svg,
+        /// PNG - image of a class diagram of the schema. Output only.
+        Png       => Png,
+        /// HTML - interactive page with a class diagram of the schema. Output only.
+        Html      => Html,
     }
 }
 

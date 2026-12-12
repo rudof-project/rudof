@@ -251,7 +251,7 @@ fn write_json_scalar<W: io::Write>(writer: &mut W, text: &str, colorize: bool, c
 /// The PlantUML jar used to render diagrams, configured in the `shex2uml`
 /// section of the configuration.
 #[cfg(feature = "conversion")]
-fn plantuml_path(rudof: &Rudof) -> std::path::PathBuf {
+pub(crate) fn plantuml_path(rudof: &Rudof) -> std::path::PathBuf {
     rudof.config.shex2uml().plantuml_path().clone()
 }
 
@@ -259,7 +259,7 @@ fn plantuml_path(rudof: &Rudof) -> std::path::PathBuf {
 /// configuration needs the `conversion` feature, so this is its default: the
 /// `PLANTUML` environment variable, or `plantuml.jar`.
 #[cfg(not(feature = "conversion"))]
-fn plantuml_path(_rudof: &Rudof) -> std::path::PathBuf {
+pub(crate) fn plantuml_path(_rudof: &Rudof) -> std::path::PathBuf {
     std::env::var("PLANTUML").map_or_else(|_| "plantuml.jar".into(), Into::into)
 }
 

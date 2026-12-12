@@ -1078,10 +1078,19 @@ impl JsRudof {
         Ok(self.session.read_pgschema(pgschema, format.as_deref())?)
     }
 
+    /// Serializes the current property graph schema. The `plantuml`, `svg`, `png` and `html`
+    /// formats draw it. With the `html` format, `vizEngine` selects the library that draws the
+    /// page: `d3` (the default), `cytoscape` or `jointjs`.
     #[cfg(feature = "pgschema")]
     #[wasm_bindgen(js_name = serializePgschema)]
-    pub fn serialize_pgschema(&self, format: Option<String>) -> Result<String, JsValue> {
-        Ok(self.session.serialize_pgschema(format.as_deref())?)
+    pub fn serialize_pgschema(
+        &self,
+        format: Option<String>,
+        #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
+    ) -> Result<String, JsValue> {
+        Ok(self
+            .session
+            .serialize_pgschema(format.as_deref(), viz_engine.as_deref())?)
     }
 
     /// Loads a type map, associating property graph nodes with schema types.

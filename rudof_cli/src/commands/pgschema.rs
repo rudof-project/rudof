@@ -1,6 +1,7 @@
 use crate::cli::parser::PgschemaArgs;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::Result;
+use rudof_lib::formats::VizEngine;
 
 /// Implementation of the `pgschema` command.
 ///
@@ -32,6 +33,7 @@ impl Command for PgschemaCommand {
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         let pg_schema_format = self.args.schema_format.into();
         let result_pg_schema_format = self.args.result_schema_format.into();
+        let viz_engine: Option<VizEngine> = self.args.viz_engine.map(Into::into);
 
         if let Some(schema) = &self.args.schema {
             ctx.rudof
@@ -40,10 +42,14 @@ impl Command for PgschemaCommand {
                 .execute()?;
         }
 
-        ctx.rudof
+        let mut serialization = ctx
+            .rudof
             .serialize_pg_schema(&mut ctx.writer)
-            .with_result_pg_schema_format(&result_pg_schema_format)
-            .execute()?;
+            .with_result_pg_schema_format(&result_pg_schema_format);
+        if let Some(engine) = &viz_engine {
+            serialization = serialization.with_viz_engine(engine);
+        }
+        serialization.execute()?;
 
         Ok(())
     }

@@ -494,13 +494,13 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 
 Source: [`pgschema/src/visualizer/pg_visualizer_config.rs`](https://github.com/rudof-project/rudof/blob/master/pgschema/src/visualizer/pg_visualizer_config.rs)
 
-These keys control how `rudof data --data-format pg` draws a property graph with the `plantuml`, `svg`, `png` and `html` result formats. See [Property graph visualization](../cli_usage/data.md#property-graph-visualization).
+These keys control how `rudof data --data-format pg` draws a property graph, and how `rudof pgschema` draws a PG-Schema, with the `plantuml`, `svg`, `png` and `html` result formats. See [Property graph visualization](../cli_usage/data.md#property-graph-visualization) and [Schema visualization](../cli_usage/pgschema.md#schema-visualization).
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `node_style` | [node style](#node-style-fields) | blue outline, light blue fill, square | Style of the boxes of nodes. |
-| `edge_style` | [node style](#node-style-fields) | red outline, light coral fill, square | Style of the boxes of edges. |
-| `show_ids` | boolean | `true` | Shows the identifier before the labels, as in `n1 : Person`. If it is `false`, the box shows the labels only. |
+| `node_style` | [node style](#node-style-fields) | blue outline, light blue fill, square | Style of the boxes of nodes and node types. |
+| `edge_style` | [node style](#node-style-fields) | red outline, light coral fill, square | Style of the boxes of edges and edge types. |
+| `show_ids` | boolean | `true` | Shows the identifier or the type name before the labels, as in `n1 : Person` or `PersonType : Person`. If it is `false`, the box shows the labels only. |
 
 ```toml
 [pg.visualization]

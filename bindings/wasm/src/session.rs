@@ -1208,13 +1208,19 @@ impl Session {
         Ok(b.execute()?)
     }
 
+    /// Serializes the current property graph schema. The `plantuml`, `svg`, `png` and `html`
+    /// formats draw it, and `viz_engine` selects the engine that draws the `html` page.
     #[cfg(feature = "pgschema")]
-    pub fn serialize_pgschema(&self, format: Option<&str>) -> Result<String> {
+    pub fn serialize_pgschema(&self, format: Option<&str>, viz_engine: Option<&str>) -> Result<String> {
         let format: Option<PgSchemaFormat> = parse(format, "property graph schema format")?;
+        let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         capture(|w| {
             let mut s = self.rudof.serialize_pg_schema(w);
             if let Some(f) = &format {
                 s = s.with_result_pg_schema_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })
