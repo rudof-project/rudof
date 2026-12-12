@@ -219,6 +219,7 @@ mod tool_router_tests {
             "get_rudof_version",
             "manage_prefixes",
             "generate_data",
+            "infer_rdf",
         ];
 
         for expected in expected_tools {

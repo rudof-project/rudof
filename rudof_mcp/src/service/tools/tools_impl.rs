@@ -24,6 +24,7 @@ use crate::service::tools::generate_tools_impl::*;
 use crate::service::tools::node_tools_impl::*;
 use crate::service::tools::prefix_tools_impl::*;
 use crate::service::tools::query_tools_impl::*;
+use crate::service::tools::rules_tools_impl::*;
 use crate::service::tools::session_tools_impl::*;
 use crate::service::tools::shacl_validate_tools_impl::*;
 use crate::service::tools::shex_tools_impl::*;
@@ -157,6 +158,28 @@ impl RudofMcpService {
         peer: Peer<RoleServer>,
     ) -> Result<CallToolResult, McpError> {
         execute_sparql_query_impl(self, params, &peer).await
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules Tools
+    // -------------------------------------------------------------------------
+
+    /// Infer RDF triples from the loaded data with SPARQL 1.2 RL rules.
+    #[tool(
+        name = "infer_rdf",
+        title = "Infer RDF with Rules",
+        output_schema = schema_for_output::<InferRdfResponse>(),
+        description = "Infer RDF triples from the server's in-memory RDF graph with SPARQL 1.2 RL rules (inline text, a URL, or a local file path). Returns only the inferred triples, in `result_format` (Turtle by default), and their count. The inferred triples are not added to the loaded data: to query or validate them, load `results` with load_rdf_data_from_sources. The rules stay loaded until reset_session_state clears them. Requires data to be loaded first, unless the rules only have DATA blocks.",
+        annotations(
+            title = "Infer RDF with Rules",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
+    )]
+    pub async fn infer_rdf(&self, params: Parameters<InferRdfRequest>) -> Result<CallToolResult, McpError> {
+        infer_rdf_impl(self, params).await
     }
 
     // -------------------------------------------------------------------------
