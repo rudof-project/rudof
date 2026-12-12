@@ -1,6 +1,6 @@
 # Property graphs
 
-Validate property graphs with PG-Schema, and use the embedded property graph database.
+Validate property graphs with PG-Schema, draw them, and use the embedded property graph database.
 
 ## PG-Schema validation
 ```rust
@@ -70,6 +70,37 @@ rudof.reset_pg_schema().execute();
 rudof.reset_typemap().execute();
 // Reset Property Graph schema validation state (PG schema, typemap and validation results)
 rudof.reset_pg_schema_validation().execute();
+```
+
+## Property graph visualization
+
+`serialize_data` draws the loaded property graph with the `PlantUML`, `Svg`, `Png` and `Html` result formats. `serialize_pg_schema` draws the loaded PG-Schema with the same formats of `PgSchemaFormat`. Each node and each edge is a box with its labels over its properties. The `[pg.visualization]` section of the configuration changes the appearance. See [Property graph visualization](../../cli_usage/data.md#property-graph-visualization).
+
+```rust
+use rudof_lib::{Rudof, RudofConfig};
+use rudof_lib::formats::{DataFormat, InputSpec, ResultDataFormat};
+use std::str::FromStr;
+
+let mut rudof = Rudof::new(RudofConfig::default());
+let pg_data_input = vec![InputSpec::from_str(
+    r#"
+        (n1 {Person} [ name: "Tim Berners-Lee", birthDate: 1955 ])
+        (n2 {City, Metropolis} [ name: "London" ])
+        (n1) - (r1 {birthPlace}) -> (n2)
+    "#,
+).unwrap()];
+
+rudof.load_data()
+    .with_data(&pg_data_input)
+    .with_data_format(&DataFormat::Pg)
+    .execute()
+    .unwrap();
+
+// Write the graph as PlantUML. `ResultDataFormat::Svg`, `Png` and `Html` draw it.
+rudof.serialize_data(&mut std::io::stdout())
+    .with_result_data_format(&ResultDataFormat::PlantUML)
+    .execute()
+    .unwrap();
 ```
 
 ## Property graph database

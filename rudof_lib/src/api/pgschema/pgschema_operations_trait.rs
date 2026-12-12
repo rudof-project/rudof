@@ -6,6 +6,7 @@ use crate::{
     },
     formats::{InputSpec, PgSchemaFormat, ResultPgSchemaValidationFormat},
 };
+use rudof_viz::VizEngine;
 use std::io;
 
 /// Operations for Property Graph schema management and validation.
@@ -27,6 +28,7 @@ pub trait PgSchemaOperations {
     /// # Arguments
     ///
     /// * `result_pg_schema_format` - Optional output format for the Property Graph schema (uses default if None)
+    /// * `viz_engine` - Optional engine that draws the `svg`, `png` and `html` formats
     /// * `writer` - The destination to write the serialized Property Graph schema to
     ///
     /// # Errors
@@ -35,6 +37,7 @@ pub trait PgSchemaOperations {
     fn serialize_pgschema<W: io::Write>(
         &self,
         result_pg_schema_format: Option<&PgSchemaFormat>,
+        viz_engine: Option<&VizEngine>,
         writer: &mut W,
     ) -> Result<()>;
 
@@ -94,9 +97,10 @@ impl PgSchemaOperations for crate::Rudof {
     fn serialize_pgschema<W: io::Write>(
         &self,
         result_pg_schema_format: Option<&PgSchemaFormat>,
+        viz_engine: Option<&VizEngine>,
         writer: &mut W,
     ) -> Result<()> {
-        serialize_pgschema(self, result_pg_schema_format, writer)
+        serialize_pgschema(self, result_pg_schema_format, viz_engine, writer)
     }
 
     fn reset_pgschema(&mut self) {

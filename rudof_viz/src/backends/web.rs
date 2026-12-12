@@ -275,18 +275,25 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
     let rule = b
         .stereotype()
         .and_then(|st| diagram.style_sheet().rules().find(|r| r.name() == st));
+    // A compartment of several lines gives one line of the box for each
     let compartments = b
         .compartments()
         .iter()
+        .flat_map(|compartment| compartment.split('\n'))
         .map(|line| {
             let (text, href) = strip_links(line);
             WebText { text, href }
         })
         .collect();
     let (fill, stroke, stroke_width) = match b.shape() {
+        // The rule of its stereotype, then the class skin of the diagram
         Shape::Class => {
             let skin = skin.unwrap_or_default();
-            (skin.background_color, skin.border_color, 1)
+            (
+                rule.and_then(|r| r.background_color()).unwrap_or(skin.background_color),
+                rule.and_then(|r| r.line_color()).unwrap_or(skin.border_color),
+                1,
+            )
         },
         Shape::Rectangle | Shape::Cloud | Shape::Triple => (
             rule.and_then(|r| r.background_color()).unwrap_or(Color::White),
@@ -998,5 +1005,37 @@ mod tests {
         assert!(!json.contains('<') && !json.contains('>') && !json.contains('&'));
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(value["nodes"][0]["label"], "<a & b>");
+    }
+
+    #[test]
+    fn a_class_box_takes_the_colours_of_the_rule_of_its_stereotype() {
+        let mut sheet = crate::style::StyleSheet::new();
+        sheet.add_rule(
+            crate::style::StyleRule::new("pg_edge")
+                .with_background_color(crate::style::Color::LightCoral)
+                .with_line_color(crate::style::Color::Red),
+        );
+        let mut diagram = Diagram::new().with_style_sheet(sheet);
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Class, "r1 : employer").with_stereotype("pg_edge"));
+        let json = json_of(&diagram);
+        assert_eq!(json["nodes"][0]["fill"], "lightcoral");
+        assert_eq!(json["nodes"][0]["stroke"], "red");
+    }
+
+    #[test]
+    fn each_line_of_a_compartment_is_a_line_of_the_box() {
+        let mut diagram = Diagram::new();
+        diagram.add_box(
+            DiagramBox::new(BoxId::new(0), Shape::Class, "r1 : employer")
+                .with_compartments(vec!["start: 1984\nend: 1994".to_owned()]),
+        );
+        let json = json_of(&diagram);
+        let lines: Vec<_> = json["nodes"][0]["compartments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["text"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(lines, ["start: 1984", "end: 1994"]);
     }
 }

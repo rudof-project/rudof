@@ -6,6 +6,7 @@ pub mod ir;
 pub mod rdf;
 pub mod types;
 pub mod validator;
+pub mod visualizer;
 
 /// Runs `f`, on a new 2 MiB stack if less than 512 KiB of the current one is left.
 ///

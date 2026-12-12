@@ -1,5 +1,5 @@
 use crate::cli::parser::CommonArgsAll;
-use crate::cli::wrappers::{DataFormatCli, DataReaderModeCli, ShaclFormatCli};
+use crate::cli::wrappers::{DataFormatCli, DataReaderModeCli, ShaclFormatCli, VizEngineCli};
 use clap::Args;
 use rudof_lib::formats::InputSpec;
 
@@ -70,6 +70,14 @@ pub struct ShaclArgs {
         default_value_t = ShaclFormatCli::Turtle
     )]
     pub result_shapes_format: ShaclFormatCli,
+
+    #[arg(
+        long = "viz-engine",
+        ignore_case = true,
+        value_name = "ENGINE",
+        help = "Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]"
+    )]
+    pub viz_engine: Option<VizEngineCli>,
 
     #[command(flatten)]
     pub common: CommonArgsAll,

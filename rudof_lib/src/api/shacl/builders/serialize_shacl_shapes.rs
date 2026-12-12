@@ -1,4 +1,5 @@
 use crate::{Result, Rudof, api::shacl::ShaclOperations, formats::ShaclFormat};
+use rudof_viz::VizEngine;
 use std::io;
 
 /// Builder for `serialize_shacl_schema` operation.
@@ -9,6 +10,7 @@ pub struct SerializeShaclShapesBuilder<'a, W: io::Write> {
     rudof: &'a Rudof,
     writer: &'a mut W,
     shacl_format: Option<&'a ShaclFormat>,
+    viz_engine: Option<&'a VizEngine>,
 }
 
 impl<'a, W: io::Write> SerializeShaclShapesBuilder<'a, W> {
@@ -21,6 +23,7 @@ impl<'a, W: io::Write> SerializeShaclShapesBuilder<'a, W> {
             rudof,
             writer,
             shacl_format: None,
+            viz_engine: None,
         }
     }
 
@@ -34,8 +37,18 @@ impl<'a, W: io::Write> SerializeShaclShapesBuilder<'a, W> {
         self
     }
 
+    /// Sets the engine that draws the visual formats (`plantuml`, `svg`, `png` and `html`).
+    ///
+    /// # Arguments
+    ///
+    /// * `viz_engine` - The engine that draws the shapes
+    pub fn with_viz_engine(mut self, viz_engine: &'a VizEngine) -> Self {
+        self.viz_engine = Some(viz_engine);
+        self
+    }
+
     /// Executes the schema serialization operation with the configured parameters.
     pub fn execute(self) -> Result<()> {
-        <Rudof as ShaclOperations>::serialize_shacl_schema(self.rudof, self.shacl_format, self.writer)
+        <Rudof as ShaclOperations>::serialize_shacl_schema(self.rudof, self.shacl_format, self.viz_engine, self.writer)
     }
 }

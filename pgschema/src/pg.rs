@@ -298,7 +298,7 @@ impl PropertyGraph {
     }
 
     /// Nodes with their names, sorted by name.
-    fn named_nodes(&self) -> Vec<(&str, &Node)> {
+    pub(crate) fn named_nodes(&self) -> Vec<(&str, &Node)> {
         let mut nodes: Vec<_> = self
             .node_names
             .iter()
@@ -310,7 +310,7 @@ impl PropertyGraph {
 
     /// Edges with their names (`None` for edges without one), sorted by name,
     /// then by source and target.
-    fn named_edges(&self) -> Vec<(Option<&str>, &Edge)> {
+    pub(crate) fn named_edges(&self) -> Vec<(Option<&str>, &Edge)> {
         let mut edges: Vec<_> = self
             .edges
             .iter()

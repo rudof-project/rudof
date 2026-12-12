@@ -1,14 +1,14 @@
 use crate::{
     api::PyRudof,
     error::Result,
-    formats::{PyPgSchemaFormat, PyPgSchemaValidationReport, PyResultPgSchemaValidationFormat},
+    formats::{PyPgSchemaFormat, PyPgSchemaValidationReport, PyResultPgSchemaValidationFormat, PyVizEngine},
     guard,
     input::InputArg,
     output,
 };
 use pyo3::prelude::*;
 use rudof_lib::errors::RudofError as CoreError;
-use rudof_lib::formats::{PgSchemaFormat, ResultPgSchemaValidationFormat};
+use rudof_lib::formats::{PgSchemaFormat, ResultPgSchemaValidationFormat, VizEngine};
 
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen_derive::gen_stub_pymethods)]
 #[pymethods]
@@ -39,21 +39,35 @@ impl PyRudof {
 
     /// Serializes the current property graph schema to a string.
     ///
+    /// ``PgSchemaFormat.PlantUML``, ``Svg``, ``Png`` and ``Html`` draw the schema as a class
+    /// diagram. Each node type and each edge type is a box with its labels over its properties.
+    ///
     /// Args:
     ///     format (PgSchemaFormat, optional): Output format. Defaults to ``PgSchemaFormat.PgSchemaC``.
+    ///     viz_engine (VizEngine, optional): Engine that draws the ``Svg``, ``Png`` and ``Html``
+    ///         formats. Defaults to PlantUML for images and D3 for ``Html``.
     ///
     /// Returns:
     ///     str: Serialized property graph schema.
     ///
     /// Raises:
     ///     PgSchemaError: If no schema is loaded or serialization fails.
-    #[pyo3(signature = (format = None))]
-    fn serialize_pgschema(&self, py: Python<'_>, format: Option<&PyPgSchemaFormat>) -> Result<String> {
+    #[pyo3(signature = (format = None, viz_engine = None))]
+    fn serialize_pgschema(
+        &self,
+        py: Python<'_>,
+        format: Option<&PyPgSchemaFormat>,
+        viz_engine: Option<&PyVizEngine>,
+    ) -> Result<String> {
         let format: Option<PgSchemaFormat> = format.map(Into::into);
+        let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
         output::capture_string_detached(py, move |w| {
             let mut s = self.inner.serialize_pg_schema(w);
             if let Some(f) = &format {
                 s = s.with_result_pg_schema_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })

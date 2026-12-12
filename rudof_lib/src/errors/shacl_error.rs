@@ -5,13 +5,21 @@ use thiserror::Error;
 pub enum ShaclError {
     /// The SHACL schema format specified is not supported by Rudof.
     #[error(
-        "Unsupported SHACL schema format: '{format}'. Valid formats are: 'internal', 'turtle', 'ntriples', 'rdfxml', 'trig', 'n3', 'nquads', 'jsonld'"
+        "Unsupported SHACL schema format: '{format}'. Valid formats are: 'internal', 'turtle', 'ntriples', 'rdfxml', 'trig', 'n3', 'nquads', 'jsonld', 'json', 'plantuml', 'svg', 'png', 'html'"
     )]
     UnsupportedShaclSchemaFormat { format: String },
 
     /// The SHACL schema format 'internal' is not readable. It can only be used for writing SHACL schemas.
     #[error("SHACL schema format 'internal' is not readable. It can only be used for writing SHACL schemas.")]
     InternalSHACLFormatNonReadable,
+
+    /// The visual formats can be written, but not read.
+    #[error("Cannot read SHACL shapes in the '{format}' format. It can only be written. Use an RDF format instead")]
+    OutputOnlyShaclFormat { format: String },
+
+    /// Failed to draw the SHACL shapes.
+    #[error("Failed to draw the SHACL shapes as {format}: {error}")]
+    FailedDrawingShaclSchema { format: String, error: String },
 
     /// Errors related to specifying the data source.
     #[error("SHACL source specification error: {message}")]

@@ -41,6 +41,7 @@ pub use remove_triples::remove_triples;
 pub use reset_data::reset_data;
 pub use reset_service_description::reset_service_description;
 pub use rollback_staging::rollback_staging;
+pub(crate) use serialize_data::plantuml_path;
 pub use serialize_data::serialize_data;
 pub(crate) use serialize_data::write_pretty_json;
 pub use serialize_service_description::serialize_service_description;
@@ -58,4 +59,6 @@ mod tests {
     mod show_node_info_tests;
     mod staging_tests;
     mod triple_tests;
+    #[cfg(feature = "pgschema")]
+    mod visualize_pg_data_tests;
 }

@@ -39,7 +39,14 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `rdf` | Reads and writes shapes graphs as RDF. |
 | `ir` | The compiled internal representation that the validator uses. |
 | `validator` | The two engines, the validation report and the subgraph tracking. |
+| `visualizer` | Draws a shapes graph as a class diagram. |
 | `types` | Shared types. |
+
+The `visualizer` module draws the compiled shapes with the backends of [`rudof_viz`](https://crates.io/crates/rudof_viz). `VisualShaclSchema::to_diagram` makes one class box for each named shape and each shape with targets. The first compartment has the targets and the node constraints. The second compartment has a line for each property shape, such as `:name : xsd:string ?`. A `sh:node` reference is an arrow, and `sh:or`, `sh:and`, `sh:xone` and `sh:not` are small boxes, as in the diagrams of ShEx schemas. `ShaclVisualizationConfig` sets the styles of the boxes.
+
+```sh
+rudof shacl -s person_shapes.ttl -r svg -o person_shapes.svg
+```
 
 The tests use the [W3C SHACL test suite](https://w3c.github.io/data-shapes/data-shapes-test-suite/), which is a git submodule. Before you run the tests, run this command in the repository root:
 

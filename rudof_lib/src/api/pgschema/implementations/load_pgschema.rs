@@ -5,8 +5,15 @@ use std::io::Read;
 pub fn load_pgschema(
     rudof: &mut Rudof,
     pg_schema: &InputSpec,
-    _pg_schema_format: Option<&PgSchemaFormat>,
+    pg_schema_format: Option<&PgSchemaFormat>,
 ) -> Result<()> {
+    if let Some(format) = pg_schema_format.filter(|format| format.is_visualization_format()) {
+        return Err(PgSchemaError::OutputOnlyPgSchemaFormat {
+            format: format.to_string(),
+        }
+        .into());
+    }
+
     let mut pg_schema_reader =
         pg_schema
             .open_read(None, "Property Graph schema")

@@ -349,8 +349,13 @@ prefix : <http://example.org/>
         rudof.read_shacl(Some(SHACL_SHAPES), None, None, None).unwrap();
         assert!(!rudof.validate_shacl(None, None, false, None, false).unwrap().conforms);
 
-        let shapes = rudof.serialize_shacl(Some("ntriples")).unwrap();
+        let shapes = rudof.serialize_shacl(Some("ntriples"), None).unwrap();
         assert!(shapes.contains("http://www.w3.org/ns/shacl#datatype"), "{shapes}");
+        let diagram = rudof.serialize_shacl(Some("plantuml"), None).unwrap();
+        assert!(diagram.contains("@startuml"), "{diagram}");
+        let page = rudof.serialize_shacl(Some("html"), Some("cytoscape")).unwrap();
+        assert!(page.contains("/cytoscape@"), "{page}");
+        assert!(rudof.read_shacl(Some(SHACL_SHAPES), Some("svg"), None, None).is_err());
         let results = rudof.serialize_shacl_validation_results(Some("turtle"), None).unwrap();
         assert!(results.contains("ValidationReport"), "{results}");
         // Tables have no terminal colors or hyperlinks (ANSI escape codes) on wasm,

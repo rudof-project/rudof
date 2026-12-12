@@ -16,4 +16,5 @@ pub use validate_shacl::{ShaclSinks, validate_shacl, validate_shacl_with};
 mod tests {
     mod load_shacl_schema_tests;
     mod validate_shacl_tests;
+    mod visualize_shacl_schema_tests;
 }

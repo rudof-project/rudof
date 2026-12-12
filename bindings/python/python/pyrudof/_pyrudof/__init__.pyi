@@ -1395,12 +1395,17 @@ class Rudof:
             InputError: If the input string, file or URL cannot be resolved.
             PgSchemaError: If the schema cannot be parsed.
         """
-    def serialize_pgschema(self, format: typing.Optional[PgSchemaFormat] = None) -> builtins.str:
+    def serialize_pgschema(self, format: typing.Optional[PgSchemaFormat] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
         r"""
         Serializes the current property graph schema to a string.
         
+        ``PgSchemaFormat.PlantUML``, ``Svg``, ``Png`` and ``Html`` draw the schema as a class
+        diagram. Each node type and each edge type is a box with its labels over its properties.
+        
         Args:
             format (PgSchemaFormat, optional): Output format. Defaults to ``PgSchemaFormat.PgSchemaC``.
+            viz_engine (VizEngine, optional): Engine that draws the ``Svg``, ``Png`` and ``Html``
+                formats. Defaults to PlantUML for images and D3 for ``Html``.
         
         Returns:
             str: Serialized property graph schema.
@@ -1742,12 +1747,17 @@ class Rudof:
             InputError: If the input string, file or URL cannot be resolved.
             ShaclError: If the shapes graph is malformed.
         """
-    def serialize_shacl(self, format: typing.Optional[ShaclFormat] = None) -> builtins.str:
+    def serialize_shacl(self, format: typing.Optional[ShaclFormat] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
         r"""
         Serializes the current SHACL shapes graph to a string.
         
+        ``ShaclFormat.PlantUML``, ``Svg``, ``Png`` and ``Html`` draw the shapes as a class
+        diagram. Each shape is a box with a line for each property shape.
+        
         Args:
             format (ShaclFormat, optional): Output format. Defaults to ``ShaclFormat.Turtle``.
+            viz_engine (VizEngine, optional): Engine that draws the ``Svg``, ``Png`` and ``Html``
+                formats. Defaults to PlantUML for images and D3 for ``Html``.
         
         Returns:
             str: Serialized shapes graph.
@@ -2737,6 +2747,22 @@ class PgSchemaFormat(enum.Enum):
     r"""
     PgSchemaC - compact property graph schema syntax.
     """
+    PlantUML = ...
+    r"""
+    PlantUML - text of a class diagram of the schema. Output only.
+    """
+    Svg = ...
+    r"""
+    SVG - image of a class diagram of the schema. Output only.
+    """
+    Png = ...
+    r"""
+    PNG - image of a class diagram of the schema. Output only.
+    """
+    Html = ...
+    r"""
+    HTML - interactive page with a class diagram of the schema. Output only.
+    """
 
     def __new__(cls) -> PgSchemaFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -3498,6 +3524,22 @@ class ShaclFormat(enum.Enum):
     Json = ...
     r"""
     JSON - machine-readable JSON serialization.
+    """
+    PlantUML = ...
+    r"""
+    PlantUML - text of a class diagram of the shapes. Output only.
+    """
+    Svg = ...
+    r"""
+    SVG - image of a class diagram of the shapes. Output only.
+    """
+    Png = ...
+    r"""
+    PNG - image of a class diagram of the shapes. Output only.
+    """
+    Html = ...
+    r"""
+    HTML - interactive page with a class diagram of the shapes. Output only.
     """
 
     def __new__(cls) -> ShaclFormat: ...

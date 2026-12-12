@@ -1809,6 +1809,60 @@ Serialize the currently loaded SHACL graph
 - **Schema**: `timbl_shapes.ttl <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/timbl_shapes.ttl>`_
 
 
+Draw SHACL shapes
+^^^^^^^^^^^^^^^^^
+
+Draw a SHACL shapes graph as PlantUML and as an interactive HTML page, with a box for each shape and a line for each property shape
+
+**Source**: `shacl/shacl_diagram.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/shacl/shacl_diagram.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Draw a SHACL shapes graph as a class diagram.
+
+    Each shape is a box. Its targets are at the top, and each property shape is a
+    line below, as in ``:name : xsd:string ?``. A ``sh:node`` reference is an arrow
+    labelled with the path, and ``sh:or`` with shapes is an ``OR`` box.
+    ``ShaclFormat.PlantUML`` writes PlantUML text, ``ShaclFormat.Svg`` and
+    ``ShaclFormat.Png`` draw an image, and ``ShaclFormat.Html`` writes an
+    interactive HTML page.
+    """
+
+    from pyrudof import Rudof, ShaclFormat, VizEngine
+
+    SHAPES = """
+    prefix :    <http://example.org/>
+    prefix sh:  <http://www.w3.org/ns/shacl#>
+    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+    :Person a sh:NodeShape ;
+      sh:targetClass :Human ;
+      sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+      sh:property [ sh:path :worksFor ; sh:node :Company ] .
+    :Company a sh:NodeShape .
+    """
+
+    SHAPE = 'class ":Person"'
+    PROPERTY = ":name : xsd:string ?"
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_shacl(SHAPES, ShaclFormat.Turtle)
+            plantuml = rudof.serialize_shacl(ShaclFormat.PlantUML)
+            print(f"shape: {SHAPE in plantuml}")
+            print(f"property: {PROPERTY in plantuml}")
+
+            page = rudof.serialize_shacl(ShaclFormat.Html, viz_engine=VizEngine.JointJs)
+            print(f"html={page.startswith('<!DOCTYPE html>')}, company={':Company' in page}")
+
+
+    if __name__ == "__main__":
+        main()
+
+
 PG Schema Validation
 --------------------
 
@@ -1898,6 +1952,101 @@ Load PG data, a PG schema and a typemap, then validate and read the report
                 print(f"violation: {entry.node_id} as {entry.type_name}")
 
             print(rudof.serialize_pgschema_validation_results(ResultPgSchemaValidationFormat.Compact))
+
+
+    if __name__ == "__main__":
+        main()
+
+
+Draw PG Data
+^^^^^^^^^^^^
+
+Draw property graph data as PlantUML and as an interactive HTML page, with the labels and the properties of each node and edge in a box
+
+**Source**: `pgschema/pg_diagram.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/pgschema/pg_diagram.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Draw property graph data as a diagram.
+
+    Each node and each edge is a box. The labels are at the top, and the
+    properties are below a line, one ``key: values`` line per key.
+    ``ResultDataFormat.PlantUML`` writes PlantUML text, ``ResultDataFormat.Svg``
+    and ``ResultDataFormat.Png`` draw an image, and ``ResultDataFormat.Html``
+    writes an interactive HTML page.
+    """
+
+    from pyrudof import RDFFormat, ResultDataFormat, Rudof, VizEngine
+
+    PG_DATA = """
+    (n1 {Person} [ name: "Tim Berners-Lee", birthDate: 1955 ])
+    (n2 {City, Metropolis} [ name: "London" ])
+    (n1) - (r1 {birthPlace}) -> (n2)
+    """
+
+    NODE_BOX = 'class "n2 : City, Metropolis"'
+    EDGE_TITLE = "r1 : birthPlace"
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_data(PG_DATA, RDFFormat.Pg)
+            plantuml = rudof.serialize_data(ResultDataFormat.PlantUML)
+            print(f"node box: {NODE_BOX in plantuml}")
+            print(f"node fields: {'name: London' in plantuml}")
+
+            page = rudof.serialize_data(ResultDataFormat.Html, viz_engine=VizEngine.Cytoscape)
+            print(f"html={page.startswith('<!DOCTYPE html>')}, edge={EDGE_TITLE in page}")
+
+
+    if __name__ == "__main__":
+        main()
+
+
+Draw a PG Schema
+^^^^^^^^^^^^^^^^
+
+Draw a property graph schema as PlantUML and as an interactive HTML page, with the labels and the properties of each node type and edge type in a box
+
+**Source**: `pgschema/pgschema_diagram.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/pgschema/pgschema_diagram.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Draw a property graph schema as a class diagram.
+
+    Each node type and each edge type is a box. The type name and the labels are at
+    the top, and each property is a line below, in the PG-Schema syntax. A reference
+    ``@PersonType`` in the labels is an arrow to the box of ``PersonType``.
+    ``PgSchemaFormat.PlantUML`` writes PlantUML text, ``PgSchemaFormat.Svg`` and
+    ``PgSchemaFormat.Png`` draw an image, and ``PgSchemaFormat.Html`` writes an
+    interactive HTML page.
+    """
+
+    from pyrudof import PgSchemaFormat, Rudof, VizEngine
+
+    SCHEMA = """
+    CREATE NODE TYPE ( PersonType : Person { name: STRING, OPTIONAL age: INTEGER CHECK > 18 }) ;
+    CREATE NODE TYPE ( StudentType : @PersonType & Student { id: INTEGER }) ;
+    CREATE EDGE TYPE (:@PersonType) -[KnowsType : knows { since: INTEGER }]-> (:@PersonType)
+    """
+
+    NODE_TYPE = 'class "StudentType : Student"'
+    PROPERTY = "OPTIONAL age: INTEGER CHECK > 18"
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_pgschema(SCHEMA, PgSchemaFormat.PgSchemaC)
+            plantuml = rudof.serialize_pgschema(PgSchemaFormat.PlantUML)
+            print(f"node type: {NODE_TYPE in plantuml}")
+            print(f"property: {PROPERTY in plantuml}")
+
+            page = rudof.serialize_pgschema(PgSchemaFormat.Html, viz_engine=VizEngine.JointJs)
+            print(f"html={page.startswith('<!DOCTYPE html>')}, edge type={'KnowsType : knows' in page}")
 
 
     if __name__ == "__main__":

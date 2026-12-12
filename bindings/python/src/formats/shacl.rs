@@ -30,6 +30,14 @@ pyenum! {
         JsonLd   => JsonLd,
         /// JSON - machine-readable JSON serialization.
         Json     => Json,
+        /// PlantUML - text of a class diagram of the shapes. Output only.
+        PlantUML => PlantUML,
+        /// SVG - image of a class diagram of the shapes. Output only.
+        Svg      => Svg,
+        /// PNG - image of a class diagram of the shapes. Output only.
+        Png      => Png,
+        /// HTML - interactive page with a class diagram of the shapes. Output only.
+        Html     => Html,
     }
 }
 

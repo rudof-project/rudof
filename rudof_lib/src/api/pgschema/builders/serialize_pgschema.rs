@@ -1,10 +1,12 @@
 use crate::{Result, Rudof, api::pgschema::PgSchemaOperations, formats::PgSchemaFormat};
+use rudof_viz::VizEngine;
 use std::io;
 
 /// Builder for the `serialize_pg_schema` operation.
 pub struct SerializePgSchemaBuilder<'a, W: io::Write> {
     rudof: &'a Rudof,
     pg_schema_format: Option<&'a PgSchemaFormat>,
+    viz_engine: Option<&'a VizEngine>,
     writer: &'a mut W,
 }
 
@@ -17,6 +19,7 @@ impl<'a, W: io::Write> SerializePgSchemaBuilder<'a, W> {
         Self {
             rudof,
             pg_schema_format: None,
+            viz_engine: None,
             writer,
         }
     }
@@ -30,8 +33,21 @@ impl<'a, W: io::Write> SerializePgSchemaBuilder<'a, W> {
         self
     }
 
+    /// Set the engine that draws the `svg`, `png` and `html` formats.
+    ///
+    /// The default is PlantUML for images and D3 for `html`.
+    pub fn with_viz_engine(mut self, viz_engine: &'a VizEngine) -> Self {
+        self.viz_engine = Some(viz_engine);
+        self
+    }
+
     /// Execute the serialization using the configured parameters.
     pub fn execute(self) -> Result<()> {
-        <Rudof as PgSchemaOperations>::serialize_pgschema(self.rudof, self.pg_schema_format, self.writer)
+        <Rudof as PgSchemaOperations>::serialize_pgschema(
+            self.rudof,
+            self.pg_schema_format,
+            self.viz_engine,
+            self.writer,
+        )
     }
 }

@@ -435,7 +435,7 @@ Options:
           Shapes file format
 
           [default: turtle]
-          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json, plantuml, svg, png, html]
 
       --base-shapes <IRI>
           Base IRI (used to resolve relative IRIs in Shapes)

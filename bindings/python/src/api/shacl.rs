@@ -4,7 +4,7 @@ use crate::{
     error::Result,
     formats::{
         PyReaderMode, PyResultShaclValidationFormat, PyShaclFetchStrategy, PyShaclFormat, PyShaclValidationMode,
-        PyShaclValidationReport, PyShaclValidationSortMode,
+        PyShaclValidationReport, PyShaclValidationSortMode, PyVizEngine,
     },
     guard,
     input::InputArg,
@@ -14,7 +14,7 @@ use pyo3::prelude::*;
 use rudof_lib::errors::RudofError as CoreError;
 use rudof_lib::formats::{
     DataReaderMode, ResultShaclValidationFormat, ShaclFetchStrategy, ShaclFormat, ShaclValidationMode,
-    ShaclValidationSortByMode,
+    ShaclValidationSortByMode, VizEngine,
 };
 
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen_derive::gen_stub_pymethods)]
@@ -67,21 +67,35 @@ impl PyRudof {
 
     /// Serializes the current SHACL shapes graph to a string.
     ///
+    /// ``ShaclFormat.PlantUML``, ``Svg``, ``Png`` and ``Html`` draw the shapes as a class
+    /// diagram. Each shape is a box with a line for each property shape.
+    ///
     /// Args:
     ///     format (ShaclFormat, optional): Output format. Defaults to ``ShaclFormat.Turtle``.
+    ///     viz_engine (VizEngine, optional): Engine that draws the ``Svg``, ``Png`` and ``Html``
+    ///         formats. Defaults to PlantUML for images and D3 for ``Html``.
     ///
     /// Returns:
     ///     str: Serialized shapes graph.
     ///
     /// Raises:
     ///     ShaclError: If no shapes are loaded or serialization fails.
-    #[pyo3(signature = (format = None))]
-    fn serialize_shacl(&self, py: Python<'_>, format: Option<&PyShaclFormat>) -> Result<String> {
+    #[pyo3(signature = (format = None, viz_engine = None))]
+    fn serialize_shacl(
+        &self,
+        py: Python<'_>,
+        format: Option<&PyShaclFormat>,
+        viz_engine: Option<&PyVizEngine>,
+    ) -> Result<String> {
         let format: Option<ShaclFormat> = format.map(Into::into);
+        let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
         output::capture_string_detached(py, move |w| {
             let mut s = self.inner.serialize_shacl_shapes(w);
             if let Some(f) = &format {
                 s = s.with_shacl_result_format(f);
+            }
+            if let Some(e) = &viz_engine {
+                s = s.with_viz_engine(e);
             }
             s.execute()
         })

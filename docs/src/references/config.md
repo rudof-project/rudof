@@ -369,6 +369,25 @@ prefetch_batch_size = 50
 prefetch_max_rounds = 16
 ```
 
+### `[shacl.visualization]`
+
+Source: [`shacl/src/visualizer/shacl_visualization_config.rs`](https://github.com/rudof-project/rudof/blob/master/shacl/src/visualizer/shacl_visualization_config.rs)
+
+These keys control how `rudof shacl` draws a shapes graph with the `plantuml`, `svg`, `png` and `html` result formats. See [Shapes visualization](../cli_usage/shacl.md#shapes-visualization).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `shape_style` | [node style](#node-style-fields) | green outline, light green fill, square | Style of the boxes of shapes. |
+| `logical_style` | [node style](#node-style-fields) | black outline, white fill, square | Style of the boxes of `sh:or`, `sh:and`, `sh:xone` and `sh:not`. |
+
+```toml
+[shacl.visualization.shape_style]
+line_color = "black"
+line_thickness = 1
+background_color = "yellow"
+round_corner = 10
+```
+
 ## `[shex2uml]` — ShEx → UML/PlantUML conversion
 
 Source: [`shapes_converter/src/shex_to_uml/shex2uml_config.rs`](https://github.com/rudof-project/rudof/blob/master/shapes_converter/src/shex_to_uml/shex2uml_config.rs)
@@ -487,6 +506,31 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 |---|---|---|---|
 | `ignore_value_constraints` | boolean | `false` | Treat two shapes as equivalent even if their value constraints differ. |
 | `prefixes_equivalences` | list of `[iri, iri]` pairs | empty | Pairs of IRIs that rudof treats as equivalent prefixes when it compares shapes, for example `[["http://a/", "http://b/"]]`. |
+
+## `[pg]` — property graphs
+
+### `[pg.visualization]`
+
+Source: [`pgschema/src/visualizer/pg_visualizer_config.rs`](https://github.com/rudof-project/rudof/blob/master/pgschema/src/visualizer/pg_visualizer_config.rs)
+
+These keys control how `rudof data --data-format pg` draws a property graph, and how `rudof pgschema` draws a PG-Schema, with the `plantuml`, `svg`, `png` and `html` result formats. See [Property graph visualization](../cli_usage/data.md#property-graph-visualization) and [Schema visualization](../cli_usage/pgschema.md#schema-visualization).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `node_style` | [node style](#node-style-fields) | blue outline, light blue fill, square | Style of the boxes of nodes and node types. |
+| `edge_style` | [node style](#node-style-fields) | red outline, light coral fill, square | Style of the boxes of edges and edge types. |
+| `show_ids` | boolean | `true` | Shows the identifier or the type name before the labels, as in `n1 : Person` or `PersonType : Person`. If it is `false`, the box shows the labels only. |
+
+```toml
+[pg.visualization]
+show_ids = false
+
+[pg.visualization.edge_style]
+line_color = "black"
+line_thickness = 1
+background_color = "yellow"
+round_corner = 10
+```
 
 ## `[viz]` — diagram appearance
 

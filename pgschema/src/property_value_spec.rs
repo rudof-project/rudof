@@ -195,6 +195,10 @@ impl TypeSpec {
     pub fn to_value_type(&self) -> ValueType {
         self.type_def.to_value_type()
     }
+
+    pub(crate) fn type_def(&self) -> &Type {
+        &self.type_def
+    }
 }
 
 impl Display for TypeSpec {
@@ -204,7 +208,7 @@ impl Display for TypeSpec {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Type {
+pub(crate) enum Type {
     Conjunction(Box<Type>, Box<Type>),
     Disjunction(Box<Type>, Box<Type>),
     ValueType(ValueType),
