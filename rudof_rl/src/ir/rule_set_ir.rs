@@ -15,6 +15,8 @@ pub struct Stratum {
 /// A compiled rule set, ready for evaluation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuleSetIR {
+    /// The base IRI, for `IRI()` with a relative IRI.
+    base: Option<String>,
     rules: Vec<RuleIR>,
     /// The triples of the `DATA` blocks.
     data: Vec<Triple>,
@@ -61,11 +63,16 @@ impl RuleSetIR {
             }
         }
         Ok(RuleSetIR {
+            base: rule_set.base.clone(),
             rules,
             data,
             dependencies,
             strata,
         })
+    }
+
+    pub fn base(&self) -> Option<&str> {
+        self.base.as_deref()
     }
 
     pub fn rules(&self) -> &[RuleIR] {

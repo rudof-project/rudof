@@ -1,8 +1,11 @@
 use crate::engine::EvalError;
+use crate::engine::evaluator::eval_rule_set;
+use crate::engine::graph::Graph;
 use crate::ir::RuleSetIR;
 use crate::term::{Term, Triple};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
+use rudof_rdf::rdf_core::term::Triple as _;
 use rudof_rdf::rdf_core::{BuildRDF, NeighsRDF, Rdf};
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::RdfSink;
@@ -79,10 +82,27 @@ fn rdf_components<R: Rdf>(triple: &Triple) -> Result<Components<R>, EvalError> {
 }
 
 impl RuleSetIR {
-    /// Applies the rule set to a base graph.
-    pub fn infer<R: NeighsRDF>(&self, _base: &R) -> Result<InferenceGraph, EvalError> {
-        Err(EvalError::NotImplemented {
-            msg: "rule set evaluation is not implemented yet".to_owned(),
-        })
+    /// Applies the rule set to a base graph and returns the inferred triples
+    /// that are not in the base graph.
+    pub fn infer<R: NeighsRDF>(&self, base: &R) -> Result<InferenceGraph, EvalError> {
+        let mut g0 = Graph::default();
+        let triples = base
+            .triples()
+            .map_err(|e| EvalError::BaseGraph { msg: e.to_string() })?;
+        for t in triples {
+            let (s, p, o) = t.into_components();
+            let subject = to_term::<R>(R::Term::from(s))?;
+            let predicate = Term::Iri(p.into().as_str().to_owned());
+            let object = to_term::<R>(o)?;
+            g0.insert(Triple::new(subject, predicate, object));
+        }
+        Ok(InferenceGraph::new(eval_rule_set(self, self.base(), &g0)))
     }
+}
+
+fn to_term<R: Rdf>(t: R::Term) -> Result<Term, EvalError> {
+    let object: Object = t.try_into().map_err(|_| EvalError::BaseGraph {
+        msg: "a term of the base graph is not an RDF term".to_owned(),
+    })?;
+    Ok(Term::from(&object))
 }

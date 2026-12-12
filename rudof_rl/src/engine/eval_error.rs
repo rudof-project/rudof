@@ -7,7 +7,4 @@ pub enum EvalError {
 
     #[error("Error writing the inference graph: {msg}")]
     Output { msg: String },
-
-    #[error("{msg}")]
-    NotImplemented { msg: String },
 }
