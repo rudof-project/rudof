@@ -1,6 +1,6 @@
-use crate::engine::EvalError;
 use crate::engine::evaluator::eval_rule_set;
 use crate::engine::graph::Graph;
+use crate::engine::{EvalError, InferenceStrategy};
 use crate::ir::RuleSetIR;
 use crate::term::{Term, Triple};
 use rudof_iri::IriS;
@@ -82,9 +82,15 @@ fn rdf_components<R: Rdf>(triple: &Triple) -> Result<Components<R>, EvalError> {
 }
 
 impl RuleSetIR {
-    /// Applies the rule set to a base graph and returns the inferred triples
-    /// that are not in the base graph.
+    /// Applies the rule set to a base graph with the default strategy, and
+    /// returns the inferred triples that are not in the base graph.
     pub fn infer<R: NeighsRDF>(&self, base: &R) -> Result<InferenceGraph, EvalError> {
+        self.infer_with(base, InferenceStrategy::default())
+    }
+
+    /// Applies the rule set to a base graph with `strategy`.
+    pub fn infer_with<R: NeighsRDF>(&self, base: &R, strategy: InferenceStrategy) -> Result<InferenceGraph, EvalError> {
+        let InferenceStrategy::Naive = strategy;
         let mut g0 = Graph::default();
         let triples = base
             .triples()

@@ -21,5 +21,5 @@ pub mod term;
 pub mod vocab;
 
 pub use compact::{ParseError, RuleSetParser};
-pub use engine::{EvalError, InferenceGraph};
+pub use engine::{EvalError, InferenceGraph, InferenceStrategy};
 pub use ir::{CompileError, RuleSetIR};

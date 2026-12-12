@@ -3,6 +3,7 @@ use crate::ir::ast2ir::compile_rule;
 use crate::ir::well_formed::{check_rule_set, rule_label};
 use crate::ir::{CompileError, DependencyGraph, RuleIR};
 use crate::term::{Term, Triple};
+use prefixmap::PrefixMap;
 
 /// A stratification layer: the indexes of its run-once rules and of its
 /// general rules.
@@ -17,6 +18,8 @@ pub struct Stratum {
 pub struct RuleSetIR {
     /// The base IRI, for `IRI()` with a relative IRI.
     base: Option<String>,
+    /// The prefixes of the rule set, for the output.
+    prefixmap: PrefixMap,
     rules: Vec<RuleIR>,
     /// The triples of the `DATA` blocks.
     data: Vec<Triple>,
@@ -64,6 +67,7 @@ impl RuleSetIR {
         }
         Ok(RuleSetIR {
             base: rule_set.base.clone(),
+            prefixmap: rule_set.prefixmap.clone(),
             rules,
             data,
             dependencies,
@@ -73,6 +77,11 @@ impl RuleSetIR {
 
     pub fn base(&self) -> Option<&str> {
         self.base.as_deref()
+    }
+
+    /// The prefixes that the rule set declares.
+    pub fn prefixmap(&self) -> &PrefixMap {
+        &self.prefixmap
     }
 
     pub fn rules(&self) -> &[RuleIR] {
