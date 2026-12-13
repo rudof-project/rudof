@@ -997,6 +997,21 @@ impl Session {
         })
     }
 
+    /// Runs the SHACL 1.2 inference rules of the loaded shapes on the loaded data and
+    /// returns the inferred triples in an RDF format, Turtle by default. With
+    /// `rule_sets`, only the rules of those rule sets run.
+    pub fn infer_shacl(&self, format: Option<&str>, rule_sets: Option<Vec<String>>) -> Result<String> {
+        let format: Option<ResultDataFormat> = parse(format, "result data format")?;
+        let rule_sets = rule_sets.unwrap_or_default();
+        capture(|w| {
+            let mut b = self.rudof.serialize_shacl_inference(w).with_rule_sets(&rule_sets);
+            if let Some(f) = &format {
+                b = b.with_result_format(f);
+            }
+            b.execute().map(|_| ())
+        })
+    }
+
     /// Forgets the loaded rule set.
     pub fn reset_rules(&mut self) {
         self.rudof.reset_rules().execute();
