@@ -29,6 +29,7 @@ from ._pyrudof import (
     PrefixesError,
     QueryError,
     RdfConfigError,
+    RulesError,
     ServiceError,
     ShExError,
     ShaclError,
@@ -99,6 +100,8 @@ from ._pyrudof import (
     ServiceDescriptionFormat,
     RdfConfigFormat,
     ResultRdfConfigFormat,
+    RulesFormat,
+    InferenceStrategy,
     # --- generation ---
     DataGenerator,
     GeneratorConfig,
@@ -134,6 +137,7 @@ __all__ = [
     "PrefixesError",
     "QueryError",
     "RdfConfigError",
+    "RulesError",
     "ServiceError",
     "ShExError",
     "ShaclError",
@@ -204,6 +208,8 @@ __all__ = [
     "ServiceDescriptionFormat",
     "RdfConfigFormat",
     "ResultRdfConfigFormat",
+    "RulesFormat",
+    "InferenceStrategy",
     # Generation.
     "DataGenerator",
     "GeneratorConfig",

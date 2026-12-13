@@ -923,6 +923,28 @@ impl JsRudof {
         Ok(self.session.materialize(format.as_deref(), node.as_deref())?)
     }
 
+    // Rules and inference
+
+    /// Loads a SPARQL 1.2 RL rule set from a string (`srl` by default) and compiles it.
+    /// It replaces the rule set loaded before.
+    #[wasm_bindgen(js_name = readRules)]
+    pub fn read_rules(&mut self, rules: &str, format: Option<String>, base: Option<String>) -> Result<(), JsValue> {
+        Ok(self.session.read_rules(rules, format.as_deref(), base.as_deref())?)
+    }
+
+    /// Applies the loaded rules to the loaded RDF data and returns the inferred triples
+    /// in an RDF format (`turtle` by default). `strategy` selects the inference strategy
+    /// (`naive`, the default).
+    pub fn infer(&self, format: Option<String>, strategy: Option<String>) -> Result<String, JsValue> {
+        Ok(self.session.infer(format.as_deref(), strategy.as_deref())?)
+    }
+
+    /// Forgets the loaded rule set.
+    #[wasm_bindgen(js_name = resetRules)]
+    pub fn reset_rules(&mut self) {
+        self.session.reset_rules();
+    }
+
     // More ShEx operations
 
     /// Checks whether a ShEx schema is well formed, without loading it.

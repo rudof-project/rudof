@@ -89,6 +89,10 @@ pub enum RudofError {
     #[error("Materialize error: {0}")]
     Materialize(#[from] MaterializeError),
 
+    /// Rule set and inference errors.
+    #[error("Rules error: {0}")]
+    Rules(#[from] RulesError),
+
     /// Default prefix declarations errors.
     #[error("Prefixes error: {0}")]
     Prefixes(#[from] PrefixesError),

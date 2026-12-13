@@ -53,6 +53,8 @@ pub enum ResetTarget {
     Typemap,
     #[serde(rename = "rdf-config")]
     RdfConfig,
+    #[serde(rename = "rules")]
+    Rules,
 }
 
 impl ResetTarget {
@@ -74,6 +76,7 @@ impl ResetTarget {
             ResetTarget::Sparql => "sparql",
             ResetTarget::Typemap => "typemap",
             ResetTarget::RdfConfig => "rdf-config",
+            ResetTarget::Rules => "rules",
         }
     }
 
@@ -93,6 +96,7 @@ impl ResetTarget {
         ResetTarget::Sparql,
         ResetTarget::Typemap,
         ResetTarget::RdfConfig,
+        ResetTarget::Rules,
     ];
 }
 
@@ -177,6 +181,7 @@ fn reset_target(rudof: &mut Rudof, target: ResetTarget) {
         ResetTarget::Sparql => rudof.reset_sparql_query().execute(),
         ResetTarget::Typemap => rudof.reset_typemap().execute(),
         ResetTarget::RdfConfig => rudof.reset_rdf_config().execute(),
+        ResetTarget::Rules => rudof.reset_rules().execute(),
     }
 }
 

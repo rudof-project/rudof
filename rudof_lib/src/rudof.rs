@@ -40,6 +40,7 @@ use crate::{
             LoadSparqlQueryBuilder, ResetQueryResultsBuilder, ResetSparqlQueryBuilder, RunQueryBuilder,
             SerializeQueryResultsBuilder, SerializeSparqlQueryBuilder,
         },
+        rules::builders::{InferBuilder, LoadRulesBuilder, ResetRulesBuilder, SerializeInferenceBuilder},
         shacl::builders::{
             LoadShaclShapesBuilder, ResetShaclBuilder, ResetShaclShapesBuilder, SerializeShaclShapesBuilder,
             SerializeShaclValidationResultsBuilder, ValidateShaclBuilder,
@@ -75,6 +76,8 @@ use rdf_config::RdfConfigModel;
 use rudof_rdf::rdf_core::query::SparqlQuery;
 #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
 use rudof_rdf::rdf_impl::OxigraphEndpoint;
+use rudof_rdf_sink::RdfSink;
+use rudof_rl::RuleSetIR;
 use serde::Serialize;
 use shacl::ir::IRSchema;
 use shacl::validator::report::ValidationReport;
@@ -210,6 +213,9 @@ pub struct Rudof {
     /// Current map state for ShEx validation used by Map Semantic Actions and materialize option
     pub(crate) map_state: Option<MapState>,
 
+    /// Current SPARQL 1.2 RL rule set, compiled
+    pub(crate) rules: Option<RuleSetIR>,
+
     /// Open staging frames, innermost last. Empty when nothing is staged: every
     /// change to `data` is then applied for good, as it was before staging existed.
     pub(crate) staging: Vec<StagingFrame>,
@@ -334,6 +340,46 @@ impl Rudof {
     /// - `writer`: output target for the serialized RDF graph.
     pub fn materialize<'a, W: io::Write>(&'a self, writer: &'a mut W) -> MaterializeBuilder<'a, W> {
         MaterializeBuilder::new(self, writer)
+    }
+
+    // ========================================================================
+    // RulesOperations methods
+    // ========================================================================
+
+    /// Returns a `LoadRulesBuilder` to load and compile a SPARQL 1.2 RL rule set.
+    ///
+    /// # Parameters
+    /// - `rules`: input specification of the rule set.
+    pub fn load_rules<'a>(&'a mut self, rules: &'a InputSpec) -> LoadRulesBuilder<'a> {
+        LoadRulesBuilder::new(self, rules)
+    }
+
+    /// Returns an `InferBuilder` that applies the loaded rule set to the loaded data and
+    /// pushes the inferred triples into `sink`.
+    ///
+    /// # Parameters
+    /// - `sink`: destination of the inferred triples. The caller finishes it.
+    pub fn infer<'a>(&'a self, sink: &'a mut dyn RdfSink) -> InferBuilder<'a> {
+        InferBuilder::new(self, sink)
+    }
+
+    /// Returns a `SerializeInferenceBuilder` that infers the triples like [`Self::infer`] and
+    /// writes them to `writer` in an RDF format.
+    ///
+    /// # Parameters
+    /// - `writer`: output target for the inferred triples.
+    pub fn serialize_inference<'a, W: io::Write>(&'a self, writer: &'a mut W) -> SerializeInferenceBuilder<'a, W> {
+        SerializeInferenceBuilder::new(self, writer)
+    }
+
+    /// Returns a `ResetRulesBuilder` that forgets the loaded rule set.
+    pub fn reset_rules<'a>(&'a mut self) -> ResetRulesBuilder<'a> {
+        ResetRulesBuilder::new(self)
+    }
+
+    /// Whether a rule set is loaded.
+    pub fn has_rules(&self) -> bool {
+        self.rules.is_some()
     }
 
     /// Returns a `ResetDataBuilder` to clear loaded data from `Rudof`.

@@ -52,6 +52,10 @@ sub!(ShapeMapError, "A ShapeMap could not be parsed or serialized.");
 sub!(ShExError, "A ShEx schema could not be parsed, compiled or serialized.");
 sub!(MapStateError, "A ShEx map state could not be read.");
 sub!(MaterializeError, "Materialization failed.");
+sub!(
+    RulesError,
+    "A rule set could not be loaded, or the inference with the rules failed."
+);
 sub!(ShaclError, "A SHACL shapes graph could not be parsed or serialized.");
 sub!(
     ValidationError,
@@ -125,6 +129,7 @@ impl From<Error> for PyErr {
             CoreError::Iri(_) => IriError::new_err(msg),
             CoreError::MapState(_) => MapStateError::new_err(msg),
             CoreError::Materialize(_) => MaterializeError::new_err(msg),
+            CoreError::Rules(_) => RulesError::new_err(msg),
             CoreError::Prefixes(_) => PrefixesError::new_err(msg),
             CoreError::NotImplemented { .. } => UnsupportedOperationError::new_err(msg),
             CoreError::Generic { .. } => RudofError::new_err(msg),

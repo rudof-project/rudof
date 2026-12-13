@@ -599,6 +599,7 @@ const RESET_TARGETS: &[&str] = &[
     "sparql",
     "typemap",
     "rdf-config",
+    "rules",
     "endpoint",
 ];
 
@@ -653,6 +654,7 @@ fn reset_target(target: &str, ctx: &mut CommandContext) {
         "sparql" => ctx.rudof.reset_sparql_query().execute(),
         "typemap" => ctx.rudof.reset_typemap().execute(),
         "rdf-config" => ctx.rudof.reset_rdf_config().execute(),
+        "rules" => ctx.rudof.reset_rules().execute(),
         "endpoint" => ctx.active_endpoint = None,
         _ => unreachable!("target validated against RESET_TARGETS by handle_reset"),
     }

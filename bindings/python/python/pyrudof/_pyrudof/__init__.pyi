@@ -27,6 +27,7 @@ __all__ = [
     "GraphDiff",
     "GraphRelation",
     "HtmlExtraction",
+    "InferenceStrategy",
     "InputError",
     "InternalError",
     "IriError",
@@ -63,6 +64,8 @@ __all__ = [
     "Rudof",
     "RudofConfig",
     "RudofError",
+    "RulesError",
+    "RulesFormat",
     "SchemaFormat",
     "ServiceDescriptionFormat",
     "ServiceError",
@@ -1584,6 +1587,45 @@ class Rudof:
         Raises:
             RdfConfigError: If no document is loaded or serialization fails.
         """
+    def read_rules(self, input: builtins.str | os.PathLike[str], format: typing.Optional[RulesFormat] = None, base: typing.Optional[builtins.str] = None) -> None:
+        r"""
+        Loads a SPARQL 1.2 RL rule set from a string, file path or URL, and compiles it.
+        
+        It replaces the rule set loaded before.
+        
+        Args:
+            input (str | os.PathLike): Inline rules, file path or URL.
+            format (RulesFormat, optional): Rules format. Defaults to ``RulesFormat.Srl``.
+            base (str, optional): Base IRI for the relative IRIs of the rules.
+        
+        Raises:
+            InputError: If the input string, file or URL cannot be resolved.
+            RulesError: If the rules cannot be parsed, are not well formed or cannot be stratified.
+        """
+    def infer(self, format: typing.Optional[ResultDataFormat] = None, strategy: typing.Optional[InferenceStrategy] = None) -> builtins.str:
+        r"""
+        Applies the loaded rules to the loaded RDF data and returns the inferred triples.
+        
+        The result has only the triples that are not in the data. With no data loaded,
+        the rules apply to an empty graph.
+        
+        Args:
+            format (ResultDataFormat, optional): RDF format of the result. Defaults to
+                ``ResultDataFormat.Turtle``.
+            strategy (InferenceStrategy, optional): Inference strategy. Defaults to
+                ``InferenceStrategy.Naive``.
+        
+        Returns:
+            str: The inferred triples.
+        
+        Raises:
+            RulesError: If no rules are loaded, if the format is not an RDF format, or if
+                the inference fails.
+        """
+    def reset_rules(self) -> None:
+        r"""
+        Forgets the loaded rule set.
+        """
     def read_service_description(self, input: builtins.str | os.PathLike[str], format: typing.Optional[RDFFormat] = None, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None) -> None:
         r"""
         Loads a service description from a string, file path or URL.
@@ -2020,6 +2062,12 @@ class RudofConfig:
 class RudofError(builtins.Exception):
     r"""
     Base class for all errors raised by pyrudof.
+    """
+    ...
+
+class RulesError(RudofError):
+    r"""
+    A rule set could not be loaded, or the inference with the rules failed.
     """
     ...
 
@@ -2715,6 +2763,22 @@ class HtmlExtraction(enum.Enum):
         """
 
 @typing.final
+class InferenceStrategy(enum.Enum):
+    r"""
+    How the inferred triples are computed. All strategies give the same triples.
+    """
+    Naive = ...
+    r"""
+    Evaluates the rules of each stratum again until they give no new triples.
+    """
+
+    def __new__(cls) -> InferenceStrategy: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @classmethod
+    def all(cls) -> builtins.list[InferenceStrategy]: ...
+
+@typing.final
 class OutputFormat(enum.Enum):
     r"""
     RDF serialization used for generated data.
@@ -3321,6 +3385,22 @@ class ResultShexValidationFormat(enum.Enum):
         r"""
         Parses a variant from its name, case-insensitively.
         """
+
+@typing.final
+class RulesFormat(enum.Enum):
+    r"""
+    Formats of SPARQL 1.2 RL rule sets.
+    """
+    Srl = ...
+    r"""
+    The compact syntax of SPARQL 1.2 RL.
+    """
+
+    def __new__(cls) -> RulesFormat: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @classmethod
+    def all(cls) -> builtins.list[RulesFormat]: ...
 
 @typing.final
 class SchemaFormat(enum.Enum):

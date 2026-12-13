@@ -1,0 +1,38 @@
+[package]
+name = "rudof_rl"
+version.workspace = true
+authors.workspace = true
+description = "SPARQL 1.2 RL (SPARQL Rule Language) parser and inference engine for rudof"
+documentation = "https://docs.rs/rudof_rl"
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+keywords = ["rdf", "sparql", "rules", "inference", "semantic-web"]
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rudof_rdf.workspace = true
+rudof_rdf_sink.workspace = true
+# rudof_rdf uses these types in its public API but does not re-export them.
+prefixmap.workspace = true
+rudof_iri.workspace = true
+# The compact syntax parser, with the same combinators as the ShEx compact parser.
+nom.workspace = true
+nom_locate.workspace = true
+# REGEX and REPLACE.
+regex.workspace = true
+# Exact xsd:decimal arithmetic.
+rust_decimal.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+libtest-mimic.workspace = true
+
+[[test]]
+name = "sparql_rl_testsuite"
+harness = false

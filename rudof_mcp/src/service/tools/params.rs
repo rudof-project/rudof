@@ -4,9 +4,9 @@
 //! enum, narrowed to the values this server actually implements.
 
 use rudof_lib::formats::{
-    DataFormat, HtmlExtraction, NodeInspectionMode, ResultDataFormat, ResultQueryFormat, ResultShExValidationFormat,
-    ResultShaclValidationFormat, ShExFormat, ShExValidationSortByMode, ShaclFormat, ShaclValidationMode,
-    ShaclValidationSortByMode,
+    DataFormat, HtmlExtraction, InferenceStrategy, NodeInspectionMode, ResultDataFormat, ResultQueryFormat,
+    ResultShExValidationFormat, ResultShaclValidationFormat, RulesFormat, ShExFormat, ShExValidationSortByMode,
+    ShaclFormat, ShaclValidationMode, ShaclValidationSortByMode,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -101,6 +101,24 @@ mcp_param!(
         TriG => "trig",
         NQuads => "nquads",
         N3 => "n3",
+    }
+);
+
+mcp_param!(
+    /// Syntax the inference rules are written in.
+    RulesFormatParam,
+    RulesFormat,
+    {
+        Srl => "srl",
+    }
+);
+
+mcp_param!(
+    /// How the rules are evaluated. Every strategy infers the same triples.
+    InferenceStrategyParam,
+    InferenceStrategy,
+    {
+        Naive => "naive",
     }
 );
 
@@ -294,6 +312,8 @@ mod tests {
         assert_every_variant_converts!(ShExSortByParam, ShExValidationSortByMode);
         assert_every_variant_converts!(ShaclSortByParam, ShaclValidationSortByMode);
         assert_every_variant_converts!(ResultQueryFormatParam, ResultQueryFormat);
+        assert_every_variant_converts!(RulesFormatParam, RulesFormat);
+        assert_every_variant_converts!(InferenceStrategyParam, InferenceStrategy);
     }
 
     #[test]

@@ -42,6 +42,7 @@ Node inspection and query:
 |------|-------------|
 | `node_info` | Show information about a node (outgoing and incoming arcs) |
 | `execute_sparql_query` | Execute SPARQL queries (SELECT, CONSTRUCT, ASK) |
+| `infer_rdf` | Infer RDF triples from the data with SPARQL 1.2 RL rules. It returns only the inferred triples |
 
 ShEx and SHACL:
 
@@ -57,7 +58,7 @@ Session management:
 
 | Tool | Description |
 |------|-------------|
-| `reset_session_state` | Clear session state (all, or specific targets like data/shex/shacl/...) |
+| `reset_session_state` | Clear session state (all, or specific targets like data/shex/shacl/rules/...) |
 | `get_rudof_version` | Report the rudof version this MCP server is running |
 | `manage_prefixes` | Show or manage the session's default prefixes (list/add/remove/rename/copy), mirroring the shell's `prefixes` command |
 | `generate_data` | Generate synthetic data from a ShEx, SHACL or PG-Schema schema. It can add controlled violations, with the report of what a validator must find. The data is loaded into the session for validation |
@@ -88,6 +89,7 @@ Each tool answers with both halves of an MCP tool result:
 | `validate_shacl` | `conforms`, `counts_by_severity`, the rendered `report`, and one entry per result. Each entry has the focus node, severity, constraint component, path, value, source shape, messages and nested `sh:detail` results |
 | `validate_shex` | `conforms`, `counts` by status, one `entries` item per `(node, shape)` pair with the validator's reason, and the rendered `report` |
 | `execute_sparql_query` | `query_type`, plus `bindings` (variables and one row per solution, keyed by variable name) for a SELECT or `boolean` for an ASK |
+| `infer_rdf` | `triples`, the number of inferred triples, and the inferred triples in `results` |
 | `node_info` | `outgoing_arcs` and `incoming_arcs`, each arc with its direction, depth, predicate and the term at its far end, plus `stats` |
 | `show_shex` | `schema`, and `statistics` / `dependencies` when asked for with `show_statistics` / `show_dependencies` |
 | `check_shex` | `well_formed`, and the checker's `report`. A schema that is not well-formed is an answer, not a tool error |

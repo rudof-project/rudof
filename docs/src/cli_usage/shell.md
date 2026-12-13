@@ -310,7 +310,7 @@ rudof> data
 Error: Data error: No data loaded: No data loaded
 ```
 
-`reset TARGET` clears one piece of state and keeps the rest of the session. The targets are `data`, `shex`, `shex-validation`, `shacl`, `shacl-validation`, `pgschema`, `pgschema-validation`, `shapemap`, `dctap`, `service`, `query`, `sparql`, `typemap`, `rdf-config` and `endpoint`. `sparql` clears only the loaded query text. `query` clears the loaded query and its results. To clear several, give several targets:
+`reset TARGET` clears one piece of state and keeps the rest of the session. The targets are `data`, `shex`, `shex-validation`, `shacl`, `shacl-validation`, `pgschema`, `pgschema-validation`, `shapemap`, `dctap`, `service`, `query`, `sparql`, `typemap`, `rdf-config`, `rules` and `endpoint`. `sparql` clears only the loaded query text. `query` clears the loaded query and its results. To clear several, give several targets:
 
 ```
 rudof> shex examples/user.shex

@@ -41,6 +41,8 @@ pgschema.workspace = true
 prefixmap.workspace = true
 rudof_iri.workspace = true
 rudof_rdf.workspace = true
+# The sinks of `rudof infer`, among them the SPARQL Update endpoint of --result-endpoint.
+rudof_rdf_sink = { workspace = true, features = ["sparql-update"] }
 rudof_viz.workspace = true
 rdf_config.workspace = true
 regex.workspace = true

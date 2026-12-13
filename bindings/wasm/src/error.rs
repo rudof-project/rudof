@@ -69,6 +69,7 @@ impl From<RudofError> for Error {
             RudofError::Iri(_) => "IriError",
             RudofError::MapState(_) => "MapStateError",
             RudofError::Materialize(_) => "MaterializeError",
+            RudofError::Rules(_) => "RulesError",
             RudofError::Prefixes(_) => "PrefixesError",
             RudofError::NotImplemented { .. } => "UnsupportedOperationError",
             RudofError::Generic { .. } => "RudofError",

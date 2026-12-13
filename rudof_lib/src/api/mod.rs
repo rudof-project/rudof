@@ -26,5 +26,6 @@ pub mod prefixes;
 pub mod query;
 #[cfg(feature = "rdf-config")]
 pub mod rdf_config;
+pub mod rules;
 pub mod shacl;
 pub mod shex;

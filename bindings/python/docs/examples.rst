@@ -1563,6 +1563,55 @@ Load a ShExJ schema and a MapState file, then materialize with an explicit root 
 - **Map_state**: `person_map_state.json <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/person_map_state.json>`_
 
 
+Rules and Inference
+-------------------
+
+Examples for inferring RDF triples with SPARQL 1.2 RL rules.
+
+
+Infer Triples with Rules
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+Apply recursive SPARQL 1.2 RL rules to inline data and print the inferred triples
+
+**Source**: `rules/infer_inline.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/rules/infer_inline.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Infer RDF triples from inline data with SPARQL 1.2 RL rules.
+
+    The second rule is recursive: it computes the ancestors of each person.
+    The result has only the inferred triples, not the data.
+    """
+
+    from pyrudof import RDFFormat, ResultDataFormat, Rudof
+
+    DATA = """
+    PREFIX : <http://example.org/>
+    :alice :parent :bob .
+    :bob :parent :carol .
+    """
+
+    RULES = """
+    PREFIX : <http://example.org/>
+    RULE { ?x :ancestor ?y } WHERE { ?x :parent ?y }
+    RULE { ?x :ancestor ?z } WHERE { ?x :parent ?y . ?y :ancestor ?z }
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            rudof.read_data(DATA, RDFFormat.Turtle)
+            rudof.read_rules(RULES)
+            print(rudof.infer(ResultDataFormat.NTriples))
+
+
+    if __name__ == "__main__":
+        main()
+
+
 SHACL Validation
 ----------------
 

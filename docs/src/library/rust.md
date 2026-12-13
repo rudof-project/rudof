@@ -55,6 +55,7 @@ An `InputSpec` is inline content, a file path or a URL.
 | [SHACL](./rust/shacl.md) | Validate with SHACL. |
 | [Property graphs](./rust/property-graphs.md) | PG-Schema validation and the embedded property graph database. |
 | [SPARQL queries](./rust/query.md) | Run SPARQL queries. |
+| [Rules and inference](./rust/rules.md) | Infer RDF triples with SPARQL 1.2 RL rules. |
 | [Conversion and comparison](./rust/conversion.md) | Convert and compare schemas. DCTAP and rdf-config. |
 | [Data generation and materialization](./rust/generation.md) | Generate synthetic data, and build RDF from Map semantic actions. |
 | [Low-level RDF](./rust/rdf.md) | The `rudof_rdf` traits, backends and parser combinators. |

@@ -29,6 +29,7 @@ Each crate has a README with its purpose, usage and internals. crates.io shows t
 | [`rudof_mcp`](../rudof_mcp) | The Model Context Protocol (MCP) server. |
 | [`rudof_rdf`](../rudof_rdf) | The RDF model, parsers, serializers, SPARQL endpoints and backends. |
 | [`rudof_rdf_sink`](../rudof_rdf_sink) | Destinations for the RDF triples that rudof produces. |
+| [`rudof_rl`](../rudof_rl) | The SPARQL 1.2 RL rule language: parser, AST, internal representation and inference engine. |
 | [`rudof_iri`](../rudof_iri) | IRI types and dereferencing. |
 | [`prefixmap`](../prefixmap) | Prefix maps and qualified names. |
 | [`rudof_config`](../rudof_config) | The shared TOML configuration layer. |
@@ -109,6 +110,8 @@ graph TD;
  rudof_rdfa --> rudof_rdf;
  rudof_jsonld --> rudof_rdf;
  rudof_rdf_sink --> rudof_rdf;
+ rudof_rl --> rudof_rdf;
+ rudof_rl --> rudof_rdf_sink;
  rudof_earl --> rudof_rdf;
  rudof_rdf --> rudof_viz;
  rudof_rdf --> prefixmap;

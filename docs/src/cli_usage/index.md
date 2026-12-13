@@ -48,6 +48,7 @@ Input arguments accept a file path, a URL, or `-` for stdin.
 | [`node`](./node.md) | Show the neighborhood of a node in an RDF graph. |
 | [`query`](./query.md) | Run a SPARQL query. |
 | [`sparql`](./sparql.md) | Show information about a SPARQL query. |
+| [`infer`](./infer.md) | Infer RDF triples from data with SPARQL 1.2 RL rules. |
 | [`service`](./service.md) | Show the description of a SPARQL service. |
 
 ### ShEx

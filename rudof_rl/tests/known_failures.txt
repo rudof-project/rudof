@@ -1,0 +1,2 @@
+# Tests of the SPARQL 1.2 RL test suite that do not pass yet.
+# Regenerate with: cargo test -p rudof_rl --test sparql_rl_testsuite -- --bless
