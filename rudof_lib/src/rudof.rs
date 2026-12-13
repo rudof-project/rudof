@@ -42,8 +42,9 @@ use crate::{
         },
         rules::builders::{InferBuilder, LoadRulesBuilder, ResetRulesBuilder, SerializeInferenceBuilder},
         shacl::builders::{
-            LoadShaclShapesBuilder, ResetShaclBuilder, ResetShaclShapesBuilder, SerializeShaclShapesBuilder,
-            SerializeShaclValidationResultsBuilder, ValidateShaclBuilder,
+            InferShaclBuilder, LoadShaclShapesBuilder, ResetShaclBuilder, ResetShaclShapesBuilder,
+            SerializeShaclInferenceBuilder, SerializeShaclShapesBuilder, SerializeShaclValidationResultsBuilder,
+            ValidateShaclBuilder,
         },
         shex::builders::{
             AddNodeShapeToShapemapBuilder, CheckShexSchemaBuilder, CompileShexSchemaToFileBuilder,
@@ -794,6 +795,27 @@ impl Rudof {
     /// Returns a `ResetShaclShapesBuilder` to clear loaded SHACL shapes.
     pub fn reset_shacl_shapes<'a>(&'a mut self) -> ResetShaclShapesBuilder<'a> {
         ResetShaclShapesBuilder::new(self)
+    }
+
+    /// Returns an `InferShaclBuilder` that executes the SHACL 1.2 inference rules of the loaded
+    /// shapes on the loaded data and pushes the inferred triples into `sink`.
+    ///
+    /// # Parameters
+    /// - `sink`: destination of the inferred triples. The caller finishes it.
+    pub fn infer_shacl<'a>(&'a self, sink: &'a mut dyn RdfSink) -> InferShaclBuilder<'a> {
+        InferShaclBuilder::new(self, sink)
+    }
+
+    /// Returns a `SerializeShaclInferenceBuilder` that infers the triples like
+    /// [`Self::infer_shacl`] and writes them to `writer` in an RDF format.
+    ///
+    /// # Parameters
+    /// - `writer`: output target for the inferred triples.
+    pub fn serialize_shacl_inference<'a, W: io::Write>(
+        &'a self,
+        writer: &'a mut W,
+    ) -> SerializeShaclInferenceBuilder<'a, W> {
+        SerializeShaclInferenceBuilder::new(self, writer)
     }
 
     /// Returns a `ValidateShaclBuilder` to perform SHACL validation on the

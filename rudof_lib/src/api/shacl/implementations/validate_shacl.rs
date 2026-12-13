@@ -59,7 +59,7 @@ pub fn validate_shacl_with(
 
     let mode = mode.copied().unwrap_or_default();
 
-    let rdf_data = data.unwrap_rdf_mut().clone();
+    let mut rdf_data = data.unwrap_rdf_mut().clone();
 
     // Data from SPARQL endpoints is read through a cache and never scanned as
     // a whole (see `CachedDataValidation`); data in memory is validated as is.
@@ -67,6 +67,18 @@ pub fn validate_shacl_with(
     let from_endpoints = !rdf_data.use_endpoints().is_empty();
     #[cfg(all(target_family = "wasm", not(feature = "jspi")))]
     let from_endpoints = false;
+
+    // The rules that `sh:entailment` selects run first, and their inferences are validated too
+    if !shacl_schema_ir.rules().entailments.is_empty() {
+        if from_endpoints {
+            return Err(ShaclError::FailedShaclInference {
+                error: "sh:entailment needs the data in memory, not in a SPARQL endpoint".to_owned(),
+            }
+            .into());
+        }
+        shacl::rules::entail(shacl_schema_ir, &mut rdf_data)
+            .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;
+    }
 
     let result = if from_endpoints {
         let mut validator = CachedDataValidation::new(rdf_data);

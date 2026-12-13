@@ -1,3 +1,4 @@
+mod infer_shacl;
 mod load_shacl_schema;
 mod reset_shacl_schema;
 mod reset_shacl_validation;
@@ -5,6 +6,7 @@ mod serialize_shacl_schema;
 mod serialize_shacl_validation_results;
 mod validate_shacl;
 
+pub use infer_shacl::{infer_shacl, serialize_shacl_inference};
 pub use load_shacl_schema::load_shacl_schema;
 pub use reset_shacl_schema::reset_shacl_schema;
 pub use reset_shacl_validation::reset_shacl_validation;
@@ -14,6 +16,7 @@ pub use validate_shacl::{ShaclSinks, validate_shacl, validate_shacl_with};
 
 #[cfg(test)]
 mod tests {
+    mod infer_shacl_tests;
     mod load_shacl_schema_tests;
     mod validate_shacl_tests;
     mod visualize_shacl_schema_tests;
