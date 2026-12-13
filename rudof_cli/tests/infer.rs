@@ -16,10 +16,20 @@ RULE { ?x :ancestor ?y } WHERE { ?x :parent ?y }
 RULE { ?x :ancestor ?z } WHERE { ?x :parent ?y . ?y :ancestor ?z }
 ";
 
+    const SHAPES: &str = r#"PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :parent ;
+  sh:rule [ a sh:TripleRule ; sh:predicate :isParent ; sh:object true ] .
+:Mothers a sh:RuleSet ; sh:hasRule :MotherRule .
+:MotherRule a sh:TripleRule ; sh:subject :carol ; sh:predicate :isMother ; sh:object true .
+"#;
+
     fn fixture() -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("tempdir");
         std::fs::write(dir.path().join("data.ttl"), DATA).unwrap();
         std::fs::write(dir.path().join("rules.srl"), RULES).unwrap();
+        std::fs::write(dir.path().join("shapes.ttl"), SHAPES).unwrap();
         dir
     }
 
@@ -181,5 +191,90 @@ RULE { ?x :ancestor ?z } WHERE { ?x :parent ?y . ?y :ancestor ?z }
             stdout.contains("No rules loaded") || stderr.contains("No rules loaded"),
             "{stdout}{stderr}"
         );
+    }
+
+    #[test]
+    fn infer_runs_the_shacl_rules_of_a_shapes_graph() {
+        let dir = fixture();
+        let out = rudof_ok(
+            dir.path(),
+            &["infer", "data.ttl", "--shapes", "shapes.ttl", "-r", "ntriples"],
+        );
+        let mut lines: Vec<&str> = out.lines().collect();
+        lines.sort_unstable();
+        assert_eq!(
+            lines,
+            vec![
+                "<http://example.org/alice> <http://example.org/isParent> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+                "<http://example.org/bob> <http://example.org/isParent> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+                "<http://example.org/carol> <http://example.org/isMother> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .",
+            ],
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn infer_runs_a_shacl_rule_set() {
+        let dir = fixture();
+        let out = rudof_ok(
+            dir.path(),
+            &[
+                "infer",
+                "data.ttl",
+                "--shapes",
+                "shapes.ttl",
+                "--rule-set",
+                ":Mothers",
+                "-r",
+                "ntriples",
+            ],
+        );
+        assert_eq!(out.lines().count(), 1, "{out}");
+        assert!(out.contains("isMother"), "{out}");
+    }
+
+    #[test]
+    fn infer_takes_either_rules_or_shapes() {
+        let dir = fixture();
+        let err = rudof_err(
+            dir.path(),
+            &["infer", "data.ttl", "--rules", "rules.srl", "--shapes", "shapes.ttl"],
+        );
+        assert!(err.contains("cannot be used with"), "{err}");
+    }
+
+    #[test]
+    fn infer_in_the_shell_runs_the_shacl_rules_of_the_loaded_shapes() {
+        let dir = fixture();
+        let home = tempfile::tempdir().unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_rudof"))
+            .arg("shell")
+            .current_dir(dir.path())
+            .env("HOME", home.path())
+            .env_remove("FORCE_COLOR")
+            .env_remove("CLICOLOR_FORCE")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        use std::io::Write as _;
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(b"data data.ttl\nshacl -s shapes.ttl\ninfer --shacl -r ntriples\ninfer --rule-set :Mothers -r ntriples\nexit\n")
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(stdout.matches("<http://example.org/isParent>").count(), 2, "{stdout}");
+        assert_eq!(stdout.matches("<http://example.org/isMother>").count(), 2, "{stdout}");
+    }
+
+    #[test]
+    fn infer_takes_either_rules_or_shacl() {
+        let dir = fixture();
+        let err = rudof_err(dir.path(), &["infer", "data.ttl", "--rules", "rules.srl", "--shacl"]);
+        assert!(err.contains("cannot be used with"), "{err}");
     }
 }

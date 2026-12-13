@@ -1,6 +1,6 @@
 use crate::cli::parser::CommonArgsAll;
 use crate::cli::wrappers::{
-    DataFormatCli, DataReaderModeCli, InferenceStrategyCli, ResultRdfFormatCli, RulesFormatCli,
+    DataFormatCli, DataReaderModeCli, InferenceStrategyCli, ResultRdfFormatCli, RulesFormatCli, ShaclFormatCli,
 };
 use clap::Args;
 use rudof_lib::formats::InputSpec;
@@ -63,6 +63,40 @@ pub struct InferArgs {
         help = "Base IRI for the relative IRIs of the rules, default = the location of the rules"
     )]
     pub rules_base: Option<String>,
+
+    #[arg(
+        long = "shacl",
+        conflicts_with = "rules",
+        help = "Run the SHACL 1.2 inference rules of the shapes loaded in the session. --shapes and --rule-set imply it"
+    )]
+    pub shacl: bool,
+
+    #[arg(
+        short = 's',
+        long = "shapes",
+        value_name = "INPUT",
+        conflicts_with = "rules",
+        help = "SHACL shapes graph with SHACL 1.2 inference rules: FILE, URL or - for stdin. Runs its rules instead of SPARQL 1.2 RL rules"
+    )]
+    pub shapes: Option<InputSpec>,
+
+    #[arg(
+        short = 'f',
+        long = "shapes-format",
+        value_name = "FORMAT",
+        ignore_case = true,
+        help = "Shapes graph format",
+        default_value_t = ShaclFormatCli::Turtle
+    )]
+    pub shapes_format: ShaclFormatCli,
+
+    #[arg(
+        long = "rule-set",
+        value_name = "IRI",
+        conflicts_with = "rules",
+        help = "Run only the SHACL rules of this rule set: an IRI or a prefixed name. Repeat it for more rule sets. Without --shapes, uses the shapes loaded in the session"
+    )]
+    pub rule_sets: Vec<String>,
 
     #[arg(
         long = "inference-strategy",

@@ -11,9 +11,9 @@ use rudof_rdf_sink::SparqlUpdateSink;
 
 /// Implementation of the `infer` command.
 ///
-/// Loads the data and the rules, when given, applies the rules and sends the
-/// inferred triples to a sink: the output, in an RDF format, or a SPARQL
-/// Update endpoint.
+/// Loads the data and the rules or the shapes, when given, applies the SPARQL 1.2
+/// RL rules or the SHACL rules, and sends the inferred triples to a sink: the
+/// output, in an RDF format, or a SPARQL Update endpoint.
 pub struct InferCommand {
     args: InferArgs,
 }
@@ -64,6 +64,24 @@ impl InferCommand {
         Ok(())
     }
 
+    /// Whether the command runs the SHACL rules of a shapes graph, not SPARQL 1.2 RL rules.
+    fn uses_shacl(&self) -> bool {
+        self.args.shacl || self.args.shapes.is_some() || !self.args.rule_sets.is_empty()
+    }
+
+    fn load_shapes(&self, ctx: &mut CommandContext) -> Result<()> {
+        let Some(shapes) = &self.args.shapes else {
+            return Ok(());
+        };
+        let shapes_format = self.args.shapes_format.into();
+        ctx.rudof
+            .load_shacl_shapes()
+            .with_shacl_schema(shapes)
+            .with_shacl_schema_format(&shapes_format)
+            .execute()?;
+        Ok(())
+    }
+
     /// Sends the inferred triples to `--result-endpoint`.
     fn infer_to_endpoint(&self, ctx: &mut CommandContext, url: &str) -> Result<()> {
         let strategy = self.args.strategy.into();
@@ -72,7 +90,14 @@ impl InferCommand {
             .map_err(|e| anyhow!("Failed to connect to the SPARQL endpoint '{url}': {e}"))?;
         let batch_size = usize::try_from(self.args.result_batch_size).unwrap_or(usize::MAX);
         let mut sink = SparqlUpdateSink::new(endpoint).with_batch_size(batch_size);
-        let report = ctx.rudof.infer(&mut sink).with_strategy(&strategy).execute()?;
+        let report = if self.uses_shacl() {
+            ctx.rudof
+                .infer_shacl(&mut sink)
+                .with_rule_sets(&self.args.rule_sets)
+                .execute()?
+        } else {
+            ctx.rudof.infer(&mut sink).with_strategy(&strategy).execute()?
+        };
         sink.finish().context("Failed to write the inferred triples")?;
         writeln!(ctx.writer, "Inserted {} inferred triples into {url}", report.triples)?;
         Ok(())
@@ -82,6 +107,14 @@ impl InferCommand {
     fn infer_to_writer(&self, ctx: &mut CommandContext) -> Result<()> {
         let strategy = self.args.strategy.into();
         let result_format: ResultDataFormat = self.args.result_format.into();
+        if self.uses_shacl() {
+            ctx.rudof
+                .serialize_shacl_inference(&mut ctx.writer)
+                .with_rule_sets(&self.args.rule_sets)
+                .with_result_format(&result_format)
+                .execute()?;
+            return Ok(());
+        }
         ctx.rudof
             .serialize_inference(&mut ctx.writer)
             .with_strategy(&strategy)
@@ -99,6 +132,7 @@ impl Command for InferCommand {
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
         self.load_data(ctx)?;
         self.load_rules(ctx)?;
+        self.load_shapes(ctx)?;
         match &self.args.result_endpoint {
             Some(url) => self.infer_to_endpoint(ctx, url),
             None => self.infer_to_writer(ctx),
