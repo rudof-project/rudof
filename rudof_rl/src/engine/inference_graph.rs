@@ -11,10 +11,26 @@ use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::RdfSink;
 
 /// The triples that a rule set infers and that are not in the base graph.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default)]
 pub struct InferenceGraph {
     triples: Vec<Triple>,
 }
+
+/// Two inference graphs are equal if they have the same triples. The order of the
+/// triples depends on the evaluation, so it does not count.
+impl PartialEq for InferenceGraph {
+    fn eq(&self, other: &Self) -> bool {
+        self.triples.len() == other.triples.len() && sorted(&self.triples) == sorted(&other.triples)
+    }
+}
+
+fn sorted(triples: &[Triple]) -> Vec<&Triple> {
+    let mut sorted: Vec<&Triple> = triples.iter().collect();
+    sorted.sort_unstable();
+    sorted
+}
+
+impl Eq for InferenceGraph {}
 
 impl InferenceGraph {
     pub fn new(triples: Vec<Triple>) -> Self {
@@ -111,4 +127,33 @@ fn to_term<R: Rdf>(t: R::Term) -> Result<Term, EvalError> {
         msg: "a term of the base graph is not an RDF term".to_owned(),
     })?;
     Ok(Term::from(&object))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::InferenceGraph;
+    use crate::term::{Term, Triple};
+
+    fn triple(s: &str, o: &str) -> Triple {
+        Triple::new(
+            Term::iri(format!("http://example.org/{s}")),
+            Term::iri("http://example.org/ancestor"),
+            Term::iri(format!("http://example.org/{o}")),
+        )
+    }
+
+    #[test]
+    fn graphs_with_the_same_triples_in_another_order_are_equal() {
+        let a = InferenceGraph::new(vec![triple("alice", "bob"), triple("bob", "carol")]);
+        let b = InferenceGraph::new(vec![triple("bob", "carol"), triple("alice", "bob")]);
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn graphs_with_other_triples_are_not_equal() {
+        let a = InferenceGraph::new(vec![triple("alice", "bob"), triple("bob", "carol")]);
+        let b = InferenceGraph::new(vec![triple("alice", "bob"), triple("alice", "carol")]);
+        assert_ne!(a, b);
+        assert_ne!(a, InferenceGraph::new(vec![triple("alice", "bob")]));
+    }
 }
