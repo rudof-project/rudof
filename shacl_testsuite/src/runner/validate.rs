@@ -2,6 +2,7 @@ use crate::TestSuiteError;
 use crate::manifest::{TestInstance, ValidateManifest};
 use shacl::error::IRError;
 use shacl::validator::processor::{DataValidation, ShaclProcessor};
+use shacl::validator::report::ValidationReport;
 use shacl::validator::{ShaclConfig, ShaclValidationMode};
 use sparql_service::RdfData;
 use std::path::Path;
@@ -33,19 +34,14 @@ pub(crate) fn mismatch(
     test: &TestInstance<RdfData>,
     mode: &ShaclValidationMode,
 ) -> Result<Option<String>, TestSuiteError> {
-    let mut validator: DataValidation = test.data.clone().into();
-    let test_shapes = test
-        .shapes
-        .clone()
-        .try_into()
-        .map_err(|e: IRError| TestSuiteError::TestShapesCompilation(e.to_string()))?;
-
-    let report = validator
-        .validate(&test_shapes, mode, &ShaclConfig::default())
-        .map_err(|e| TestSuiteError::Validation(e.to_string()))?
-        .without_details();
-
-    let expected = test.report.clone().without_details();
+    let Some(expected) = &test.report else {
+        // A failure in any step is the expected outcome
+        return Ok(validate(test, mode)
+            .ok()
+            .map(|report| format!("Expected a failure, got the report:\n{:#?}", report.results())));
+    };
+    let report = validate(test, mode)?.without_details();
+    let expected = expected.clone().without_details();
 
     if report != expected {
         Ok(Some(format!(
@@ -56,4 +52,19 @@ pub(crate) fn mismatch(
     } else {
         Ok(None)
     }
+}
+
+/// Runs the rules that `sh:entailment` selects on the data graph, and validates the result
+fn validate(test: &TestInstance<RdfData>, mode: &ShaclValidationMode) -> Result<ValidationReport, TestSuiteError> {
+    let test_shapes = test
+        .shapes
+        .clone()
+        .try_into()
+        .map_err(|e: IRError| TestSuiteError::TestShapesCompilation(e.to_string()))?;
+    let mut data = test.data.clone();
+    shacl::rules::entail(&test_shapes, &mut data).map_err(|e| TestSuiteError::Validation(e.to_string()))?;
+    let mut validator: DataValidation = data.into();
+    validator
+        .validate(&test_shapes, mode, &ShaclConfig::default())
+        .map_err(|e| TestSuiteError::Validation(e.to_string()))
 }

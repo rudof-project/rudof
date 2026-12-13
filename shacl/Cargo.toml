@@ -15,7 +15,7 @@ workspace = true
 
 [features]
 default = ["sparql"]
-sparql = ["dep:sparql_service", "sparql_service/sparql", "rudof_rdf/sparql"]
+sparql = ["dep:oxigraph", "dep:spargebra", "dep:sparql_service", "sparql_service/sparql", "rudof_rdf/sparql"]
 # `SERVICE` in SHACL-SPARQL constraints validated in memory reaches remote
 # endpoints (see the `http-client` feature of rudof_rdf). Native only.
 http-client = ["sparql", "sparql_service/http-client", "rudof_rdf/http-client"]
@@ -33,6 +33,7 @@ rayon.workspace = true
 rudof_rdf.workspace = true
 rudof_rdf_sink.workspace = true
 rudof_config.workspace = true
+oxigraph = { workspace = true, optional = true }
 oxrdf.workspace = true
 rudof_iri.workspace = true
 rudof_typing.workspace = true
@@ -41,6 +42,7 @@ rust_decimal.workspace = true
 schemars.workspace = true
 serde.workspace = true
 sparql_service = { workspace = true, optional = true }
+spargebra = { workspace = true, optional = true }
 thiserror.workspace = true
 toml.workspace = true
 tracing.workspace = true

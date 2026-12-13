@@ -939,6 +939,15 @@ impl JsRudof {
         Ok(self.session.infer(format.as_deref(), strategy.as_deref())?)
     }
 
+    /// Runs the SHACL 1.2 inference rules of the loaded shapes on the loaded RDF data and
+    /// returns the inferred triples in an RDF format (`turtle` by default). With
+    /// `ruleSets`, only the rules of those rule sets run. A rule set is an IRI or a
+    /// prefixed name of the shapes graph.
+    #[wasm_bindgen(js_name = inferShacl)]
+    pub fn infer_shacl(&self, format: Option<String>, rule_sets: Option<Vec<String>>) -> Result<String, JsValue> {
+        Ok(self.session.infer_shacl(format.as_deref(), rule_sets)?)
+    }
+
     /// Forgets the loaded rule set.
     #[wasm_bindgen(js_name = resetRules)]
     pub fn reset_rules(&mut self) {

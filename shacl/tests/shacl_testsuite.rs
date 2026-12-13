@@ -1,4 +1,5 @@
-//! Runs every approved entry of the vendored W3C SHACL test suites.
+//! Runs every approved entry of the vendored W3C SHACL test suites: `sht:Validate`,
+//! `sht:EvalNodeExpr` and `sht:Infer`.
 //!
 //! You can run a given test by name:
 //! ```sh
@@ -18,7 +19,7 @@ mod run {
     use shacl_testsuite::TestSuiteError;
     use shacl_testsuite::ignored::{IgnoredEntry, IgnoredList};
     use shacl_testsuite::manifest::{ManifestTestEntry, ManifestWalker};
-    use shacl_testsuite::runner::{TestOutcome, node_expr_outcome, run_outcome};
+    use shacl_testsuite::runner::{TestOutcome, infer_outcome, node_expr_outcome, run_outcome};
     use std::path::{Path, PathBuf};
 
     const IGNORED_TOML: &str = "tests/ignored.toml";
@@ -27,6 +28,7 @@ mod run {
     enum Kind {
         Validate,
         NodeExpr,
+        Infer,
     }
 
     struct Entry {
@@ -60,6 +62,12 @@ mod run {
                 .into_iter()
                 .map(as_entry(suite.to_owned(), Kind::NodeExpr)),
         );
+        out.extend(
+            walker
+                .infer_entries()?
+                .into_iter()
+                .map(as_entry(suite.to_owned(), Kind::Infer)),
+        );
 
         Ok(out)
     }
@@ -74,6 +82,7 @@ mod run {
         match entry.kind {
             Kind::Validate => run_outcome(&entry.path),
             Kind::NodeExpr => node_expr_outcome(&entry.path),
+            Kind::Infer => infer_outcome(&entry.path),
         }
     }
 

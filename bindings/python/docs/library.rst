@@ -139,6 +139,7 @@ Rules and inference
 
 .. automethod:: Rudof.read_rules
 .. automethod:: Rudof.infer
+.. automethod:: Rudof.infer_shacl
 .. automethod:: Rudof.reset_rules
 
 Prefixes

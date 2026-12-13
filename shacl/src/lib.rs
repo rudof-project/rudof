@@ -4,6 +4,7 @@
 pub mod ast;
 pub mod ir;
 pub mod rdf;
+pub mod rules;
 pub mod types;
 pub mod validator;
 pub mod visualizer;
@@ -45,5 +46,6 @@ pub mod error {
     pub use crate::ast::error::*;
     pub use crate::ir::error::*;
     pub use crate::rdf::error::*;
+    pub use crate::rules::RulesError;
     pub use crate::validator::error::*;
 }

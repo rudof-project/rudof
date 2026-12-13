@@ -40,7 +40,7 @@ description = """Examples for materializing RDF graphs from ShEx schemas with Ma
 
 [categories.rules]
 title = "Rules and Inference"
-description = """Examples for inferring RDF triples with SPARQL 1.2 RL rules."""
+description = """Examples for inferring RDF triples with SPARQL 1.2 RL rules and SHACL 1.2 inference rules."""
 
 [categories.prefixes]
 title = "Prefix Management"
@@ -204,6 +204,18 @@ category = "rules"
 files = {}
 expected_output = [
     "<http://example.org/alice> <http://example.org/ancestor> <http://example.org/carol> .",
+]
+
+[[example]]
+key = "rules_infer_shacl_rules"
+source_file = "rules/infer_shacl_rules.py"
+title = "Infer Triples with SHACL Rules"
+description = "Run the SHACL 1.2 inference rules of a shapes graph, or only the rules of a rule set"
+category = "rules"
+files = {}
+expected_output = [
+    "<http://example.org/r1> <http://example.org/area> \"6\"^^<http://www.w3.org/2001/XMLSchema#integer> .",
+    "<http://example.org/r2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Square> .",
 ]
 
 [[example]]

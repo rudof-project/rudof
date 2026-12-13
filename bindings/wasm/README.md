@@ -49,6 +49,7 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 | SHACL | `readShacl(shapes?, format?, base?, readerMode?)` (without `shapes`, they are taken from the data), `serializeShacl(format?, vizEngine?)`, `validateShacl(mode?, fetchStrategy?, readTriples?, readTriplesFormat?, subgraphs?)` (`readTriples` and `subgraphs` need the `native` mode), `serializeShaclValidationResults(format?, sortMode?)` |
 | SPARQL | `readQuery(query, queryType?)`, `runQuery()`, `serializeQueryResults(format?)` |
 | SPARQL 1.2 RL rules | `readRules(rules, format?, base?)`, `infer(format?, strategy?)`: infer triples from the loaded data with the loaded rules, and return them in an RDF format (`turtle` by default). The strategy is `naive` (the default) |
+| SHACL 1.2 inference rules | `inferShacl(format?, ruleSets?)`: run the inference rules of the loaded SHACL shapes on the loaded data. It returns the inferred triples in an RDF format (`turtle` by default). `ruleSets` runs only the rules of some rule sets |
 | Schemas | `convertSchemas(schema, inputMode, outputMode, inputFormat, outputFormat, base?, readerMode?, shape?, vizEngine?)`, `compareSchemas(schema1, schema2, mode1, mode2, format1, format2, base1?, base2?, label1?, label2?, readerMode?)` |
 | DCTAP | `readDctap(dctap, format?)`, `serializeDctap(format?)` |
 | rdf-config | `readRdfConfig(rdfConfig, format?)`, `serializeRdfConfig(format?)` |

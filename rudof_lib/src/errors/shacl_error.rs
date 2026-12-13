@@ -48,6 +48,18 @@ pub enum ShaclError {
     #[error("SHACL validation failed: {error}")]
     FailedShaclValidation { error: String },
 
+    /// The execution of the SHACL rules failed.
+    #[error("SHACL inference failed: {error}")]
+    FailedShaclInference { error: String },
+
+    /// Failed to write the inferred triples.
+    #[error("Failed to write the inferred triples: {error}")]
+    FailedWritingInferredTriples { error: String },
+
+    /// The format of the inferred triples is not an RDF format.
+    #[error("Cannot write the inferred triples in the '{format}' format. Use an RDF format")]
+    UnsupportedInferenceResultFormat { format: String },
+
     /// No SHACL validation results available.
     #[error("No SHACL validation results available")]
     NoShaclValidationResultsAvailable,

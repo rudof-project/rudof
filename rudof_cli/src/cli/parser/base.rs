@@ -73,7 +73,7 @@ pub enum Command {
     Generate(GenerateArgs),
     /// Materialize an RDF graph from a ShEx schema and Map semantic-action state
     Materialize(MaterializeArgs),
-    /// Infer RDF triples from data with SPARQL 1.2 RL rules
+    /// Infer RDF triples from data with SPARQL 1.2 RL rules or SHACL 1.2 inference rules
     Infer(InferArgs),
     /// Validate Property Graph data using PGSchema
     PgschemaValidate(PgschemaValidateArgs),

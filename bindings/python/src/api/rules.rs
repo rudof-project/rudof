@@ -86,6 +86,42 @@ impl PyRudof {
         })
     }
 
+    /// Runs the SHACL 1.2 inference rules of the loaded shapes on the loaded RDF data
+    /// and returns the inferred triples.
+    ///
+    /// The result has only the triples that are not in the data. With no data loaded,
+    /// the rules apply to an empty graph.
+    ///
+    /// Args:
+    ///     format (ResultDataFormat, optional): RDF format of the result. Defaults to
+    ///         ``ResultDataFormat.Turtle``.
+    ///     rule_sets (list[str], optional): Run only the rules of these rule sets. A rule
+    ///         set is an IRI or a prefixed name of the shapes graph.
+    ///
+    /// Returns:
+    ///     str: The inferred triples.
+    ///
+    /// Raises:
+    ///     ShaclError: If no shapes are loaded, if the format is not an RDF format, or if
+    ///         the inference fails.
+    #[pyo3(signature = (format = None, rule_sets = None))]
+    fn infer_shacl(
+        &self,
+        py: Python<'_>,
+        format: Option<&PyResultDataFormat>,
+        rule_sets: Option<Vec<String>>,
+    ) -> Result<String> {
+        let format: Option<ResultDataFormat> = format.map(Into::into);
+        let rule_sets = rule_sets.unwrap_or_default();
+        output::capture_string_detached(py, move |w| {
+            let mut b = self.inner.serialize_shacl_inference(w).with_rule_sets(&rule_sets);
+            if let Some(f) = &format {
+                b = b.with_result_format(f);
+            }
+            b.execute().map(|_| ())
+        })
+    }
+
     /// Forgets the loaded rule set.
     fn reset_rules(&mut self) {
         self.inner.reset_rules().execute();
