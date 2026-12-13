@@ -42,7 +42,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
     #[test]
     fn infer_shacl_runs_a_rule_set() {
         let out = session()
-            .infer_shacl(Some("ntriples"), Some(vec![":Mothers".to_string()]))
+            .infer_shacl(Some("ntriples"), Some(vec![":Mothers".to_owned()]))
             .unwrap();
         assert_eq!(out.lines().count(), 1, "{out}");
         assert!(out.contains("isMother"), "{out}");
