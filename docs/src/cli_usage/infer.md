@@ -1,6 +1,6 @@
 # rudof infer
 
-`rudof infer` applies SPARQL 1.2 RL rules to RDF data. It writes the triples that the rules infer. The output has only the inferred triples, not the triples of the data.
+`rudof infer` applies SPARQL 1.2 RL rules or SHACL 1.2 inference rules to RDF data. It writes the triples that the rules infer. The output has only the inferred triples, not the triples of the data.
 
 A rule set has rules of the form `RULE { head } WHERE { body }`. A rule adds the triples of its head for each solution of its body. Rules can be recursive. `rudof` applies them until they infer no new triples.
 
@@ -34,6 +34,76 @@ rudof infer -R ancestors.srl family.ttl
 ```
 
 The output uses the prefixes of the data and of the rules. The order of the triples can change from one run to the next.
+
+## SHACL 1.2 inference rules
+
+A SHACL shapes graph can have [inference rules](https://www.w3.org/TR/shacl12-rules/). `--shapes` gives the shapes graph, and `rudof` runs its rules instead of SPARQL 1.2 RL rules. A shape rule runs once for each target node of the shapes that point to it with `sh:rule`. A global rule has no shape, and it runs once without a focus node.
+
+The file `rectangles.ttl` has this data:
+
+```turtle
+prefix : <http://example.org/>
+
+:r1 a :Rectangle ; :width 2 ; :height 3 .
+:r2 a :Rectangle ; :width 4 ; :height 4 .
+```
+
+The file `rules.ttl` has two rules. The SPARQL rule computes the area of each rectangle. The triple rule types the rectangles with the same width and height as squares.
+
+```turtle
+prefix :   <http://example.org/>
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+:RectangleShape a sh:NodeShape ;
+  sh:targetClass :Rectangle ;
+  sh:rule :AreaRule , :SquareRule .
+
+:AreaRule a sh:SPARQLRule ;
+  sh:construct """
+    CONSTRUCT { $this <http://example.org/area> ?area }
+    WHERE {
+      $this <http://example.org/width> ?w ; <http://example.org/height> ?h .
+      BIND (?w * ?h AS ?area)
+    }
+  """ .
+
+:SquareRule a sh:TripleRule ;
+  sh:condition [ sh:property [ sh:path :width ; sh:equals :height ] ] ;
+  sh:predicate rdf:type ;
+  sh:object :Square .
+
+:Squares a sh:RuleSet ;
+  sh:hasRule :SquareRule .
+```
+
+```sh
+rudof infer --shapes rules.ttl rectangles.ttl
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:r1 :area 6 .
+:r2 a :Square ;
+	:area 16 .
+```
+
+`rudof` runs the rules in the order of their `sh:layer` and `sh:order`. It runs them again until they infer no new triples.
+
+### Run a rule set
+
+A rule set groups rules with `sh:hasRule`. `--rule-set` runs only the rules of a rule set. It takes an IRI or a prefixed name of the shapes graph. You can repeat it for more rule sets.
+
+```sh
+rudof infer --shapes rules.ttl --rule-set :Squares rectangles.ttl
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:r2 a :Square .
+```
+
+### Rules before validation
+
+If the shapes graph has `sh:entailment sh:RulesEntailment`, [`rudof shacl-validate`](./shacl_validate.md) runs the rules before the validation. The validation then sees the inferred triples too.
 
 ## Choose the output
 
@@ -75,6 +145,21 @@ rudof> infer
 Error: Rules error: No rules loaded. Load a rule set first.
 ```
 
+`infer --shacl` runs the SHACL rules of the shapes loaded in the session. `--rule-set` also uses these shapes.
+
+```sh
+rudof> data rectangles.ttl
+6 triple(s) loaded
+rudof> shacl -s rules.ttl
+3 shape(s) loaded
+rudof> infer --shacl -r ntriples
+<http://example.org/r1> <http://example.org/area> "6"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://example.org/r2> <http://example.org/area> "16"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://example.org/r2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Square> .
+rudof> infer --rule-set :Squares -r ntriples
+<http://example.org/r2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Square> .
+```
+
 ## Inference strategies
 
 `--inference-strategy` selects how `rudof` computes the inferred triples. Every strategy gives the same triples. `naive` is the only strategy now, and it is the default. It applies all the rules again until they infer no new triples.
@@ -83,7 +168,7 @@ Error: Rules error: No rules loaded. Load a rule set first.
 
 ```sh
 rudof infer --help
-Infer RDF triples from data with SPARQL 1.2 RL rules
+Infer RDF triples from data with SPARQL 1.2 RL rules or SHACL 1.2 inference rules
 
 Usage: rudof infer [OPTIONS] [DATA]...
 
@@ -118,6 +203,21 @@ Options:
 
       --rules-base <IRI>
           Base IRI for the relative IRIs of the rules, default = the location of the rules
+
+      --shacl
+          Run the SHACL 1.2 inference rules of the shapes loaded in the session. --shapes and --rule-set imply it
+
+  -s, --shapes <INPUT>
+          SHACL shapes graph with SHACL 1.2 inference rules: FILE, URL or - for stdin. Runs its rules instead of SPARQL 1.2 RL rules
+
+  -f, --shapes-format <FORMAT>
+          Shapes graph format
+
+          [default: turtle]
+          [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json, plantuml, svg, png, html]
+
+      --rule-set <IRI>
+          Run only the SHACL rules of this rule set: an IRI or a prefixed name. Repeat it for more rule sets. Without --shapes, uses the shapes loaded in the session
 
       --inference-strategy <STRATEGY>
           How the inferred triples are computed. All strategies give the same triples
@@ -185,6 +285,8 @@ Options:
 
 - [`rudof query`](./query.md): run a SPARQL query on the same data.
 - [`rudof data`](./data.md): load and convert RDF data.
-- [`rudof shell`](./shell.md): keep the data and the rules loaded between commands.
+- [`rudof shell`](./shell.md): keep the data, the rules and the shapes loaded between commands.
 - [`rudof mcp`](./mcp.md): the `infer_rdf` tool infers triples from an MCP client.
+- [`rudof shacl-validate`](./shacl_validate.md): validate with SHACL shapes, after the rules of `sh:entailment`.
 - [SPARQL 1.2 RL](https://www.w3.org/TR/sparql12-rl/): the rule language.
+- [SHACL 1.2 Inference Rules](https://www.w3.org/TR/shacl12-rules/): the SHACL rules.

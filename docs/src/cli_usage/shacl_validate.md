@@ -369,6 +369,59 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl
 > The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
 > They cannot bind `$this` to a blank node.
 
+## Inference rules before validation
+
+A shapes graph can have [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/). If it has `sh:entailment sh:RulesEntailment`, `rudof` runs its rules before the validation. The validation then sees the inferred triples too.
+
+The file `rectangles.ttl` has this data:
+
+```turtle
+prefix : <http://example.org/>
+
+:r1 a :Rectangle ; :width 2 ; :height 3 .
+:r2 a :Rectangle ; :width 4 ; :height 4 .
+```
+
+In `square_shapes.ttl`, a rule types the rectangles with the same width and height as squares. The width of a square must be at most 3.
+
+```turtle
+prefix :    <http://example.org/>
+prefix sh:  <http://www.w3.org/ns/shacl#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+: sh:entailment sh:RulesEntailment .
+
+:RectangleShape a sh:NodeShape ;
+  sh:targetClass :Rectangle ;
+  sh:rule [
+    a sh:TripleRule ;
+    sh:condition [ sh:property [ sh:path :width ; sh:equals :height ] ] ;
+    sh:predicate rdf:type ;
+    sh:object :Square
+  ] .
+
+:SquareShape a sh:NodeShape ;
+  sh:targetClass :Square ;
+  sh:property :SquareWidth .
+
+:SquareWidth sh:path :width ;
+  sh:maxInclusive 3 .
+```
+
+The rule types `:r2` as a square, so `:r2` must conform to `:SquareShape`:
+
+```sh
+rudof shacl-validate -s square_shapes.ttl -r compact rectangles.ttl
+╭──────────────┬──────┬────────────────────────────────────┬────────┬──────────────────┬──────────────╮
+│ Severity     │ Node │ Component                          │ Path   │ Value            │ Source shape │
+├──────────────┼──────┼────────────────────────────────────┼────────┼──────────────────┼──────────────┤
+│ sh:Violation │ :r2  │ sh:MaxInclusiveConstraintComponent │ :width │ "4"^^xsd:integer │ :SquareWidth │
+╰──────────────┴──────┴────────────────────────────────────┴────────┴──────────────────┴──────────────╯
+```
+
+`rudof` cannot add the inferred triples to a SPARQL endpoint, so the validation of data from an endpoint with these rules fails. [`rudof infer`](./infer.md) writes the triples that the rules infer.
+
 ## Validating against a SPARQL endpoint
 
 With an endpoint, rudof reads only the data that the validation needs, through a cache, so that it sends no lookup twice. For data in memory, rudof first builds an index by class. Over an endpoint, that index needs every triple, so rudof skips it. `--fetch-strategy` selects how rudof fetches the data:
