@@ -1622,6 +1622,27 @@ class Rudof:
             RulesError: If no rules are loaded, if the format is not an RDF format, or if
                 the inference fails.
         """
+    def infer_shacl(self, format: typing.Optional[ResultDataFormat] = None, rule_sets: typing.Optional[typing.Sequence[builtins.str]] = None) -> builtins.str:
+        r"""
+        Runs the SHACL 1.2 inference rules of the loaded shapes on the loaded RDF data
+        and returns the inferred triples.
+        
+        The result has only the triples that are not in the data. With no data loaded,
+        the rules apply to an empty graph.
+        
+        Args:
+            format (ResultDataFormat, optional): RDF format of the result. Defaults to
+                ``ResultDataFormat.Turtle``.
+            rule_sets (list[str], optional): Run only the rules of these rule sets. A rule
+                set is an IRI or a prefixed name of the shapes graph.
+        
+        Returns:
+            str: The inferred triples.
+        
+        Raises:
+            ShaclError: If no shapes are loaded, if the format is not an RDF format, or if
+                the inference fails.
+        """
     def reset_rules(self) -> None:
         r"""
         Forgets the loaded rule set.
