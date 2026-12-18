@@ -57,4 +57,27 @@ pub trait QueryRDF: Rdf {
     ///
     /// * `query` - A SPARQL ASK query string
     fn query_ask(&self, query: &str) -> Result<bool, Self::Err>;
+
+    /// Executes a SPARQL SELECT query with variables pre-bound to terms.
+    ///
+    /// Pre-binding can bind any term of the graph, blank nodes included. A `VALUES`
+    /// clause in the query text cannot bind a blank node, because SPARQL has no syntax
+    /// that refers to a given blank node of the graph.
+    ///
+    /// Returns `None` if the store cannot pre-bind variables. This is the default.
+    ///
+    /// # Arguments
+    ///
+    /// * `query` - A SPARQL SELECT query string
+    /// * `bindings` - The name of each pre-bound variable, without `?` or `$`, and its term
+    fn query_select_prebound(
+        &self,
+        _query: &str,
+        _bindings: &[(&str, &Self::Term)],
+    ) -> Option<Result<QuerySolutions<Self>, Self::Err>>
+    where
+        Self: Sized,
+    {
+        None
+    }
 }

@@ -278,6 +278,25 @@ impl QueryRDF for RdfBackend {
             RdfBackend::Qlever(b) => Ok(b.query_ask(query_str)?),
         }
     }
+
+    fn query_select_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &Self::Term)],
+    ) -> Option<Result<QuerySolutions<Self>, Self::Err>> {
+        match self {
+            RdfBackend::InMemory(b) => Some(b.query_select_prebound(query_str, bindings)?.map_err(Into::into).map(
+                |s| {
+                    let raw = s.iter().map(|x| x.convert(Clone::clone)).collect();
+                    QuerySolutions::new(raw, b.prefixmap().clone())
+                },
+            )),
+            #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
+            RdfBackend::Endpoint(_) => None,
+            #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
+            RdfBackend::Qlever(_) => None,
+        }
+    }
 }
 
 impl FocusRDF for RdfBackend {

@@ -61,6 +61,8 @@ git submodule update --init --recursive
 
 The [`shacl_testsuite`](https://github.com/rudof-project/rudof/tree/master/shacl_testsuite) crate runs the full W3C manifests.
 
+The [rudof test suite](https://github.com/rudof-project/rudof/tree/master/shacl/tests/rudof-test-suite) has more tests in the same manifest format, such as the reproductions of issues. `cargo test -p shacl --test shacl_testsuite` runs both suites.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](https://github.com/rudof-project/rudof/blob/master/LICENSE-APACHE) or [MIT license](https://github.com/rudof-project/rudof/blob/master/LICENSE-MIT), at your option.

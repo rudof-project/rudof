@@ -206,6 +206,21 @@ impl<S: QueryRDF> QueryRDF for ReadRecorder<S> {
     fn query_ask(&self, query: &str) -> Result<bool, Self::Err> {
         self.inner.query_ask(query).map_err(ReadRecorderError::Store)
     }
+
+    fn query_select_prebound(
+        &self,
+        query: &str,
+        bindings: &[(&str, &Self::Term)],
+    ) -> Option<Result<QuerySolutions<Self>, Self::Err>> {
+        let solutions = match self.inner.query_select_prebound(query, bindings)? {
+            Ok(solutions) => solutions,
+            Err(e) => return Some(Err(ReadRecorderError::Store(e))),
+        };
+        let pm = self.inner.prefixmap().unwrap_or_default();
+        let mut converted = QuerySolutions::empty();
+        converted.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
+        Some(Ok(converted))
+    }
 }
 
 #[cfg(test)]

@@ -569,6 +569,56 @@ fn test_adding_a_triple_invalidates_the_sparql_store() {
     assert_eq!(matches(&mut graph), 0, "the query must not see the removed triple");
 }
 
+// A VALUES clause cannot hold a blank node, but pre-binding binds the blank node of the graph.
+#[cfg(feature = "sparql")]
+#[test]
+fn test_query_select_prebound_binds_blank_nodes() {
+    use crate::rdf_core::query::QueryRDF;
+
+    let mut graph = graph_from_str(
+        r#"
+        prefix : <http://example.org/>
+        _:a :p 1 .
+        _:b :p 2 .
+    "#,
+    );
+    graph.ensure_store().unwrap();
+    let p = OxNamedNode::new_unchecked("http://example.org/p");
+    let blank_nodes: Vec<OxTerm> = graph
+        .triples_with_predicate(&p)
+        .unwrap()
+        .map(|t| t.subject.into())
+        .collect();
+    assert_eq!(blank_nodes.len(), 2);
+
+    for node in &blank_nodes {
+        let values = |query: &str| -> Vec<OxTerm> {
+            graph
+                .query_select_prebound(query, &[("this", node)])
+                .expect("an in-memory graph pre-binds variables")
+                .unwrap()
+                .iter()
+                .filter_map(|s| s.find_solution("value").cloned())
+                .collect()
+        };
+        let expected: Vec<OxTerm> = graph
+            .triples_matching(&OxSubject::try_from(node.clone()).unwrap(), &p, &Any)
+            .unwrap()
+            .map(|t| t.object)
+            .collect();
+
+        assert_eq!(
+            values("SELECT $this ?value WHERE { $this <http://example.org/p> ?value }"),
+            expected
+        );
+        // $this is not projected
+        assert_eq!(
+            values("SELECT ?value WHERE { $this <http://example.org/p> ?value }"),
+            expected
+        );
+    }
+}
+
 #[test]
 fn test_triples_matching_with_any_or() {
     use crate::rdf_core::AnyOr;

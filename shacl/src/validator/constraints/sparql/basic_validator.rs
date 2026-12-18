@@ -16,9 +16,11 @@ use crate::validator::report::ValidationOutcome;
 #[cfg(feature = "sparql")]
 use crate::validator::report::ValidationResult;
 #[cfg(feature = "sparql")]
-use rudof_rdf::rdf_core::query::QueryRDF;
+use rudof_rdf::rdf_core::query::{QueryRDF, QuerySolutions};
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::Object;
+#[cfg(feature = "sparql")]
+use rudof_rdf::rdf_core::term::Term;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
@@ -75,13 +77,7 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
         let mut outcome = ValidationOutcome::new();
 
         for (focus_node, _) in value_nodes.iter() {
-            // Bind ?this via a VALUES clause and inject it in the WHERE block
-            let values_clause = format!("VALUES ?this {{ {focus_node} }}");
-            let query_body = inject_values_into_where(&select_with_path, &values_clause);
-            let full_query = format!("{prefix_header}{query_body}");
-
-            let solutions = store
-                .query_select(&full_query)
+            let solutions = select_for_focus(store, &prefix_header, &select_with_path, focus_node)?
                 .map_err(ValidationError::select_query_error::<RDF>)?;
 
             let mut any_violation = false;
@@ -158,4 +154,29 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
 
         Ok(outcome)
     }
+}
+
+/// Runs `select` with `?this` pre-bound to `focus_node`.
+///
+/// A `VALUES` clause binds IRIs and literals. SPARQL has no syntax for a given blank node, so
+/// blank nodes need a store that pre-binds variables.
+#[cfg(feature = "sparql")]
+fn select_for_focus<RDF: QueryRDF>(
+    store: &RDF,
+    prefix_header: &str,
+    select: &str,
+    focus_node: &RDF::Term,
+) -> Result<Result<QuerySolutions<RDF>, RDF::Err>, ValidationError> {
+    if focus_node.is_blank_node() {
+        return store
+            .query_select_prebound(&format!("{prefix_header}{select}"), &[("this", focus_node)])
+            .ok_or_else(|| {
+                ValidationError::QueryError(format!(
+                    "cannot pre-bind $this to the blank node {focus_node}: the data store cannot pre-bind variables"
+                ))
+            });
+    }
+    let values_clause = format!("VALUES ?this {{ {focus_node} }}");
+    let query_body = inject_values_into_where(select, &values_clause);
+    Ok(store.query_select(&format!("{prefix_header}{query_body}")))
 }
