@@ -42,7 +42,8 @@ rust_decimal.workspace = true
 schemars.workspace = true
 serde.workspace = true
 sparql_service = { workspace = true, optional = true }
-spargebra = { workspace = true, optional = true }
+# sep-0006 adds LATERAL, which the pre-binding checks walk
+spargebra = { workspace = true, optional = true, features = ["sep-0006"] }
 thiserror.workspace = true
 toml.workspace = true
 tracing.workspace = true

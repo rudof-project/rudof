@@ -22,7 +22,7 @@ use crate::validator::report::ValidationOutcome;
 use crate::validator::subgraph::SubgraphTracker;
 pub use native::NativeEngine;
 #[cfg(feature = "sparql")]
-use rudof_rdf::rdf_core::query::QueryRDF;
+use rudof_rdf::rdf_core::query::{QueryRDF, QuerySolutions};
 #[cfg(feature = "sparql")]
 pub use sparql::SparqlEngine;
 pub use validate::Validate;
@@ -106,6 +106,17 @@ pub trait Engine<S: NeighsRDF>: Send {
         Err(NodeExprEvalError::SparqlUnsupported)
     }
 
+    /// The values of the only variable `query` projects, with the variables of `bindings`
+    /// pre-bound to their terms. Pre-binding can bind blank nodes, which a VALUES clause cannot.
+    fn select_values_prebound(
+        &self,
+        _store: &S,
+        _query: &str,
+        _bindings: &[(&str, &S::Term)],
+    ) -> Result<Vec<S::Term>, NodeExprEvalError> {
+        Err(NodeExprEvalError::SparqlUnsupported)
+    }
+
     /// What validating a shape keeps.
     fn retention(&self) -> Retention {
         Retention::default()
@@ -177,7 +188,26 @@ fn select_values<S: QueryRDF>(store: &S, query: &str) -> Result<Vec<S::Term>, No
     let solutions = store
         .query_select(query)
         .map_err(|e| NodeExprEvalError::SparqlQuery(e.to_string()))?;
+    only_values(&solutions)
+}
 
+/// [`select_values`] with the variables of `bindings` pre-bound to their terms.
+#[cfg(feature = "sparql")]
+fn select_values_prebound<S: QueryRDF>(
+    store: &S,
+    query: &str,
+    bindings: &[(&str, &S::Term)],
+) -> Result<Vec<S::Term>, NodeExprEvalError> {
+    let solutions = store
+        .query_select_prebound(query, bindings)
+        .ok_or(NodeExprEvalError::SparqlPrebindingUnsupported)?
+        .map_err(|e| NodeExprEvalError::SparqlQuery(e.to_string()))?;
+    only_values(&solutions)
+}
+
+/// The values of the only projected variable of `solutions`, in solution order.
+#[cfg(feature = "sparql")]
+fn only_values<S: QueryRDF>(solutions: &QuerySolutions<S>) -> Result<Vec<S::Term>, NodeExprEvalError> {
     let mut out = Vec::new();
     for solution in solutions.iter() {
         let [var] = solution.variables().as_slice() else {

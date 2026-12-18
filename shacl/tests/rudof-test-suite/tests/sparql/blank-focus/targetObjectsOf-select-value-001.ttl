@@ -1,0 +1,56 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The first example of https://github.com/rudof-project/rudof/issues/891
+ex:p ex:edge _:e1 , _:e2 .
+_:e1 ex:to ex:x .
+_:e2 ex:to ex:missing .
+ex:p ex:concept ex:x .
+
+ex:S
+  a sh:NodeShape ;
+  sh:targetObjectsOf ex:edge ;
+  sh:sparql ex:S-sparql ;
+.
+ex:S-sparql
+  a sh:SPARQLConstraint ;
+  sh:select """
+    SELECT $this ?value
+    WHERE {
+      $this <http://example.org/to> ?value .
+      FILTER NOT EXISTS { ?p <http://example.org/concept> ?value }
+    }""" ;
+.
+
+<>
+  a mf:Manifest ;
+  mf:entries ( <targetObjectsOf-select-value-001> ) ;
+.
+<targetObjectsOf-select-value-001>
+  a sht:Validate ;
+  rdfs:label "sh:select with a blank focus node from sh:targetObjectsOf and a ?value binding" ;
+  mf:action [
+    sht:dataGraph <> ;
+    sht:shapesGraph <> ;
+  ] ;
+  mf:requires sht:SPARQLValidation ;
+  mf:result [
+    a sh:ValidationReport ;
+    sh:conforms false ;
+    sh:result [
+      a sh:ValidationResult ;
+      sh:focusNode _:e2 ;
+      sh:resultSeverity sh:Violation ;
+      sh:sourceConstraint ex:S-sparql ;
+      sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+      sh:sourceShape ex:S ;
+      sh:value ex:missing ;
+    ] ;
+  ] ;
+  mf:status sht:approved ;
+.

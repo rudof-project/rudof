@@ -37,11 +37,15 @@ impl Select {
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let values = values_clause::<Rdf>(focus, scope)?;
+        let header = prefix_header(&self.prefixes);
+        let bindings = bindings::<Rdf>(focus, scope)?;
+        if has_blank_node::<Rdf>(&bindings)? {
+            let query = format!("{header}{}", self.query);
+            return Ok(runner.select_values_prebound(store, &query, &bindings)?);
+        }
         let query = format!(
-            "{}{}",
-            prefix_header(&self.prefixes),
-            inject_values_into_where(&self.query, &values)
+            "{header}{}",
+            inject_values_into_where(&self.query, &values_clause(&bindings))
         );
         Ok(runner.select_values(store, &query)?)
     }
@@ -81,11 +85,16 @@ impl SparqlExpr {
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let values = values_clause::<Rdf>(focus, scope)?;
+        let header = prefix_header(&self.prefixes);
+        let bindings = bindings::<Rdf>(focus, scope)?;
+        if has_blank_node::<Rdf>(&bindings)? {
+            let query = format!("{header}SELECT ({} AS ?result) WHERE {{ }}", self.expr);
+            return Ok(runner.select_values_prebound(store, &query, &bindings)?);
+        }
         let query = format!(
-            "{}SELECT ({} AS ?result) WHERE {{ {values} }}",
-            prefix_header(&self.prefixes),
-            self.expr
+            "{header}SELECT ({} AS ?result) WHERE {{ {} }}",
+            self.expr,
+            values_clause(&bindings)
         );
         Ok(runner.select_values(store, &query)?)
     }
@@ -104,30 +113,43 @@ fn prefix_header(prefixes: &PrefixMap) -> String {
         .collect()
 }
 
-/// Pre-binds `$this` to the focus node and each scope variable to its value.
-fn values_clause<Rdf: NeighsRDF>(focus: &Rdf::Term, scope: &HashMap<String, Rdf::Term>) -> Result<String, IRError> {
+/// `$this` bound to the focus node, and each scope variable bound to its value.
+fn bindings<'a, Rdf: NeighsRDF>(
+    focus: &'a Rdf::Term,
+    scope: &'a HashMap<String, Rdf::Term>,
+) -> Result<Vec<(&'a str, &'a Rdf::Term)>, IRError> {
     if scope.contains_key("this") {
         return Err(NodeExprEvalError::SparqlThisInScope.into());
     }
-
-    let mut names = vec!["this".to_owned()];
-    let mut terms = vec![sparql_term::<Rdf>(focus)?];
+    let mut bindings = vec![("this", focus)];
     // Sorted, so the query text does not depend on the order of the map
-    let mut vars: Vec<_> = scope.iter().collect();
+    let mut vars: Vec<_> = scope.iter().map(|(name, term)| (name.as_str(), term)).collect();
     vars.sort_by(|a, b| a.0.cmp(b.0));
-    for (name, term) in vars {
-        names.push(name.clone());
-        terms.push(sparql_term::<Rdf>(term)?);
-    }
-
-    let names = names.iter().map(|n| format!("?{n}")).collect::<Vec<_>>().join(" ");
-    Ok(format!("VALUES ({names}) {{ ({}) }}", terms.join(" ")))
+    bindings.extend(vars);
+    Ok(bindings)
 }
 
 /// SPARQL has no syntax for a given blank node, so a VALUES clause cannot bind one.
-fn sparql_term<Rdf: NeighsRDF>(term: &Rdf::Term) -> Result<String, IRError> {
-    match Rdf::term_as_object(term)? {
-        Object::BlankNode(_) => Err(NodeExprEvalError::SparqlBlankNode(term.to_string()).into()),
-        _ => Ok(term.to_string()),
+fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<bool, IRError> {
+    for (_, term) in bindings {
+        if matches!(Rdf::term_as_object(term)?, Object::BlankNode(_)) {
+            return Ok(true);
+        }
     }
+    Ok(false)
+}
+
+/// A VALUES clause that binds each variable of `bindings` to its term.
+fn values_clause<T: Display>(bindings: &[(&str, &T)]) -> String {
+    let names = bindings
+        .iter()
+        .map(|(n, _)| format!("?{n}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let terms = bindings
+        .iter()
+        .map(|(_, t)| t.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("VALUES ({names}) {{ ({terms}) }}")
 }

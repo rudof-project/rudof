@@ -464,6 +464,26 @@ impl QueryRDF for RdfData {
         }
         Ok(false)
     }
+
+    /// Pre-binds only when there are no federated endpoints, which cannot pre-bind.
+    fn query_select_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &Self::Term)],
+    ) -> Option<Result<QuerySolutions<RdfData>, RdfDataError>> {
+        #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
+        if self.endpoints_to_use().next().is_some() {
+            return None;
+        }
+        let solutions = match self.primary.query_select_prebound(query_str, bindings)? {
+            Ok(solutions) => solutions,
+            Err(e) => return Some(Err(RdfDataError::Backend { err: Box::new(e) })),
+        };
+        let pm = <RdfBackend as Rdf>::prefixmap(&self.primary).unwrap_or_default();
+        let mut sols = QuerySolutions::empty();
+        sols.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
+        Some(Ok(sols))
+    }
 }
 
 impl NeighsRDF for RdfData {

@@ -34,9 +34,6 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001'"
 
 [[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
-
-[[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002'"
 
@@ -715,94 +712,22 @@ test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007'"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-minus-draft/admission-minus-draft"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-prebound-values-draft/admission-prebound-values-draft"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/aggregate-subquery-blank-conforming/aggregate-subquery-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/aggregate-subquery-blank-violating/aggregate-subquery-blank-violating"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/aggregate-subquery-iri-conforming/aggregate-subquery-iri-conforming"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/anchored-optional-blank-conforming/anchored-optional-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/anchored-optional-blank-violating/anchored-optional-blank-violating"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/ask-validator-parameter-violating/ask-validator-parameter-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/empty-left-optional-blank-conforming/empty-left-optional-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/empty-left-optional-blank-violating/empty-left-optional-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/exists-absence-blank-conforming/exists-absence-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/exists-absence-blank-violating/exists-absence-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/nested-not-exists-blank-conforming/nested-not-exists-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/nested-not-exists-blank-violating/nested-not-exists-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/nested-optional-blank-conforming/nested-optional-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/nested-optional-blank-violating/nested-optional-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/not-exists-blank-conforming/not-exists-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/not-exists-blank-violating/not-exists-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/path-absence-blank-conforming/path-absence-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/path-absence-blank-violating/path-absence-blank-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/predicate-focus-blank/predicate-focus-blank"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/projected-subquery-blank-conforming/projected-subquery-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/projected-subquery-blank-violating/projected-subquery-blank-violating"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/projected-subquery-iri-conforming/projected-subquery-iri-conforming"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/select-validator-parameter-violating/select-validator-parameter-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-blank-conforming/union-absence-blank-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-blank-violating/union-absence-blank-violating"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-iri-violating/union-absence-iri-violating"

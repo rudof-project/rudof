@@ -35,7 +35,9 @@ use {
         sparql::{QueryResults, SparqlEvaluator},
         store::Store,
     },
+    oxrdf::Variable,
     sparesults::QuerySolution as SparQuerySolution,
+    spargebra::{SparqlParser, algebra::GraphPattern},
 };
 
 /// An RDF graph stored entirely in memory.
@@ -1593,6 +1595,113 @@ impl QueryRDF for OxigraphInMemory {
         } else {
             Ok(false)
         }
+    }
+
+    fn query_select_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &OxTerm)],
+    ) -> Option<Result<QuerySolutions<OxigraphInMemory>, OxigraphInMemoryError>> {
+        Some(self.select_prebound(query_str, bindings))
+    }
+}
+
+#[cfg(feature = "sparql")]
+impl OxigraphInMemory {
+    /// Runs a SELECT query with oxigraph's variable substitution, which binds store terms,
+    /// blank nodes included.
+    fn select_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &OxTerm)],
+    ) -> Result<QuerySolutions<OxigraphInMemory>, OxigraphInMemoryError> {
+        let mut sols = QuerySolutions::empty();
+        let Some(store) = &self.store else {
+            return Ok(sols);
+        };
+
+        let mut query =
+            SparqlParser::new()
+                .parse_query(query_str)
+                .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
+                    msg: format!("Error parsing query: {e}"),
+                })?;
+        let variables = bindings
+            .iter()
+            .map(|(name, _)| {
+                Variable::new(*name).map_err(|e| OxigraphInMemoryError::ParsingQueryError {
+                    msg: format!("Invalid pre-bound variable {name}: {e}"),
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        // oxigraph only substitutes projected variables
+        let mut added = Vec::new();
+        if let spargebra::Query::Select { pattern, .. } = &mut query {
+            project_variables(pattern, &variables, &mut added);
+        }
+
+        // The optimizer does not know the substituted variables. It takes them as unbound and
+        // drops, for example, `BIND ($this AS ?that)` when no triple pattern binds `$this`.
+        let mut prepared = SparqlEvaluator::new().without_optimizations().for_query(query);
+        for (variable, (_, term)) in variables.into_iter().zip(bindings) {
+            prepared = prepared.substitute_variable(variable, (*term).clone());
+        }
+        let query_results =
+            prepared
+                .on_store(store)
+                .execute()
+                .map_err(|e| OxigraphInMemoryError::RunningQueryError {
+                    query: query_str.to_owned(),
+                    msg: format!("Error executing query: {e}"),
+                })?;
+
+        // The solutions keep the projection of the query
+        let solutions = cnv_query_results(query_results)?
+            .into_iter()
+            .map(|solution| without_variables(solution, &added))
+            .collect();
+        sols.extend(solutions, self.prefixmap().clone());
+        Ok(sols)
+    }
+}
+
+/// `solution` without the bindings of `variables`.
+#[cfg(feature = "sparql")]
+fn without_variables(
+    solution: QuerySolution<OxigraphInMemory>,
+    variables: &[Variable],
+) -> QuerySolution<OxigraphInMemory> {
+    if variables.is_empty() {
+        return solution;
+    }
+    let (names, values) = solution
+        .variables()
+        .iter()
+        .filter(|name| !variables.iter().any(|v| v.as_str() == name.as_str()))
+        .map(|name| (name.clone(), solution.find_solution(name).cloned()))
+        .unzip();
+    QuerySolution::new(names, values)
+}
+
+/// Adds `variables` to the projection of the outermost `SELECT` of `pattern`, and pushes the
+/// ones that it adds into `added`.
+#[cfg(feature = "sparql")]
+fn project_variables(pattern: &mut GraphPattern, variables: &[Variable], added: &mut Vec<Variable>) {
+    match pattern {
+        GraphPattern::Project {
+            variables: projected, ..
+        } => {
+            for variable in variables {
+                if !projected.contains(variable) {
+                    projected.push(variable.clone());
+                    added.push(variable.clone());
+                }
+            }
+        },
+        GraphPattern::Distinct { inner } | GraphPattern::Reduced { inner } | GraphPattern::Slice { inner, .. } => {
+            project_variables(inner, variables, added)
+        },
+        _ => {},
     }
 }
 

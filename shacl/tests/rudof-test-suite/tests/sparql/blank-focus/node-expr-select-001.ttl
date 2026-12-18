@@ -1,0 +1,47 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+_:named a ex:C ; ex:name "a" .
+_:unnamed a ex:C .
+
+ex:S
+  a sh:PropertyShape ;
+  sh:targetClass ex:C ;
+  sh:path ex:copy ;
+  sh:values [
+    sh:select "SELECT ?name WHERE { $this <http://example.org/name> ?name }" ;
+  ] ;
+  sh:minCount 1 ;
+.
+
+<>
+  a mf:Manifest ;
+  mf:entries ( <node-expr-select-001> ) ;
+.
+<node-expr-select-001>
+  a sht:Validate ;
+  rdfs:label "sh:select node expression with blank focus nodes and a query that does not project $this" ;
+  mf:action [
+    sht:dataGraph <> ;
+    sht:shapesGraph <> ;
+  ] ;
+  mf:requires sht:SPARQLNodeExpr ;
+  mf:result [
+    a sh:ValidationReport ;
+    sh:conforms false ;
+    sh:result [
+      a sh:ValidationResult ;
+      sh:focusNode _:unnamed ;
+      sh:resultPath ex:copy ;
+      sh:resultSeverity sh:Violation ;
+      sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+      sh:sourceShape ex:S ;
+    ] ;
+  ] ;
+  mf:status sht:approved ;
+.

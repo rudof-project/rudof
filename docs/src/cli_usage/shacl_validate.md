@@ -367,7 +367,7 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl
 
 > [!NOTE]
 > The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
-> They cannot bind `$this` to a blank node.
+> `$this` can be a blank node only if the data is in memory.
 
 ## Inference rules before validation
 

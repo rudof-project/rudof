@@ -1,4 +1,5 @@
-//! Runs every approved entry of the vendored W3C SHACL test suites: `sht:Validate`,
+//! Runs every approved entry of the vendored W3C SHACL test suites and of the rudof test
+//! suite in `tests/rudof-test-suite`: `sht:Validate`,
 //! `sht:EvalNodeExpr` and `sht:Infer`.
 //!
 //! You can run a given test by name:
@@ -75,6 +76,7 @@ mod run {
     fn all_entries() -> Result<Vec<Entry>, TestSuiteError> {
         let mut out = suite_entries("data-shapes", "tests/data-shapes/data-shapes-test-suite")?;
         out.extend(suite_entries("shacl12", "tests/data-shapes/shacl12-test-suite")?);
+        out.extend(suite_entries("rudof", "tests/rudof-test-suite")?);
         Ok(out)
     }
 
