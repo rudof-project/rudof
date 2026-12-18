@@ -64,6 +64,9 @@ pub trait QueryRDF: Rdf {
     /// clause in the query text cannot bind a blank node, because SPARQL has no syntax
     /// that refers to a given blank node of the graph.
     ///
+    /// The solutions have the variables that the query projects. A pre-bound variable that the
+    /// query does not project is not in the solutions.
+    ///
     /// Returns `None` if the store cannot pre-bind variables. This is the default.
     ///
     /// # Arguments

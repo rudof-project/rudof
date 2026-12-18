@@ -27,8 +27,8 @@ pub enum NodeExprEvalError {
     #[error("{0} depends on itself through sh:deactivated")]
     CyclicNodesMatching(String),
 
-    #[error("A SPARQL node expression cannot bind $this to {0}: a VALUES clause cannot hold a blank node")]
-    SparqlBlankNode(String),
+    #[error("A SPARQL node expression cannot bind a blank node: the data graph cannot pre-bind variables")]
+    SparqlPrebindingUnsupported,
 
     #[error("A SPARQL node expression cannot run on a scope with a variable named this")]
     SparqlThisInScope,

@@ -34,9 +34,6 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/shapesGraph-001'"
 
 [[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
-
-[[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-002'"
 
@@ -715,19 +712,10 @@ test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/pre-binding/pre-binding-007'"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-001"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-minus-draft/admission-minus-draft"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/admission-prebound-values-draft/admission-prebound-values-draft"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/aggregate-subquery-iri-conforming/aggregate-subquery-iri-conforming"

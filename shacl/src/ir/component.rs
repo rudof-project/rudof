@@ -157,12 +157,16 @@ impl IRComponent {
                 deactivated,
                 prefixes,
                 message,
-            } => IRComponent::BasicSparql(
-                BasicSparql::new(select)
-                    .with_deactivated(deactivated)
-                    .with_prefixes(prefixes)
-                    .with_message(message),
-            ),
+            } => {
+                #[cfg(feature = "sparql")]
+                check_prebinding(&select, prefixes.as_ref())?;
+                IRComponent::BasicSparql(
+                    BasicSparql::new(select)
+                        .with_deactivated(deactivated)
+                        .with_prefixes(prefixes)
+                        .with_message(message),
+                )
+            },
         };
 
         Ok(result)
@@ -601,5 +605,24 @@ impl Display for IRComponent {
             IRComponent::NodeByExpression(nbe) => write!(f, " {nbe}"),
             IRComponent::BasicSparql(sparql) => write!(f, " {sparql}"),
         }
+    }
+}
+
+/// Fails if the query of a SPARQL-based constraint breaks a restriction of pre-binding.
+#[cfg(feature = "sparql")]
+fn check_prebinding(select: &str, prefixes: Option<&prefixmap::PrefixMap>) -> Result<(), IRError> {
+    let header: String = prefixes
+        .map(|p| {
+            p.iter()
+                .map(|(prefix, iri)| format!("PREFIX {prefix}: <{iri}>\n"))
+                .collect()
+        })
+        .unwrap_or_default();
+    match super::prebinding::prebinding_violation(&format!("{header}{select}"), &["this"]) {
+        Some(violation) => Err(IRError::SparqlPrebinding {
+            query: select.to_owned(),
+            violation: violation.to_string(),
+        }),
+        None => Ok(()),
     }
 }

@@ -3,10 +3,14 @@
 
 <>
   a mf:Manifest ;
-  rdfs:label "SPARQL-based constraints with blank focus nodes (issue 891)" ;
+  rdfs:label "SPARQL-based constraints and node expressions with blank focus nodes" ;
   mf:include <targetObjectsOf-select-value-001.ttl> ;
   mf:include <targetClass-not-exists-001.ttl> ;
   mf:include <property-path-001.ttl> ;
   mf:include <mixed-focus-001.ttl> ;
   mf:include <conforming-001.ttl> ;
+  mf:include <bind-this-001.ttl> ;
+  mf:include <as-this-001.ttl> ;
+  mf:include <node-expr-this-001.ttl> ;
+  mf:include <node-expr-select-001.ttl> ;
 .

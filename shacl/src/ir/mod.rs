@@ -16,6 +16,8 @@ mod node_expr_register;
 pub mod node_exprs;
 mod node_shape;
 mod order_value;
+#[cfg(feature = "sparql")]
+mod prebinding;
 mod property_shape;
 mod recursion;
 mod reifier_info;

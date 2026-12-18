@@ -244,6 +244,15 @@ impl<RDF: NeighsRDF + QueryRDF + Debug + 'static> Engine<RDF> for NativeEngine {
         super::select_values(store, query)
     }
 
+    fn select_values_prebound(
+        &self,
+        store: &RDF,
+        query: &str,
+        bindings: &[(&str, &RDF::Term)],
+    ) -> Result<Vec<RDF::Term>, crate::error::NodeExprEvalError> {
+        super::select_values_prebound(store, query, bindings)
+    }
+
     fn build_indexes(&mut self, store: &RDF) -> Result<(), ValidationError> {
         self.build_indexes_impl(store)
     }

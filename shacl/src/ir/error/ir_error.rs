@@ -44,6 +44,10 @@ pub enum IRError {
     #[error(transparent)]
     RdfRegexError(#[from] Box<RDFRegexError>),
 
+    /// A SPARQL query that breaks a restriction of pre-binding, such as `MINUS`
+    #[error("The query of a SPARQL-based constraint cannot pre-bind $this, because {violation}: {query}")]
+    SparqlPrebinding { query: String, violation: String },
+
     #[error(transparent)]
     RDFError(#[from] Box<RDFError>),
 

@@ -42,6 +42,15 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> Engine<S> for SparqlEngine {
         super::select_values(store, query)
     }
 
+    fn select_values_prebound(
+        &self,
+        store: &S,
+        query: &str,
+        bindings: &[(&str, &S::Term)],
+    ) -> Result<Vec<S::Term>, NodeExprEvalError> {
+        super::select_values_prebound(store, query, bindings)
+    }
+
     fn evaluate(
         &mut self,
         store: &S,
