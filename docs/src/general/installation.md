@@ -9,14 +9,17 @@ Each [GitHub release](https://github.com/rudof-project/rudof/releases/latest) ha
 | Platform | File |
 | --- | --- |
 | Linux (x86_64) | `rudof_X.Y.Z_x86_64_linux_gnu` |
+| Linux (aarch64) | `rudof_X.Y.Z_aarch64_linux_gnu` |
 | Windows (x86_64) | `rudof_X.Y.Z_x86_64_windows_msvc.exe` |
 | macOS (Intel) | `rudof_X.Y.Z_x86_64_apple` |
 | macOS (Apple silicon) | `rudof_X.Y.Z_aarch64_apple` |
 
 ### Linux
 
+Replace `<arch>` with `x86_64` or `aarch64`:
+
 ```sh
-curl -L -o rudof https://github.com/rudof-project/rudof/releases/download/X.Y.Z/rudof_X.Y.Z_x86_64_linux_gnu
+curl -L -o rudof https://github.com/rudof-project/rudof/releases/download/X.Y.Z/rudof_X.Y.Z_<arch>_linux_gnu
 chmod +x rudof
 ```
 
