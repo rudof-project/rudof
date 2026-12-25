@@ -66,6 +66,10 @@ impl IRNodeShape {
         self
     }
 
+    pub(crate) fn add_targets(&mut self, targets: Vec<IRTarget>) {
+        self.targets.extend(targets);
+    }
+
     #[must_use]
     pub fn with_property_shapes(mut self, property_shapes: Vec<ShapeLabelIdx>) -> Self {
         self.property_shapes = property_shapes;

@@ -5,7 +5,8 @@ use crate::{
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
-use shex_ast::{BNode, NodeConstraint, Schema, ShapeExpr, ShapeExprLabel, TripleExpr};
+use shex_ast::{BNode, NodeConstraint, ObjectValue, Schema, ShapeExpr, ShapeExprLabel, TripleExpr, ValueSetValue};
+use std::collections::BTreeSet;
 
 type Result<T> = std::result::Result<T, CoShaMoError>;
 
@@ -23,7 +24,11 @@ impl ShEx2CoShaMo {
     pub fn convert(&self, schema: &Schema) -> Result<CoShaMo> {
         let options = &self.options;
         options.unsupported_if(schema.imports().is_some(), "ShEx IMPORT")?;
-        options.unsupported_if(schema.start().is_some(), "ShEx start")?;
+        match schema.start() {
+            None => {},
+            Some(ShapeExpr::Ref(_)) => options.unsupported_info_if(true, "ShEx start")?,
+            Some(_) => options.unsupported("ShEx start with a nested shape")?,
+        }
         options.unsupported_if(schema.start_actions().is_some(), "ShEx start actions")?;
 
         let prefixmap = schema.prefixmap().unwrap_or_default();
@@ -50,13 +55,12 @@ impl ShEx2CoShaMo {
             },
         };
         let options = &self.options;
-        options.unsupported_if(shape.is_closed(), "ShEx CLOSED")?;
         options.unsupported_if(is_not_empty(&shape.extra), "ShEx EXTRA")?;
         options.unsupported_if(is_not_empty(&shape.extends), "ShEx EXTENDS")?;
         options.unsupported_if(is_not_empty(&shape.sem_acts), "ShEx semantic actions")?;
-        options.unsupported_if(is_not_empty(&shape.annotations), "ShEx annotations")?;
+        options.unsupported_info_if(is_not_empty(&shape.annotations), "ShEx annotations")?;
 
-        let mut result = Shape::new();
+        let mut result = Shape::new().with_closed(shape.is_closed());
         if let Some(triple_expr) = shape.triple_expr() {
             self.add_triple_expr(&triple_expr, prefixmap, &mut result)?;
         }
@@ -79,7 +83,7 @@ impl ShEx2CoShaMo {
                     "ShEx cardinality of a group",
                 )?;
                 options.unsupported_if(is_not_empty(sem_acts), "ShEx semantic actions")?;
-                options.unsupported_if(is_not_empty(annotations), "ShEx annotations")?;
+                options.unsupported_info_if(is_not_empty(annotations), "ShEx annotations")?;
                 expressions
                     .iter()
                     .try_for_each(|e| self.add_triple_expr(&e.te, prefixmap, shape))
@@ -98,7 +102,7 @@ impl ShEx2CoShaMo {
                 options.unsupported_if(*negated == Some(true), "ShEx negated triple constraints")?;
                 options.unsupported_if(*inverse == Some(true), "ShEx inverse triple constraints")?;
                 options.unsupported_if(is_not_empty(sem_acts), "ShEx semantic actions")?;
-                options.unsupported_if(is_not_empty(annotations), "ShEx annotations")?;
+                options.unsupported_info_if(is_not_empty(annotations), "ShEx annotations")?;
                 let value = match value_expr {
                     Some(value_expr) if !options.ignore_value_constraints() => {
                         self.convert_value_expr(value_expr, prefixmap)?
@@ -121,25 +125,31 @@ impl ShEx2CoShaMo {
     fn convert_value_expr(&self, value_expr: &ShapeExpr, prefixmap: &PrefixMap) -> Result<ValueConstraint> {
         match value_expr {
             ShapeExpr::Ref(label) => Ok(ValueConstraint::Ref(convert_label(label, prefixmap)?)),
+            ShapeExpr::ShapeAnd { shape_exprs } => Ok(ValueConstraint::and(
+                shape_exprs
+                    .iter()
+                    .map(|e| self.convert_value_expr(&e.se, prefixmap))
+                    .collect::<Result<Vec<_>>>()?,
+            )),
+            ShapeExpr::Shape(shape) => self.convert_class(shape, prefixmap),
             ShapeExpr::NodeConstraint(nc) => {
-                let value = if let Some(datatype) = nc.datatype() {
-                    ValueConstraint::Datatype(resolve(&datatype, prefixmap)?)
-                } else if let Some(node_kind) = nc.node_kind() {
-                    ValueConstraint::NodeKind(node_kind.into())
-                } else {
+                let datatype = nc.datatype().map(|d| resolve(&d, prefixmap)).transpose()?;
+                let value = ValueConstraint::and(
+                    datatype
+                        .map(ValueConstraint::Datatype)
+                        .into_iter()
+                        .chain(nc.node_kind().map(|nk| ValueConstraint::NodeKind(nk.into()))),
+                );
+                if value == ValueConstraint::Any {
                     return Err(CoShaMoError::not_implemented(
                         "ShEx node constraints without a datatype or a node kind",
                     ));
-                };
+                }
                 let options = &self.options;
-                options.unsupported_if(
-                    nc.datatype().is_some() && nc.node_kind().is_some(),
-                    "ShEx node constraints with a datatype and a node kind",
-                )?;
                 options.unsupported_if(is_not_empty(&nc.facets()), "ShEx facets")?;
                 options.unsupported_if(nc.values().is_some(), "ShEx value sets")?;
                 options.unsupported_if(is_not_empty(&nc.sem_acts()), "ShEx semantic actions")?;
-                options.unsupported_if(is_not_empty(&nc.annotations()), "ShEx annotations")?;
+                options.unsupported_info_if(is_not_empty(&nc.annotations()), "ShEx annotations")?;
                 Ok(value)
             },
             other => Err(CoShaMoError::not_implemented(format!(
@@ -148,39 +158,158 @@ impl ShEx2CoShaMo {
             ))),
         }
     }
+
+    /// Converts `EXTRA a { a [ :C ] }`, the only nested shape that the model can represent.
+    fn convert_class(&self, shape: &shex_ast::Shape, prefixmap: &PrefixMap) -> Result<ValueConstraint> {
+        let not_a_class = || CoShaMoError::not_implemented("a nested ShEx shape as a value expression");
+        let Some(TripleExpr::TripleConstraint {
+            id: None,
+            negated: None | Some(false),
+            inverse: None | Some(false),
+            predicate,
+            value_expr: Some(value_expr),
+            min,
+            max,
+            sem_acts: None,
+            annotations: None,
+        }) = shape.triple_expr()
+        else {
+            return Err(not_a_class());
+        };
+        let ShapeExpr::NodeConstraint(nc) = &*value_expr else {
+            return Err(not_a_class());
+        };
+        let values = nc.values().unwrap_or_default();
+        let [ValueSetValue::ObjectValue(ObjectValue::IriRef(class))] = values.as_slice() else {
+            return Err(not_a_class());
+        };
+        let only_values = *nc == NodeConstraint::new().with_values(vec![ValueSetValue::iri(class.clone())]);
+        let rdf_type = IriS::rdf_type();
+        if resolve(&predicate, prefixmap)? != rdf_type
+            || convert_cardinality(min, max)? != Cardinality::ONE
+            || !only_values
+            || shape.is_closed()
+            || is_not_empty(&shape.extends)
+            || is_not_empty(&shape.sem_acts)
+            || is_not_empty(&shape.annotations)
+        {
+            return Err(not_a_class());
+        }
+        let mut allows_other_types = false;
+        for extra in shape.extra.iter().flatten() {
+            allows_other_types |= resolve(extra, prefixmap)? == rdf_type;
+        }
+        self.options
+            .unsupported_if(!allows_other_types, "a ShEx shape { a [ :C ] } without EXTRA a")?;
+        Ok(ValueConstraint::Class(resolve(class, prefixmap)?))
+    }
 }
 
-/// Converts a model to a ShEx schema.
+/// Converts a model to a ShEx schema with the default options of [`CoShaMo2ShEx`].
 pub fn coshamo2shex(coshamo: &CoShaMo) -> Result<Schema> {
-    let prefixmap = coshamo.prefixmap().clone().without_rich_qualifying();
-    let mut schema = Schema::default().with_prefixmap(Some(prefixmap));
-    for (label, shape) in coshamo.shapes() {
+    CoShaMo2ShEx::default().convert(coshamo)
+}
+
+/// Converts models to ShEx schemas.
+///
+/// ShEx schemas have no targets, so by default the target classes are not in the result.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CoShaMo2ShEx {
+    target_class_constraints: bool,
+}
+
+impl CoShaMo2ShEx {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds a constraint to each shape with target classes: a node must have one of them as its
+    /// `rdf:type`.
+    #[must_use]
+    pub fn with_target_class_constraints(mut self, enabled: bool) -> Self {
+        self.target_class_constraints = enabled;
+        self
+    }
+
+    pub fn convert(&self, coshamo: &CoShaMo) -> Result<Schema> {
+        let prefixmap = coshamo.prefixmap().clone().without_rich_qualifying();
+        let mut schema = Schema::default().with_prefixmap(Some(prefixmap));
+        for (label, shape) in coshamo.shapes() {
+            schema.add_shape(label.into(), ShapeExpr::shape(self.convert_shape(shape)?), false);
+        }
+        Ok(schema)
+    }
+
+    fn convert_shape(&self, shape: &Shape) -> Result<shex_ast::Shape> {
         let mut constraints = shape
             .properties()
             .iter()
             .map(|(predicate, property)| to_triple_constraint(predicate, property))
             .collect::<Result<Vec<_>>>()?;
+        let mut extra = None;
+        if self.target_class_constraints && !shape.target_classes().is_empty() {
+            match shape.properties().get(&IriS::rdf_type()) {
+                None => extra = Some(vec![IriRef::iri(IriS::rdf_type())]),
+                // This constraint matches the other types
+                Some(p) if *p == Property::new(ValueConstraint::Any, Cardinality::new(0, None)) => {},
+                Some(_) => {
+                    return Err(CoShaMoError::not_implemented(
+                        "a constraint for the target classes of a shape that also constrains rdf:type",
+                    ));
+                },
+            }
+            constraints.push(type_constraint(shape.target_classes()));
+        }
         let triple_expr = match constraints.len() {
             0 | 1 => constraints.pop(),
             _ => Some(TripleExpr::each_of(constraints)),
         };
-        let shape = shex_ast::Shape::new(None, None, triple_expr);
-        schema.add_shape(label.into(), ShapeExpr::shape(shape), false);
+        let closed = shape.closed().then_some(true);
+        Ok(shex_ast::Shape::new(closed, extra, triple_expr))
     }
-    Ok(schema)
+}
+
+/// `a [ :C1 :C2 ]`. A node can have several of the classes.
+fn type_constraint(classes: &BTreeSet<IriS>) -> TripleExpr {
+    let values = classes
+        .iter()
+        .map(|class| ValueSetValue::iri(IriRef::iri(class.clone())))
+        .collect();
+    let value_expr = ShapeExpr::node_constraint(NodeConstraint::new().with_values(values));
+    let (min, max) = if classes.len() > 1 {
+        (Some(1), Some(UNBOUNDED))
+    } else {
+        (None, None)
+    };
+    let rdf_type = IriRef::iri(IriS::rdf_type());
+    TripleExpr::triple_constraint(None, None, rdf_type, Some(value_expr), min, max)
+}
+
+fn to_value_expr(value: &ValueConstraint) -> Result<Option<ShapeExpr>> {
+    Ok(Some(match value {
+        ValueConstraint::Any => return Ok(None),
+        ValueConstraint::Datatype(datatype) => {
+            ShapeExpr::node_constraint(NodeConstraint::new().with_datatype(IriRef::iri(datatype.clone())))
+        },
+        ValueConstraint::NodeKind(node_kind) => {
+            ShapeExpr::node_constraint(NodeConstraint::new().with_node_kind(to_node_kind(*node_kind)?))
+        },
+        // Without EXTRA, an instance of the class could not have other types
+        ValueConstraint::Class(class) => ShapeExpr::shape(shex_ast::Shape::new(
+            None,
+            Some(vec![IriRef::iri(IriS::rdf_type())]),
+            Some(type_constraint(&BTreeSet::from([class.clone()]))),
+        )),
+        ValueConstraint::Ref(label) => ShapeExpr::shape_ref(label.into()),
+        ValueConstraint::And(_) => {
+            let exprs = value.conjuncts().into_iter().map(to_value_expr);
+            ShapeExpr::and(exprs.filter_map(Result::transpose).collect::<Result<Vec<_>>>()?)
+        },
+    }))
 }
 
 fn to_triple_constraint(predicate: &IriS, property: &Property) -> Result<TripleExpr> {
-    let value_expr = match property.value() {
-        ValueConstraint::Any => None,
-        ValueConstraint::Datatype(datatype) => Some(ShapeExpr::node_constraint(
-            NodeConstraint::new().with_datatype(IriRef::iri(datatype.clone())),
-        )),
-        ValueConstraint::NodeKind(node_kind) => Some(ShapeExpr::node_constraint(
-            NodeConstraint::new().with_node_kind(to_node_kind(*node_kind)?),
-        )),
-        ValueConstraint::Ref(label) => Some(ShapeExpr::shape_ref(label.into())),
-    };
+    let value_expr = to_value_expr(property.value())?;
     let cardinality = property.cardinality();
     let (min, max) = if cardinality == Cardinality::ONE {
         (None, None)
@@ -297,10 +426,11 @@ mod tests {
     }
 
     /// Each schema has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 14] = [
+    const SKIPPABLE: [(&str, &str); 15] = [
         ("start = @:S\n:S { :p . }", "start"),
         ("ABSTRACT :S { :p . }", "ABSTRACT"),
-        (":S CLOSED { :p . }", "CLOSED"),
+        ("start = { :q . }\n:S { :p . }", "start with a nested shape"),
+        (":S { :p { a [ :C ] } }", "without EXTRA"),
         (":S EXTRA :p { :p . }", "EXTRA"),
         (":S { :p . } // :a 1", "annotations"),
         (":S { :p . // :a 1 }", "annotations"),
@@ -315,7 +445,7 @@ mod tests {
     ];
 
     /// These features hide a property or a value constraint.
-    const NOT_SKIPPABLE: [(&str, &str); 9] = [
+    const NOT_SKIPPABLE: [(&str, &str); 12] = [
         (":S { :p . | :q . }", "OneOf"),
         (":S { :p . } OR { :q . }", "OR as a shape"),
         (":S { :p . } AND { :q . }", "AND as a shape"),
@@ -323,6 +453,9 @@ mod tests {
         (":S IRI", "node constraint as a shape"),
         (":S { :p [ 1 2 ] }", "without a datatype"),
         (":S { :p { :q . } }", "nested ShEx shape as a value"),
+        (":S { :p EXTRA a { a [ :C :D ] } }", "nested ShEx shape as a value"),
+        (":S { :p EXTRA a { a [ :C ] + } }", "nested ShEx shape as a value"),
+        (":S { :p EXTRA a CLOSED { a [ :C ] } }", "nested ShEx shape as a value"),
         (":S { :p IRI OR @:S }", "OR as a value"),
         (":S EXTERNAL", "EXTERNAL"),
     ];
@@ -348,6 +481,42 @@ mod tests {
         for (shex, _) in NOT_SKIPPABLE {
             assert!(convert(options, shex).is_err(), "{shex} should be an error");
         }
+    }
+
+    #[test]
+    fn conformance_only_skips_what_does_not_change_the_conformance() {
+        let options = ConversionOptions::new().with_conformance_only(true);
+        for (shex, feature) in SKIPPABLE {
+            let skipped = matches!(feature, "start" | "annotations");
+            assert_eq!(convert(options, shex).is_ok(), skipped, "{shex}");
+        }
+    }
+
+    fn with_target_classes(shape: &str) -> Result<String> {
+        let coshamo = CoShaMo::from_yaml(&format!(
+            "prefixes: {{ ex: http://e.org/, rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns# }}\n\
+             shapes: {{ ex:S: {{ {shape} }} }}"
+        ))?;
+        let schema = CoShaMo2ShEx::new()
+            .with_target_class_constraints(true)
+            .convert(&coshamo)?;
+        assert_ne!(schema.to_string(), coshamo2shex(&coshamo)?.to_string());
+        Ok(schema.to_string())
+    }
+
+    #[test]
+    fn target_classes_can_be_constraints() {
+        let schema = with_target_classes("targetClass: [ex:C, ex:D]").unwrap();
+        assert!(schema.contains("\"extra\""), "{schema}");
+        assert!(
+            schema.contains("\"min\": 1") && schema.contains("\"max\": -1"),
+            "{schema}"
+        );
+        // The constraint on rdf:type matches the other types
+        let schema = with_target_classes("targetClass: ex:C, properties: { rdf:type: { card: 0..* } }").unwrap();
+        assert!(!schema.contains("\"extra\""), "{schema}");
+        let error = with_target_classes("targetClass: ex:C, properties: { rdf:type: { nodeKind: IRI } }").unwrap_err();
+        assert!(error.to_string().contains("rdf:type"), "{error}");
     }
 
     #[test]

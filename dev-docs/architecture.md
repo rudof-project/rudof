@@ -88,6 +88,7 @@ graph TD;
  rudof_generate --> shacl;
  rudof_generate --> shex_ast;
  rudof_generate --> pgschema;
+ shapes_converter --> coshamo;
  shapes_converter --> shacl;
  shapes_converter --> shex_validation;
  shapes_converter --> dctap;

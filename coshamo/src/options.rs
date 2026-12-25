@@ -5,6 +5,7 @@ use tracing::debug;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ConversionOptions {
     lossy: bool,
+    conformance_only: bool,
     ignore_value_constraints: bool,
 }
 
@@ -23,6 +24,15 @@ impl ConversionOptions {
         self
     }
 
+    /// Skips the features that the model cannot represent and that do not change which nodes conform
+    /// to a shape: `start`, annotations, messages, severities and the targets that are not classes.
+    /// By default, they are errors.
+    #[must_use]
+    pub fn with_conformance_only(mut self, conformance_only: bool) -> Self {
+        self.conformance_only = conformance_only;
+        self
+    }
+
     /// Converts every value constraint to [`ValueConstraint::Any`](crate::ValueConstraint::Any).
     #[must_use]
     pub fn with_ignore_value_constraints(mut self, ignore: bool) -> Self {
@@ -32,6 +42,10 @@ impl ConversionOptions {
 
     pub fn lossy(&self) -> bool {
         self.lossy
+    }
+
+    pub fn conformance_only(&self) -> bool {
+        self.conformance_only
     }
 
     pub fn ignore_value_constraints(&self) -> bool {
@@ -51,5 +65,10 @@ impl ConversionOptions {
     /// Same as [`Self::unsupported`], if `present` is true.
     pub(crate) fn unsupported_if(&self, present: bool, feature: &str) -> Result<(), CoShaMoError> {
         if present { self.unsupported(feature) } else { Ok(()) }
+    }
+
+    /// Same as [`Self::unsupported_if`], for a feature that does not change which nodes conform.
+    pub(crate) fn unsupported_info_if(&self, present: bool, feature: &str) -> Result<(), CoShaMoError> {
+        self.unsupported_if(present && !self.conformance_only, feature)
     }
 }

@@ -11,7 +11,7 @@ use crate::{
     },
 };
 use rudof_viz::{DiagramScope, ImageFormat, VizConfig, VizEngine};
-use shapes_converter::{ShEx2Html, ShEx2Sparql, ShEx2Uml, Shacl2ShEx};
+use shapes_converter::{ShEx2Html, ShEx2Shacl, ShEx2Sparql, ShEx2Uml, Shacl2ShEx};
 use shex_ast::ShapeMapParser;
 use std::{
     io,
@@ -56,6 +56,9 @@ pub fn show_schema_conversion<W: io::Write>(
             show_time,
             writer,
         ),
+        (ConversionMode::ShEx, ResultConversionMode::Shacl) => {
+            show_schema_conversion_shex_to_shacl(rudof, schema, base, reader_mode, input_format, output_format, writer)
+        },
         (ConversionMode::ShEx, ResultConversionMode::Sparql) => show_schema_conversion_shex_to_sparql(
             rudof,
             schema,
@@ -407,6 +410,31 @@ fn show_schema_conversion_shacl_to_shacl<W: io::Write>(
     serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), None, writer)?;
 
     Ok(())
+}
+
+fn show_schema_conversion_shex_to_shacl<W: io::Write>(
+    rudof: &mut Rudof,
+    schema: &InputSpec,
+    base: Option<&str>,
+    reader_mode: Option<&DataReaderMode>,
+    input_format: &ConversionFormat,
+    output_format: &ResultConversionFormat,
+    writer: &mut W,
+) -> Result<()> {
+    load_shex_schema(rudof, schema, Some(&(*input_format).try_into()?), base, reader_mode)?;
+
+    let shapes = ShEx2Shacl::new()
+        .convert(rudof.shex_schema.as_ref().unwrap())
+        .map_err(|error| ConversionError::FailedConversion {
+            input_mode: "shex".to_owned(),
+            output_mode: "shacl".to_owned(),
+            input_format: input_format.to_string(),
+            output_format: output_format.to_string(),
+            error: error.to_string(),
+        })?;
+    rudof.shacl_shapes = Some(shapes);
+
+    serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), None, writer)
 }
 
 fn show_schema_conversion_shacl_to_shex<W: io::Write>(

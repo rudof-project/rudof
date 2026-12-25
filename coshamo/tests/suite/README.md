@@ -4,7 +4,7 @@ This test suite has the same structure as the [ShEx test suite](https://github.c
 
 | File | Content |
 | --- | --- |
-| `<name>.shex` | A ShEx schema, copied from the `schemas` folder of the ShEx test suite. |
+| `<name>.shex` | A ShEx schema. Most of them are copied from the `schemas` folder of the ShEx test suite. |
 | `<name>.yaml` | The CoShaMo model. |
 | `<name>.ttl` | The SHACL shapes graph. |
 
@@ -18,4 +18,4 @@ This test suite has the same structure as the [ShEx test suite](https://github.c
 
 ## License
 
-The `.shex` files are part of the ShEx test suite. See [`LICENSE-shexTest`](./LICENSE-shexTest).
+The `.shex` files are part of the ShEx test suite, except `1class.shex` and `1classRef1.shex`. See [`LICENSE-shexTest`](./LICENSE-shexTest).

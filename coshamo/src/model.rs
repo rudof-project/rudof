@@ -4,6 +4,7 @@ use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
 
@@ -50,10 +51,13 @@ impl CoShaMo {
     }
 }
 
-/// The constraints on a focus node. A shape is open: it says nothing about other predicates.
+/// The constraints on a focus node. By default, a shape is open: it says nothing about other
+/// predicates.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Shape {
     properties: IndexMap<IriS, Property>,
+    closed: bool,
+    target_classes: BTreeSet<IriS>,
 }
 
 impl Shape {
@@ -69,6 +73,29 @@ impl Shape {
     /// The properties by predicate. The order is kept, but it is not part of the equality.
     pub fn properties(&self) -> &IndexMap<IriS, Property> {
         &self.properties
+    }
+
+    #[must_use]
+    pub fn with_closed(mut self, closed: bool) -> Self {
+        self.closed = closed;
+        self
+    }
+
+    /// If true, a focus node only has the predicates in [`Self::properties`].
+    pub fn closed(&self) -> bool {
+        self.closed
+    }
+
+    #[must_use]
+    pub fn with_target_classes(mut self, classes: impl IntoIterator<Item = IriS>) -> Self {
+        self.target_classes = classes.into_iter().collect();
+        self
+    }
+
+    /// The classes whose instances are validated with this shape. They do not change which nodes
+    /// conform to it.
+    pub fn target_classes(&self) -> &BTreeSet<IriS> {
+        &self.target_classes
     }
 }
 
@@ -91,15 +118,56 @@ impl Property {
     pub fn cardinality(&self) -> Cardinality {
         self.cardinality
     }
+
+    /// The property that satisfies both properties.
+    #[must_use]
+    pub fn and(self, other: Property) -> Property {
+        let (c1, c2) = (self.cardinality, other.cardinality);
+        let max = match (c1.max, c2.max) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
+        Property {
+            value: ValueConstraint::and([self.value, other.value]),
+            cardinality: Cardinality::new(c1.min.max(c2.min), max),
+        }
+    }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum ValueConstraint {
     #[default]
     Any,
     Datatype(IriS),
     NodeKind(NodeKind),
+    /// An instance of a class. ShEx only sees the types in the data. SHACL also uses
+    /// `rdfs:subClassOf`.
+    Class(IriS),
     Ref(ShapeLabel),
+    /// All the constraints. [`ValueConstraint::and`] builds it.
+    And(BTreeSet<ValueConstraint>),
+}
+
+impl ValueConstraint {
+    /// The conjunction of some constraints, in its simplest form.
+    pub fn and(constraints: impl IntoIterator<Item = ValueConstraint>) -> Self {
+        let constraints: Vec<_> = constraints.into_iter().collect();
+        let mut conjuncts: BTreeSet<_> = constraints.iter().flat_map(Self::conjuncts).cloned().collect();
+        if conjuncts.len() > 1 {
+            ValueConstraint::And(conjuncts)
+        } else {
+            conjuncts.pop_first().unwrap_or_default()
+        }
+    }
+
+    /// The constraints that a value must satisfy. None of them is `Any` or `And`.
+    pub fn conjuncts(&self) -> Vec<&ValueConstraint> {
+        match self {
+            ValueConstraint::Any => Vec::new(),
+            ValueConstraint::And(constraints) => constraints.iter().flat_map(Self::conjuncts).collect(),
+            other => vec![other],
+        }
+    }
 }
 
 impl Display for ValueConstraint {
@@ -108,12 +176,17 @@ impl Display for ValueConstraint {
             ValueConstraint::Any => write!(f, "_"),
             ValueConstraint::Datatype(iri) => write!(f, "{iri}"),
             ValueConstraint::NodeKind(nk) => write!(f, "nodekind({nk})"),
+            ValueConstraint::Class(iri) => write!(f, "class({iri})"),
             ValueConstraint::Ref(label) => write!(f, "@{label}"),
+            ValueConstraint::And(constraints) => {
+                let constraints: Vec<_> = constraints.iter().map(ToString::to_string).collect();
+                f.write_str(&constraints.join(" AND "))
+            },
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum NodeKind {
     #[serde(rename = "IRI")]
     Iri,
@@ -275,6 +348,26 @@ mod tests {
         for s in ["", "*", "-1", "1..", "..1", "1..x"] {
             assert!(s.parse::<Cardinality>().is_err(), "{s} should be rejected");
         }
+    }
+
+    #[test]
+    fn and_is_simplified() {
+        let iri = ValueConstraint::NodeKind(NodeKind::Iri);
+        let shape = ValueConstraint::Ref(ShapeLabel::BNode("s".to_owned()));
+        let both = ValueConstraint::and([shape.clone(), iri.clone()]);
+        assert_eq!(both, ValueConstraint::and([iri.clone(), shape.clone()]));
+        assert_eq!(both.to_string(), "nodekind(IRI) AND @_:s");
+        assert_eq!(both, ValueConstraint::and([both.clone(), iri.clone()]));
+        assert_eq!(iri, ValueConstraint::and([iri.clone(), ValueConstraint::Any]));
+        assert_eq!(ValueConstraint::and([]), ValueConstraint::Any);
+    }
+
+    #[test]
+    fn and_of_properties_intersects_cardinalities() {
+        let property = |min, max| Property::new(ValueConstraint::Any, Cardinality::new(min, max));
+        assert_eq!(property(1, None).and(property(0, Some(3))), property(1, Some(3)));
+        assert_eq!(property(0, Some(2)).and(property(0, Some(3))), property(0, Some(2)));
+        assert_eq!(property(1, None).and(property(2, None)), property(2, None));
     }
 
     #[test]

@@ -63,22 +63,41 @@ impl CoShaMo {
         };
         writeln!(out, "shapes:")?;
         for (shape_label, shape) in self.shapes() {
-            if shape.properties().is_empty() {
+            if *shape == Shape::default() {
                 writeln!(out, "  {}: {{}}", label(shape_label))?;
                 continue;
             }
             writeln!(out, "  {}:", label(shape_label))?;
+            if !shape.target_classes().is_empty() {
+                let classes = shape.target_classes().iter().map(|c| scalar(&names.qualify(c)));
+                writeln!(out, "    targetClass: {}", one_or_many(classes.collect()))?;
+            }
+            if shape.closed() {
+                writeln!(out, "    closed: true")?;
+            }
+            if shape.properties().is_empty() {
+                continue;
+            }
             writeln!(out, "    properties:")?;
             for (predicate, property) in shape.properties() {
-                let mut fields = Vec::new();
-                match property.value() {
-                    ValueConstraint::Any => {},
-                    ValueConstraint::Datatype(iri) => {
-                        fields.push(format!("datatype: {}", scalar(&names.qualify(iri))));
-                    },
-                    ValueConstraint::NodeKind(nk) => fields.push(format!("nodeKind: {nk}")),
-                    ValueConstraint::Ref(reference) => fields.push(format!("shape: {}", label(reference))),
+                let mut values: Vec<(&str, Vec<String>)> = Vec::new();
+                for constraint in property.value().conjuncts() {
+                    let (key, value) = match constraint {
+                        ValueConstraint::Datatype(iri) => ("datatype", scalar(&names.qualify(iri))),
+                        ValueConstraint::NodeKind(nk) => ("nodeKind", nk.to_string()),
+                        ValueConstraint::Class(iri) => ("class", scalar(&names.qualify(iri))),
+                        ValueConstraint::Ref(reference) => ("shape", label(reference)),
+                        ValueConstraint::Any | ValueConstraint::And(_) => continue,
+                    };
+                    match values.last_mut() {
+                        Some((last, list)) if *last == key => list.push(value),
+                        _ => values.push((key, vec![value])),
+                    }
                 }
+                let mut fields: Vec<String> = values
+                    .into_iter()
+                    .map(|(key, list)| format!("{key}: {}", one_or_many(list)))
+                    .collect();
                 if property.cardinality() != Cardinality::ONE {
                     fields.push(format!("card: {}", property.cardinality()));
                 }
@@ -94,12 +113,32 @@ impl CoShaMo {
     }
 }
 
+/// `a`, or `[a, b]`
+fn one_or_many(mut items: Vec<String>) -> String {
+    if items.len() == 1 {
+        items.remove(0)
+    } else {
+        format!("[{}]", items.join(", "))
+    }
+}
+
 fn read_shape(yaml: &Yaml, label: &str, prefixmap: &PrefixMap) -> Result<Shape> {
     let mut shape = Shape::new();
     let Some(fields) = optional_mapping(yaml, label)? else {
         return Ok(shape);
     };
-    check_keys(fields, &["properties"], label)?;
+    check_keys(fields, &["targetClass", "closed", "properties"], label)?;
+    if let Some(closed) = fields.get(&Yaml::String("closed".to_owned())) {
+        let closed = closed
+            .as_bool()
+            .ok_or_else(|| CoShaMoError::invalid_document(format!("closed is not a boolean in {label}")))?;
+        shape = shape.with_closed(closed);
+    }
+    if let Some(classes) = fields.get(&Yaml::String("targetClass".to_owned())) {
+        let classes = strings(classes, "targetClass")?;
+        let classes = classes.into_iter().map(|class| resolve_iri(class, prefixmap));
+        shape = shape.with_target_classes(classes.collect::<Result<Vec<_>>>()?);
+    }
     for (predicate, property) in entries(fields, "properties")? {
         let name = string(predicate, "a predicate")?;
         let property = read_property(property, name, prefixmap)?;
@@ -120,12 +159,26 @@ fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Prope
     let mut cardinality = Cardinality::ONE;
     for (key, value) in fields {
         match string(key, "a key")? {
-            "datatype" => values.push(ValueConstraint::Datatype(resolve_iri(
-                string(value, "datatype")?,
-                prefixmap,
-            )?)),
-            "nodeKind" => values.push(ValueConstraint::NodeKind(string(value, "nodeKind")?.parse()?)),
-            "shape" => values.push(ValueConstraint::Ref(resolve_label(string(value, "shape")?, prefixmap)?)),
+            "datatype" => {
+                for iri in strings(value, "datatype")? {
+                    values.push(ValueConstraint::Datatype(resolve_iri(iri, prefixmap)?));
+                }
+            },
+            "nodeKind" => {
+                for node_kind in strings(value, "nodeKind")? {
+                    values.push(ValueConstraint::NodeKind(node_kind.parse()?));
+                }
+            },
+            "class" => {
+                for iri in strings(value, "class")? {
+                    values.push(ValueConstraint::Class(resolve_iri(iri, prefixmap)?));
+                }
+            },
+            "shape" => {
+                for label in strings(value, "shape")? {
+                    values.push(ValueConstraint::Ref(resolve_label(label, prefixmap)?));
+                }
+            },
             "card" => {
                 cardinality = match value {
                     Yaml::Integer(n) => n.to_string().parse()?,
@@ -135,12 +188,7 @@ fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Prope
             other => return Err(unknown_key(other, name)),
         }
     }
-    if values.len() > 1 {
-        return Err(CoShaMoError::not_implemented(format!(
-            "several value constraints in the property {name}"
-        )));
-    }
-    Ok(Property::new(values.pop().unwrap_or_default(), cardinality))
+    Ok(Property::new(ValueConstraint::and(values), cardinality))
 }
 
 fn mapping<'a>(yaml: &'a Yaml, context: &str) -> Result<&'a Hash> {
@@ -170,6 +218,14 @@ fn entries<'a>(parent: &'a Hash, key: &str) -> Result<Vec<(&'a Yaml, &'a Yaml)>>
 fn string<'a>(yaml: &'a Yaml, context: &str) -> Result<&'a str> {
     yaml.as_str()
         .ok_or_else(|| CoShaMoError::invalid_document(format!("{context} is not a string: {yaml:?}")))
+}
+
+/// A string or a list of strings.
+fn strings<'a>(yaml: &'a Yaml, context: &str) -> Result<Vec<&'a str>> {
+    match yaml {
+        Yaml::Array(items) => items.iter().map(|item| string(item, context)).collect(),
+        _ => Ok(vec![string(yaml, context)?]),
+    }
 }
 
 fn check_keys(mapping: &Hash, allowed: &[&str], context: &str) -> Result<()> {
@@ -318,6 +374,12 @@ shapes:
       ":name": { datatype: ":string", card: 0..1 }
       <http://other.org/a,b>: { nodeKind: NonLiteral, card: 2 }
       ex:knows: { shape: _:friend, card: 0..* }
+      ex:boss: { nodeKind: IRI, class: ex:Person, shape: [ex:Person, _:friend] }
+  ex:Empty:
+    targetClass: ex:Empty
+  ex:None:
+    targetClass: [ex:C1, ex:C2]
+    closed: true
   _:friend: {}
 "#;
         // `true` is not a string without quotes, and a comma ends a value in { }
@@ -354,7 +416,8 @@ shapes:
         assert!(error(&property("ex:p: { datatipe: ex:d }")).contains("unknown key datatipe"));
         assert!(error(&property("ex:p: { nodeKind: iri }")).contains("unknown node kind iri"));
         assert!(error(&property("ex:p: { card: many }")).contains("Invalid cardinality: many"));
-        assert!(error(&property("ex:p: { nodeKind: IRI, shape: ex:S }")).contains("several value constraints"));
+        assert!(error(&property("ex:p: { shape: [ex:S, 1] }")).contains("shape is not a string"));
+        assert!(error("shapes: { _:s: { closed: maybe } }").contains("closed is not a boolean"));
         assert!(error(&property("ex:p: {}\n      <http://e.org/p>: {}")).contains("appears twice"));
         assert!(error(&property("ex:p: {}\n      ex:p: {}")).contains("duplicated key"));
     }

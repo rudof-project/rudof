@@ -5316,8 +5316,10 @@ name = "shapes_converter"
 version = "0.3.50"
 dependencies = [
  "chrono",
+ "coshamo",
  "dctap",
  "either",
+ "libtest-mimic",
  "mie",
  "minijinja",
  "prefixmap",
@@ -5326,6 +5328,7 @@ dependencies = [
  "rudof_rdf",
  "rudof_viz",
  "serde",
+ "serde_json",
  "shacl",
  "shex_ast",
  "shex_validation",

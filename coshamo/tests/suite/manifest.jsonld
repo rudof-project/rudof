@@ -215,6 +215,51 @@
           "shex": "1dotNS2.shex",
           "coshamo": "1dotNS2.yaml",
           "shacl": "1dotNS2.ttl"
+        },
+        {
+          "@id": "#1dotClosed",
+          "@type": "ConversionTest",
+          "name": "1dotClosed",
+          "comment": "A closed shape",
+          "shex": "1dotClosed.shex",
+          "coshamo": "1dotClosed.yaml",
+          "shacl": "1dotClosed.ttl"
+        },
+        {
+          "@id": "#1datatypeRef1",
+          "@type": "ConversionTest",
+          "name": "1datatypeRef1",
+          "comment": "A datatype and a reference on the same values",
+          "shex": "1datatypeRef1.shex",
+          "coshamo": "1datatypeRef1.yaml",
+          "shacl": "1datatypeRef1.ttl"
+        },
+        {
+          "@id": "#1dotRefAND3",
+          "@type": "ConversionTest",
+          "name": "1dotRefAND3",
+          "comment": "Three references on the same values",
+          "shex": "1dotRefAND3.shex",
+          "coshamo": "1dotRefAND3.yaml",
+          "shacl": "1dotRefAND3.ttl"
+        },
+        {
+          "@id": "#1class",
+          "@type": "ConversionTest",
+          "name": "1class",
+          "comment": "A class. ShEx has no shorter syntax for it",
+          "shex": "1class.shex",
+          "coshamo": "1class.yaml",
+          "shacl": "1class.ttl"
+        },
+        {
+          "@id": "#1classRef1",
+          "@type": "ConversionTest",
+          "name": "1classRef1",
+          "comment": "A class and a reference on the same values",
+          "shex": "1classRef1.shex",
+          "coshamo": "1classRef1.yaml",
+          "shacl": "1classRef1.ttl"
         }
       ]
     }

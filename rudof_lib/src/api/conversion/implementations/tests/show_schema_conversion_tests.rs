@@ -255,3 +255,119 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         "\n===== test_convert_with_shape_filter =====\n{serialized}\n============================================"
     );
 }
+
+const PREFIXES: &str = "PREFIX : <http://example.org/>\n\
+    PREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n";
+
+fn convert(
+    config: RudofConfig,
+    schema: &str,
+    (input_mode, input_format): (ConversionMode, ConversionFormat),
+    (output_mode, output_format): (ResultConversionMode, ResultConversionFormat),
+) -> crate::Result<String> {
+    let mut buffer = Vec::new();
+    show_schema_conversion(
+        &mut Rudof::new(config),
+        &InputSpec::str(&format!("{PREFIXES}{schema}")),
+        None,
+        None,
+        &input_mode,
+        &output_mode,
+        &input_format,
+        &output_format,
+        None,
+        None,
+        None,
+        None,
+        None,
+        &mut buffer,
+    )?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
+}
+
+fn shex_to_shacl(schema: &str) -> crate::Result<String> {
+    convert(
+        RudofConfig::default(),
+        schema,
+        (ConversionMode::ShEx, ConversionFormat::ShExC),
+        (ResultConversionMode::Shacl, ResultConversionFormat::Turtle),
+    )
+}
+
+fn shacl_to_shex(config: RudofConfig, shapes: &str) -> crate::Result<String> {
+    let shex = convert(
+        config,
+        shapes,
+        (ConversionMode::Shacl, ConversionFormat::Turtle),
+        (ResultConversionMode::ShEx, ResultConversionFormat::ShExC),
+    )?;
+    // One line without the prefixes
+    let lines = shex.lines().filter(|line| !line.to_lowercase().starts_with("prefix"));
+    let shex = lines.flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ");
+    let shex = shex.replace("<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "a");
+    Ok(shex.replace("EXTRA a{", "EXTRA a {"))
+}
+
+#[test]
+fn test_convert_shex_to_shacl_and_back() {
+    let shacl = shex_to_shacl(":Person CLOSED { :name xsd:string ; :home IRI ? ; :knows @:Person * }").unwrap();
+    assert!(shacl.contains("sh:NodeShape"), "{shacl}");
+    let shapes = shacl.lines().filter(|line| !line.to_lowercase().contains("prefix"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    assert_eq!(
+        shex,
+        ":Person CLOSED { :home IRI ?; :knows @:Person *; :name xsd:string }"
+    );
+}
+
+#[test]
+fn test_convert_shex_to_shacl_reports_unsupported_features() {
+    let error = shex_to_shacl(":S { :p . | :q . }").unwrap_err().to_string();
+    assert!(error.contains("OneOf"), "{error}");
+}
+
+#[test]
+fn test_convert_shacl_to_shex_keeps_the_constraints() {
+    let shapes = ":S a sh:NodeShape ; sh:targetNode :s ; sh:closed true ;\n\
+        sh:property [ sh:path :b ; sh:nodeKind sh:IRI ; sh:name \"b\" ] ;\n\
+        sh:property [ sh:path :a ; sh:class :C ; sh:maxCount 1 ] ;\n\
+        sh:property [ sh:path :a ; sh:node :T ; sh:minCount 1 ] .\n\
+        :T a sh:NodeShape .";
+    let shex = shacl_to_shex(RudofConfig::default(), shapes).unwrap();
+    assert!(
+        shex.contains(":S CLOSED { :a EXTRA a { a [ :C ] } AND @:T; :b IRI * }"),
+        "{shex}"
+    );
+}
+
+#[test]
+fn test_convert_shacl_to_shex_reports_unsupported_features() {
+    for (constraint, name) in [
+        ("sh:and ( :T )", "sh:and"),
+        ("sh:nodeKind sh:IRI", "sh:nodeKind"),
+        ("sh:property [ sh:path :p ; sh:or ( :T :T ) ]", "sh:or"),
+        (
+            "sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:pattern \"x\" ]",
+            "sh:pattern",
+        ),
+    ] {
+        let shapes = format!(":S a sh:NodeShape ; {constraint} . :T a sh:NodeShape .");
+        let error = shacl_to_shex(RudofConfig::default(), &shapes).unwrap_err().to_string();
+        assert!(error.contains(name), "{error}");
+    }
+}
+
+#[test]
+fn test_convert_shacl_to_shex_with_target_classes() {
+    let config = || {
+        RudofConfig::default()
+            .with_shacl2shex(shapes_converter::Shacl2ShExConfig::default().with_add_target_class(true))
+    };
+    let shapes = ":S a sh:NodeShape ; sh:targetClass :C ; sh:property [ sh:path :p ] .";
+    let shex = shacl_to_shex(config(), shapes).unwrap();
+    assert_eq!(shex, ":S EXTRA a { :p . *; a [ :C ] }");
+
+    let shapes = ":S a sh:NodeShape ; sh:property [ sh:path :p ] .";
+    assert_eq!(shacl_to_shex(config(), shapes).unwrap(), ":S { :p . * }");
+}

@@ -42,35 +42,49 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | --- | --- |
 | `CoShaMo` | The model: shapes by label. `from_yaml` and `to_yaml` read and write it. |
 | `Shape`, `Property`, `ValueConstraint`, `Cardinality` | The parts of a model. |
-| `ShEx2CoShaMo`, `coshamo2shex` | The conversions from and to ShEx. |
+| `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
 | `ConversionOptions` | The options of the conversions to CoShaMo. |
 
 ## The YAML syntax
 
-The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has `properties`, a mapping from predicates to constraints:
+The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has these keys:
+
+| Key | Value | ShEx | SHACL |
+| --- | --- | --- | --- |
+| `properties` | A mapping from predicates to constraints | Triple constraints | `sh:property` |
+| `closed` | `true` or `false` | `CLOSED` | `sh:closed` |
+| `targetClass` | A class or a list of classes | Only with `CoShaMo2ShEx::with_target_class_constraints` | `sh:targetClass` |
+
+Each property has these keys:
 
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
 | `datatype` | A datatype | `xsd:string` | `sh:datatype` |
 | `nodeKind` | `IRI`, `BNode`, `Literal`, `NonLiteral`, `BNodeOrLiteral` or `IRIOrLiteral` | `IRI`, `BNODE`, `LITERAL`, `NONLITERAL` | `sh:nodeKind` |
+| `class` | A class | `EXTRA a { a [ ex:Person ] }` | `sh:class` |
 | `shape` | The label of a shape | `@ex:Person` | `sh:node` |
 | `card` | `n`, `min..max` or `min..*` | `{n}`, `{min,max}`, `{min,*}` | `sh:minCount`, `sh:maxCount` |
 
-A property has at most one of `datatype`, `nodeKind` and `shape`. The default cardinality is `1`, as in ShEx. In SHACL, the default is `0..*`.
+A property can have several constraints, and its values must conform to all of them. The value of `datatype`, `nodeKind`, `class` and `shape` can also be a list. The default cardinality is `1`, as in ShEx. In SHACL, the default is `0..*`.
 
 ## Unsupported features
 
 The model does not cover all of ShEx and SHACL yet. By default, a conversion returns `CoShaMoError::NotImplemented` for a feature that it cannot represent. The SHACL parser of rudof ignores `sh:group`, so CoShaMo cannot report it.
 
-`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED`, facets, targets or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
+`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as facets or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
+
+`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets, annotations and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
+
+`sh:class` also accepts the instances of the subclasses of a class. The ShEx constraint accepts only its direct instances, because ShEx does not use `rdfs:subClassOf`.
 
 These features are not supported yet:
 
-- Closed shapes, `EXTRA`, qualified value shapes and inverse or complex paths.
-- Value sets, facets and `sh:class`.
-- Logical operators, `OneOf` and several constraints on the same predicate.
-- Targets, `start`, imports, annotations, messages and semantic actions.
+- `EXTRA` on other predicates, qualified value shapes and inverse or complex paths.
+- Value sets and facets.
+- `OR` and `NOT` in ShEx, `sh:or`, `sh:and`, `sh:xone` and `sh:not` in SHACL.
+- `OneOf` and several triple constraints on the same predicate.
+- Other targets, `start`, imports, annotations, messages and semantic actions.
 
 ## Tests
 

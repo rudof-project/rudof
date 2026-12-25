@@ -1,0 +1,314 @@
+{
+  "@context": {
+    "@base": "https://raw.githubusercontent.com/rudof-project/rudof/master/shapes_converter/tests/conformance/manifest",
+    "@vocab": "https://rudof-project.github.io/rudof/conversion/test#",
+    "mf": "http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#",
+    "comment": "http://www.w3.org/2000/01/rdf-schema#comment",
+    "name": "mf:name",
+    "entries": {
+      "@id": "mf:entries",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "schema": {
+      "@type": "@id"
+    },
+    "shapemap": {
+      "@type": "@id"
+    },
+    "data": {
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "comment": "Conversions between ShEx and SHACL that keep the conformance of the data",
+      "entries": [
+        {
+          "@id": "#shex-nodes-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-nodes-valid",
+          "comment": "Nodes that conform to two shapes",
+          "schema": "people.shex",
+          "shapemap": "nodes-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-nodes-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-nodes-invalid",
+          "comment": "Nodes, one for each kind of error, and one that is not in the data",
+          "schema": "people.shex",
+          "shapemap": "nodes-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace",
+            "http://example.org/missing"
+          ]
+        },
+        {
+          "@id": "#shex-literals-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-literals-invalid",
+          "comment": "Literals as focus nodes",
+          "schema": "people.shex",
+          "shapemap": "literals-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "\"23\"^^xsd:integer",
+            "\"text\""
+          ]
+        },
+        {
+          "@id": "#shex-class-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-class-valid",
+          "comment": "The instances of a class",
+          "schema": "people.shex",
+          "shapemap": "class-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-class-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-class-invalid",
+          "comment": "The instances of a class",
+          "schema": "people.shex",
+          "shapemap": "class-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace"
+          ]
+        },
+        {
+          "@id": "#shex-subjects-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-subjects-valid",
+          "comment": "The subjects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "subjects-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-subjects-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-subjects-invalid",
+          "comment": "The subjects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "subjects-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/frank"
+          ]
+        },
+        {
+          "@id": "#shex-objects-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-objects-invalid",
+          "comment": "The objects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "objects-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol"
+          ]
+        },
+        {
+          "@id": "#shex-start-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-start-invalid",
+          "comment": "The start shape",
+          "schema": "people.shex",
+          "shapemap": "start-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/dave"
+          ]
+        },
+        {
+          "@id": "#shex-closed-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-closed-invalid",
+          "comment": "A closed shape",
+          "schema": "people.shex",
+          "shapemap": "closed-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/frank",
+            "http://example.org/oscar"
+          ]
+        },
+        {
+          "@id": "#shex-empty-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-empty-valid",
+          "comment": "A shape map that selects no nodes",
+          "schema": "people.shex",
+          "shapemap": "empty-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-node-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-node-valid",
+          "comment": "sh:targetNode",
+          "schema": "node-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-node-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-node-invalid",
+          "comment": "sh:targetNode with literals and with a node that is not in the data",
+          "schema": "node-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/missing",
+            "\"23\"^^xsd:integer",
+            "\"text\""
+          ]
+        },
+        {
+          "@id": "#shacl-class-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-class-valid",
+          "comment": "sh:targetClass",
+          "schema": "class-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-class-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-class-invalid",
+          "comment": "sh:targetClass",
+          "schema": "class-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace"
+          ]
+        },
+        {
+          "@id": "#shacl-subclass-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-subclass-invalid",
+          "comment": "sh:targetClass selects the instances of the subclasses",
+          "schema": "subclass-invalid.shacl.ttl",
+          "data": "pets.ttl",
+          "nonConformant": [
+            "http://example.org/toby",
+            "http://example.org/luna"
+          ]
+        },
+        {
+          "@id": "#shacl-implicit-class-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-implicit-class-invalid",
+          "comment": "A shape that is a class",
+          "schema": "implicit-class-invalid.shacl.ttl",
+          "data": "pets.ttl",
+          "nonConformant": [
+            "http://example.org/toby",
+            "http://example.org/luna"
+          ]
+        },
+        {
+          "@id": "#shacl-subjects-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-subjects-invalid",
+          "comment": "sh:targetSubjectsOf",
+          "schema": "subjects-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/frank"
+          ]
+        },
+        {
+          "@id": "#shacl-objects-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-objects-invalid",
+          "comment": "sh:targetObjectsOf",
+          "schema": "objects-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol"
+          ]
+        },
+        {
+          "@id": "#shacl-literals-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-literals-invalid",
+          "comment": "sh:targetObjectsOf that selects literals",
+          "schema": "literals-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "\"Alice\"",
+            "\"Robert\"",
+            "\"Carol\"",
+            "\"Caroline\"",
+            "\"23\"^^xsd:integer",
+            "\"Emily\"",
+            "\"Frank\"",
+            "\"Grace\"",
+            "\"Oscar\""
+          ]
+        },
+        {
+          "@id": "#shacl-several-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-several-invalid",
+          "comment": "Several targets in a shape",
+          "schema": "several-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/oviedo",
+            "http://example.org/emily"
+          ]
+        },
+        {
+          "@id": "#shacl-no-targets-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-no-targets-valid",
+          "comment": "Shapes without targets",
+          "schema": "no-targets-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-closed-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-closed-invalid",
+          "comment": "sh:closed, ignored properties and several property shapes with the same path",
+          "schema": "closed-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/dave",
+            "http://example.org/oscar"
+          ]
+        }
+      ]
+    }
+  ]
+}

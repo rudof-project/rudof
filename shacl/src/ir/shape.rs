@@ -72,6 +72,13 @@ impl IRShape {
         }
     }
 
+    pub(crate) fn add_targets(&mut self, targets: Vec<IRTarget>) {
+        match self {
+            IRShape::NodeShape(ns) => ns.add_targets(targets),
+            IRShape::PropertyShape(ps) => ps.add_targets(targets),
+        }
+    }
+
     pub fn components(&self) -> &Vec<IRComponent> {
         match self {
             IRShape::NodeShape(ns) => ns.components(),

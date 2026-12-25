@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Person a sh:NodeShape ;
+  sh:targetNode :alice , :carol , :missing , 23 , "text" ;
+  sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :home ; sh:nodeKind sh:IRI ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :knows ; sh:node :Friend ] ;
+  sh:property [ sh:path :worksFor ; sh:class :Organization ; sh:maxCount 1 ] .
+
+:Friend a sh:NodeShape ;
+  sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ] .

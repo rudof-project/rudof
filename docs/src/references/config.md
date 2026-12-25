@@ -445,7 +445,7 @@ Source: [`shapes_converter/src/shacl_to_shex/shacl2shex_config.rs`](https://gith
 |---|---|---|---|
 | `starting_shapes_mode` | `"non-bnodes"` | `"non-bnodes"` | How rudof selects the starting shapes of the ShEx schema. The only mode is "shapes that are not blank nodes". |
 | `embed_bnodes` | boolean | `false` | Embed blank-node shapes inline instead of giving them their own top-level shape. |
-| `add_target_class` | boolean | `false` | Add an `rdf:type`/`ex:class` triple constraint for each SHACL `sh:targetClass` declaration. |
+| `add_target_class` | boolean | `false` | Add an `rdf:type` triple constraint to each shape with target classes, for example `EXTRA a { a [ ex:Person ] }` for `sh:targetClass ex:Person`. |
 
 > [!NOTE]
 > `[shacl2shex].shacl` is a copy of `[shacl]`, but `resolve()` does not replace it, unlike the copies in [Base IRI propagation](#base-iri-propagation). To give `shacl2shex` SHACL settings that differ from the top-level `[shacl]`, set `[shacl2shex.shacl]`.

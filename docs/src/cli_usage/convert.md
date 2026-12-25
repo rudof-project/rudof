@@ -8,6 +8,7 @@
 | DCTAP | UML | `dctap` | `uml` |
 | DCTAP | HTML | `dctap` | `html` |
 | SHACL | ShEx | `shacl` | `shex` |
+| ShEx | SHACL | `shex` | `shacl` |
 | ShEx | UML | `shex` | `uml` |
 | ShEx | HTML | `shex` | `html` |
 | ShEx | SPARQL | `shex` | `sparql` |
@@ -19,7 +20,7 @@ The main options are:
 | Option | Description |
 | --- | --- |
 | `-m`, `--input-mode` | The input language: `shacl`, `shex` or `dctap`. |
-| `-x`, `--export-mode` | The output: `shex`, `uml`, `html` or `sparql`. |
+| `-x`, `--export-mode` | The output: `shex`, `shacl`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
 | `-f`, `--format` | The input format, for example `shexc`, `turtle` or `csv`. The default is `shexc`. |
 | `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `plantuml`, `svg` or `png`. |
@@ -233,7 +234,21 @@ As an example, the following command:
 rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex
 ```
 
-> The converter only works for a subset of SHACL. This is a work-in-progress feature and [the following issue](https://github.com/rudof-project/rudof/issues/127) is expected to document the subset of SHACL supported.
+The converter supports a subset of SHACL:
+
+| SHACL | ShEx |
+| --- | --- |
+| Node shapes | Shapes |
+| `sh:property` with a predicate as `sh:path` | A triple constraint |
+| `sh:minCount`, `sh:maxCount` | A cardinality |
+| `sh:datatype`, `sh:nodeKind` in a property shape | A node constraint |
+| `sh:node` in a property shape | A reference to a shape |
+| `sh:class` in a property shape | `EXTRA a { a [ :Class ] }` |
+| `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
+
+rudof reports an error for any other constraint, for example `sh:in`, `sh:pattern` or `sh:or`. The ShEx schema does not include targets, names, messages and severities, because they do not change which nodes conform to a shape.
+
+`sh:class` also accepts the instances of the subclasses of a class. The ShEx schema accepts only its direct instances.
 
 ### Specifying base IRI to handle relative IRIs
 
@@ -251,6 +266,49 @@ rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex -c e
 ```
 
 ## From ShEx
+### From ShEx to SHACL
+
+rudof converts a subset of ShEx to SHACL shapes graphs. For example, this is `people.shex`:
+
+```shex
+PREFIX :    <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person { :name xsd:string ; :worksFor @:Company * }
+:Company CLOSED { :code . }
+```
+
+Use `-r turtle` to get the shapes graph in Turtle. The order of the triples can change between runs:
+
+```sh
+$ rudof convert -m shex -s people.shex -x shacl -r turtle
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Person a sh:NodeShape ;
+	sh:property _:b0 , _:b1 .
+:Company a sh:NodeShape ;
+	sh:property _:b2 ;
+	sh:closed true .
+_:b0 a sh:PropertyShape ;
+	sh:datatype xsd:string ;
+	sh:path :name ;
+	sh:maxCount 1 ;
+	sh:minCount 1 .
+_:b2 a sh:PropertyShape ;
+	sh:path :code ;
+	sh:maxCount 1 ;
+	sh:minCount 1 .
+_:b1 a sh:PropertyShape ;
+	sh:path :worksFor ;
+	sh:node :Company .
+```
+
+The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It reports an error for any other constraint, for example value sets, facets, `OR` or `|`.
+
+A ShEx schema does not say which nodes to validate, so the shapes have no targets. Add targets such as `sh:targetClass` before you validate data with them.
+
 ### From ShEx to UML
 
 As in the case of DCTap, it is possible to convert from a simple ShEx schema to UML like visualization in `svg` and `png`.
