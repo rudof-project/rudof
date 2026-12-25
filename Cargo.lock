@@ -883,6 +883,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
+name = "coshamo"
+version = "0.3.50"
+dependencies = [
+ "indexmap 2.14.2",
+ "libtest-mimic",
+ "prefixmap",
+ "rudof_iri",
+ "rudof_rdf",
+ "serde",
+ "serde_json",
+ "shacl",
+ "shex_ast",
+ "sparql_service",
+ "thiserror 2.0.20",
+ "tracing",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5280,16 +5299,16 @@ dependencies = [
 name = "shapes_comparator"
 version = "0.3.50"
 dependencies = [
- "prefixmap",
+ "coshamo",
  "rudof_config",
  "rudof_iri",
  "rudof_rdf",
  "serde",
  "serde_json",
+ "shacl",
  "shex_ast",
  "sparql_service",
  "thiserror 2.0.20",
- "tracing",
 ]
 
 [[package]]

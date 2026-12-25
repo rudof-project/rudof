@@ -1,3 +1,4 @@
+use coshamo::CoShaMoError;
 use thiserror::Error;
 
 #[derive(Clone, Debug, Error)]
@@ -21,12 +22,6 @@ pub enum ComparatorError {
         error: String,
     },
 
-    #[error("Not implemented feature: {feature}")]
-    NotImplemented { feature: String },
-
-    #[error("Resolving IriRef {iri_ref} failed: {error}")]
-    ResolveError { iri_ref: String, error: String },
-
-    #[error("No prefix map to dereference IriRef {iri_ref}")]
-    NoPrefixMapDerefrencingIriRef { iri_ref: String },
+    #[error(transparent)]
+    CoShaMo(#[from] CoShaMoError),
 }

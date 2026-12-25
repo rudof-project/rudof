@@ -1,0 +1,77 @@
+//! Runs every test of `tests/suite/manifest.jsonld`: the ShEx, CoShaMo and SHACL files of a test
+//! convert to each other.
+//!
+//! You can run a given test by name:
+//! ```sh
+//! cargo test -p coshamo --test conversions -- 1dotRef1
+//! ```
+
+#[cfg(not(target_family = "wasm"))]
+mod suite_manifest;
+
+#[cfg(not(target_family = "wasm"))]
+mod run {
+    use crate::suite_manifest::{Entry, read_entries, read_file};
+    use coshamo::{CoShaMo, ShEx2CoShaMo, Shacl2CoShaMo, coshamo2shacl, coshamo2shex};
+    use libtest_mimic::{Arguments, Failed, Trial};
+    use rudof_iri::IriS;
+    use rudof_rdf::rdf_core::RDFFormat;
+    use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
+    use shacl::ir::IRSchema;
+    use shacl::rdf::ShaclWriter;
+    use shex_ast::{Schema, ShExParser};
+
+    fn read_shacl(turtle: &str) -> Result<CoShaMo, Failed> {
+        let schema = IRSchema::from_str(turtle, &RDFFormat::Turtle, None, &ReaderMode::Strict)?;
+        Ok(Shacl2CoShaMo::default().convert(&schema)?)
+    }
+
+    fn write_shacl(coshamo: &CoShaMo) -> Result<String, Failed> {
+        let mut writer: ShaclWriter<OxigraphInMemory> = ShaclWriter::new();
+        writer.register(&coshamo2shacl(coshamo)?)?;
+        let mut turtle = Vec::new();
+        writer.serialize(&RDFFormat::Turtle, &mut turtle)?;
+        Ok(String::from_utf8(turtle)?)
+    }
+
+    fn check(step: &str, actual: &CoShaMo, expected: &CoShaMo) -> Result<(), Failed> {
+        if actual.shapes() == expected.shapes() {
+            Ok(())
+        } else {
+            Err(format!(
+                "{step}\nexpected:\n{}\nactual:\n{}",
+                expected.to_yaml(),
+                actual.to_yaml()
+            )
+            .into())
+        }
+    }
+
+    fn run_entry(entry: &Entry) -> Result<(), Failed> {
+        let expected = CoShaMo::from_yaml(&read_file(&entry.coshamo))?;
+        check("YAML round trip", &CoShaMo::from_yaml(&expected.to_yaml())?, &expected)?;
+
+        let source = IriS::new_unchecked("http://a.example/schema");
+        let shex = ShExParser::parse(&read_file(&entry.shex), None, &source)?;
+        check("ShEx to CoShaMo", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
+
+        let shex = Schema::from_json_str(&coshamo2shex(&expected)?.to_string())?;
+        check("CoShaMo to ShEx", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
+
+        check("SHACL to CoShaMo", &read_shacl(&read_file(&entry.shacl))?, &expected)?;
+        check("CoShaMo to SHACL", &read_shacl(&write_shacl(&expected)?)?, &expected)
+    }
+
+    pub fn main() {
+        let trials = read_entries()
+            .into_iter()
+            .map(|entry| Trial::test(entry.name.clone(), move || run_entry(&entry)))
+            .collect();
+        libtest_mimic::run(&Arguments::from_args(), trials).exit();
+    }
+}
+
+fn main() {
+    #[cfg(not(target_family = "wasm"))]
+    run::main();
+}

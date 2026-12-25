@@ -103,6 +103,7 @@ The workspace publishes these crates to crates.io. The README of each crate desc
 | [`rdf_config`](./rdf_config) | rdf-config documents. |
 | [`mie`](./mie) | MIE documents. |
 | [`shapes_converter`](./shapes_converter) | Conversion between shape languages, and to UML, HTML and SPARQL. |
+| [`coshamo`](./coshamo) | CoShaMo, a common model for ShEx and SHACL. |
 | [`shapes_comparator`](./shapes_comparator) | Comparison of shapes. |
 | [`sparql_service`](./sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_generate`](./rudof_generate) | Synthetic data generation. |

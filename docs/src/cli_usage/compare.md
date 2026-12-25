@@ -98,6 +98,52 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 }
 ```
 
+### Compare ShEx with SHACL
+
+`rudof` can compare a ShEx shape with a SHACL node shape. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
+
+`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A property that both shapes have is in `Equal properties`, even if its constraints are different. The comparison ignores cardinalities, targets, facets and closed shapes. It returns an error if it cannot represent a property of the shape, for example one with a value set or `sh:class`.
+
+This command compares `examples/shex/compare2.shex` with its SHACL version, `examples/shacl/compare2.ttl`:
+
+```sh
+$ rudof compare --schema1 examples/shex/compare2.shex --schema2 examples/shacl/compare2.ttl --mode2 shacl --format2 turtle --shape1 "http://example.org/Person" --shape2 "http://example.org/Person"
+Shapes Comparison:
+ Equal properties:
+  - http://example.org/knows:
+  - descr1:   - value: http://example.org/knows
+  - datatype: @http://example.org/Person
+
+  - descr2:   - value: http://example.org/knows
+  - datatype: @http://example.org/Person
+
+
+  - http://example.org/birthDate:
+  - descr1:   - value: http://example.org/birthDate
+  - datatype: http://www.w3.org/2001/XMLSchema#date
+
+  - descr2:   - value: http://example.org/birthDate
+  - datatype: http://www.w3.org/2001/XMLSchema#date
+
+
+  - http://example.org/email:
+  - descr1:   - value: http://example.org/email
+  - datatype: nodekind(IRI)
+
+  - descr2:   - value: http://example.org/email
+  - datatype: nodekind(IRI)
+
+
+  - http://example.org/name:
+  - descr1:   - value: http://example.org/name
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+
+  - descr2:   - value: http://example.org/name
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+```
+
+The order of the properties can change between runs.
+
 ### Python
 
 In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).

@@ -37,6 +37,7 @@ const RUDOF_CRATES: &[&str] = &[
     "shex_ast",
     "shex_validation",
     "shacl",
+    "coshamo",
     "shapes_comparator",
     "shapes_converter",
     "sparql_service",

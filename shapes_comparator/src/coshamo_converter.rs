@@ -1,239 +1,140 @@
-use prefixmap::IriRef;
+use crate::{ComparatorConfig, ComparatorError};
+use coshamo::{ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, Shape};
 use rudof_iri::IriS;
-use shex_ast::{Schema, ShapeExpr, TripleExpr};
+use rudof_rdf::rdf_core::term::Object;
+use shacl::ir::{IRSchema, IRShape};
+use shex_ast::Schema;
 use sparql_service::ServiceDescription;
-use tracing::{debug, trace};
+use std::str::FromStr;
 
-use crate::{CoShaMo, ComparatorConfig, ComparatorError, ValueConstraint, ValueDescription};
-
+/// Selects a shape of a schema and converts it to CoShaMo.
+///
+/// The conversion is lossy: a comparison skips features such as `CLOSED` or annotations.
 #[derive(Clone, Debug)]
 pub struct CoShaMoConverter {
-    config: ComparatorConfig,
-    current_coshamo: CoShaMo,
+    options: ConversionOptions,
 }
 
 impl CoShaMoConverter {
     pub fn new(config: &ComparatorConfig) -> Self {
         CoShaMoConverter {
-            config: config.clone(),
-            current_coshamo: CoShaMo::new(),
+            options: ConversionOptions::new()
+                .with_lossy(true)
+                .with_ignore_value_constraints(config.ignore_value_constraints()),
         }
     }
 
     pub fn populate_from_service(
-        &mut self,
-        service: ServiceDescription,
-        label: &Option<String>,
-    ) -> Result<CoShaMo, ComparatorError> {
-        self.current_coshamo = CoShaMo::new();
-        self.service2coshamo(&service, label)
-    }
-
-    fn service2coshamo(
-        &mut self,
-        _service: &ServiceDescription,
+        &self,
+        _service: ServiceDescription,
         _label: &Option<String>,
-    ) -> Result<CoShaMo, ComparatorError> {
-        Ok(self.current_coshamo.clone())
+    ) -> Result<Shape, ComparatorError> {
+        Ok(Shape::new())
     }
 
-    pub fn populate_from_shex(&mut self, schema: &Schema, label: Option<&str>) -> Result<CoShaMo, ComparatorError> {
-        self.current_coshamo = CoShaMo::new().with_prefixmap(schema.prefixmap());
-        // choose the shape
-        if let Some(label) = label {
-            if let Some(shape) = schema.find_shape(label).map_err(|e| {
-                trace!("Schema: {schema}");
-                ComparatorError::ShapeNotFound {
-                    label: label.to_owned(),
-                    available_shapes: if let Some(shapes) = schema.shapes() {
-                        shapes
-                            .iter()
-                            .map(|s| s.id().to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                            .to_string()
-                    } else {
-                        "No Shapes".to_owned()
-                    },
-                    error: e.to_string(),
-                }
-            })? {
-                self.shape2coshamo(&shape)
-            } else {
-                trace!("Returned None when trying to find {label} at schema: {schema}");
-                Err(ComparatorError::ShapeNotFound {
-                    label: label.to_owned(),
-                    available_shapes: if let Some(shapes) = schema.shapes() {
-                        shapes
-                            .iter()
-                            .map(|s| s.id().to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                            .to_string()
-                    } else {
-                        "No Shapes".to_owned()
-                    },
-                    error: "Shape not found".to_owned(),
-                })
-            }
+    pub fn populate_from_shex(&self, schema: &Schema, label: Option<&str>) -> Result<Shape, ComparatorError> {
+        let label = require_label(label)?;
+        let not_found = |error: String| {
+            let available = schema.shapes().unwrap_or_default();
+            shape_not_found(label, available.iter().map(|s| s.id().to_string()), error)
+        };
+        let shape = schema
+            .find_shape(label)
+            .map_err(|e| not_found(e.to_string()))?
+            .ok_or_else(|| not_found("Shape not found".to_owned()))?;
+        let prefixmap = schema.prefixmap().unwrap_or_default();
+        Ok(ShEx2CoShaMo::new(self.options).convert_shape(&shape, &prefixmap)?)
+    }
+
+    pub fn populate_from_shacl(&self, schema: &IRSchema, label: Option<&str>) -> Result<Shape, ComparatorError> {
+        let label = require_label(label)?;
+        let not_found = |error: String| {
+            let mut available: Vec<String> = schema
+                .iter()
+                .filter(|(_, shape)| matches!(shape, IRShape::NodeShape(_)))
+                .map(|(id, _)| id.to_string())
+                .collect();
+            available.sort();
+            shape_not_found(label, available.into_iter(), error)
+        };
+        let iri = IriS::from_str(label).map_err(|e| not_found(e.to_string()))?;
+        match schema.get_shape(&Object::Iri(iri)) {
+            Some(IRShape::NodeShape(shape)) => Ok(Shacl2CoShaMo::new(self.options).convert_shape(shape, schema)?),
+            Some(IRShape::PropertyShape(_)) => Err(not_found("It is a property shape".to_owned())),
+            None => Err(not_found("Shape not found".to_owned())),
+        }
+    }
+}
+
+fn require_label(label: Option<&str>) -> Result<&str, ComparatorError> {
+    label.ok_or(ComparatorError::NoShapeLabelProvided)
+}
+
+fn shape_not_found(label: &str, available: impl Iterator<Item = String>, error: String) -> ComparatorError {
+    let available: Vec<String> = available.collect();
+    ComparatorError::ShapeNotFound {
+        label: label.to_owned(),
+        available_shapes: if available.is_empty() {
+            "No Shapes".to_owned()
         } else {
-            debug!("No label provided");
-            Err(ComparatorError::NoShapeLabelProvided)
-        }
+            available.join(", ")
+        },
+        error,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ShaCo;
+    use rudof_rdf::rdf_core::RDFFormat;
+    use rudof_rdf::rdf_impl::ReaderMode;
+    use shex_ast::ShExParser;
+
+    const S: Option<&str> = Some("http://example.org/S");
+
+    fn converter() -> CoShaMoConverter {
+        CoShaMoConverter::new(&ComparatorConfig::default())
     }
 
-    fn get_iri(&self, iri_ref: &IriRef) -> Result<IriS, ComparatorError> {
-        self.current_coshamo.resolve(iri_ref)
+    fn shex(source: &str) -> Schema {
+        let source = format!("PREFIX : <http://example.org/>\n{source}");
+        ShExParser::parse(&source, None, &IriS::new_unchecked("http://example.org/schema")).unwrap()
     }
 
-    fn triple_expr2coshamo(&mut self, triple_expr: &TripleExpr, coshamo: &mut CoShaMo) -> Result<(), ComparatorError> {
-        match triple_expr {
-            TripleExpr::EachOf { expressions, .. } => {
-                for e in expressions {
-                    let (iri, tc) = self.triple_expr_as_constraint2coshamo(&e.te, coshamo)?;
-                    let iri_s = self.get_iri(&iri)?;
-                    coshamo.add_constraint(&iri_s, tc);
-                }
-                Ok(())
-            },
-            TripleExpr::OneOf { .. } => Err(ComparatorError::NotImplemented {
-                feature: "OneOf".to_owned(),
-            }),
-            TripleExpr::TripleConstraint {
-                predicate,
-                value_expr,
-                annotations,
-                ..
-            } => {
-                self.triple_constraint2coshamo(predicate, value_expr, annotations)?;
-                let iri_s = self.get_iri(predicate)?;
-                self.current_coshamo
-                    .add_constraint(&iri_s, ValueDescription::new(predicate));
-                Ok(())
-            },
-            TripleExpr::Ref(_) => todo!(),
-        }
+    fn shacl(source: &str) -> IRSchema {
+        let source = format!("PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n{source}");
+        IRSchema::from_str(&source, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap()
     }
 
-    fn triple_constraint2coshamo(
-        &mut self,
-        predicate: &IriRef,
-        value_expr: &Option<Box<ShapeExpr>>,
-        _annotations: &Option<Vec<shex_ast::Annotation>>,
-    ) -> Result<(), ComparatorError> {
-        let iri_s = self.get_iri(predicate)?;
-        let value_constraint = self.value_expr2value_constraint(value_expr)?;
-        self.current_coshamo.add_constraint(
-            &iri_s,
-            ValueDescription::new(predicate).with_value_constraint(value_constraint),
+    #[test]
+    fn other_shapes_and_skippable_features_do_not_prevent_the_conversion() {
+        let schema = shex(":S CLOSED { :p IRI // :note 1 }\n:T { :p . | :q . }");
+        let shape1 = converter().populate_from_shex(&schema, S).unwrap();
+        let schema = shacl(
+            ":S a sh:NodeShape ; sh:targetNode :s ; sh:property [ sh:path :p ; sh:nodeKind sh:IRI ; sh:name \"p\" ] .\n\
+             :T a sh:NodeShape ; sh:or ( :S :S ) .",
         );
-        Ok(())
+        let shape2 = converter().populate_from_shacl(&schema, S).unwrap();
+        let shaco = serde_json::to_value(ShaCo::compare(&shape1, &shape2)).unwrap();
+        assert_eq!(shaco["equal_properties"].as_object().unwrap().len(), 1);
+        assert_eq!(shaco["properties1"], serde_json::json!({}));
+        assert_eq!(shaco["properties2"], serde_json::json!({}));
     }
 
-    fn triple_expr_as_constraint2coshamo(
-        &mut self,
-        triple_expr: &TripleExpr,
-        _coshamo: &mut CoShaMo,
-    ) -> Result<(IriRef, ValueDescription), ComparatorError> {
-        match triple_expr {
-            TripleExpr::EachOf { .. } => Err(ComparatorError::NotImplemented {
-                feature: "EachOf as constraint".to_owned(),
-            }),
-            TripleExpr::OneOf { .. } => Err(ComparatorError::NotImplemented {
-                feature: "OneOf as constraint".to_owned(),
-            }),
-            TripleExpr::TripleConstraint {
-                predicate, value_expr, ..
-            } => {
-                let node_constraint = self.value_expr2value_constraint(value_expr)?;
-                Ok((
-                    predicate.clone(),
-                    ValueDescription::new(predicate).with_value_constraint(node_constraint),
-                ))
-            },
-            TripleExpr::Ref(_) => Err(ComparatorError::NotImplemented {
-                feature: "TripleExprRef as constraint".to_owned(),
-            }),
-        }
-    }
-
-    fn value_expr2value_constraint(
-        &mut self,
-        value_expr: &Option<Box<ShapeExpr>>,
-    ) -> Result<ValueConstraint, ComparatorError> {
-        if self.config.ignore_value_constraints() {
-            return Ok(ValueConstraint::Any);
-        }
-        if let Some(value_expr) = value_expr {
-            match value_expr.as_ref() {
-                ShapeExpr::NodeConstraint(nc) => {
-                    if let Some(datatype) = &nc.datatype() {
-                        let iri_s = self.get_iri(datatype)?;
-                        Ok(ValueConstraint::datatype(iri_s))
-                    } else if let Some(nk) = &nc.node_kind() {
-                        Ok(ValueConstraint::nodekind(&nk.to_string()))
-                    } else {
-                        Err(ComparatorError::NotImplemented {
-                            feature: format!("Complex node constraint as ValueExpr: {nc:?}"),
-                        })
-                    }
-                },
-                ShapeExpr::Shape(s) => Err(ComparatorError::NotImplemented {
-                    feature: format!("Shape as ValueExpr, shape: {s:?}"),
-                }),
-                ShapeExpr::ShapeOr { .. } => Err(ComparatorError::NotImplemented {
-                    feature: "ShapeOr as ValueExpr".to_owned(),
-                }),
-                ShapeExpr::ShapeAnd { .. } => Err(ComparatorError::NotImplemented {
-                    feature: "ShapeAnd as ValueExpr".to_owned(),
-                }),
-                ShapeExpr::ShapeNot { .. } => Err(ComparatorError::NotImplemented {
-                    feature: "ShapeNot as ValueExpr".to_owned(),
-                }),
-                ShapeExpr::External => Err(ComparatorError::NotImplemented {
-                    feature: "External as ValueExpr".to_owned(),
-                }),
-                ShapeExpr::Ref(r) => {
-                    let r: String = r.into();
-                    ValueConstraint::reference(&r)
-                },
-            }
-        } else {
-            Ok(ValueConstraint::Any)
-        }
-    }
-
-    fn shape2coshamo(&mut self, shape: &ShapeExpr) -> Result<CoShaMo, ComparatorError> {
-        let mut coshamo = CoShaMo::new();
-
-        // convert the shape to CoShaMo
-        match shape {
-            ShapeExpr::ShapeOr { .. } => Err(ComparatorError::NotImplemented {
-                feature: "ShapeOr".to_owned(),
-            }),
-            ShapeExpr::ShapeAnd { .. } => Err(ComparatorError::NotImplemented {
-                feature: "ShapeAnd".to_owned(),
-            }),
-            ShapeExpr::ShapeNot { .. } => Err(ComparatorError::NotImplemented {
-                feature: "ShapeNot".to_owned(),
-            }),
-            ShapeExpr::NodeConstraint(_) => Err(ComparatorError::NotImplemented {
-                feature: "NodeConstraint".to_owned(),
-            }),
-            ShapeExpr::Shape(shape) => {
-                if let Some(triple_expr) = shape.triple_expr() {
-                    self.triple_expr2coshamo(&triple_expr, &mut coshamo)?
-                }
-                // Process shape.constraints
-                // Not implemented yet
-                Ok(coshamo)
-            },
-            ShapeExpr::External => Err(ComparatorError::NotImplemented {
-                feature: "External".to_owned(),
-            }),
-            ShapeExpr::Ref(_) => Err(ComparatorError::NotImplemented {
-                feature: "Reference".to_owned(),
-            }),
-        }
+    #[test]
+    fn errors_name_the_available_shapes() {
+        let shacl = shacl(":T a sh:NodeShape ; sh:property :P . :P sh:path :p .");
+        let error = converter().populate_from_shacl(&shacl, S).unwrap_err().to_string();
+        assert!(error.contains("Available shapes: http://example.org/T:"), "{error}");
+        let error = converter()
+            .populate_from_shex(&shex(":T { }"), S)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("Available shapes: http://example.org/T:"), "{error}");
+        assert!(matches!(
+            converter().populate_from_shacl(&shacl, None),
+            Err(ComparatorError::NoShapeLabelProvided)
+        ));
     }
 }

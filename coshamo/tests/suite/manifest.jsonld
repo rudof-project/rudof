@@ -1,0 +1,222 @@
+{
+  "@context": {
+    "@base": "https://raw.githubusercontent.com/rudof-project/rudof/master/coshamo/tests/suite/manifest",
+    "@vocab": "https://rudof-project.github.io/rudof/coshamo/test#",
+    "mf": "http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "comment": "rdfs:comment",
+    "name": "mf:name",
+    "entries": {
+      "@id": "mf:entries",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "shex": {
+      "@type": "@id"
+    },
+    "coshamo": {
+      "@type": "@id"
+    },
+    "shacl": {
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "comment": "CoShaMo conversion tests",
+      "entries": [
+        {
+          "@id": "#0",
+          "@type": "ConversionTest",
+          "name": "0",
+          "comment": "A shape without constraints",
+          "shex": "0.shex",
+          "coshamo": "0.yaml",
+          "shacl": "0.ttl"
+        },
+        {
+          "@id": "#1dot",
+          "@type": "ConversionTest",
+          "name": "1dot",
+          "comment": "Exactly one value",
+          "shex": "1dot.shex",
+          "coshamo": "1dot.yaml",
+          "shacl": "1dot.ttl"
+        },
+        {
+          "@id": "#1cardOpt",
+          "@type": "ConversionTest",
+          "name": "1cardOpt",
+          "comment": "Zero or one values",
+          "shex": "1cardOpt.shex",
+          "coshamo": "1cardOpt.yaml",
+          "shacl": "1cardOpt.ttl"
+        },
+        {
+          "@id": "#1cardPlus",
+          "@type": "ConversionTest",
+          "name": "1cardPlus",
+          "comment": "One or more values",
+          "shex": "1cardPlus.shex",
+          "coshamo": "1cardPlus.yaml",
+          "shacl": "1cardPlus.ttl"
+        },
+        {
+          "@id": "#1cardStar",
+          "@type": "ConversionTest",
+          "name": "1cardStar",
+          "comment": "Any number of values",
+          "shex": "1cardStar.shex",
+          "coshamo": "1cardStar.yaml",
+          "shacl": "1cardStar.ttl"
+        },
+        {
+          "@id": "#1card2",
+          "@type": "ConversionTest",
+          "name": "1card2",
+          "comment": "Exactly two values",
+          "shex": "1card2.shex",
+          "coshamo": "1card2.yaml",
+          "shacl": "1card2.ttl"
+        },
+        {
+          "@id": "#1card25",
+          "@type": "ConversionTest",
+          "name": "1card25",
+          "comment": "Between two and five values",
+          "shex": "1card25.shex",
+          "coshamo": "1card25.yaml",
+          "shacl": "1card25.ttl"
+        },
+        {
+          "@id": "#1card2Star",
+          "@type": "ConversionTest",
+          "name": "1card2Star",
+          "comment": "Two or more values",
+          "shex": "1card2Star.shex",
+          "coshamo": "1card2Star.yaml",
+          "shacl": "1card2Star.ttl"
+        },
+        {
+          "@id": "#1datatype",
+          "@type": "ConversionTest",
+          "name": "1datatype",
+          "comment": "A datatype",
+          "shex": "1datatype.shex",
+          "coshamo": "1datatype.yaml",
+          "shacl": "1datatype.ttl"
+        },
+        {
+          "@id": "#1datatypelangString",
+          "@type": "ConversionTest",
+          "name": "1datatypelangString",
+          "comment": "The datatype of the literals with a language tag",
+          "shex": "1datatypelangString.shex",
+          "coshamo": "1datatypelangString.yaml",
+          "shacl": "1datatypelangString.ttl"
+        },
+        {
+          "@id": "#1iri",
+          "@type": "ConversionTest",
+          "name": "1iri",
+          "comment": "Node kind IRI",
+          "shex": "1iri.shex",
+          "coshamo": "1iri.yaml",
+          "shacl": "1iri.ttl"
+        },
+        {
+          "@id": "#1bnode",
+          "@type": "ConversionTest",
+          "name": "1bnode",
+          "comment": "Node kind blank node",
+          "shex": "1bnode.shex",
+          "coshamo": "1bnode.yaml",
+          "shacl": "1bnode.ttl"
+        },
+        {
+          "@id": "#1literal",
+          "@type": "ConversionTest",
+          "name": "1literal",
+          "comment": "Node kind literal",
+          "shex": "1literal.shex",
+          "coshamo": "1literal.yaml",
+          "shacl": "1literal.ttl"
+        },
+        {
+          "@id": "#1nonliteral",
+          "@type": "ConversionTest",
+          "name": "1nonliteral",
+          "comment": "Node kind IRI or blank node",
+          "shex": "1nonliteral.shex",
+          "coshamo": "1nonliteral.yaml",
+          "shacl": "1nonliteral.ttl"
+        },
+        {
+          "@id": "#1dotRef1",
+          "@type": "ConversionTest",
+          "name": "1dotRef1",
+          "comment": "A reference to another shape",
+          "shex": "1dotRef1.shex",
+          "coshamo": "1dotRef1.yaml",
+          "shacl": "1dotRef1.ttl"
+        },
+        {
+          "@id": "#2dot",
+          "@type": "ConversionTest",
+          "name": "2dot",
+          "comment": "Two properties",
+          "shex": "2dot.shex",
+          "coshamo": "2dot.yaml",
+          "shacl": "2dot.ttl"
+        },
+        {
+          "@id": "#open3Eachdotclose",
+          "@type": "ConversionTest",
+          "name": "open3Eachdotclose",
+          "comment": "A group in parentheses is the same as its properties",
+          "shex": "open3Eachdotclose.shex",
+          "coshamo": "open3Eachdotclose.yaml",
+          "shacl": "open3Eachdotclose.ttl"
+        },
+        {
+          "@id": "#1dotLNex",
+          "@type": "ConversionTest",
+          "name": "1dotLNex",
+          "comment": "Prefixed names in ShEx",
+          "shex": "1dotLNex.shex",
+          "coshamo": "1dotLNex.yaml",
+          "shacl": "1dotLNex.ttl"
+        },
+        {
+          "@id": "#3circRefS123",
+          "@type": "ConversionTest",
+          "name": "3circRefS123",
+          "comment": "Three shapes with a circular reference",
+          "shex": "3circRefS123.shex",
+          "coshamo": "3circRefS123.yaml",
+          "shacl": "3circRefS123.ttl"
+        },
+        {
+          "@id": "#recursion_example",
+          "@type": "ConversionTest",
+          "name": "recursion_example",
+          "comment": "A shape that references itself",
+          "shex": "recursion_example.shex",
+          "coshamo": "recursion_example.yaml",
+          "shacl": "recursion_example.ttl"
+        },
+        {
+          "@id": "#1dotNS2",
+          "@type": "ConversionTest",
+          "name": "1dotNS2",
+          "comment": "Prefixed names with an empty local name",
+          "shex": "1dotNS2.shex",
+          "coshamo": "1dotNS2.yaml",
+          "shacl": "1dotNS2.ttl"
+        }
+      ]
+    }
+  ]
+}

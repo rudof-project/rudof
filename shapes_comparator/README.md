@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/shapes_comparator.svg)](https://crates.io/crates/shapes_comparator)
 [![docs.rs](https://img.shields.io/docsrs/shapes_comparator)](https://docs.rs/shapes_comparator)
 
-Compares two shapes, also across shape languages. The crate converts each shape to a common shape model and reports the properties that the shapes share and the properties that are different.
+Compares two shapes, also across shape languages. The crate converts each shape to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model, and reports the properties that the shapes share and the properties that are different.
 
 This crate is part of [rudof](https://github.com/rudof-project/rudof). It is a prototype, and its API can change.
 
@@ -19,8 +19,7 @@ The `rudof compare` command uses this crate. The [compare page](https://rudof-pr
 
 | Item | Purpose |
 | --- | --- |
-| `CoShaMo` | The common shape model: the constraints of a shape, by property. |
-| `CoShaMoConverter` | Converts a ShEx or SHACL shape to a `CoShaMo`. |
+| `CoShaMoConverter` | Selects a shape of a ShEx or SHACL schema and converts it to CoShaMo. |
 | `ShaCo` | The result of a comparison: equal properties, and properties only in the first or second shape. |
 | `CompareSchemaMode` | The input language: ShEx, SHACL or a SPARQL service description. |
 | `CompareSchemaFormat` | The input format, for example ShExC, ShExJ or Turtle. |
