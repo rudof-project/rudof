@@ -82,7 +82,7 @@ impl HtmlSchema {
         const VERSION: &str = env!("CARGO_PKG_VERSION");
         let curr_time = SystemTime::now();
         let dt: DateTime<Utc> = curr_time.into();
-        let created_time = dt.format("%Y-&m-%d %H:%M:%S").to_string();
+        let created_time = dt.format("%Y-%m-%d %H:%M:%S").to_string();
 
         LandingHtmlTemplate {
             title: config.title.clone(),
@@ -91,5 +91,18 @@ impl HtmlSchema {
             svg_schema: self.svg_schema.clone(),
             shapes,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDateTime;
+
+    #[test]
+    fn the_landing_page_has_a_valid_creation_time() {
+        let page = HtmlSchema::new().to_landing_html_schema(&ShEx2HtmlConfig::default());
+        let time = NaiveDateTime::parse_from_str(&page.created_time, "%Y-%m-%d %H:%M:%S");
+        assert!(time.is_ok(), "{}", page.created_time);
     }
 }
