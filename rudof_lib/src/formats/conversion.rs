@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use crate::{
     errors::ConversionError,
-    formats::{DCTapFormat, ShExFormat, ShaclFormat},
+    formats::{DCTapFormat, ShExFormat, ShaclFormat, ShapeMapFormat},
 };
 
 /// Conversion input modes supported by Rudof.
@@ -51,6 +51,8 @@ pub enum ResultConversionMode {
     Html,
     /// Convert to SHACL schema
     Shacl,
+    /// Convert the targets of a SHACL schema to a ShEx shape map
+    ShapeMap,
 }
 
 /// Output formats for conversion supported by Rudof.
@@ -194,6 +196,7 @@ impl Display for ResultConversionMode {
             ResultConversionMode::Uml => write!(dest, "uml"),
             ResultConversionMode::Html => write!(dest, "html"),
             ResultConversionMode::Shacl => write!(dest, "shacl"),
+            ResultConversionMode::ShapeMap => write!(dest, "shapemap"),
         }
     }
 }
@@ -208,6 +211,7 @@ impl FromStr for ResultConversionMode {
             "uml" => Ok(ResultConversionMode::Uml),
             "html" => Ok(ResultConversionMode::Html),
             "shacl" => Ok(ResultConversionMode::Shacl),
+            "shapemap" => Ok(ResultConversionMode::ShapeMap),
             other => Err(ConversionError::UnsupportedResultConversionMode { mode: other.to_owned() }),
         }
     }
@@ -239,6 +243,20 @@ impl TryFrom<ResultConversionFormat> for ShaclFormat {
             ResultConversionFormat::Default => Ok(ShaclFormat::Internal),
             ResultConversionFormat::Turtle => Ok(ShaclFormat::Turtle),
             other => Err(ConversionError::UnsupportedResultConversionFormatToShacl {
+                format: other.to_string(),
+            }),
+        }
+    }
+}
+
+impl TryFrom<ResultConversionFormat> for ShapeMapFormat {
+    type Error = ConversionError;
+
+    fn try_from(format: ResultConversionFormat) -> Result<Self, Self::Error> {
+        match format {
+            ResultConversionFormat::Default => Ok(ShapeMapFormat::Compact),
+            ResultConversionFormat::Json => Ok(ShapeMapFormat::Json),
+            other => Err(ConversionError::UnsupportedResultConversionFormatToShapeMap {
                 format: other.to_string(),
             }),
         }

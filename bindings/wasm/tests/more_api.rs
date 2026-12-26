@@ -417,7 +417,7 @@ BASE <http://ex.example/schema>
     fn convert_schemas() {
         let mut rudof = Session::new(None);
         let uml = rudof
-            .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None, None)
+            .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None, None, None)
             .unwrap();
         assert!(uml.contains("@startuml"), "{uml}");
 
@@ -429,7 +429,18 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
         let shex = rudof
-            .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
+            .convert_schemas(
+                shacl_shapes,
+                "shacl",
+                "shex",
+                "turtle",
+                "shexc",
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
             .unwrap();
         assert!(shex.contains("PersonShape"), "{shex}");
 
@@ -440,6 +451,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
                 "sparql",
                 "shexc",
                 "internal",
+                None,
                 None,
                 None,
                 None,
@@ -455,6 +467,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
                 "nothing",
                 "shexc",
                 "turtle",
+                None,
                 None,
                 None,
                 None,
@@ -482,7 +495,18 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
         let shexc = rudof
-            .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
+            .convert_schemas(
+                shacl_shapes,
+                "shacl",
+                "shex",
+                "turtle",
+                "shexc",
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
             .unwrap();
         // The result is ShExC that can be read again
         let mut other = Session::new(None);
@@ -534,6 +558,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 None,
                 None,
                 None,
+                None,
             )
             .unwrap_err();
         assert!(err.to_string().contains("sh:equals"), "{err}");
@@ -546,6 +571,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 "sparql",
                 "shexc",
                 "internal",
+                None,
                 None,
                 None,
                 None,
@@ -597,6 +623,43 @@ prefix sh: <http://www.w3.org/ns/shacl#>
         }
     }
 
+    #[cfg(feature = "conversion")]
+    #[test]
+    fn convert_targets_and_shapemaps() {
+        let mut rudof = Session::new(None);
+        let shapemap = "{ FOCUS :age _ }@:Person";
+        let shacl = rudof
+            .convert_schemas(
+                SHEX_SCHEMA,
+                "shex",
+                "shacl",
+                "shexc",
+                "turtle",
+                None,
+                None,
+                None,
+                None,
+                Some(shapemap),
+            )
+            .unwrap();
+        assert!(shacl.contains("sh:targetSubjectsOf :age"), "{shacl}");
+        let result = rudof
+            .convert_schemas(
+                &shacl, "shacl", "shapemap", "turtle", "default", None, None, None, None, None,
+            )
+            .unwrap();
+        assert!(
+            result.contains("FOCUS <http://example.org/age> _") && result.contains("@<http://example.org/Person>"),
+            "{result}"
+        );
+        // Both nodes have an age
+        rudof.read_data(DATA, None, None, None, None).unwrap();
+        rudof.read_shex(SHEX_SCHEMA, None, None, None).unwrap();
+        rudof.validate_shex(false, None, false).unwrap();
+        let results = rudof.serialize_shex_validation_results(Some("csv"), None).unwrap();
+        assert!(results.contains("alice") && results.contains("bob"), "{results}");
+    }
+
     #[cfg(feature = "comparison")]
     #[test]
     fn compare_schemas() {
@@ -637,7 +700,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         #[cfg(feature = "conversion")]
         {
             let shex = rudof
-                .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None, None)
+                .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None, None, None)
                 .unwrap();
             assert!(shex.contains("name"), "{shex}");
         }
@@ -897,6 +960,7 @@ CREATE NODE TYPE ( AdultStudentType: Student {
                     None,
                     None,
                     Some(engine),
+                    None,
                 )
                 .unwrap();
             assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");

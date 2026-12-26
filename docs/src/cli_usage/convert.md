@@ -8,7 +8,8 @@
 | DCTAP | UML | `dctap` | `uml` |
 | DCTAP | HTML | `dctap` | `html` |
 | SHACL | ShEx | `shacl` | `shex` |
-| ShEx | SHACL | `shex` | `shacl` |
+| SHACL targets | ShEx shape map | `shacl` | `shapemap` |
+| ShEx, with an optional shape map | SHACL | `shex` | `shacl` |
 | ShEx | UML | `shex` | `uml` |
 | ShEx | HTML | `shex` | `html` |
 | ShEx | SPARQL | `shex` | `sparql` |
@@ -20,12 +21,13 @@ The main options are:
 | Option | Description |
 | --- | --- |
 | `-m`, `--input-mode` | The input language: `shacl`, `shex` or `dctap`. |
-| `-x`, `--export-mode` | The output: `shex`, `shacl`, `uml`, `html` or `sparql`. |
+| `-x`, `--export-mode` | The output: `shex`, `shacl`, `shapemap`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
 | `-f`, `--format` | The input format, for example `shexc`, `turtle` or `csv`. The default is `shexc`. |
 | `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `plantuml`, `svg` or `png`. |
 | `-o`, `--output-file` | The output file. The default is the terminal. |
 | `-t`, `--target-folder` | The output folder, for HTML. |
+| `--shapemap` | A shape map, from ShEx to SHACL. It becomes the targets of the shapes. |
 | `-c`, `--config-file` | A configuration file, for example with DCTAP prefixes. |
 
 The mode is the language (DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
@@ -257,7 +259,7 @@ The converter supports a subset of SHACL:
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
-rudof reports an error for any other constraint, for example `sh:uniqueLang`. The ShEx schema does not include targets, names, messages and severities, because they do not change which nodes conform to a shape.
+rudof reports an error for any other constraint, for example `sh:uniqueLang`. The ShEx schema does not include targets, names, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
 
 For example, this is `person.ttl`:
 
@@ -322,6 +324,48 @@ ex:XoneConstraintExampleShape NOT { ex:firstName . +; ex:lastName . + } AND {
 
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx schema accepts only its direct instances.
 
+### From SHACL targets to a shape map
+
+SHACL shapes have targets, which select the nodes to validate. A ShEx schema has no targets. Its nodes are in a separate [shape map](shapemap.md). The `shapemap` output mode converts the targets to a shape map. For example, this is `staff.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person a sh:NodeShape ;
+  sh:targetClass :Employee ;
+  sh:targetNode :alice ;
+  sh:targetSubjectsOf :worksFor ;
+  sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .
+```
+
+```sh
+$ rudof convert -m shacl -x shapemap -s staff.ttl -f turtle
+SPARQL '''SELECT DISTINCT ?focus WHERE { ?focus <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <http://example.org/Employee> }'''@<http://example.org/Person>,
+<http://example.org/alice>@<http://example.org/Person>,
+{ FOCUS <http://example.org/worksFor> _ }@<http://example.org/Person>
+```
+
+The shape map has complete IRIs, so it does not depend on the prefixes of the data. The result format `json` gives the shape map in JSON.
+
+| SHACL target | Shape map |
+| --- | --- |
+| `sh:targetNode :n` | `:n@:Shape` |
+| `sh:targetClass :C`, or a shape that is a class | A SPARQL query. It selects the instances of `:C` and of its subclasses |
+| `sh:targetSubjectsOf :p` | `{ FOCUS :p _ }@:Shape` |
+| `sh:targetObjectsOf :p` | `{ _ :p FOCUS }@:Shape` |
+
+rudof reports an error for other targets, for example `sh:targetWhere`, blank nodes and the targets of a property shape.
+
+To validate data with ShEx instead of SHACL, convert both parts:
+
+```sh
+rudof convert -m shacl -x shex -s staff.ttl -f turtle -r shexc -o staff.shex
+rudof convert -m shacl -x shapemap -s staff.ttl -f turtle -o staff.sm
+rudof shex-validate -s staff.shex -m staff.sm data.ttl
+```
+
 ### Specifying base IRI to handle relative IRIs
 
 If the RDF data contains relative IRIs, it is necessary to resolve them by specifying a base IRI. It can be done by providing a base declaration in the `[rdf]` entry of the configuration file. For example, assuming the configuration file contains `examples/config/data_config.toml`
@@ -379,7 +423,46 @@ _:b1 a sh:PropertyShape ;
 
 The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It also supports `EXTRA`, repeated predicates, `|` and groups, as the next section explains. It reports an error for any other constraint, for example `EXTENDS`. SHACL has nothing like `TOTALDIGITS` and `FRACTIONDIGITS`, so they are errors too.
 
-A ShEx schema does not say which nodes to validate, so the shapes have no targets. Add targets such as `sh:targetClass` before you validate data with them.
+A ShEx schema does not say which nodes to validate, so the shapes have no targets. Use `--shapemap` to add them.
+
+#### From a shape map to targets
+
+With `--shapemap`, rudof converts a [shape map](shapemap.md) to the targets of the shapes. The shape map uses the compact syntax, and the prefixes of the ShEx schema. For example, this is `staff.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person { :name xsd:string }
+```
+
+This is `staff.sm`:
+
+```text
+:alice@:Person,
+{ FOCUS :worksFor _ }@:Person
+```
+
+```sh
+$ rudof convert -m shex -x shacl -s staff.shex --shapemap staff.sm -r turtle
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Person sh:targetNode :alice ;
+	a sh:NodeShape ;
+	sh:property _:b0 ;
+	sh:targetSubjectsOf :worksFor .
+_:b0 sh:maxCount 1 ;
+	sh:minCount 1 ;
+	a sh:PropertyShape ;
+	sh:datatype xsd:string ;
+	sh:path :name .
+```
+
+The conversion is the inverse of the table in [From SHACL targets to a shape map](#from-shacl-targets-to-a-shape-map). Also, `{ FOCUS a :C }` becomes `sh:targetClass :C`. In SHACL, this target also selects the instances of the subclasses of `:C`.
+
+rudof reports an error if SHACL has no target for a node selector, for example `{ FOCUS :p :o }`, a blank node or another SPARQL query. It also reports an error if you use `--shapemap` in another conversion.
 
 #### Stems and languages
 
@@ -632,7 +715,8 @@ Options:
   -e, --templates-folder <FOLDER>  Templates folder
   -l, --shape-label <LABEL>        shape label (default = START)
       --reader-mode <MODE>         RDF Reader mode [default: strict] [possible values: lax, strict]
-  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl]
+  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl, shapemap]
+      --shapemap <INPUT>           ShapeMap that becomes the targets of the SHACL shapes, from shex to shacl (URI, file or - for stdin)
       --show-time <SHOW_TIME>      Show processing time [possible values: true, false]
   -c, --config-file <FILE>         Config file name
   -o, --output-file <FILE>         Output file name, default = terminal

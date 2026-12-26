@@ -2,16 +2,18 @@ use crate::{
     Result, Rudof,
     api::{
         shacl::implementations::{load_shacl_schema, serialize_shacl_schema},
-        shex::implementations::{load_shex_schema, serialize_shex_schema},
+        shex::implementations::{load_shex_schema, read_shapemap_compact, serialize_shapemap, serialize_shex_schema},
     },
     errors::ConversionError,
     formats::{
         ConversionFormat, ConversionMode, DataReaderMode, InputSpec, ResultConversionFormat, ResultConversionMode,
         ShExFormat,
     },
+    utils::get_base_iri,
 };
+use prefixmap::PrefixMap;
 use rudof_viz::{DiagramScope, ImageFormat, VizConfig, VizEngine};
-use shapes_converter::{ShEx2Html, ShEx2Shacl, ShEx2Sparql, ShEx2Uml, Shacl2ShEx};
+use shapes_converter::{ShEx2Html, ShEx2Shacl, ShEx2Sparql, ShEx2Uml, Shacl2ShEx, ShapeMap2Targets, Targets2ShapeMap};
 use shex_ast::ShapeMapParser;
 use std::{
     io,
@@ -35,8 +37,16 @@ pub fn show_schema_conversion<W: io::Write>(
     templates_folder: Option<&Path>,
     output_folder: Option<&Path>,
     viz_engine: Option<&VizEngine>,
+    shapemap: Option<&InputSpec>,
     writer: &mut W,
 ) -> Result<()> {
+    if shapemap.is_some() && (*input_mode, *output_mode) != (ConversionMode::ShEx, ResultConversionMode::Shacl) {
+        return Err(ConversionError::UnusedShapeMap {
+            input_mode: input_mode.to_string(),
+            output_mode: output_mode.to_string(),
+        }
+        .into());
+    }
     let viz_engine = viz_engine.copied().unwrap_or_else(|| {
         if *output_format == ResultConversionFormat::Html {
             VizEngine::default_html()
@@ -56,9 +66,16 @@ pub fn show_schema_conversion<W: io::Write>(
             show_time,
             writer,
         ),
-        (ConversionMode::ShEx, ResultConversionMode::Shacl) => {
-            show_schema_conversion_shex_to_shacl(rudof, schema, base, reader_mode, input_format, output_format, writer)
-        },
+        (ConversionMode::ShEx, ResultConversionMode::Shacl) => show_schema_conversion_shex_to_shacl(
+            rudof,
+            schema,
+            base,
+            reader_mode,
+            input_format,
+            output_format,
+            shapemap,
+            writer,
+        ),
         (ConversionMode::ShEx, ResultConversionMode::Sparql) => show_schema_conversion_shex_to_sparql(
             rudof,
             schema,
@@ -111,6 +128,15 @@ pub fn show_schema_conversion<W: io::Write>(
             output_format,
             shape,
             show_time,
+            writer,
+        ),
+        (ConversionMode::Shacl, ResultConversionMode::ShapeMap) => show_schema_conversion_shacl_to_shapemap(
+            rudof,
+            schema,
+            base,
+            reader_mode,
+            input_format,
+            output_format,
             writer,
         ),
         // DCTAP conversions need the `dctap` feature; without it they are unsupported.
@@ -419,22 +445,69 @@ fn show_schema_conversion_shex_to_shacl<W: io::Write>(
     reader_mode: Option<&DataReaderMode>,
     input_format: &ConversionFormat,
     output_format: &ResultConversionFormat,
+    shapemap: Option<&InputSpec>,
     writer: &mut W,
 ) -> Result<()> {
     load_shex_schema(rudof, schema, Some(&(*input_format).try_into()?), base, reader_mode)?;
 
-    let shapes = ShEx2Shacl::new()
-        .convert(rudof.shex_schema.as_ref().unwrap())
+    let failed = |error: String| ConversionError::FailedConversion {
+        input_mode: "shex".to_owned(),
+        output_mode: "shacl".to_owned(),
+        input_format: input_format.to_string(),
+        output_format: output_format.to_string(),
+        error,
+    };
+    let schema = rudof.shex_schema.as_ref().unwrap();
+    let mut shapes = ShEx2Shacl::new().convert(schema).map_err(|e| failed(e.to_string()))?;
+    if let Some(shapemap) = shapemap {
+        let base = get_base_iri(rudof, base)?;
+        let prefixmap = schema.prefixmap().unwrap_or_default();
+        let shapemap = read_shapemap_compact(shapemap, prefixmap.clone(), prefixmap, base.clone(), base)?;
+        ShapeMap2Targets::new()
+            .add_targets(&mut shapes, &shapemap, schema)
+            .map_err(|e| failed(e.to_string()))?;
+    }
+    rudof.shacl_shapes = Some(shapes);
+
+    serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), None, writer)
+}
+
+fn show_schema_conversion_shacl_to_shapemap<W: io::Write>(
+    rudof: &mut Rudof,
+    schema: &InputSpec,
+    base: Option<&str>,
+    reader_mode: Option<&DataReaderMode>,
+    input_format: &ConversionFormat,
+    output_format: &ResultConversionFormat,
+    writer: &mut W,
+) -> Result<()> {
+    let shapemap_format = (*output_format).try_into()?;
+    load_shacl_schema(
+        rudof,
+        Some(schema),
+        Some(&(*input_format).try_into()?),
+        base,
+        reader_mode,
+    )?;
+
+    let shapemap = Targets2ShapeMap::new()
+        .convert(rudof.shacl_shapes.as_ref().unwrap())
         .map_err(|error| ConversionError::FailedConversion {
-            input_mode: "shex".to_owned(),
-            output_mode: "shacl".to_owned(),
+            input_mode: "shacl".to_owned(),
+            output_mode: "shapemap".to_owned(),
             input_format: input_format.to_string(),
             output_format: output_format.to_string(),
             error: error.to_string(),
         })?;
-    rudof.shacl_shapes = Some(shapes);
+    // A shape map does not declare its prefixes, so write complete IRIs
+    let no_prefixes = PrefixMap::new();
+    rudof.shapemap = Some(
+        shapemap
+            .with_nodes_prefixmap(&no_prefixes)
+            .with_shapes_prefixmap(&no_prefixes),
+    );
 
-    serialize_shacl_schema(rudof, Some(&(*output_format).try_into()?), None, writer)
+    serialize_shapemap(rudof, Some(&shapemap_format), None, writer)
 }
 
 fn show_schema_conversion_shacl_to_shex<W: io::Write>(

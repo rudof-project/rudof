@@ -8,7 +8,9 @@ pub enum ConversionError {
     UnsupportedConversionMode { mode: String },
 
     /// The conversion result mode is not supported by Rudof.
-    #[error("Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl'")]
+    #[error(
+        "Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl', 'shapemap'"
+    )]
     UnsupportedResultConversionMode { mode: String },
 
     /// The input format for conversion is not supported by Rudof.
@@ -42,6 +44,16 @@ pub enum ConversionError {
     /// The result conversion format cannot be used for SHACL conversion.
     #[error("Cannot use output format '{format}' for SHACL conversion. Supported formats: 'default', 'turtle'")]
     UnsupportedResultConversionFormatToShacl { format: String },
+
+    /// The result conversion format cannot be used for a shape map.
+    #[error("Cannot use output format '{format}' for a shape map. Supported formats: 'default', 'json'")]
+    UnsupportedResultConversionFormatToShapeMap { format: String },
+
+    /// The conversion does not use a shape map.
+    #[error(
+        "The conversion from '{input_mode}' to '{output_mode}' does not use a shape map. Only the conversion from 'shex' to 'shacl' does"
+    )]
+    UnusedShapeMap { input_mode: String, output_mode: String },
 
     /// The conversion is not supported by Rudof.
     #[error("Unsupported conversion from '{input_mode}' to '{output_mode}'.")]

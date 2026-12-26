@@ -102,6 +102,13 @@ pub struct ConvertArgs {
     )]
     pub output_mode: ResultConversionModeCli,
 
+    #[arg(
+        long = "shapemap",
+        value_name = "INPUT",
+        help = "ShapeMap that becomes the targets of the SHACL shapes, from shex to shacl (URI, file or - for stdin)"
+    )]
+    pub shapemap: Option<InputSpec>,
+
     #[arg(long = "show-time", help = "Show processing time")]
     pub show_time: Option<bool>,
 

@@ -142,6 +142,19 @@ expected_output = [
 ]
 
 [[example]]
+key = "convert_targets"
+source_file = "shex/convert_targets.py"
+title = "Convert SHACL Targets and ShapeMaps"
+description = "Convert the targets of SHACL shapes to a ShEx ShapeMap, and a ShapeMap to targets"
+category = "shex"
+files = {}
+expected_output = [
+    "{ FOCUS <http://example.org/age> _ }@<http://example.org/Person>",
+    "Not valid: http://example.org/bob",
+    "The shapes have a target: True",
+]
+
+[[example]]
 key = "shex_check"
 source_file = "shex/shex_check.py"
 title = "Check ShEx Schema"

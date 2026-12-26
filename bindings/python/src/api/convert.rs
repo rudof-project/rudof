@@ -97,6 +97,9 @@ impl PyRudof {
 
     /// Converts a schema from one language to another.
     ///
+    /// ``ResultConversionMode.ShapeMap`` converts the targets of a SHACL shapes graph to a ShEx
+    /// ShapeMap. The ShapeMap also stays loaded, so you can validate data with it.
+    ///
     /// Args:
     ///     schema (str | os.PathLike): Schema to convert — inline, file path or URL.
     ///     input_mode (ConversionMode): The language of the input schema.
@@ -111,6 +114,9 @@ impl PyRudof {
     ///     viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
     ///         ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
     ///         ``VizEngine.D3`` for ``Html``.
+    ///     shapemap (str | os.PathLike, optional): ShapeMap in compact syntax — inline, file path or
+    ///         URL. The conversion from ShEx to SHACL adds it to the shapes as targets. For other
+    ///         conversions, it is an error.
     ///
     /// Returns:
     ///     str: The converted schema.
@@ -121,7 +127,8 @@ impl PyRudof {
     #[expect(clippy::too_many_arguments)]
     #[pyo3(signature = (schema, input_mode, output_mode, input_format, output_format,
                         base = None, reader_mode = None, shape = None,
-                        templates_folder = None, output_folder = None, viz_engine = None))]
+                        templates_folder = None, output_folder = None, viz_engine = None,
+                        shapemap = None))]
     fn convert_schemas(
         &mut self,
         py: Python<'_>,
@@ -136,6 +143,7 @@ impl PyRudof {
         templates_folder: Option<PathBuf>,
         output_folder: Option<PathBuf>,
         viz_engine: Option<&PyVizEngine>,
+        shapemap: Option<InputArg>,
     ) -> Result<String> {
         let InputArg(schema) = schema;
         let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
@@ -165,6 +173,9 @@ impl PyRudof {
             }
             if let Some(f) = &output_folder {
                 c = c.with_output_folder(f);
+            }
+            if let Some(InputArg(s)) = &shapemap {
+                c = c.with_shapemap(s);
             }
             if let Some(e) = &viz_engine {
                 c = c.with_viz_engine(e);

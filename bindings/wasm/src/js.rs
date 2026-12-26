@@ -1027,7 +1027,9 @@ impl JsRudof {
     /// Converts a schema between modes (e.g. `shex` to `uml`, `shacl` to
     /// `shex`, `dctap` to `shex`). Conversions that write to a folder (HTML)
     /// or render images are not available on wasm. The `uml` mode with the
-    /// `html` format writes an interactive page, drawn with `vizEngine`.
+    /// `html` format writes an interactive page, drawn with `vizEngine`. The
+    /// `shapemap` mode converts the targets of SHACL shapes to a ShapeMap. From
+    /// `shex` to `shacl`, `shapemap` becomes the targets of the shapes.
     #[cfg(feature = "conversion")]
     #[wasm_bindgen(js_name = convertSchemas)]
     #[allow(clippy::too_many_arguments)]
@@ -1042,6 +1044,7 @@ impl JsRudof {
         #[wasm_bindgen(js_name = "readerMode")] reader_mode: Option<String>,
         shape: Option<String>,
         #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
+        shapemap: Option<String>,
     ) -> Result<String, JsValue> {
         Ok(self.session.convert_schemas(
             schema,
@@ -1053,6 +1056,7 @@ impl JsRudof {
             reader_mode.as_deref(),
             shape.as_deref(),
             viz_engine.as_deref(),
+            shapemap.as_deref(),
         )?)
     }
 

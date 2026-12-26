@@ -31,6 +31,7 @@ fn serialize_conversion_to_string(
         None,
         None,
         None,
+        None,
         &mut buffer,
     )
     .unwrap();
@@ -242,6 +243,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         None,
         None,
         None,
+        None,
         &mut buffer,
     )
     .unwrap();
@@ -276,6 +278,7 @@ fn convert(
         &output_mode,
         &input_format,
         &output_format,
+        None,
         None,
         None,
         None,
@@ -442,4 +445,155 @@ fn test_convert_shacl_to_shex_with_target_classes() {
 
     let shapes = ":S a sh:NodeShape ; sh:property [ sh:path :p ] .";
     assert_eq!(shacl_to_shex(config(), shapes).unwrap(), ":S { :p . * }");
+}
+
+const PERSON_SHACL: &str = r#"
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Person a sh:NodeShape ;
+  sh:targetNode :alice ; sh:targetClass :Human ; sh:targetSubjectsOf :name ; sh:targetObjectsOf :knows ;
+  sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ] .
+"#;
+
+/// The nodes that do not conform, in the data `:alice`, `:bob`, `:carol`, `:dave` and `:erin`.
+fn failing_nodes(rudof: &mut Rudof) -> Vec<String> {
+    let results = rudof.shex_validation_results().unwrap();
+    let mut nodes: Vec<String> = results
+        .iter()
+        .filter(|(_, _, status)| !status.is_conformant())
+        .map(|(node, _, _)| node.to_string())
+        .collect();
+    nodes.sort();
+    nodes
+}
+
+const PEOPLE: &str = r#"
+PREFIX : <http://example.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+:Student rdfs:subClassOf :Human .
+:bob a :Student .
+:carol :name "Carol", "Caroline" ; :knows :dave .
+:erin :age 3 .
+"#;
+
+#[test]
+fn test_extract_targets_as_a_shapemap() {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let shapes = InputSpec::str(PERSON_SHACL);
+    let mut convert = |mode: &ResultConversionMode, format: &ResultConversionFormat| {
+        serialize_conversion_to_string(
+            &mut rudof,
+            &shapes,
+            &ConversionMode::Shacl,
+            mode,
+            &ConversionFormat::Turtle,
+            format,
+        )
+    };
+    let schema = convert(&ResultConversionMode::ShEx, &ResultConversionFormat::ShExC);
+    let shapemap = convert(&ResultConversionMode::ShapeMap, &ResultConversionFormat::Default);
+    let json = convert(&ResultConversionMode::ShapeMap, &ResultConversionFormat::Json);
+    assert!(serde_json::from_str::<serde_json::Value>(&json).is_ok(), "{json}");
+    // The names are complete, so the shape map does not depend on the prefixes of the data
+    for part in [
+        "<http://example.org/alice>@<http://example.org/Person>",
+        "FOCUS <http://example.org/name> _",
+        "_ <http://example.org/knows> FOCUS",
+    ] {
+        assert!(shapemap.contains(part), "{part}: {shapemap}");
+    }
+
+    // Another session can read both parts, and they select and reject the same nodes
+    let mut other = Rudof::new(RudofConfig::default());
+    let data = [InputSpec::str(PEOPLE)];
+    other.load_data().with_data(&data).execute().unwrap();
+    other.load_shex_schema(&InputSpec::str(&schema)).execute().unwrap();
+    other.load_shapemap(&InputSpec::str(&shapemap)).execute().unwrap();
+    other.validate_shex().execute().unwrap();
+    let expected = ["alice", "bob", "carol", "dave"].map(|n| format!("http://example.org/{n}"));
+    assert_eq!(failing_nodes(&mut other), expected);
+
+    // The shape map stays in the session
+    rudof.load_data().with_data(&data).execute().unwrap();
+    rudof.validate_shex().execute().unwrap();
+    assert_eq!(failing_nodes(&mut rudof), expected);
+}
+
+fn convert_with_shapemap(schema: &str, output_mode: &ResultConversionMode, shapemap: &str) -> crate::Result<String> {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let mut buffer = Vec::new();
+    rudof
+        .show_schema_conversion(
+            &InputSpec::str(schema),
+            &ConversionMode::ShEx,
+            output_mode,
+            &ConversionFormat::ShExC,
+            &ResultConversionFormat::Turtle,
+            &mut buffer,
+        )
+        .with_shapemap(&InputSpec::str(shapemap))
+        .execute()?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
+}
+
+#[test]
+fn test_convert_a_shapemap_to_targets() {
+    let schema = "PREFIX : <http://example.org/>\nstart = @:Person\n:Person { :name . }";
+    let shapes = convert_with_shapemap(
+        schema,
+        &ResultConversionMode::Shacl,
+        ":alice@:Person, { FOCUS a :Human }@:Person, { FOCUS :name _ }@START, { _ :knows FOCUS }@:Person",
+    )
+    .unwrap();
+    for target in [
+        "sh:targetNode :alice",
+        "sh:targetClass :Human",
+        "sh:targetSubjectsOf :name",
+        "sh:targetObjectsOf :knows",
+    ] {
+        assert!(shapes.contains(target), "{target}: {shapes}");
+    }
+}
+
+#[test]
+fn test_shapemaps_that_cannot_be_targets_are_errors() {
+    let schema = "PREFIX : <http://example.org/>\n:Person { :name . }";
+    for (mode, shapemap, message) in [
+        (ResultConversionMode::Shacl, "{ FOCUS :p :o }@:Person", "node selector"),
+        (ResultConversionMode::Shacl, ":alice@:Other", "http://example.org/Other"),
+        (ResultConversionMode::Shacl, ":alice@", "ShapeMap"),
+        // The other conversions do not use a shape map
+        (ResultConversionMode::ShEx, ":alice@:Person", "shape map"),
+    ] {
+        let error = convert_with_shapemap(schema, &mode, shapemap).unwrap_err().to_string();
+        assert!(error.contains(message), "{shapemap}: {error}");
+    }
+}
+
+#[test]
+fn test_targets_that_cannot_be_a_shapemap_are_errors() {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let shapes = InputSpec::str(
+        "PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+         :P a sh:PropertyShape ; sh:path :p ; sh:targetNode :n .",
+    );
+    let mut convert = |format: ResultConversionFormat| {
+        rudof
+            .show_schema_conversion(
+                &shapes,
+                &ConversionMode::Shacl,
+                &ResultConversionMode::ShapeMap,
+                &ConversionFormat::Turtle,
+                &format,
+                &mut Vec::new(),
+            )
+            .execute()
+            .unwrap_err()
+            .to_string()
+    };
+    let error = convert(ResultConversionFormat::Default);
+    assert!(error.contains("Cannot convert the target"), "{error}");
+    let error = convert(ResultConversionFormat::Svg);
+    assert!(error.contains("'svg'"), "{error}");
 }

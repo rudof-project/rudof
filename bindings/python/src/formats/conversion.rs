@@ -25,6 +25,8 @@ pyenum! {
         Html   => Html,
         /// SHACL shapes graph.
         Shacl  => Shacl,
+        /// ShEx shape map, from the targets of a SHACL shapes graph.
+        ShapeMap => ShapeMap,
     }
 }
 

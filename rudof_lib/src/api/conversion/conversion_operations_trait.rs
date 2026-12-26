@@ -27,6 +27,8 @@ pub trait ConversionOperations {
     /// * `output_folder` - Optional path to a folder where output files should be written
     /// * `viz_engine` - Optional visualization engine to use for image formats (SVG/PNG) in UML
     ///   output; uses `VizEngine::PlantUml` if None. Ignored for non-image formats.
+    /// * `shapemap` - Optional shape map in compact syntax. The conversion from ShEx to SHACL adds it to
+    ///   the shapes as targets. For other conversions, it is an error.
     /// * `writer` - The destination to write the converted schema to
     ///
     /// # Errors
@@ -47,6 +49,7 @@ pub trait ConversionOperations {
         templates_folder: Option<&std::path::Path>,
         output_folder: Option<&std::path::Path>,
         viz_engine: Option<&VizEngine>,
+        shapemap: Option<&InputSpec>,
         writer: &mut W,
     ) -> Result<()>;
 }
@@ -66,6 +69,7 @@ impl ConversionOperations for crate::Rudof {
         templates_folder: Option<&std::path::Path>,
         output_folder: Option<&std::path::Path>,
         viz_engine: Option<&VizEngine>,
+        shapemap: Option<&InputSpec>,
         writer: &mut W,
     ) -> Result<()> {
         show_schema_conversion(
@@ -82,6 +86,7 @@ impl ConversionOperations for crate::Rudof {
             templates_folder,
             output_folder,
             viz_engine,
+            shapemap,
             writer,
         )
     }
