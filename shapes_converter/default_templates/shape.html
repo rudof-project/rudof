@@ -33,6 +33,10 @@
         <li><a href="{{ e.relative_href }}">{{ e.repr }}</a></li>
     </ul>
     {% endfor %}
+    {% if constraint %}
+    <h2>Constraint</h2>
+    <p>{{ constraint }}</p>
+    {% endif %}
     <div class="container">
         <h2>Shape properties</h2>
         <table class="table table-success table-striped">
@@ -69,7 +73,7 @@
                     @<a href="{{ ref.relative_href }}">{{ ref.repr}}</a>
                     {% endwith %}
                     {% else %}
-                    {{ entry.value_constraint.ref }}
+                    {{ entry.value_constraint.Text }}
                     {% endif %}
                     {% endif %}
                 </td>

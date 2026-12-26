@@ -138,6 +138,16 @@ impl Shape {
         &self.expressions
     }
 
+    /// All the properties as a list, for a diagram or a table. A property of a triple expression has
+    /// the lowest and the highest number of values that it can have. A path can be in several
+    /// properties. The list does not have the values that the shape only accepts as extra ones.
+    pub fn property_ranges(&self) -> Vec<(Path, Property)> {
+        let mut properties: Vec<_> = self.properties.iter().map(|(p, c)| (p.clone(), c.clone())).collect();
+        let expressions = self.expressions.iter();
+        expressions.for_each(|e| e.collect_ranges(Cardinality::ONE, &mut properties));
+        properties
+    }
+
     fn and_property(&mut self, path: Path, property: Property) {
         let property = match self.properties.get(&path) {
             Some(previous) => previous.clone().and(property),

@@ -1,7 +1,8 @@
-//! ShEx to HTML
+//! CoShaMo and ShEx to HTML
 //!
 //!
 mod cardinality;
+pub mod coshamo2html;
 mod entry;
 mod html_schema;
 mod html_shape;

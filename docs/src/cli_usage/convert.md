@@ -22,7 +22,7 @@ Each language converts to all the others. Each language also converts to these o
 
 The conversions between languages have two steps. rudof first converts the input to CoShaMo, and then it converts the CoShaMo model to the output. If a language cannot represent a part of the model, the conversion returns an error.
 
-UML diagrams, HTML pages and SPARQL queries come from a ShEx schema. For the other languages, rudof first converts the input to ShEx.
+UML diagrams, HTML pages and SPARQL queries also come from the CoShaMo model. These outputs do not need all the features of a schema. The conversion skips what the model does not have.
 
 The main options are:
 
@@ -399,7 +399,7 @@ To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing 
 rudof convert -s book.csv -m dctap -f csv -x html -t book_html -c book_converter_config.toml
 ```
 
-The HTML pages go to the `book_html` folder. Some ShEx constraints are not supported in HTML and UML output yet, for example value sets in node constraints.
+The HTML pages go to the `book_html` folder.
 
 ## From SHACL
 ### From SHACL to ShEx
@@ -832,7 +832,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 ```sh
 $ rudof convert -m shex -x shacl -r turtle -s calendar.shex
-Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': ShEx2Shacl error: The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/end http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/start http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
+Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/end http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/start http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
 ```
 
 rudof also reports an error in these cases:
@@ -928,6 +928,80 @@ rudof convert -s simple.shex -m shex -x uml -r html -o simple.html
 ```
 
 The default library is D3. Add `--viz-engine cytoscape` or `--viz-engine jointjs` to use another one. See [Interactive diagrams](#interactive-diagrams).
+
+The diagram is similar to a UML class diagram:
+
+| Schema | Diagram |
+| --- | --- |
+| A shape | A class. A shape without a label has the name of its property, such as `ex:Person/ex:address` |
+| A property | An attribute with the constraint on its values and its cardinality |
+| A property whose values have another shape | An arrow to the class of the shape |
+| `AND`, `OR` or `NOT` of shapes in a property | A box with the operator, and arrows to the shapes |
+| `EXTENDS`, or `AND` with a reference to a shape | A generalization |
+| A constraint about the node itself | The first line of the class |
+| A property in a choice or in a group | An attribute with the lowest and the highest number of values |
+| An inverse property | A name with the prefix `^` |
+
+To see the text of the diagram, use `-r plantuml`. For example, this is the CoShaMo model `team.yaml`:
+
+```yaml
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Agent:
+    properties:
+      ex:name: { datatype: xsd:string, minLength: 1 }
+  ex:Person:
+    extends: ex:Agent
+    properties:
+      ex:email: { datatype: xsd:string, card: 1..3 }
+      ex:member: { or: [{ shape: ex:Person }, { shape: ex:Team }], card: 0..* }
+      ex:address: { shape: { properties: { ex:street: { datatype: xsd:string } } } }
+  ex:Team:
+    expressions:
+      - { oneOf: [{ ex:code: {} }, { ex:id: { datatype: xsd:integer } }] }
+```
+
+```sh
+$ rudof convert -m coshamo -s team.yaml -x uml -r plantuml
+@startuml
+hide empty members
+top to bottom direction
+hide circles
+skinparam shadowing true
+skinparam class {
+ BorderColor Black
+ BackgroundColor LightBlue
+ ArrowColor Black
+}
+class "ex:Agent" as 1 <<(S,#FF7700)>> [[http://example.org/Agent ex:Agent]] {
+[[http://example.org/name ex:name]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] AND minLength=1
+--
+}
+class "ex:Person" as 2 <<(S,#FF7700)>> [[http://example.org/Person ex:Person]] {
+[[http://example.org/email ex:email]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] 1-3
+--
+}
+class "ex:Team" as 3 <<(S,#FF7700)>> [[http://example.org/Team ex:Team]] {
+[[http://example.org/code ex:code]] : . ?
+--
+[[http://example.org/id ex:id]] : [[http://www.w3.org/2001/XMLSchema#integer xsd:integer]] ?
+--
+}
+class "OR" as 4 {
+}
+class "ex:Person/ex:address" as 5 <<(S,#FF7700)>> {
+[[http://example.org/street ex:street]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]]
+--
+}
+4 --> " " 2 : member
+4 --> " " 3 : member
+2 --> "*" 4 : [[http://example.org/member ex:member]]
+2 --> " " 5 : [[http://example.org/address ex:address]]
+2 -|> 1
+@enduml
+```
 
 If the schema is already loaded and you do not need DCTAP or SHACL input, `rudof shex -r svg` or `-r png` gives the same diagram more directly. See [shex: ShEx visualization](./shex.md#shex-visualization-uml-diagrams).
 

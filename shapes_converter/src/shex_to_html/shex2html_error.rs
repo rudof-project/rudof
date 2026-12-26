@@ -1,3 +1,4 @@
+use coshamo::CoShaMoError;
 use std::{
     io::{self, BufWriter, IntoInnerError},
     string::FromUtf8Error,
@@ -77,6 +78,9 @@ pub enum ShEx2HtmlError {
         #[from]
         err: ShEx2UmlError,
     },
+
+    #[error(transparent)]
+    CoShaMo(#[from] CoShaMoError),
 
     #[error("Error creating landing page at: {name}, error: {error}")]
     ErrorCreatingLandingPage { name: String, error: io::Error },

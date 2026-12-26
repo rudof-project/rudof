@@ -13,7 +13,8 @@ pub struct Name {
 
 impl Name {
     pub fn new<P: AsRef<Path>>(str: &str, href: Option<&str>, target_folder: P) -> Name {
-        let local_name = str.replace(':', "_");
+        // A name such as <http://example.org/a> is not a file name
+        let local_name = str.replace(|c: char| !c.is_alphanumeric() && !"-._".contains(c), "_");
         let local_name_html = format!("{local_name}.html");
         Name {
             repr: str.to_owned(),
@@ -22,6 +23,13 @@ impl Name {
             relative_href: Some(local_name_html),
             label: None,
         }
+    }
+
+    /// The same links with another text.
+    #[must_use]
+    pub fn with_text(mut self, text: &str) -> Name {
+        text.clone_into(&mut self.repr);
+        self
     }
 
     pub fn name(&self) -> String {

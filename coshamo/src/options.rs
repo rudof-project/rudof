@@ -5,6 +5,7 @@ use tracing::debug;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ConversionOptions {
     lossy: bool,
+    outline: bool,
     conformance_only: bool,
     ignore_value_constraints: bool,
 }
@@ -21,6 +22,14 @@ impl ConversionOptions {
     #[must_use]
     pub fn with_lossy(mut self, lossy: bool) -> Self {
         self.lossy = lossy;
+        self
+    }
+
+    /// Same as [`Self::with_lossy`], and also skips the value constraints that the model cannot
+    /// represent, such as `EXTERNAL`. The result is for a diagram or a query, not for validation.
+    #[must_use]
+    pub fn with_outline(mut self, outline: bool) -> Self {
+        self.outline = outline;
         self
     }
 
@@ -41,7 +50,7 @@ impl ConversionOptions {
     }
 
     pub fn lossy(&self) -> bool {
-        self.lossy
+        self.lossy || self.outline
     }
 
     pub fn conformance_only(&self) -> bool {
@@ -54,9 +63,18 @@ impl ConversionOptions {
 
     /// Reports a feature that a lossy conversion can skip.
     pub(crate) fn unsupported(&self, feature: &str) -> Result<(), CoShaMoError> {
-        if self.lossy {
+        if self.lossy() {
             debug!("Skipped in a lossy conversion to CoShaMo: {feature}");
             Ok(())
+        } else {
+            Err(CoShaMoError::not_implemented(feature))
+        }
+    }
+
+    /// Reports a value constraint that only an outline can skip.
+    pub(crate) fn unsupported_constraint(&self, feature: &str) -> Result<(), CoShaMoError> {
+        if self.outline {
+            self.unsupported(feature)
         } else {
             Err(CoShaMoError::not_implemented(feature))
         }

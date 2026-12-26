@@ -1,5 +1,6 @@
 use std::io;
 
+use coshamo::CoShaMoError;
 use prefixmap::IriRef;
 use prefixmap::error::PrefixMapError;
 use rudof_viz::RenderError;
@@ -45,6 +46,9 @@ pub enum ShEx2UmlError {
         #[from]
         err: PrefixMapError,
     },
+
+    #[error(transparent)]
+    CoShaMo(#[from] CoShaMoError),
 
     #[error("Couldn't create temporary file to generate PlantUML content")]
     TempFileError { err: io::Error },

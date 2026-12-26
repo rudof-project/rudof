@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, btree_map, hash_map::Entry},
     time::SystemTime,
 };
 
@@ -16,7 +16,7 @@ use crate::{
 pub struct HtmlSchema {
     labels_counter: usize,
     labels: HashMap<String, NodeId>,
-    shapes: HashMap<NodeId, HtmlShape>,
+    shapes: BTreeMap<NodeId, HtmlShape>,
     prefixmap: PrefixMap,
     svg_schema: String,
 }
@@ -51,11 +51,11 @@ impl HtmlSchema {
 
     pub fn add_component(&mut self, node: NodeId, component: HtmlShape) -> Result<(), ShEx2HtmlError> {
         match self.shapes.entry(node) {
-            Entry::Occupied(mut v) => {
+            btree_map::Entry::Occupied(mut v) => {
                 v.get_mut().merge(&component);
                 Ok(())
             },
-            Entry::Vacant(v) => {
+            btree_map::Entry::Vacant(v) => {
                 v.insert(component);
                 Ok(())
             },

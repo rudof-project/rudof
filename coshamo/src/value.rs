@@ -119,7 +119,7 @@ impl Literal {
     }
 
     /// Writes the literal as in Turtle. `iri` writes its datatype.
-    pub(crate) fn to_turtle(&self, iri: impl Fn(&IriS) -> String) -> String {
+    pub fn to_turtle(&self, iri: impl Fn(&IriS) -> String) -> String {
         if Self::bare_datatype(&self.lexical_form).as_ref() == Some(&self.datatype) {
             return self.lexical_form.clone();
         }

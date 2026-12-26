@@ -311,6 +311,10 @@ The model does not cover all of ShEx and SHACL yet. By default, a conversion ret
 
 `ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
 
+`ConversionOptions::with_outline` also skips the value constraints that the model cannot represent, such as `EXTERNAL`. Use it for a diagram or a query, not for validation.
+
+A ShEx reference such as `&:e` becomes a copy of the triple expression with that label.
+
 `sh:deactivated` with a SHACL 1.2 node expression is an error, because its value can depend on the data.
 
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx constraint accepts only its direct instances, because ShEx does not use `rdfs:subClassOf`.
@@ -321,7 +325,7 @@ SHACL has no `TOTALDIGITS` and `FRACTIONDIGITS`, and ShEx has no bounds that are
 
 These features are not supported yet:
 
-- References to triple expressions with `&`, and paths other than a predicate or its inverse.
+- Paths other than a predicate or its inverse.
 - `sh:uniqueLang`, and the constraints on pairs of properties, such as `sh:equals` and `sh:lessThan`.
 - Other targets, `start`, imports, `ABSTRACT`, messages and semantic actions.
 

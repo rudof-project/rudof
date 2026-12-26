@@ -9,10 +9,11 @@ use super::UmlLink;
 use super::ValueConstraint;
 use rudof_viz::backends::plantuml::PlantUmlBackend;
 use rudof_viz::{BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramRenderer, Shape};
-use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::collections::btree_map;
 use std::collections::hash_map::*;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::Hash;
 use std::io::Write;
 
@@ -73,13 +74,13 @@ pub struct Uml {
     labels: HashMap<UmlLabel, NodeId>,
 
     /// Associates a node with an UmlComponent
-    components: HashMap<NodeId, UmlComponent>,
+    components: BTreeMap<NodeId, UmlComponent>,
 
     /// List of links
     links: Vec<UmlLink>,
 
     /// Contains a map that keeps track of all the parents of a node
-    extends: HashMap<NodeId, HashSet<NodeId>>,
+    extends: BTreeMap<NodeId, BTreeSet<NodeId>>,
 
     /// Outgoing arcs
     outgoing: HashMap<NodeId, HashSet<NodeId>>,
@@ -128,8 +129,8 @@ impl Uml {
 
     pub fn add_component(&mut self, node: NodeId, component: UmlComponent) -> Result<(), UmlError> {
         match self.components.entry(node) {
-            Entry::Occupied(_c) => Err(UmlError::NodeIdHasComponent { node_id: node }),
-            Entry::Vacant(v) => {
+            btree_map::Entry::Occupied(_c) => Err(UmlError::NodeIdHasComponent { node_id: node }),
+            btree_map::Entry::Vacant(v) => {
                 v.insert(component);
                 Ok(())
             },
@@ -190,14 +191,7 @@ impl Uml {
     }
 
     pub fn add_extends(&mut self, source: &NodeId, target: &NodeId) {
-        match self.extends.entry(*source) {
-            Entry::Occupied(mut v) => {
-                v.get_mut().insert(*target);
-            },
-            Entry::Vacant(vacant) => {
-                vacant.insert(HashSet::from([*target]));
-            },
-        }
+        self.extends.entry(*source).or_default().insert(*target);
     }
 
     pub fn extends(&self) -> impl Iterator<Item = (&NodeId, &NodeId)> {
@@ -269,10 +263,9 @@ fn component_to_diagram_box(node_id: &NodeId, component: &UmlComponent, config: 
             if let Some(href) = class.href() {
                 b = b.with_href(href);
             }
-            let compartments = class
-                .entries()
-                .map(|entry| entry_to_compartment_line(entry, config))
-                .collect();
+            let constraint = class.constraint().map(|c| value_constraint_to_string(c, config));
+            let entries = class.entries().map(|entry| entry_to_compartment_line(entry, config));
+            let compartments = constraint.into_iter().chain(entries).collect();
             b.with_compartments(compartments)
         },
         UmlComponent::Or { .. } => DiagramBox::new(id, Shape::Class, "OR"),
@@ -316,55 +309,45 @@ fn name_to_string(name: &Name, config: &ShEx2UmlConfig) -> String {
 }
 
 fn value_constraint_to_string(vc: &ValueConstraint, config: &ShEx2UmlConfig) -> String {
+    constraint_to_text(vc, &|name| name_to_string(name, config))
+}
+
+/// The text of a constraint. `name` writes the names.
+pub(crate) fn constraint_to_text(vc: &ValueConstraint, name: &dyn Fn(&Name) -> String) -> String {
+    let join = |vcs: &[ValueConstraint], operator: &str| {
+        let operands = vcs.iter().map(|vc| match vc {
+            ValueConstraint::And { .. } | ValueConstraint::Or { .. } if operator == " AND " => {
+                format!("({})", constraint_to_text(vc, name))
+            },
+            _ => constraint_to_text(vc, name),
+        });
+        operands.collect::<Vec<_>>().join(operator)
+    };
+    let names = |names: &[Name]| names.iter().map(name).collect::<Vec<_>>().join(" ");
     match vc {
         ValueConstraint::Any => ".".to_owned(),
-        ValueConstraint::Datatype(dt) => name_to_string(dt, config),
-        ValueConstraint::Ref(r) => format!("@{}", name_to_string(r, config)),
-        ValueConstraint::None => "".to_owned(),
-        ValueConstraint::ValueSet(values) => {
-            let mut str = String::new();
-            str.push_str("[ ");
-            for name in values {
-                let name_str = name_to_string(name, config);
-                if !str.is_empty() {
-                    str.push(' ');
-                }
-                str.push_str(name_str.as_str());
-            }
-            str.push_str(" ]");
-            str.to_string()
+        ValueConstraint::Datatype(dt) => name(dt),
+        ValueConstraint::Class(class) => format!("a {}", name(class)),
+        ValueConstraint::Ref(r) => format!("@{}", name(r)),
+        ValueConstraint::None => String::new(),
+        ValueConstraint::ValueSet(values) => format!("[ {} ]", names(values)),
+        ValueConstraint::Facet(facets) => names(facets),
+        ValueConstraint::Kind(kind) => name(kind),
+        ValueConstraint::And { values } => join(values, " AND "),
+        ValueConstraint::Or { values } => join(values, " OR "),
+        ValueConstraint::Not { value } => match **value {
+            ValueConstraint::And { .. } | ValueConstraint::Or { .. } => {
+                format!("NOT ({})", constraint_to_text(value, name))
+            },
+            _ => format!("NOT {}", constraint_to_text(value, name)),
         },
-        ValueConstraint::Facet(names) => {
-            let mut str = String::new();
-            for name in names {
-                let name_str = name_to_string(name, config);
-                if !str.is_empty() {
-                    str.push(' ');
-                }
-                str.push_str(name_str.as_str());
-            }
-            str.to_string()
-        },
-        ValueConstraint::Kind(name) => name_to_string(name, config),
-        ValueConstraint::And { values } => values.iter().fold(String::new(), |mut acc, vc| {
-            let vc_str = value_constraint_to_string(vc, config);
-            if !acc.is_empty() {
-                acc.push_str(" AND ");
-            }
-            acc.push_str(vc_str.as_str());
-            acc
-        }),
-        ValueConstraint::Or { values } => values.iter().fold(String::new(), |mut acc, vc| {
-            let vc_str = value_constraint_to_string(vc, config);
-            if !acc.is_empty() {
-                acc.push_str(" OR ");
-            }
-            acc.push_str(vc_str.as_str());
-            acc
-        }),
-        ValueConstraint::Not { value } => {
-            let vc_str = value_constraint_to_string(value, config);
-            format!("NOT {vc_str}")
+        ValueConstraint::Shape(entries) => {
+            let entries = entries.iter().map(|entry| {
+                let value = constraint_to_text(&entry.value_constraint, name);
+                let text = format!("{} {value} {}", name(&entry.name), card_to_string(&entry.card));
+                text.trim_end().to_owned()
+            });
+            format!("{{ {} }}", entries.collect::<Vec<_>>().join(" ; "))
         },
     }
 }
@@ -376,6 +359,7 @@ fn card_to_string(card: &UmlCardinality) -> String {
         UmlCardinality::Plus => "+".to_owned(),
         UmlCardinality::Optional => "?".to_owned(),
         UmlCardinality::Range(m, n) => format!("{m}-{n}"),
+        UmlCardinality::AtLeast(m) => format!("{m}-*"),
         UmlCardinality::Fixed(m) => format!("{{{m}}}"),
     }
 }

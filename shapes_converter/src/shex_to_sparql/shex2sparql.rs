@@ -1,155 +1,42 @@
-use crate::shex_to_sparql::{SelectQuery, ShEx2SparqlConfig, ShEx2SparqlError, TriplePattern, Var, VarBuilder};
+use super::coshamo2sparql::CoShaMo2Sparql;
+use super::{SelectQuery, ShEx2SparqlConfig, ShEx2SparqlError};
+use coshamo::{ConversionOptions, ShEx2CoShaMo, ShapeLabel};
 use prefixmap::IriRef;
-use shex_ast::{Schema, Shape, ShapeExpr, TripleExpr};
+use shex_ast::{Schema, ShapeExpr, ShapeExprLabel};
 
+/// Converts ShEx schemas to SPARQL queries through [`CoShaMo`](coshamo::CoShaMo).
 pub struct ShEx2Sparql {
-    config: ShEx2SparqlConfig,
+    converter: CoShaMo2Sparql,
 }
 
 impl ShEx2Sparql {
     pub fn new(config: &ShEx2SparqlConfig) -> ShEx2Sparql {
-        ShEx2Sparql { config: config.clone() }
-    }
-
-    pub fn convert(&self, shex: &Schema, maybe_shape: Option<IriRef>) -> Result<SelectQuery, ShEx2SparqlError> {
-        let mut var_builder = VarBuilder::new();
-        match maybe_shape {
-            Some(shape) => {
-                if let Some(shape_expr) = shex.find_shape_by_iri_ref(&shape)? {
-                    shape_expr2query(&shape_expr, &self.config, shex, &mut var_builder)
-                } else {
-                    Err(ShEx2SparqlError::ShapeNotFound {
-                        iri: shape,
-                        schema: Box::new(shex.clone()),
-                    })
-                }
-            },
-            None => {
-                if let Some(shape_expr) = shex.start() {
-                    shape_expr2query(&shape_expr, &self.config, shex, &mut var_builder)
-                } else {
-                    // Convert the first shape
-                    if let Some(shapes) = shex.shapes() {
-                        if let Some(shape_decl) = shapes.first() {
-                            shape_expr2query(&shape_decl.shape_expr, &self.config, shex, &mut var_builder)
-                        } else {
-                            Err(ShEx2SparqlError::EmptyShapes {
-                                schema: Box::new(shex.clone()),
-                            })
-                        }
-                    } else {
-                        Err(ShEx2SparqlError::NoShapes {
-                            schema: Box::new(shex.clone()),
-                        })
-                    }
-                }
-            },
+        ShEx2Sparql {
+            converter: CoShaMo2Sparql::new(config),
         }
     }
-}
 
-fn shape_expr2query(
-    shape_expr: &ShapeExpr,
-    config: &ShEx2SparqlConfig,
-    schema: &Schema,
-    var_builder: &mut VarBuilder,
-) -> Result<SelectQuery, ShEx2SparqlError> {
-    let patterns = shape_expr2patterns(shape_expr, config, schema, var_builder)?;
-    let query = SelectQuery::new()
-        .with_prefixmap(schema.prefixmap())
-        .with_base(schema.base())
-        .with_patterns(patterns);
-    Ok(query)
-}
-
-fn shape_expr2patterns(
-    se: &ShapeExpr,
-    config: &ShEx2SparqlConfig,
-    schema: &Schema,
-    var_builder: &mut VarBuilder,
-) -> Result<Vec<TriplePattern>, ShEx2SparqlError> {
-    let mut ps = Vec::new();
-    match se {
-        ShapeExpr::ShapeOr { .. } => Err(ShEx2SparqlError::not_implemented("ShapeOr")),
-        ShapeExpr::ShapeAnd { .. } => Err(ShEx2SparqlError::not_implemented("ShapeAND")),
-        ShapeExpr::ShapeNot { .. } => Err(ShEx2SparqlError::not_implemented("ShapeNot")),
-        ShapeExpr::NodeConstraint(nc) => {
-            let msg = format!("Node constraint: {nc:?}");
-            Err(ShEx2SparqlError::not_implemented(msg.as_str()))
-        },
-        ShapeExpr::Shape(s) => {
-            shape2patterns(s, &mut ps, config, schema, var_builder);
-            Ok(ps)
-        },
-        ShapeExpr::External => Err(ShEx2SparqlError::not_implemented("ShapeExternal")),
-        ShapeExpr::Ref(sref) => {
-            if let Some(shape_expr) = schema.find_shape_by_label(sref)? {
-                shape_expr2patterns(&shape_expr, config, schema, var_builder)
-            } else {
-                Err(ShEx2SparqlError::ShapeRefNotFound {
-                    sref: sref.clone(),
-                    schema: Box::new(schema.clone()),
-                })
-            }
-        },
-    }
-}
-
-fn shape2patterns(
-    s: &Shape,
-    ps: &mut Vec<TriplePattern>,
-    config: &ShEx2SparqlConfig,
-    schema: &Schema,
-    var_builder: &mut VarBuilder,
-) {
-    // Maybe add triples for extra?
-    if let Some(expr) = s.triple_expr() {
-        triple_expr2patterns(&expr, ps, config, schema, var_builder)
-    }
-}
-
-fn triple_expr2patterns(
-    te: &TripleExpr,
-    ps: &mut Vec<TriplePattern>,
-    config: &ShEx2SparqlConfig,
-    schema: &Schema,
-    var_builder: &mut VarBuilder,
-) {
-    match te {
-        TripleExpr::EachOf { expressions, .. } | TripleExpr::OneOf { expressions, .. } => {
-            for tew in expressions {
-                triple_expr2patterns(&tew.te, ps, config, schema, var_builder)
-            }
-        },
-        TripleExpr::TripleConstraint { inverse, predicate, .. } => {
-            // TODO: check min and max cardinalities
-            if let Some(true) = inverse {
-                todo!()
-            }
-            // TODO: check if value_expr is a single valuevalueset
-            let subj = Var::new(config.this_variable_name.as_str());
-            let pred = predicate;
-            let obj = var_from_predicate(predicate, schema, var_builder);
-            let tp = TriplePattern::new(&subj, pred, &obj);
-            ps.push(tp)
-        },
-        TripleExpr::Ref(_) => todo!(),
-    }
-}
-
-fn var_from_predicate(predicate: &IriRef, schema: &Schema, var_builder: &mut VarBuilder) -> Var {
-    match predicate {
-        IriRef::Iri(iri) => match schema.prefixmap() {
-            None => Var::new_from_iri(iri, var_builder),
-            Some(prefixmap) => {
-                if let Some(local) = prefixmap.qualify_local(iri) {
-                    Var::new(local.as_str())
-                } else {
-                    todo!()
-                }
+    /// Converts a shape. By default, it is the start shape, or the first one if there is no start
+    /// shape.
+    pub fn convert(&self, shex: &Schema, maybe_shape: Option<IriRef>) -> Result<SelectQuery, ShEx2SparqlError> {
+        let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
+        let prefixmap = shex.prefixmap().unwrap_or_default();
+        let mut coshamo = converter.convert(shex)?;
+        let label = match (maybe_shape, shex.start()) {
+            (Some(shape), _) => Some(ShapeLabel::Iri(prefixmap.resolve_iriref(shape)?)),
+            (None, Some(ShapeExpr::Ref(ShapeExprLabel::IriRef { value }))) => {
+                Some(ShapeLabel::Iri(prefixmap.resolve_iriref(value)?))
             },
-        },
-        IriRef::Prefixed { local, .. } => Var::new(local),
+            (None, Some(start)) => {
+                // The model has no start shape
+                let label = ShapeLabel::BNode("start".to_owned());
+                coshamo.add_shape(label.clone(), converter.convert_shape(&start, &prefixmap)?)?;
+                Some(label)
+            },
+            (None, None) => None,
+        };
+        let query = self.converter.convert(&coshamo, label.as_ref())?;
+        Ok(query.with_base(shex.base()))
     }
 }
 
@@ -186,5 +73,50 @@ Select * where {
         let converted_query_parsed = SparqlParser::new().parse_query(converted_query_str.as_str()).unwrap();
 
         assert_eq!(converted_query_parsed, expected_query);
+    }
+
+    fn query(shex_str: &str, shape: Option<&str>) -> Result<String, String> {
+        let shex_str = format!("prefix : <http://example.org/>\n{shex_str}");
+        let schema = shex_ast::compact::ShExParser::parse(&shex_str, None, &iri!("http://default/"));
+        let schema = schema.map_err(|e| e.to_string())?;
+        let shape = shape.map(|local| prefixmap::IriRef::prefixed("", local));
+        let query = ShEx2Sparql::new(&ShEx2SparqlConfig::default()).convert(&schema, shape);
+        let query = query.map_err(|e| e.to_string())?;
+        let query = query.to_string();
+        SparqlParser::new().parse_query(&query).map_err(|e| e.to_string())?;
+        let patterns = query.lines().filter(|line| line.contains('?')).map(str::trim);
+        Ok(patterns.collect::<Vec<_>>().join(" "))
+    }
+
+    #[test]
+    fn the_query_has_the_patterns_of_the_selected_shape() {
+        let schema = ":S { :p . } :T EXTENDS @:S { ^:q . ; <http://other.org/r> . }";
+        assert_eq!(query(schema, None).unwrap(), "?this :p ?p .");
+        assert_eq!(
+            query(schema, Some("T")).unwrap(),
+            "?this :p ?p . ?q :q ?this . ?this <http://other.org/r> ?var1 ."
+        );
+        assert!(
+            query(schema, Some("U"))
+                .unwrap_err()
+                .to_string()
+                .contains("http://example.org/U")
+        );
+        let start = format!("start = @:T\n{schema}");
+        assert_eq!(query(&start, None).unwrap(), query(schema, Some("T")).unwrap());
+        assert_eq!(
+            query(&format!("start = {{ :s . }}\n{schema}"), None).unwrap(),
+            "?this :s ?s ."
+        );
+    }
+
+    #[test]
+    fn a_recursive_shape_ends() {
+        let error = query(":S @:T AND { :p . } :T @:S OR { :q . }", None).unwrap_err();
+        assert!(error.contains("in a shape"), "{error}");
+        assert_eq!(
+            query(":S @:T AND { :p . } :T { :q @:S }", None).unwrap(),
+            "?this :p ?p . ?this :q ?q ."
+        );
     }
 }

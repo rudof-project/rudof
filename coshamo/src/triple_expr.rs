@@ -117,6 +117,33 @@ impl TripleExpr {
         (Self::each_of(rest, Cardinality::ONE), predicates)
     }
 
+    /// Adds the properties of the expression, without the extra triples. Their cardinalities are for
+    /// all the repetitions of the expression.
+    pub(crate) fn collect_ranges(&self, repetitions: Cardinality, properties: &mut Vec<(Path, Property)>) {
+        let product = |a: Cardinality, b: Cardinality| {
+            let max = match (a.max(), b.max()) {
+                (Some(0), _) | (_, Some(0)) => Some(0),
+                (a, b) => a.zip(b).map(|(a, b)| a.saturating_mul(b)),
+            };
+            Cardinality::new(a.min().saturating_mul(b.min()), max)
+        };
+        match self.split_extra().0 {
+            TripleExpr::Property(path, property) => {
+                let cardinality = product(property.cardinality(), repetitions);
+                properties.push((path, property.with_cardinality(cardinality)));
+            },
+            TripleExpr::EachOf(members, cardinality) => {
+                let repetitions = product(cardinality, repetitions);
+                members.iter().for_each(|e| e.collect_ranges(repetitions, properties));
+            },
+            TripleExpr::OneOf(members, cardinality) => {
+                // The triples can match another member
+                let repetitions = Cardinality::new(0, product(cardinality, repetitions).max());
+                members.iter().for_each(|e| e.collect_ranges(repetitions, properties));
+            },
+        }
+    }
+
     /// The constraints of the properties with a path.
     fn values_of(&self, path: &Path) -> Vec<&ValueConstraint> {
         let properties = self.properties().into_iter();
@@ -250,6 +277,22 @@ mod tests {
     fn property(predicate: &str, node_kind: NodeKind, cardinality: &str) -> TripleExpr {
         let property = Property::new(ValueConstraint::NodeKind(node_kind), cardinality.parse().unwrap());
         TripleExpr::Property(IriS::new_unchecked(predicate).into(), property)
+    }
+
+    #[test]
+    fn the_ranges_count_all_the_repetitions() {
+        let p = |name, cardinality| property(name, NodeKind::Iri, cardinality);
+        let ranges = |expression: TripleExpr| {
+            let mut properties = Vec::new();
+            expression.collect_ranges(Cardinality::ONE, &mut properties);
+            let text = |(path, property): (Path, Property)| format!("{} {}", path.predicate(), property.cardinality());
+            properties.into_iter().map(text).collect::<Vec<_>>()
+        };
+        let twice = Cardinality::new(2, Some(2));
+        let group = TripleExpr::EachOf(vec![p("p", "1..3"), p("q", "0..*")], twice);
+        assert_eq!(ranges(group.clone()), ["p 2..6", "q 0..*"]);
+        let choice = TripleExpr::OneOf(vec![group, p("r", "1")], twice);
+        assert_eq!(ranges(choice), ["p 0..12", "q 0..*", "r 0..2"]);
     }
 
     #[test]

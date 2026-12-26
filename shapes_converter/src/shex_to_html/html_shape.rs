@@ -13,6 +13,9 @@ pub struct HtmlShape {
     /// Sequence of shape expressions that this shape extends
     extends: Vec<Name>,
 
+    /// What the nodes with this shape must satisfy, apart from the entries
+    constraint: Option<String>,
+
     /// Parent represents the name of the schema or shape expression to which this shape belongs
     parent: Name,
 
@@ -29,6 +32,7 @@ impl HtmlShape {
             name,
             entries: Vec::new(),
             extends: Vec::new(),
+            constraint: None,
             parent,
             children: Vec::new(),
             svg_shape: None,
@@ -37,6 +41,10 @@ impl HtmlShape {
 
     pub fn add_entry(&mut self, entry: ShapeTemplateEntry) {
         self.entries.push(entry)
+    }
+
+    pub fn set_constraint(&mut self, constraint: &str) {
+        self.constraint = Some(constraint.to_owned());
     }
 
     pub fn name(&self) -> Name {
@@ -61,6 +69,13 @@ impl HtmlShape {
         }
         for extend in other.extends() {
             self.add_extends(extend)
+        }
+        // A reference to a shape does not have its label
+        if self.name.label().is_none() {
+            self.name = other.name();
+        }
+        if self.constraint.is_none() {
+            self.constraint.clone_from(&other.constraint);
         }
         match &self.svg_shape {
             Some(_svg) => {

@@ -16,10 +16,10 @@ use shex_ast::ast::{
     iri_exclusion::IriExclusion, language_exclusion::LanguageExclusion, literal_exclusion::LiteralExclusion,
 };
 use shex_ast::{
-    Annotation, BNode, NodeConstraint, NumericFacet, ObjectValue, Schema, ShapeExpr, ShapeExprLabel, ShapeExprWrapper,
-    StringFacet, ValueSetValue, XsFacet,
+    Annotation, BNode, NodeConstraint, NumericFacet, ObjectValue, Schema, ShapeDecl, ShapeExpr, ShapeExprLabel,
+    ShapeExprWrapper, StringFacet, ValueSetValue, XsFacet,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 type Result<T> = std::result::Result<T, CoShaMoError>;
 
@@ -46,7 +46,9 @@ impl ShEx2CoShaMo {
 
         let prefixmap = schema.prefixmap().unwrap_or_default();
         let mut coshamo = CoShaMo::new().with_prefixmap(prefixmap.clone());
-        for decl in schema.shapes().unwrap_or_default() {
+        let mut shapes = schema.shapes().unwrap_or_default();
+        include_triple_exprs(&mut shapes);
+        for decl in &shapes {
             options.unsupported_if(decl.is_abstract, "ShEx ABSTRACT")?;
             coshamo.add_shape(
                 convert_label(decl.id(), &prefixmap)?,
@@ -54,7 +56,7 @@ impl ShEx2CoShaMo {
             )?;
         }
         let extended = coshamo.extended_shapes();
-        for decl in schema.shapes().unwrap_or_default() {
+        for decl in &shapes {
             if extended.contains(&convert_label(decl.id(), &prefixmap)?) {
                 self.check_extended(&decl.shape_expr)?;
             }
@@ -207,7 +209,10 @@ impl ShEx2CoShaMo {
                 Some(class) => Ok(ValueConstraint::Class(class)),
                 None => Ok(self.convert_triple_constraints(shape, prefixmap)?.into()),
             },
-            ShapeExpr::External => Err(CoShaMoError::not_implemented("ShEx EXTERNAL")),
+            ShapeExpr::External => {
+                self.options.unsupported_constraint("ShEx EXTERNAL")?;
+                Ok(ValueConstraint::Any)
+            },
             ShapeExpr::NodeConstraint(nc) => {
                 let datatype = nc.datatype().map(|d| resolve(&d, prefixmap)).transpose()?;
                 let values = nc
@@ -219,7 +224,8 @@ impl ShEx2CoShaMo {
                     facets.extend(convert_facet(facet)?);
                 }
                 if nc.node_kind() == Some(shex_ast::NodeKind::BNode) && facets.iter().any(Facet::is_string_facet) {
-                    return Err(facets_on_blank_nodes());
+                    self.options.unsupported_constraint(FACETS_ON_BLANK_NODES)?;
+                    facets.retain(|facet| !facet.is_string_facet());
                 }
                 let value = ValueConstraint::and(
                     datatype
@@ -545,10 +551,73 @@ fn convert_facet(facet: &XsFacet) -> Result<Vec<Facet>> {
     })
 }
 
-/// In ShEx, the facets of a blank node are about its label, which has no meaning in RDF.
-fn facets_on_blank_nodes() -> CoShaMoError {
-    CoShaMoError::not_implemented("string facets on blank nodes")
+/// Replaces the references `&:e` with the triple expressions. It leaves the references to unknown
+/// expressions, and some of the references of a cycle.
+fn include_triple_exprs(shapes: &mut [ShapeDecl]) {
+    let mut definitions = HashMap::new();
+    let visit = |shapes: &mut [ShapeDecl], f: &mut dyn FnMut(&mut shex_ast::TripleExpr)| {
+        shapes
+            .iter_mut()
+            .for_each(|decl| for_each_triple_expr(&mut decl.shape_expr, f));
+    };
+    let mut has_references = false;
+    visit(shapes, &mut |triple_expr| match triple_expr {
+        shex_ast::TripleExpr::Ref(_) => has_references = true,
+        shex_ast::TripleExpr::EachOf { id, .. }
+        | shex_ast::TripleExpr::OneOf { id, .. }
+        | shex_ast::TripleExpr::TripleConstraint { id, .. } => {
+            if let Some(id) = id.clone() {
+                definitions.insert(id, triple_expr.clone());
+            }
+        },
+    });
+    // An expression can have references to others, but not to itself
+    for _ in 0..definitions.len() {
+        if !std::mem::take(&mut has_references) {
+            break;
+        }
+        visit(shapes, &mut |triple_expr| {
+            if let shex_ast::TripleExpr::Ref(label) = triple_expr {
+                has_references = true;
+                if let Some(definition) = definitions.get(label) {
+                    *triple_expr = definition.clone();
+                }
+            }
+        });
+    }
 }
+
+/// Calls `f` with each triple expression, after the ones that it contains.
+fn for_each_triple_expr(shape_expr: &mut ShapeExpr, f: &mut dyn FnMut(&mut shex_ast::TripleExpr)) {
+    fn visit(triple_expr: &mut shex_ast::TripleExpr, f: &mut dyn FnMut(&mut shex_ast::TripleExpr)) {
+        match triple_expr {
+            shex_ast::TripleExpr::EachOf { expressions, .. } | shex_ast::TripleExpr::OneOf { expressions, .. } => {
+                expressions.iter_mut().for_each(|e| visit(&mut e.te, f));
+            },
+            shex_ast::TripleExpr::TripleConstraint {
+                value_expr: Some(value_expr),
+                ..
+            } => for_each_triple_expr(value_expr, f),
+            shex_ast::TripleExpr::TripleConstraint { .. } | shex_ast::TripleExpr::Ref(_) => {},
+        }
+        f(triple_expr);
+    }
+    match shape_expr {
+        ShapeExpr::ShapeAnd { shape_exprs } | ShapeExpr::ShapeOr { shape_exprs } => {
+            shape_exprs.iter_mut().for_each(|e| for_each_triple_expr(&mut e.se, f));
+        },
+        ShapeExpr::ShapeNot { shape_expr } => for_each_triple_expr(&mut shape_expr.se, f),
+        ShapeExpr::Shape(shape) => {
+            if let Some(expression) = &mut shape.expression {
+                visit(&mut expression.te, f);
+            }
+        },
+        ShapeExpr::Ref(_) | ShapeExpr::External | ShapeExpr::NodeConstraint(_) => {},
+    }
+}
+
+/// In ShEx, the facets of a blank node are about its label, which has no meaning in RDF.
+const FACETS_ON_BLANK_NODES: &str = "string facets on blank nodes";
 
 /// Converts a model to a ShEx schema with the default options of [`CoShaMo2ShEx`].
 pub fn coshamo2shex(coshamo: &CoShaMo) -> Result<Schema> {
@@ -747,7 +816,7 @@ fn to_shape_exprs(conjuncts: &[&ValueConstraint]) -> Result<Vec<ShapeExpr>> {
 
 fn excludes_blank_nodes(conjuncts: &[&ValueConstraint]) -> Result<bool> {
     if conjuncts.contains(&&ValueConstraint::NodeKind(NodeKind::BNode)) {
-        return Err(facets_on_blank_nodes());
+        return Err(CoShaMoError::not_implemented(FACETS_ON_BLANK_NODES));
     }
     Ok(conjuncts.iter().any(|conjunct| {
         matches!(
@@ -995,6 +1064,30 @@ mod tests {
         }
         for (shex, _) in NOT_SKIPPABLE {
             assert!(convert(options, shex).is_err(), "{shex} should be an error");
+            let options = ConversionOptions::new().with_outline(true);
+            let coshamo = convert(options, shex).unwrap_or_else(|e| panic!("{shex}: {e}"));
+            assert_eq!(coshamo.shapes().len(), 1, "{shex}");
+        }
+    }
+
+    #[test]
+    fn references_to_triple_expressions_are_included() {
+        let options = ConversionOptions::new();
+        let included = ":S { :p { $:e ( :q IRI ; &:f ) } } :T { ( &:e ; :s . ) {2} ; $:f :r . }";
+        let expected = ":S { :p { :q IRI ; :r . } } :T { ( :q IRI ; :r . ; :s . ) {2} ; :r . }";
+        let yaml = |shex| convert(options, shex).unwrap().to_yaml();
+        assert_eq!(yaml(included), yaml(expected));
+        for shex in [
+            ":S { &:unknown }",
+            ":S { $:e ( :p . ; &:e ) }",
+            ":S { $:e &:f } :T { $:f &:e }",
+        ] {
+            // The parser rejects some of them
+            let source = IriS::new_unchecked("http://example.org/schema");
+            if let Ok(schema) = ShExParser::parse(&format!("{PREFIXES}{shex}"), None, &source) {
+                let error = ShEx2CoShaMo::new(options).convert(&schema).unwrap_err().to_string();
+                assert!(error.contains("references (&)"), "{shex}: {error}");
+            }
         }
     }
 

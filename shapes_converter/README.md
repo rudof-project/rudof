@@ -25,6 +25,9 @@ cargo add shapes_converter
 | ShEx to SPARQL | `ShEx2Sparql` | `ShEx2SparqlConfig` |
 | ShEx to UML (PlantUML or Graphviz) | `ShEx2Uml` | `ShEx2UmlConfig` |
 | ShEx to HTML pages | `ShEx2Html` | `ShEx2HtmlConfig` |
+| CoShaMo to SPARQL | `CoShaMo2Sparql` | `ShEx2SparqlConfig` |
+| CoShaMo to UML (PlantUML or Graphviz) | `CoShaMo2Uml` | `ShEx2UmlConfig` |
+| CoShaMo to HTML pages | `CoShaMo2Html` | `ShEx2HtmlConfig` |
 | SPARQL service description to MIE | `Service2Mie` | `Service2MieConfig` |
 
 `ConverterConfig` groups the configuration of all the converters.
@@ -57,7 +60,7 @@ See the [API reference](https://docs.rs/shapes_converter) for all public types a
 
 ## Internals
 
-- The conversions between ShEx and SHACL, and from DCTAP to ShEx, use [`coshamo`](https://crates.io/crates/coshamo), a common model of these languages. Its README lists the supported features.
+- All the conversions of schemas use [`coshamo`](https://crates.io/crates/coshamo), a common model of ShEx, SHACL and DCTAP. The conversions from ShEx to SPARQL, UML and HTML first convert the schema to this model. Its README lists the supported features.
 - `tests/conformance` has a manifest of tests with schemas, shape maps and data. Each test checks that the same nodes fail before and after a conversion. `cargo test -p shapes_converter --test conformance` also runs the ShEx test suite and the Core tests of the SHACL test suite. These tests compare the results with the declared ones. rudof skips the ShEx tests that it cannot convert. The test file lists the SHACL tests that rudof cannot convert.
 - UML diagrams use the [`rudof_viz`](https://crates.io/crates/rudof_viz) diagram model, so they render with PlantUML or Graphviz.
 - HTML pages use [MiniJinja](https://crates.io/crates/minijinja) templates. You can replace the default templates with your own templates folder.

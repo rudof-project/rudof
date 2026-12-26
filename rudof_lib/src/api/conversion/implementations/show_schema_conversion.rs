@@ -11,11 +11,11 @@ use crate::{
     },
     utils::get_base_iri,
 };
-use coshamo::{CoShaMo, CoShaMo2ShEx, ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, coshamo2shacl};
+use coshamo::{CoShaMo, CoShaMo2ShEx, ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, ShapeLabel, coshamo2shacl};
 use prefixmap::PrefixMap;
 use rudof_viz::{DiagramScope, ImageFormat, VizEngine};
 use shacl::ir::IRSchema;
-use shapes_converter::{ShEx2Html, ShEx2Sparql, ShEx2Uml, ShapeMap2Targets, Targets2ShapeMap};
+use shapes_converter::{CoShaMo2Html, CoShaMo2Sparql, CoShaMo2Uml, ShEx2Sparql, ShapeMap2Targets, Targets2ShapeMap};
 use shex_ast::{Schema as ShExSchema, ShapeMapParser};
 use std::{
     fmt::Display,
@@ -105,10 +105,6 @@ impl Conversion<'_> {
                 self.load_shex(schema)?;
                 self.write_loaded_shex(writer)
             },
-            (From::ShEx, To::Uml | To::Html | To::Sparql) => {
-                self.load_shex(schema)?;
-                self.write_from_shex(self.shex()?, writer)
-            },
             (From::Shacl, To::Shacl) => {
                 self.load_shacl(schema)?;
                 self.write_loaded_shacl(writer)
@@ -130,7 +126,14 @@ impl Conversion<'_> {
     }
 
     fn read_coshamo(&mut self, schema: &InputSpec) -> Result<CoShaMo> {
-        let options = ConversionOptions::new().with_conformance_only(true);
+        // These outputs are not schemas, so they do not need all the features
+        let is_view = matches!(
+            self.output_mode,
+            ResultConversionMode::Uml | ResultConversionMode::Html | ResultConversionMode::Sparql
+        );
+        let options = ConversionOptions::new()
+            .with_conformance_only(true)
+            .with_outline(is_view);
         let coshamo = match self.input_mode {
             ConversionMode::CoShaMo => {
                 if self.input_format != ConversionFormat::Yaml {
@@ -211,10 +214,9 @@ impl Conversion<'_> {
                     self.write_loaded_shacl(writer)
                 }
             },
-            ResultConversionMode::Uml | ResultConversionMode::Html | ResultConversionMode::Sparql => {
-                let schema = self.coshamo2shex(coshamo)?;
-                self.write_from_shex(&schema, writer)
-            },
+            ResultConversionMode::Uml => self.write_uml(coshamo, writer),
+            ResultConversionMode::Html => self.write_html(coshamo),
+            ResultConversionMode::Sparql => self.write_sparql(coshamo, writer),
             #[cfg(feature = "dctap")]
             ResultConversionMode::Dctap => {
                 self.rudof.dctap = Some(coshamo2dctap(coshamo).map_err(|e| self.failed(e))?);
@@ -290,32 +292,26 @@ impl Conversion<'_> {
         serialize_shapemap(self.rudof, Some(&format), None, writer)
     }
 
-    fn write_from_shex<W: io::Write>(&self, schema: &ShExSchema, writer: &mut W) -> Result<()> {
-        match self.output_mode {
-            ResultConversionMode::Uml => self.write_uml(schema, writer),
-            ResultConversionMode::Html => self.write_html(schema),
-            ResultConversionMode::Sparql => self.write_sparql(schema, writer),
-            _ => Err(self.unsupported()),
-        }
+    fn write_sparql<W: io::Write>(&self, coshamo: &CoShaMo, writer: &mut W) -> Result<()> {
+        let shape = self.shape.map(ShapeMapParser::parse_iri_ref).transpose();
+        let shape = shape.map_err(|e| self.failed(e))?;
+        let config = self.rudof.config.shex2sparql();
+        let sparql = if self.input_mode == ConversionMode::ShEx {
+            // The model has neither the start shape nor the base IRI of the schema
+            ShEx2Sparql::new(config).convert(self.shex()?, shape)
+        } else {
+            let shape = shape.map(|shape| coshamo.prefixmap().resolve_iriref(shape)).transpose();
+            let shape = shape.map_err(|e| self.failed(e))?.map(ShapeLabel::Iri);
+            CoShaMo2Sparql::new(config).convert(coshamo, shape.as_ref())
+        };
+        write!(writer, "{}", sparql.map_err(|e| self.failed(e))?).map_err(|e| self.failed(e))
     }
 
-    fn write_sparql<W: io::Write>(&self, schema: &ShExSchema, writer: &mut W) -> Result<()> {
-        let shape = self
-            .shape
-            .map(ShapeMapParser::parse_iri_ref)
-            .transpose()
-            .map_err(|e| self.failed(e))?;
-        let sparql = ShEx2Sparql::new(self.rudof.config.shex2sparql())
-            .convert(schema, shape)
-            .map_err(|e| self.failed(e))?;
-        write!(writer, "{sparql}").map_err(|e| self.failed(e))
-    }
-
-    fn write_uml<W: io::Write>(&self, schema: &ShExSchema, writer: &mut W) -> Result<()> {
+    fn write_uml<W: io::Write>(&self, coshamo: &CoShaMo, writer: &mut W) -> Result<()> {
         let config = self.rudof.config.shex2uml();
         let viz_config = self.rudof.config.viz();
-        let mut uml = ShEx2Uml::new(config);
-        uml.convert(schema).map_err(|e| self.failed(e))?;
+        let mut uml = CoShaMo2Uml::new(config);
+        uml.convert(coshamo).map_err(|e| self.failed(e))?;
 
         let scope = self.shape.map_or_else(DiagramScope::all, DiagramScope::neighs);
         let engine = self.viz_engine.unwrap_or_else(|| match self.output_format {
@@ -339,7 +335,7 @@ impl Conversion<'_> {
         result.map_err(|e| self.failed(e))
     }
 
-    fn write_html(&self, schema: &ShExSchema) -> Result<()> {
+    fn write_html(&self, coshamo: &CoShaMo) -> Result<()> {
         let folder = self
             .output_folder
             .ok_or_else(|| self.failed("Output folder must be specified for HTML conversion"))?;
@@ -350,8 +346,8 @@ impl Conversion<'_> {
                 self.failed("Templates folder must be specified for HTML conversion if not configured in RudofConfig")
             })?,
         };
-        let mut html = ShEx2Html::new(config).with_viz_config(self.rudof.config.viz().clone());
-        html.convert(schema).map_err(|e| self.failed(e))?;
+        let mut html = CoShaMo2Html::new(config).with_viz_config(self.rudof.config.viz().clone());
+        html.convert(coshamo).map_err(|e| self.failed(e))?;
         html.export_schema(templates).map_err(|e| self.failed(e))
     }
 

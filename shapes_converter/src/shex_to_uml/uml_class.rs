@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::{Name, NodeId, UmlEntry};
+use super::{Name, NodeId, UmlEntry, ValueConstraint};
 
 #[derive(Debug, PartialEq, Clone)]
 
@@ -8,6 +8,7 @@ pub struct UmlClass {
     name: Name,
     entries: Vec<UmlEntry>,
     extends: HashSet<NodeId>,
+    constraint: Option<Box<ValueConstraint>>,
 }
 
 impl UmlClass {
@@ -16,6 +17,7 @@ impl UmlClass {
             name,
             entries: Vec::new(),
             extends: HashSet::new(),
+            constraint: None,
         }
     }
 
@@ -25,6 +27,15 @@ impl UmlClass {
 
     pub fn add_extends(&mut self, node: &NodeId) {
         self.extends.insert(*node);
+    }
+
+    /// What the nodes with this shape must satisfy, apart from the entries.
+    pub fn set_constraint(&mut self, constraint: ValueConstraint) {
+        self.constraint = Some(Box::new(constraint));
+    }
+
+    pub fn constraint(&self) -> Option<&ValueConstraint> {
+        self.constraint.as_deref()
     }
 
     pub fn name(&self) -> String {
