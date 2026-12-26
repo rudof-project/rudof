@@ -1,0 +1,4 @@
+PREFIX ex: <http://a.example/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+ex:S1 { ex:p1 NOT [ 1 ] } AND { ex:p1 xsd:integer }

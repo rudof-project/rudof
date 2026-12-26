@@ -38,9 +38,22 @@ mod run {
     const SHEX_SUITE: &str = "../shex_testsuite/shexTest/validation";
     const SHACL_SUITE: &str = "../shacl/tests/data-shapes/data-shapes-test-suite/tests/core";
 
-    /// Tests of the SHACL test suite where the conversion to ShEx changes the conformance: `sh:class`
-    /// accepts the instances of the subclasses, and the ShEx constraint only the direct instances.
-    const KNOWN_DIFFERENCES: [&str; 1] = ["class-001"];
+    /// Tests of the SHACL test suite where the results are different after the conversion to ShEx:
+    /// - `sh:class` accepts the instances of the subclasses, and ShEx only the direct instances.
+    /// - The results of a `sh:property` in a property shape name the value node, not the target.
+    const KNOWN_DIFFERENCES: [&str; 3] = ["class-001", "class-003", "property-001"];
+
+    /// Tests of the ShEx test suite where the results are different after the conversion to SHACL. In
+    /// ShEx, the label of a blank node can satisfy a string facet. In SHACL, no blank node does.
+    const SHEX_KNOWN_DIFFERENCES: [&str; 7] = [
+        "1nonliteralLength_pass-bnode-equal",
+        "1nonliteralMinlength_pass-bnode-equal",
+        "1nonliteralMinlength_pass-bnode-long",
+        "1nonliteralMaxlength_pass-bnode-equal",
+        "1nonliteralMaxlength_pass-bnode-short",
+        "1nonliteralPattern_pass-bnode-match",
+        "1nonliteralPattern_pass-bnode-long",
+    ];
 
     /// The nodes that do not conform to one of their shapes.
     type Failing = BTreeSet<String>;
@@ -204,7 +217,7 @@ mod run {
             .filter_map(|entry| {
                 let action = &entry["action"];
                 let source = read_file(&folder.join(action["schema"].as_str()?));
-                let schema = ShExParser::parse(&source, None, base.as_ref()?).ok()?;
+                let schema = ShExParser::parse(&source, base.clone(), base.as_ref()?).ok()?;
                 // A target cannot name a blank node of the data
                 let focus = action["focus"].as_str().filter(|focus| !focus.starts_with("_:"))?;
                 let shape = action["shape"]
@@ -215,14 +228,18 @@ mod run {
                 let expected = entry["@type"] == "sht:ValidationTest";
                 let shapes = shex_to_shacl(&schema, &shapemap).transpose()?;
                 let data = folder.join(action["data"].as_str()?);
+                let known_difference = SHEX_KNOWN_DIFFERENCES.contains(&entry["name"].as_str()?);
                 Some(Trial::test(
                     format!("shexTest-{}", entry["name"].as_str()?),
                     move || {
                         let failing = validate_shacl(&shapes?, &read_data(&data, BASE)?)?;
-                        if failing.is_empty() == expected {
-                            Ok(())
-                        } else {
-                            Err(format!("conforms should be {expected}, the nodes that fail are {failing:?}").into())
+                        match (failing.is_empty() == expected, known_difference) {
+                            (true, false) | (false, true) => Ok(()),
+                            (true, true) => Err("it works now, remove it from SHEX_KNOWN_DIFFERENCES".into()),
+                            (false, false) => Err(format!(
+                                "conforms should be {expected}, the nodes that fail are {failing:?}"
+                            )
+                            .into()),
                         }
                     },
                 ))

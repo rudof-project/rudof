@@ -19,7 +19,7 @@ mod run {
     use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
     use shacl::ir::IRSchema;
     use shacl::rdf::ShaclWriter;
-    use shex_ast::{Schema, ShExParser};
+    use shex_ast::{Schema, ShExFormatter, ShExParser};
 
     fn read_shacl(turtle: &str) -> Result<CoShaMo, Failed> {
         let schema = IRSchema::from_str(turtle, &RDFFormat::Turtle, None, &ReaderMode::Strict)?;
@@ -57,8 +57,35 @@ mod run {
 
         let shex = Schema::from_json_str(&coshamo2shex(&expected)?.to_string())?;
         check("CoShaMo to ShEx", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
+        let shexc = ShExFormatter::default().without_colors().format_schema(&shex);
+        let shex = ShExParser::parse(&shexc, None, &source).map_err(|e| format!("{e}\n{shexc}"))?;
+        check("CoShaMo to ShExC", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
 
-        check("SHACL to CoShaMo", &read_shacl(&read_file(&entry.shacl))?, &expected)?;
+        let obstacles = expected.shacl_obstacles();
+        let Some(shacl) = &entry.shacl else {
+            let obstacle = entry.obstacle.as_ref().ok_or("no shacl and no obstacle")?;
+            let found = obstacles.iter().any(|o| o.reason.contains(obstacle));
+            return found
+                .then_some(())
+                .ok_or_else(|| format!("obstacles: {obstacles:?}").into());
+        };
+        if !obstacles.is_empty() {
+            return Err(format!("obstacles: {obstacles:?}").into());
+        }
+        let expected = match &entry.coshamo_from_shacl {
+            Some(file) => {
+                let from_shacl = CoShaMo::from_yaml(&read_file(file))?;
+                check(
+                    "Model from SHACL to SHACL",
+                    &read_shacl(&write_shacl(&from_shacl)?)?,
+                    &from_shacl,
+                )?;
+                check("CoShaMo to SHACL", &read_shacl(&write_shacl(&expected)?)?, &from_shacl)?;
+                from_shacl
+            },
+            None => expected,
+        };
+        check("SHACL to CoShaMo", &read_shacl(&read_file(shacl))?, &expected)?;
         check("CoShaMo to SHACL", &read_shacl(&write_shacl(&expected)?)?, &expected)
     }
 

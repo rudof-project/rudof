@@ -10,7 +10,6 @@ use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::FocusRDF;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ParseBudget;
-use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::{Object, Triple};
 use rudof_rdf::rdf_core::vocabs::{OwlVocab, RdfVocab, ShaclVocab};
 use rust_decimal::Decimal;
@@ -291,8 +290,7 @@ fn local_name(iri: &IriS) -> String {
 
 fn boolean<RDF: FocusRDF>(rdf: &RDF, node: &Object, pred: &IriS) -> Result<bool, ShaclParserError> {
     Ok(objects(rdf, node, pred)?.iter().any(|o| match o {
-        Object::Literal(ConcreteLiteral::BooleanLiteral(b)) => *b,
-        Object::Literal(lit) => lit.lexical_form() == "true",
+        Object::Literal(lit) => lit.as_bool().unwrap_or_else(|| lit.lexical_form() == "true"),
         _ => false,
     }))
 }

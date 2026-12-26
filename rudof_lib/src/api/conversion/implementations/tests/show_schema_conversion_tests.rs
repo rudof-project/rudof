@@ -322,9 +322,68 @@ fn test_convert_shex_to_shacl_and_back() {
 }
 
 #[test]
+fn test_convert_value_sets_to_shacl_and_back() {
+    let shacl = shex_to_shacl(":S { :p [ :a \"b\"@en 1 01 true \"1\"^^:d ] }").unwrap();
+    // `convert` declares the other prefixes
+    let shapes = shacl
+        .lines()
+        .filter(|line| !line.to_lowercase().contains("prefix") || line.contains("rdf:"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    for value in [":a", "\"b\"@en", "1", "01", "true", "\"1\"^^:d"] {
+        assert!(
+            shex.split([' ', '[', ']']).any(|token| token == value),
+            "{value}: {shex}"
+        );
+    }
+}
+
+#[test]
+fn test_convert_logical_operators_to_shacl_and_back() {
+    let schema = ":S IRI AND NOT { :q . } AND { :p @:T OR { :r . } } :T BNODE OR xsd:string";
+    let shacl = shex_to_shacl(schema).unwrap();
+    // `convert` declares the other prefixes
+    let shapes = shacl
+        .lines()
+        .filter(|line| !line.to_lowercase().contains("prefix") || line.contains("rdf:"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    assert!(
+        shex.contains(":S IRI AND NOT { :q . } AND { :p @:T OR { :r . } }"),
+        "{shex}"
+    );
+    assert!(shex.contains(":T xsd:string OR BNODE"), "{shex}");
+}
+
+#[test]
 fn test_convert_shex_to_shacl_reports_unsupported_features() {
-    let error = shex_to_shacl(":S { :p . | :q . }").unwrap_err().to_string();
-    assert!(error.contains("OneOf"), "{error}");
+    let error = shex_to_shacl(":S { :p BNODE /x/ }").unwrap_err().to_string();
+    assert!(error.contains("string facets on blank nodes"), "{error}");
+}
+
+#[test]
+fn test_convert_shex_to_shacl_reports_every_group_that_shacl_cannot_represent() {
+    let error = shex_to_shacl(":S { ( :p IRI ; :p LITERAL )* }\n:T { ( :q . ; :r . )+ }\n:U { :p . | :q . }")
+        .unwrap_err()
+        .to_string();
+    for shape in ["S", "T"] {
+        let expected = format!("http://example.org/{shape} has the triple expression");
+        assert!(error.contains(&expected), "{error}");
+    }
+    assert!(!error.contains("http://example.org/U"), "{error}");
+}
+
+#[test]
+fn test_repeated_properties_survive_the_conversion_to_shacl_and_back() {
+    let shapes = shex_to_shacl(":S { :p IRI ; :p LITERAL {1,2} }").unwrap();
+    assert!(shapes.contains("sh:qualifiedValueShape"), "{shapes}");
+    let shex = shacl_to_shex(
+        RudofConfig::default(),
+        ":S a sh:NodeShape ;\n\
+         sh:property [ sh:path :p ; sh:minCount 2 ; sh:maxCount 3 ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:nodeKind sh:Literal ] ) ] ;\n\
+         sh:property [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;\n\
+         sh:property [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:Literal ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 2 ] .",
+    )
+    .unwrap();
+    assert!(shex.contains(":p IRI; :p LITERAL {1,2}"), "{shex}");
 }
 
 #[test]
@@ -342,14 +401,27 @@ fn test_convert_shacl_to_shex_keeps_the_constraints() {
 }
 
 #[test]
+fn test_convert_shacl_to_shex_keeps_the_facets() {
+    // The example of sh:pattern in the SHACL specification has \d, which the ShExC grammar does not have
+    let shapes = ":S a sh:NodeShape ; sh:property [ sh:path :ssn ; sh:datatype xsd:string ; sh:maxCount 1 ;\n\
+        sh:pattern \"^\\\\d{3}-\\\\d{2}-\\\\d{4}$\" ] ; sh:property [ sh:path :age ; sh:minInclusive 18 ] .";
+    let shex = shacl_to_shex(RudofConfig::default(), shapes).unwrap();
+    assert!(shex.contains(r"xsd:string /^\d{3}-\d{2}-\d{4}$/ ?"), "{shex}");
+    assert!(shex.contains("MININCLUSIVE 18 *"), "{shex}");
+    let shacl = shex_to_shacl(&shex).unwrap();
+    assert!(shacl.contains(r#""^\\d{3}-\\d{2}-\\d{4}$""#), "{shacl}");
+    assert!(shacl.contains("sh:minInclusive 18"), "{shacl}");
+}
+
+#[test]
 fn test_convert_shacl_to_shex_reports_unsupported_features() {
     for (constraint, name) in [
-        ("sh:and ( :T )", "sh:and"),
-        ("sh:nodeKind sh:IRI", "sh:nodeKind"),
-        ("sh:property [ sh:path :p ; sh:or ( :T :T ) ]", "sh:or"),
+        ("sh:equals :p", "sh:equals"),
+        ("sh:or ( [ sh:uniqueLang true ] :T )", "sh:uniqueLang"),
+        ("sh:property [ sh:path :p ; sh:equals :q ]", "sh:equals"),
         (
-            "sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:pattern \"x\" ]",
-            "sh:pattern",
+            "sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:uniqueLang true ]",
+            "sh:uniqueLang",
         ),
     ] {
         let shapes = format!(":S a sh:NodeShape ; {constraint} . :T a sh:NodeShape .");

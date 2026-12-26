@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { not: { or: [{ language: fr-BE }, { language: fr-CD }, { language: fr-CH }] } }

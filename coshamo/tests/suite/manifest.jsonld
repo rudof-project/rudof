@@ -19,6 +19,9 @@
     },
     "shacl": {
       "@type": "@id"
+    },
+    "coshamoFromShacl": {
+      "@type": "@id"
     }
   },
   "@graph": [
@@ -260,6 +263,944 @@
           "shex": "1classRef1.shex",
           "coshamo": "1classRef1.yaml",
           "shacl": "1classRef1.ttl"
+        },
+        {
+          "@id": "#1val1IRIREF",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREF",
+          "comment": "A value set with an IRI",
+          "shex": "1val1IRIREF.shex",
+          "coshamo": "1val1IRIREF.yaml",
+          "shacl": "1val1IRIREF.ttl"
+        },
+        {
+          "@id": "#1val1INTEGER",
+          "@type": "ConversionTest",
+          "name": "1val1INTEGER",
+          "comment": "A value set with an integer",
+          "shex": "1val1INTEGER.shex",
+          "coshamo": "1val1INTEGER.yaml",
+          "shacl": "1val1INTEGER.ttl"
+        },
+        {
+          "@id": "#1val1DECIMAL",
+          "@type": "ConversionTest",
+          "name": "1val1DECIMAL",
+          "comment": "A value set with a decimal",
+          "shex": "1val1DECIMAL.shex",
+          "coshamo": "1val1DECIMAL.yaml",
+          "shacl": "1val1DECIMAL.ttl"
+        },
+        {
+          "@id": "#1val1DOUBLE",
+          "@type": "ConversionTest",
+          "name": "1val1DOUBLE",
+          "comment": "A value set with a double",
+          "shex": "1val1DOUBLE.shex",
+          "coshamo": "1val1DOUBLE.yaml",
+          "shacl": "1val1DOUBLE.ttl"
+        },
+        {
+          "@id": "#1val1true",
+          "@type": "ConversionTest",
+          "name": "1val1true",
+          "comment": "A value set with a boolean",
+          "shex": "1val1true.shex",
+          "coshamo": "1val1true.yaml",
+          "shacl": "1val1true.ttl"
+        },
+        {
+          "@id": "#1val1STRING_LITERAL1",
+          "@type": "ConversionTest",
+          "name": "1val1STRING_LITERAL1",
+          "comment": "A value set with a string",
+          "shex": "1val1STRING_LITERAL1.shex",
+          "coshamo": "1val1STRING_LITERAL1.yaml",
+          "shacl": "1val1STRING_LITERAL1.ttl"
+        },
+        {
+          "@id": "#1val1LANGTAG",
+          "@type": "ConversionTest",
+          "name": "1val1LANGTAG",
+          "comment": "A value set with a string in a language",
+          "shex": "1val1LANGTAG.shex",
+          "coshamo": "1val1LANGTAG.yaml",
+          "shacl": "1val1LANGTAG.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFDatatype",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFDatatype",
+          "comment": "A value set with a literal of another datatype",
+          "shex": "1val1IRIREFDatatype.shex",
+          "coshamo": "1val1IRIREFDatatype.yaml",
+          "shacl": "1val1IRIREFDatatype.ttl"
+        },
+        {
+          "@id": "#1val2STRING_LITERAL1",
+          "@type": "ConversionTest",
+          "name": "1val2STRING_LITERAL1",
+          "comment": "A value set with two values, in any order",
+          "shex": "1val2STRING_LITERAL1.shex",
+          "coshamo": "1val2STRING_LITERAL1.yaml",
+          "shacl": "1val2STRING_LITERAL1.ttl"
+        },
+        {
+          "@id": "#1val1STRING_LITERAL1_with_all_controls",
+          "@type": "ConversionTest",
+          "name": "1val1STRING_LITERAL1_with_all_controls",
+          "comment": "A value set with a string that needs escapes",
+          "shex": "1val1STRING_LITERAL1_with_all_controls.shex",
+          "coshamo": "1val1STRING_LITERAL1_with_all_controls.yaml",
+          "shacl": "1val1STRING_LITERAL1_with_all_controls.ttl"
+        },
+        {
+          "@id": "#1dotRefOR3",
+          "@type": "ConversionTest",
+          "name": "1dotRefOR3",
+          "comment": "One of three references",
+          "shex": "1dotRefOR3.shex",
+          "coshamo": "1dotRefOR3.yaml",
+          "shacl": "1dotRefOR3.ttl"
+        },
+        {
+          "@id": "#1NOTIRI",
+          "@type": "ConversionTest",
+          "name": "1NOTIRI",
+          "comment": "A negated node kind",
+          "shex": "1NOTIRI.shex",
+          "coshamo": "1NOTIRI.yaml",
+          "shacl": "1NOTIRI.ttl"
+        },
+        {
+          "@id": "#1NOTNOTIRI",
+          "@type": "ConversionTest",
+          "name": "1NOTNOTIRI",
+          "comment": "A double negation",
+          "shex": "1NOTNOTIRI.shex",
+          "coshamo": "1NOTNOTIRI.yaml",
+          "shacl": "1NOTNOTIRI.ttl"
+        },
+        {
+          "@id": "#1NOTdot",
+          "@type": "ConversionTest",
+          "name": "1NOTdot",
+          "comment": "No value conforms",
+          "shex": "1NOTdot.shex",
+          "coshamo": "1NOTdot.yaml",
+          "shacl": "1NOTdot.ttl"
+        },
+        {
+          "@id": "#1NOT_literalANDvs_",
+          "@type": "ConversionTest",
+          "name": "1NOT_literalANDvs_",
+          "comment": "The negation of a conjunction",
+          "shex": "1NOT_literalANDvs_.shex",
+          "coshamo": "1NOT_literalANDvs_.yaml",
+          "shacl": "1NOT_literalANDvs_.ttl"
+        },
+        {
+          "@id": "#1NOTliteralORvs",
+          "@type": "ConversionTest",
+          "name": "1NOTliteralORvs",
+          "comment": "A disjunction with a negation",
+          "shex": "1NOTliteralORvs.shex",
+          "coshamo": "1NOTliteralORvs.yaml",
+          "shacl": "1NOTliteralORvs.ttl"
+        },
+        {
+          "@id": "#1NOTRefOR1dot",
+          "@type": "ConversionTest",
+          "name": "1NOTRefOR1dot",
+          "comment": "A disjunction with a negated reference and a nested shape",
+          "shex": "1NOTRefOR1dot.shex",
+          "coshamo": "1NOTRefOR1dot.yaml",
+          "shacl": "1NOTRefOR1dot.ttl"
+        },
+        {
+          "@id": "#1dotShapeAND1dot3X",
+          "@type": "ConversionTest",
+          "name": "1dotShapeAND1dot3X",
+          "comment": "A conjunction of open shapes is one shape",
+          "shex": "1dotShapeAND1dot3X.shex",
+          "coshamo": "1dotShapeAND1dot3X.yaml",
+          "shacl": "1dotShapeAND1dot3X.ttl"
+        },
+        {
+          "@id": "#NOT1dotOR2dot",
+          "@type": "ConversionTest",
+          "name": "NOT1dotOR2dot",
+          "comment": "A disjunction of nested shapes",
+          "shex": "NOT1dotOR2dot.shex",
+          "coshamo": "NOT1dotOR2dot.yaml",
+          "shacl": "NOT1dotOR2dot.ttl"
+        },
+        {
+          "@id": "#NOT1dotOR2dotX3",
+          "@type": "ConversionTest",
+          "name": "NOT1dotOR2dotX3",
+          "comment": "A conjunction of disjunctions",
+          "shex": "NOT1dotOR2dotX3.shex",
+          "coshamo": "NOT1dotOR2dotX3.yaml",
+          "shacl": "NOT1dotOR2dotX3.ttl"
+        },
+        {
+          "@id": "#focusvsANDIRI",
+          "@type": "ConversionTest",
+          "name": "focusvsANDIRI",
+          "comment": "Constraints on the focus node",
+          "shex": "focusvsANDIRI.shex",
+          "coshamo": "focusvsANDIRI.yaml",
+          "shacl": "focusvsANDIRI.ttl"
+        },
+        {
+          "@id": "#focusvsORdatatype",
+          "@type": "ConversionTest",
+          "name": "focusvsORdatatype",
+          "comment": "A disjunction of constraints on the focus node",
+          "shex": "focusvsORdatatype.shex",
+          "coshamo": "focusvsORdatatype.yaml",
+          "shacl": "focusvsORdatatype.ttl"
+        },
+        {
+          "@id": "#focusNOTRefOR1dot",
+          "@type": "ConversionTest",
+          "name": "focusNOTRefOR1dot",
+          "comment": "A disjunction of a negated reference and a nested shape",
+          "shex": "focusNOTRefOR1dot.shex",
+          "coshamo": "focusNOTRefOR1dot.yaml",
+          "shacl": "focusNOTRefOR1dot.ttl"
+        },
+        {
+          "@id": "#1list0PlusDot",
+          "@type": "ConversionTest",
+          "name": "1list0PlusDot",
+          "comment": "A recursive disjunction",
+          "shex": "1list0PlusDot.shex",
+          "coshamo": "1list0PlusDot.yaml",
+          "shacl": "1list0PlusDot.ttl"
+        },
+        {
+          "@id": "#1literalPattern",
+          "@type": "ConversionTest",
+          "name": "1literalPattern",
+          "comment": "A pattern",
+          "shex": "1literalPattern.shex",
+          "coshamo": "1literalPattern.yaml",
+          "shacl": "1literalPattern.ttl"
+        },
+        {
+          "@id": "#1literalPatterni",
+          "@type": "ConversionTest",
+          "name": "1literalPatterni",
+          "comment": "A pattern with a flag",
+          "shex": "1literalPatterni.shex",
+          "coshamo": "1literalPatterni.yaml",
+          "shacl": "1literalPatterni.ttl"
+        },
+        {
+          "@id": "#1literalStartPatternEnd",
+          "@type": "ConversionTest",
+          "name": "1literalStartPatternEnd",
+          "comment": "A pattern with anchors",
+          "shex": "1literalStartPatternEnd.shex",
+          "coshamo": "1literalStartPatternEnd.yaml",
+          "shacl": "1literalStartPatternEnd.ttl"
+        },
+        {
+          "@id": "#1literalPattern_with_REGEXP_escapes",
+          "@type": "ConversionTest",
+          "name": "1literalPattern_with_REGEXP_escapes",
+          "comment": "A pattern with escaped characters",
+          "shex": "1literalPattern_with_REGEXP_escapes.shex",
+          "coshamo": "1literalPattern_with_REGEXP_escapes.yaml",
+          "shacl": "1literalPattern_with_REGEXP_escapes.ttl"
+        },
+        {
+          "@id": "#1literalPattern_with_all_meta",
+          "@type": "ConversionTest",
+          "name": "1literalPattern_with_all_meta",
+          "comment": "A pattern with most of the syntax of regular expressions",
+          "shex": "1literalPattern_with_all_meta.shex",
+          "coshamo": "1literalPattern_with_all_meta.yaml",
+          "shacl": "1literalPattern_with_all_meta.ttl"
+        },
+        {
+          "@id": "#1literalLength",
+          "@type": "ConversionTest",
+          "name": "1literalLength",
+          "comment": "An exact length, which SHACL writes as two components",
+          "shex": "1literalLength.shex",
+          "coshamo": "1literalLength.yaml",
+          "shacl": "1literalLength.ttl"
+        },
+        {
+          "@id": "#1literalMinlength",
+          "@type": "ConversionTest",
+          "name": "1literalMinlength",
+          "comment": "A minimum length",
+          "shex": "1literalMinlength.shex",
+          "coshamo": "1literalMinlength.yaml",
+          "shacl": "1literalMinlength.ttl"
+        },
+        {
+          "@id": "#1literalMaxlength",
+          "@type": "ConversionTest",
+          "name": "1literalMaxlength",
+          "comment": "A maximum length",
+          "shex": "1literalMaxlength.shex",
+          "coshamo": "1literalMaxlength.yaml",
+          "shacl": "1literalMaxlength.ttl"
+        },
+        {
+          "@id": "#1iriLength",
+          "@type": "ConversionTest",
+          "name": "1iriLength",
+          "comment": "The length of an IRI",
+          "shex": "1iriLength.shex",
+          "coshamo": "1iriLength.yaml",
+          "shacl": "1iriLength.ttl"
+        },
+        {
+          "@id": "#1iriPattern",
+          "@type": "ConversionTest",
+          "name": "1iriPattern",
+          "comment": "The pattern of an IRI",
+          "shex": "1iriPattern.shex",
+          "coshamo": "1iriPattern.yaml",
+          "shacl": "1iriPattern.ttl"
+        },
+        {
+          "@id": "#1integerMininclusiveINTEGER",
+          "@type": "ConversionTest",
+          "name": "1integerMininclusiveINTEGER",
+          "comment": "A minimum",
+          "shex": "1integerMininclusiveINTEGER.shex",
+          "coshamo": "1integerMininclusiveINTEGER.yaml",
+          "shacl": "1integerMininclusiveINTEGER.ttl"
+        },
+        {
+          "@id": "#1integerMinexclusiveINTEGER",
+          "@type": "ConversionTest",
+          "name": "1integerMinexclusiveINTEGER",
+          "comment": "An exclusive minimum",
+          "shex": "1integerMinexclusiveINTEGER.shex",
+          "coshamo": "1integerMinexclusiveINTEGER.yaml",
+          "shacl": "1integerMinexclusiveINTEGER.ttl"
+        },
+        {
+          "@id": "#1decimalMaxexclusiveDECIMAL",
+          "@type": "ConversionTest",
+          "name": "1decimalMaxexclusiveDECIMAL",
+          "comment": "An exclusive maximum that is a decimal",
+          "shex": "1decimalMaxexclusiveDECIMAL.shex",
+          "coshamo": "1decimalMaxexclusiveDECIMAL.yaml",
+          "shacl": "1decimalMaxexclusiveDECIMAL.ttl"
+        },
+        {
+          "@id": "#1doubleMininclusiveDOUBLE",
+          "@type": "ConversionTest",
+          "name": "1doubleMininclusiveDOUBLE",
+          "comment": "A minimum that is a double",
+          "shex": "1doubleMininclusiveDOUBLE.shex",
+          "coshamo": "1doubleMininclusiveDOUBLE.yaml",
+          "shacl": "1doubleMininclusiveDOUBLE.ttl"
+        },
+        {
+          "@id": "#1floatMaxinclusiveINTEGER",
+          "@type": "ConversionTest",
+          "name": "1floatMaxinclusiveINTEGER",
+          "comment": "A maximum with another datatype",
+          "shex": "1floatMaxinclusiveINTEGER.shex",
+          "coshamo": "1floatMaxinclusiveINTEGER.yaml",
+          "shacl": "1floatMaxinclusiveINTEGER.ttl"
+        },
+        {
+          "@id": "#1literalMininclusiveINTEGER",
+          "@type": "ConversionTest",
+          "name": "1literalMininclusiveINTEGER",
+          "comment": "A minimum for literals of any datatype",
+          "shex": "1literalMininclusiveINTEGER.shex",
+          "coshamo": "1literalMininclusiveINTEGER.yaml",
+          "shacl": "1literalMininclusiveINTEGER.ttl"
+        },
+        {
+          "@id": "#1val1vExprAND3",
+          "@type": "ConversionTest",
+          "name": "1val1vExprAND3",
+          "comment": "A conjunction of facets",
+          "shex": "1val1vExprAND3.shex",
+          "coshamo": "1val1vExprAND3.yaml",
+          "shacl": "1val1vExprAND3.ttl"
+        },
+        {
+          "@id": "#1val1vExprOR3",
+          "@type": "ConversionTest",
+          "name": "1val1vExprOR3",
+          "comment": "A disjunction of patterns",
+          "shex": "1val1vExprOR3.shex",
+          "coshamo": "1val1vExprOR3.yaml",
+          "shacl": "1val1vExprOR3.ttl"
+        },
+        {
+          "@id": "#1iriRefLength1",
+          "@type": "ConversionTest",
+          "name": "1iriRefLength1",
+          "comment": "The length of an IRI that conforms to a shape",
+          "shex": "1iriRefLength1.shex",
+          "coshamo": "1iriRefLength1.yaml",
+          "shacl": "1iriRefLength1.ttl"
+        },
+        {
+          "@id": "#1focusLength-dot",
+          "@type": "ConversionTest",
+          "name": "1focusLength-dot",
+          "comment": "The length of the focus node",
+          "shex": "1focusLength-dot.shex",
+          "coshamo": "1focusLength-dot.yaml",
+          "shacl": "1focusLength-dot.ttl"
+        },
+        {
+          "@id": "#1focusPattern-dot",
+          "@type": "ConversionTest",
+          "name": "1focusPattern-dot",
+          "comment": "The pattern of the focus node",
+          "shex": "1focusPattern-dot.shex",
+          "coshamo": "1focusPattern-dot.yaml",
+          "shacl": "1focusPattern-dot.ttl"
+        },
+        {
+          "@id": "#1dotOne2dot",
+          "@type": "ConversionTest",
+          "name": "1dotOne2dot",
+          "comment": "A choice between a property and two properties",
+          "shex": "1dotOne2dot.shex",
+          "coshamo": "1dotOne2dot.yaml",
+          "shacl": "1dotOne2dot.ttl",
+          "coshamoFromShacl": "1dotOne2dot.shacl.yaml"
+        },
+        {
+          "@id": "#open1dotOneopen2dotcloseclose",
+          "@type": "ConversionTest",
+          "name": "open1dotOneopen2dotcloseclose",
+          "comment": "The same choice, with parentheses",
+          "shex": "open1dotOneopen2dotcloseclose.shex",
+          "coshamo": "open1dotOneopen2dotcloseclose.yaml",
+          "shacl": "open1dotOneopen2dotcloseclose.ttl",
+          "coshamoFromShacl": "open1dotOneopen2dotcloseclose.shacl.yaml"
+        },
+        {
+          "@id": "#openopen1dotOne1dotclose1dotclose",
+          "@type": "ConversionTest",
+          "name": "openopen1dotOne1dotclose1dotclose",
+          "comment": "A property and a choice between two properties",
+          "shex": "openopen1dotOne1dotclose1dotclose.shex",
+          "coshamo": "openopen1dotOne1dotclose1dotclose.yaml",
+          "shacl": "openopen1dotOne1dotclose1dotclose.ttl",
+          "coshamoFromShacl": "openopen1dotOne1dotclose1dotclose.shacl.yaml"
+        },
+        {
+          "@id": "#open3Onedotclosecard2",
+          "@type": "ConversionTest",
+          "name": "open3Onedotclosecard2",
+          "comment": "A choice that is made twice",
+          "shex": "open3Onedotclosecard2.shex",
+          "coshamo": "open3Onedotclosecard2.yaml",
+          "shacl": "open3Onedotclosecard2.ttl",
+          "coshamoFromShacl": "open3Onedotclosecard2.shacl.yaml"
+        },
+        {
+          "@id": "#open3Eachdotclosecard23",
+          "@type": "ConversionTest",
+          "name": "open3Eachdotclosecard23",
+          "comment": "A group that is repeated two or three times",
+          "shex": "open3Eachdotclosecard23.shex",
+          "coshamo": "open3Eachdotclosecard23.yaml",
+          "shacl": "open3Eachdotclosecard23.ttl",
+          "coshamoFromShacl": "open3Eachdotclosecard23.shacl.yaml"
+        },
+        {
+          "@id": "#open2Eachdotclosecard25c1dot",
+          "@type": "ConversionTest",
+          "name": "open2Eachdotclosecard25c1dot",
+          "comment": "A group that is repeated from two to five times, and a property",
+          "shex": "open2Eachdotclosecard25c1dot.shex",
+          "coshamo": "open2Eachdotclosecard25c1dot.yaml",
+          "shacl": "open2Eachdotclosecard25c1dot.ttl",
+          "coshamoFromShacl": "open2Eachdotclosecard25c1dot.shacl.yaml"
+        },
+        {
+          "@id": "#repeatedProperty",
+          "@type": "ConversionTest",
+          "name": "repeatedProperty",
+          "comment": "Two triple constraints on the same predicate need different triples",
+          "shex": "repeatedProperty.shex",
+          "coshamo": "repeatedProperty.yaml",
+          "shacl": "repeatedProperty.ttl"
+        },
+        {
+          "@id": "#conjunctiveProperty",
+          "@type": "ConversionTest",
+          "name": "conjunctiveProperty",
+          "comment": "AND needs triples that satisfy both constraints",
+          "shex": "conjunctiveProperty.shex",
+          "coshamo": "conjunctiveProperty.yaml",
+          "shacl": "conjunctiveProperty.ttl"
+        },
+        {
+          "@id": "#repeatedPropertyCard",
+          "@type": "ConversionTest",
+          "name": "repeatedPropertyCard",
+          "comment": "Repeated predicates with cardinalities in a closed shape",
+          "shex": "repeatedPropertyCard.shex",
+          "coshamo": "repeatedPropertyCard.yaml",
+          "shacl": "repeatedPropertyCard.ttl"
+        },
+        {
+          "@id": "#repeatedPropertyOverlap",
+          "@type": "ConversionTest",
+          "name": "repeatedPropertyOverlap",
+          "comment": "A triple that satisfies both constraints is only used for one of them",
+          "shex": "repeatedPropertyOverlap.shex",
+          "coshamo": "repeatedPropertyOverlap.yaml",
+          "shacl": "repeatedPropertyOverlap.ttl",
+          "coshamoFromShacl": "repeatedPropertyOverlap.shacl.yaml"
+        },
+        {
+          "@id": "#repeatedPropertyAND",
+          "@type": "ConversionTest",
+          "name": "repeatedPropertyAND",
+          "comment": "An additive group and a conjunctive constraint on the same predicate",
+          "shex": "repeatedPropertyAND.shex",
+          "coshamo": "repeatedPropertyAND.yaml",
+          "shacl": "repeatedPropertyAND.ttl",
+          "coshamoFromShacl": "repeatedPropertyAND.shacl.yaml"
+        },
+        {
+          "@id": "#qualifiedMinCount",
+          "@type": "ConversionTest",
+          "name": "qualifiedMinCount",
+          "comment": "Some values satisfy a constraint, and the other values can satisfy it too",
+          "shex": "qualifiedMinCount.shex",
+          "coshamo": "qualifiedMinCount.yaml",
+          "shacl": "qualifiedMinCount.ttl"
+        },
+        {
+          "@id": "#qualifiedCount",
+          "@type": "ConversionTest",
+          "name": "qualifiedCount",
+          "comment": "Some values satisfy a constraint, and the others do not",
+          "shex": "qualifiedCount.shex",
+          "coshamo": "qualifiedCount.yaml",
+          "shacl": "qualifiedCount.ttl"
+        },
+        {
+          "@id": "#repeatedChoice",
+          "@type": "ConversionTest",
+          "name": "repeatedChoice",
+          "comment": "A choice with any cardinality is the same as its options with any cardinality",
+          "shex": "repeatedChoice.shex",
+          "coshamo": "repeatedChoice.yaml",
+          "shacl": "repeatedChoice.ttl"
+        },
+        {
+          "@id": "#repeatedGroup",
+          "@type": "ConversionTest",
+          "name": "repeatedGroup",
+          "comment": "A group with any cardinality needs as many integers as strings",
+          "shex": "repeatedGroup.shex",
+          "coshamo": "repeatedGroup.yaml",
+          "obstacle": "depend on each other"
+        },
+        {
+          "@id": "#repeatedGroupPairs",
+          "@type": "ConversionTest",
+          "name": "repeatedGroupPairs",
+          "comment": "A group that needs an even number of values",
+          "shex": "repeatedGroupPairs.shex",
+          "coshamo": "repeatedGroupPairs.yaml",
+          "obstacle": "multiple of another number"
+        },
+        {
+          "@id": "#1dotExtra1",
+          "@type": "ConversionTest",
+          "name": "1dotExtra1",
+          "comment": "EXTRA has no effect if the constraint accepts any value",
+          "shex": "1dotExtra1.shex",
+          "coshamo": "1dotExtra1.yaml",
+          "shacl": "1dotExtra1.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFClosedExtra1",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFClosedExtra1",
+          "comment": "EXTRA in a closed shape",
+          "shex": "1val1IRIREFClosedExtra1.shex",
+          "coshamo": "1val1IRIREFClosedExtra1.yaml",
+          "shacl": "1val1IRIREFClosedExtra1.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFExtra1Closed",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFExtra1Closed",
+          "comment": "EXTRA in a closed shape",
+          "shex": "1val1IRIREFExtra1Closed.shex",
+          "coshamo": "1val1IRIREFExtra1Closed.yaml",
+          "shacl": "1val1IRIREFExtra1Closed.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFExtra1",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFExtra1",
+          "comment": "EXTRA accepts the other values of a property",
+          "shex": "1val1IRIREFExtra1.shex",
+          "coshamo": "1val1IRIREFExtra1.yaml",
+          "shacl": "1val1IRIREFExtra1.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFExtra1p2",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFExtra1p2",
+          "comment": "EXTRA has no effect on a predicate that the open shape does not use",
+          "shex": "1val1IRIREFExtra1p2.shex",
+          "coshamo": "1val1IRIREFExtra1p2.yaml",
+          "shacl": "1val1IRIREFExtra1p2.ttl"
+        },
+        {
+          "@id": "#1val2IRIREFExtra1",
+          "@type": "ConversionTest",
+          "name": "1val2IRIREFExtra1",
+          "comment": "EXTRA with a value set",
+          "shex": "1val2IRIREFExtra1.shex",
+          "coshamo": "1val2IRIREFExtra1.yaml",
+          "shacl": "1val2IRIREFExtra1.ttl"
+        },
+        {
+          "@id": "#1val2IRIREFPlusExtra1",
+          "@type": "ConversionTest",
+          "name": "1val2IRIREFPlusExtra1",
+          "comment": "EXTRA with a constraint without a maximum accepts any other value",
+          "shex": "1val2IRIREFPlusExtra1.shex",
+          "coshamo": "1val2IRIREFPlusExtra1.yaml",
+          "shacl": "1val2IRIREFPlusExtra1.ttl"
+        },
+        {
+          "@id": "#3Eachdot3Extra",
+          "@type": "ConversionTest",
+          "name": "3Eachdot3Extra",
+          "comment": "EXTRA on several predicates",
+          "shex": "3Eachdot3Extra.shex",
+          "coshamo": "3Eachdot3Extra.yaml",
+          "shacl": "3Eachdot3Extra.ttl"
+        },
+        {
+          "@id": "#3EachdotExtra3",
+          "@type": "ConversionTest",
+          "name": "3EachdotExtra3",
+          "comment": "EXTRA on several predicates",
+          "shex": "3EachdotExtra3.shex",
+          "coshamo": "3EachdotExtra3.yaml",
+          "shacl": "3EachdotExtra3.ttl"
+        },
+        {
+          "@id": "#3EachdotExtra3NLex",
+          "@type": "ConversionTest",
+          "name": "3EachdotExtra3NLex",
+          "comment": "EXTRA on several predicates",
+          "shex": "3EachdotExtra3NLex.shex",
+          "coshamo": "3EachdotExtra3NLex.yaml",
+          "shacl": "3EachdotExtra3NLex.ttl"
+        },
+        {
+          "@id": "#1val1IRIREFExtra1One",
+          "@type": "ConversionTest",
+          "name": "1val1IRIREFExtra1One",
+          "comment": "EXTRA applies to the shape, not to one alternative of a choice",
+          "shex": "1val1IRIREFExtra1One.shex",
+          "coshamo": "1val1IRIREFExtra1One.yaml",
+          "shacl": "1val1IRIREFExtra1One.ttl",
+          "coshamoFromShacl": "1val1IRIREFExtra1One.shacl.yaml"
+        },
+        {
+          "@id": "#repeatedPropertyExtra",
+          "@type": "ConversionTest",
+          "name": "repeatedPropertyExtra",
+          "comment": "EXTRA accepts the values that satisfy none of the constraints",
+          "shex": "repeatedPropertyExtra.shex",
+          "coshamo": "repeatedPropertyExtra.yaml",
+          "shacl": "repeatedPropertyExtra.ttl",
+          "coshamoFromShacl": "repeatedPropertyExtra.shacl.yaml"
+        },
+        {
+          "@id": "#1inversedot",
+          "@type": "ConversionTest",
+          "name": "1inversedot",
+          "comment": "An inverse triple constraint",
+          "shex": "1inversedot.shex",
+          "coshamo": "1inversedot.yaml",
+          "shacl": "1inversedot.ttl"
+        },
+        {
+          "@id": "#inverseAndDirect",
+          "@type": "ConversionTest",
+          "name": "inverseAndDirect",
+          "comment": "A predicate and its inverse are different paths, and CLOSED only applies to the outgoing triples",
+          "shex": "inverseAndDirect.shex",
+          "coshamo": "inverseAndDirect.yaml",
+          "shacl": "inverseAndDirect.ttl"
+        },
+        {
+          "@id": "#repeatedInverse",
+          "@type": "ConversionTest",
+          "name": "repeatedInverse",
+          "comment": "Two inverse triple constraints on the same predicate need different triples",
+          "shex": "repeatedInverse.shex",
+          "coshamo": "repeatedInverse.yaml",
+          "shacl": "repeatedInverse.ttl"
+        },
+        {
+          "@id": "#inverseOne",
+          "@type": "ConversionTest",
+          "name": "inverseOne",
+          "comment": "A choice between an incoming and an outgoing triple",
+          "shex": "inverseOne.shex",
+          "coshamo": "inverseOne.yaml",
+          "shacl": "inverseOne.ttl",
+          "coshamoFromShacl": "inverseOne.shacl.yaml"
+        },
+        {
+          "@id": "#inverseExtra",
+          "@type": "ConversionTest",
+          "name": "inverseExtra",
+          "comment": "EXTRA only applies to the outgoing triples",
+          "shex": "inverseExtra.shex",
+          "coshamo": "inverseExtra.yaml",
+          "shacl": "inverseExtra.ttl"
+        },
+        {
+          "@id": "#repeatedInverseGroup",
+          "@type": "ConversionTest",
+          "name": "repeatedInverseGroup",
+          "comment": "A group with as many incoming as outgoing triples",
+          "shex": "repeatedInverseGroup.shex",
+          "coshamo": "repeatedInverseGroup.yaml",
+          "obstacle": "depend on each other"
+        },
+        {
+          "@id": "#1val1iriStem",
+          "@type": "ConversionTest",
+          "name": "1val1iriStem",
+          "comment": "The IRIs that start with a text",
+          "shex": "1val1iriStem.shex",
+          "coshamo": "1val1iriStem.yaml",
+          "shacl": "1val1iriStem.ttl"
+        },
+        {
+          "@id": "#1val1literalStem",
+          "@type": "ConversionTest",
+          "name": "1val1literalStem",
+          "comment": "The literals that start with a text",
+          "shex": "1val1literalStem.shex",
+          "coshamo": "1val1literalStem.yaml",
+          "shacl": "1val1literalStem.ttl"
+        },
+        {
+          "@id": "#1val1languageStem",
+          "@type": "ConversionTest",
+          "name": "1val1languageStem",
+          "comment": "A language and its variants",
+          "shex": "1val1languageStem.shex",
+          "coshamo": "1val1languageStem.yaml",
+          "shacl": "1val1languageStem.ttl"
+        },
+        {
+          "@id": "#1val1emptylanguageStem",
+          "@type": "ConversionTest",
+          "name": "1val1emptylanguageStem",
+          "comment": "Any language is the datatype rdf:langString",
+          "shex": "1val1emptylanguageStem.shex",
+          "coshamo": "1val1emptylanguageStem.yaml",
+          "shacl": "1val1emptylanguageStem.ttl"
+        },
+        {
+          "@id": "#1val1language",
+          "@type": "ConversionTest",
+          "name": "1val1language",
+          "comment": "An exact language: sh:languageIn also accepts its variants",
+          "shex": "1val1language.shex",
+          "coshamo": "1val1language.yaml",
+          "obstacle": "@fr"
+        },
+        {
+          "@id": "#1val1iriStemMinusiri3",
+          "@type": "ConversionTest",
+          "name": "1val1iriStemMinusiri3",
+          "comment": "A stem without some IRIs",
+          "shex": "1val1iriStemMinusiri3.shex",
+          "coshamo": "1val1iriStemMinusiri3.yaml",
+          "shacl": "1val1iriStemMinusiri3.ttl"
+        },
+        {
+          "@id": "#1val1iriStemMinusiriStem3",
+          "@type": "ConversionTest",
+          "name": "1val1iriStemMinusiriStem3",
+          "comment": "A stem without other stems",
+          "shex": "1val1iriStemMinusiriStem3.shex",
+          "coshamo": "1val1iriStemMinusiriStem3.yaml",
+          "shacl": "1val1iriStemMinusiriStem3.ttl"
+        },
+        {
+          "@id": "#1val1literalStemMinusliteral3",
+          "@type": "ConversionTest",
+          "name": "1val1literalStemMinusliteral3",
+          "comment": "The excluded literals can have any datatype",
+          "shex": "1val1literalStemMinusliteral3.shex",
+          "coshamo": "1val1literalStemMinusliteral3.yaml",
+          "shacl": "1val1literalStemMinusliteral3.ttl"
+        },
+        {
+          "@id": "#1val1literalStemMinusliteralStem3",
+          "@type": "ConversionTest",
+          "name": "1val1literalStemMinusliteralStem3",
+          "comment": "A literal stem without other stems",
+          "shex": "1val1literalStemMinusliteralStem3.shex",
+          "coshamo": "1val1literalStemMinusliteralStem3.yaml",
+          "shacl": "1val1literalStemMinusliteralStem3.ttl"
+        },
+        {
+          "@id": "#1val1languageStemMinuslanguageStem3",
+          "@type": "ConversionTest",
+          "name": "1val1languageStemMinuslanguageStem3",
+          "comment": "A language without some of its variants",
+          "shex": "1val1languageStemMinuslanguageStem3.shex",
+          "coshamo": "1val1languageStemMinuslanguageStem3.yaml",
+          "shacl": "1val1languageStemMinuslanguageStem3.ttl"
+        },
+        {
+          "@id": "#1val1languageStemMinuslanguage3",
+          "@type": "ConversionTest",
+          "name": "1val1languageStemMinuslanguage3",
+          "comment": "SHACL cannot exclude one exact language",
+          "shex": "1val1languageStemMinuslanguage3.shex",
+          "coshamo": "1val1languageStemMinuslanguage3.yaml",
+          "obstacle": "@fr-BE"
+        },
+        {
+          "@id": "#1val1dotMinusiri3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinusiri3",
+          "comment": "Any value except some IRIs",
+          "shex": "1val1dotMinusiri3.shex",
+          "coshamo": "1val1dotMinusiri3.yaml",
+          "shacl": "1val1dotMinusiri3.ttl"
+        },
+        {
+          "@id": "#1val1dotMinusiriStem3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinusiriStem3",
+          "comment": "Any value except some IRI stems",
+          "shex": "1val1dotMinusiriStem3.shex",
+          "coshamo": "1val1dotMinusiriStem3.yaml",
+          "shacl": "1val1dotMinusiriStem3.ttl"
+        },
+        {
+          "@id": "#1val1dotMinusliteral3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinusliteral3",
+          "comment": "Any value except the literals with some texts",
+          "shex": "1val1dotMinusliteral3.shex",
+          "coshamo": "1val1dotMinusliteral3.yaml",
+          "shacl": "1val1dotMinusliteral3.ttl"
+        },
+        {
+          "@id": "#1val1dotMinusliteralStem3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinusliteralStem3",
+          "comment": "Any value except some literal stems",
+          "shex": "1val1dotMinusliteralStem3.shex",
+          "coshamo": "1val1dotMinusliteralStem3.yaml",
+          "shacl": "1val1dotMinusliteralStem3.ttl"
+        },
+        {
+          "@id": "#mixedValueSet",
+          "@type": "ConversionTest",
+          "name": "mixedValueSet",
+          "comment": "A value set with values and stems",
+          "shex": "mixedValueSet.shex",
+          "coshamo": "mixedValueSet.yaml",
+          "shacl": "mixedValueSet.ttl"
+        },
+        {
+          "@id": "#languageStems",
+          "@type": "ConversionTest",
+          "name": "languageStems",
+          "comment": "Several languages",
+          "shex": "languageStems.shex",
+          "coshamo": "languageStems.yaml",
+          "shacl": "languageStems.ttl"
+        },
+        {
+          "@id": "#repeatedStems",
+          "@type": "ConversionTest",
+          "name": "repeatedStems",
+          "comment": "Two constraints with different stems need different values",
+          "shex": "repeatedStems.shex",
+          "coshamo": "repeatedStems.yaml",
+          "shacl": "repeatedStems.ttl"
+        },
+        {
+          "@id": "#hasValues",
+          "@type": "ConversionTest",
+          "name": "hasValues",
+          "comment": "Two required values",
+          "shex": "hasValues.shex",
+          "coshamo": "hasValues.yaml",
+          "shacl": "hasValues.ttl"
+        },
+        {
+          "@id": "#repeatedPropertyValue",
+          "@type": "ConversionTest",
+          "name": "repeatedPropertyValue",
+          "comment": "A required value and other values",
+          "shex": "repeatedPropertyValue.shex",
+          "coshamo": "repeatedPropertyValue.yaml",
+          "shacl": "repeatedPropertyValue.ttl"
+        },
+        {
+          "@id": "#1val1dotMinuslanguage3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinuslanguage3",
+          "comment": "SHACL cannot exclude one exact language",
+          "shex": "1val1dotMinuslanguage3.shex",
+          "coshamo": "1val1dotMinuslanguage3.yaml",
+          "obstacle": "@fr-BE"
+        },
+        {
+          "@id": "#1val1dotMinuslanguageStem3",
+          "@type": "ConversionTest",
+          "name": "1val1dotMinuslanguageStem3",
+          "comment": "Any value except some languages. It does not need a language",
+          "shex": "1val1dotMinuslanguageStem3.shex",
+          "coshamo": "1val1dotMinuslanguageStem3.yaml",
+          "shacl": "1val1dotMinuslanguageStem3.ttl"
+        },
+        {
+          "@id": "#1val1emptylanguageStemMinuslanguage3",
+          "@type": "ConversionTest",
+          "name": "1val1emptylanguageStemMinuslanguage3",
+          "comment": "SHACL cannot exclude one exact language",
+          "shex": "1val1emptylanguageStemMinuslanguage3.shex",
+          "coshamo": "1val1emptylanguageStemMinuslanguage3.yaml",
+          "obstacle": "@fr-BE"
+        },
+        {
+          "@id": "#1val1emptylanguageStemMinuslanguageStem3",
+          "@type": "ConversionTest",
+          "name": "1val1emptylanguageStemMinuslanguageStem3",
+          "comment": "Any language except some of them",
+          "shex": "1val1emptylanguageStemMinuslanguageStem3.shex",
+          "coshamo": "1val1emptylanguageStemMinuslanguageStem3.yaml",
+          "shacl": "1val1emptylanguageStemMinuslanguageStem3.ttl"
         }
       ]
     }

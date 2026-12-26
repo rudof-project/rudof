@@ -1,0 +1,19 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:ann :code "ab-1" ; :pin "0123" ; :nick "an" , "annie" ; :age 18 ; :salary 9000 ; :page <https://e.org/> .
+:bob :code "AB-22"@en ; :age 66 ; :salary 1000.6 .
+:cat :code "ab-3" ; :age 40 ; :salary "2.5E3"^^xsd:float .
+:n1 :code "ab-4" ; :age 40 .
+:badCode :code "abc-4" ; :age 40 .
+:iriCode :code <http://example.org/ab-1> ; :age 40 .
+:badPin :code "ab-5" ; :pin "012" ; :age 40 .
+:letterPin :code "ab-5" ; :pin "012a" ; :age 40 .
+:shortNick :code "ab-6" ; :nick "ok" , "x" ; :age 40 .
+:longNick :code "ab-6" ; :nick "toolong" ; :age 40 .
+:young :code "ab-7" ; :age 17 .
+:old :code "ab-7" ; :age 67 .
+:lowSalary :code "ab-8" ; :age 40 ; :salary 1000.5 .
+:highSalary :code "ab-8" ; :age 40 ; :salary "9000.5"^^xsd:double .
+:textSalary :code "ab-8" ; :age 40 ; :salary "2000" .
+:httpPage :code "ab-9" ; :age 40 ; :page <http://e.org/> .

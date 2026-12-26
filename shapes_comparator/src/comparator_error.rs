@@ -22,6 +22,11 @@ pub enum ComparatorError {
         error: String,
     },
 
+    #[error(
+        "Cannot compare the shape {label}: it has properties in a logical operator or in another shape: {constraint}"
+    )]
+    HiddenProperties { label: String, constraint: String },
+
     #[error(transparent)]
     CoShaMo(#[from] CoShaMoError),
 }

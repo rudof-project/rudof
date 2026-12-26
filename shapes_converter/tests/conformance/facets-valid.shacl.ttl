@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Shape a sh:NodeShape ;
+  sh:targetNode :ann , :bob , :cat ;
+  sh:nodeKind sh:IRI ;
+  sh:pattern "^http://example.org/[a-zA-Z]+$" ;
+  sh:property [ sh:path :code ; sh:pattern "^\\w{2}-\\d+$" ; sh:nodeKind sh:Literal ; sh:minCount 1 ] ;
+  sh:property [ sh:path :code ; sh:pattern "^AB-" ; sh:flags "i" ] ;
+  sh:property [ sh:path :pin ; sh:minLength 4 ; sh:maxLength 4 ; sh:pattern "^\\d*$" ] ;
+  sh:property [ sh:path :nick ; sh:minLength 2 ; sh:maxLength 5 ] ;
+  sh:property [ sh:path :age ; sh:minInclusive 18 ; sh:maxExclusive 67 ] ;
+  sh:property [ sh:path :salary ; sh:minExclusive 1000.5 ; sh:maxInclusive 9E3 ] ;
+  sh:property [ sh:path :page ; sh:pattern "/$" ; sh:not [ sh:pattern "http:/" ; sh:flags "q" ] ] .

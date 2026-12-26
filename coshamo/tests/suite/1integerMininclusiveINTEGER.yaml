@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { datatype: xsd:integer, minInclusive: 5 }

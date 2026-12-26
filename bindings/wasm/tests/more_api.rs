@@ -525,7 +525,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
             .convert_schemas(
                 r#"prefix : <http://example.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
-:S a sh:NodeShape ; sh:property [ sh:path :code ; sh:pattern "^[A-Z]+$" ] ."#,
+:S a sh:NodeShape ; sh:property [ sh:path :code ; sh:equals :other ] ."#,
                 "shacl",
                 "shex",
                 "turtle",
@@ -536,7 +536,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 None,
             )
             .unwrap_err();
-        assert!(err.to_string().contains("sh:pattern"), "{err}");
+        assert!(err.to_string().contains("sh:equals"), "{err}");
 
         // SPARQL queries declare the base with BASE
         let sparql = rudof

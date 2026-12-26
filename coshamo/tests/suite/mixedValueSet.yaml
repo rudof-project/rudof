@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { or: [{ values: [ex:a, 1] }, { iriStem: ex:v }, { languageStem: en }, { languageStem: fr }] }

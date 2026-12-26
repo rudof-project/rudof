@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://a.example/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { not: { values: [1] }, card: 2 }
+    expressions:
+      - { eachOf: [{ ex:p1: { datatype: xsd:integer } }, { ex:p1: { not: { datatype: xsd:integer }, card: 0..* } }] }
+      - { eachOf: [{ ex:p1: { datatype: xsd:string } }, { ex:p1: { not: { datatype: xsd:string }, card: 0..* } }] }

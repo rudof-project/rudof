@@ -139,6 +139,16 @@ impl TripleExpr {
         }
     }
 
+    /// True if the expression has an explicit cardinality.
+    pub(crate) fn has_cardinality(&self) -> bool {
+        match self {
+            TripleExpr::EachOf { min, max, .. }
+            | TripleExpr::OneOf { min, max, .. }
+            | TripleExpr::TripleConstraint { min, max, .. } => min.is_some() || max.is_some(),
+            TripleExpr::Ref(_) => false,
+        }
+    }
+
     #[must_use]
     pub fn with_id(mut self, id: Option<TripleExprLabel>) -> Self {
         self = match self {

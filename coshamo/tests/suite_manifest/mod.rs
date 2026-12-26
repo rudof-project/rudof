@@ -20,7 +20,13 @@ pub struct Entry {
     pub name: String,
     pub shex: PathBuf,
     pub coshamo: PathBuf,
-    pub shacl: PathBuf,
+    /// `None` if SHACL cannot represent the schema.
+    pub shacl: Option<PathBuf>,
+    /// The model of the SHACL file, if it is not the same as `coshamo`. Both have the same meaning.
+    #[serde(rename = "coshamoFromShacl")]
+    pub coshamo_from_shacl: Option<PathBuf>,
+    /// A part of the reason why SHACL cannot represent the schema.
+    pub obstacle: Option<String>,
 }
 
 /// The tests, with their files resolved against the folder of the manifest.
@@ -30,7 +36,14 @@ pub fn read_entries() -> Vec<Entry> {
         serde_json::from_str(&read_file(&folder.join("manifest.jsonld"))).expect("manifest.jsonld should be valid");
     let mut entries: Vec<Entry> = document.graph.into_iter().flat_map(|m| m.entries).collect();
     for entry in &mut entries {
-        for file in [&mut entry.shex, &mut entry.coshamo, &mut entry.shacl] {
+        assert!(
+            entry.shacl.is_some() != entry.obstacle.is_some(),
+            "{} should have shacl or obstacle",
+            entry.name
+        );
+        let optional = [&mut entry.shacl, &mut entry.coshamo_from_shacl];
+        let files = [&mut entry.shex, &mut entry.coshamo];
+        for file in files.into_iter().chain(optional.into_iter().flatten()) {
             *file = folder.join(&file);
         }
     }

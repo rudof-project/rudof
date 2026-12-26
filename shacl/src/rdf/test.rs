@@ -1,7 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::ast::{ASTComponent, ASTNodeExpr, ASTNodeShape, ASTShape};
-    use crate::rdf::ShaclParser;
+    use crate::ir::{IRComponent, IRSchema, IRShape};
+    use crate::rdf::{ShaclParser, ShaclWriter};
     use crate::types::Target;
     use rudof_iri::iri;
     use rudof_rdf::rdf_core::term::Object;
@@ -335,5 +336,168 @@ mod tests {
             "{PATH_PREFIXES}_:l rdf:first :v ; rdf:rest ({members} ) .\n{shapes}"
         ))
         .unwrap();
+    }
+
+    #[test]
+    fn sh_in_is_written_as_a_list() {
+        let values = "\"b\"@en 1 :a \"1\"^^:d true 01";
+        let schema = compile(&format!("{PATH_PREFIXES}:S sh:targetNode :a ; sh:in ( {values} ) ."));
+        let expected = in_values(&schema);
+        assert_eq!(expected.len(), 6);
+
+        let turtle = write(&schema);
+        assert_eq!(in_values(&compile(&turtle)), expected, "{turtle}");
+    }
+
+    #[test]
+    fn sh_language_in_is_written_as_a_list() {
+        let turtle = write(&compile(&format!(
+            "{PATH_PREFIXES}:S sh:targetNode :a ; sh:languageIn ( \"en\" \"fr-BE\" \"*\" \"not a tag\" ) ."
+        )));
+        let schema = compile(&turtle);
+        match schema
+            .get_shape(&Object::iri(iri!("http://example.org/S")))
+            .unwrap()
+            .components()
+            .as_slice()
+        {
+            [IRComponent::LanguageIn(component)] => {
+                let langs: Vec<_> = component.langs().iter().map(ToString::to_string).collect();
+                assert_eq!(langs, ["en", "fr-BE", "*", "not a tag"], "{turtle}");
+            },
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn sh_ignored_properties_is_written_as_a_list() {
+        for (properties, expected) in [(":q :p", vec!["p", "q"]), ("", vec![])] {
+            let turtle = write(&compile(&format!(
+                "{PATH_PREFIXES}:S sh:targetNode :a ; sh:closed true ; sh:ignoredProperties ( {properties} ) ."
+            )));
+            let schema = compile(&turtle);
+            match schema
+                .get_shape(&Object::iri(iri!("http://example.org/S")))
+                .unwrap()
+                .components()
+                .as_slice()
+            {
+                [IRComponent::Closed(closed)] => {
+                    let mut ignored: Vec<_> = closed.ignored_properties().iter().map(ToString::to_string).collect();
+                    ignored.sort();
+                    let expected: Vec<_> = expected.iter().map(|p| format!("http://example.org/{p}")).collect();
+                    assert_eq!(ignored, expected, "{turtle}");
+                },
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn sh_group_is_read_and_written() {
+        let turtle = write(&compile(&format!(
+            "{PATH_PREFIXES}:S a sh:PropertyShape ; sh:path :p ; sh:group :g ; sh:order 1 ; sh:minCount 1 ."
+        )));
+        let schema = compile(&turtle);
+        match schema.get_shape(&Object::iri(iri!("http://example.org/S"))).unwrap() {
+            IRShape::PropertyShape(shape) => {
+                assert_eq!(
+                    shape.group(),
+                    Some(&Object::iri(iri!("http://example.org/g"))),
+                    "{turtle}"
+                );
+                assert!(shape.order().is_some(), "{turtle}");
+                assert_eq!(shape.components().len(), 1, "{turtle}");
+            },
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn literals_are_written_with_their_datatype() {
+        let turtle = write(&compile(&format!(
+            "{PATH_PREFIXES}:S sh:targetNode :a ; sh:minInclusive 1.5 ; sh:maxExclusive \"2020\"^^:year ; sh:hasValue \"b\"@en ."
+        )));
+        let schema = compile(&turtle);
+        let shape = schema.get_shape(&Object::iri(iri!("http://example.org/S"))).unwrap();
+        let mut literals: Vec<_> = shape
+            .components()
+            .iter()
+            .map(|component| match component {
+                IRComponent::MinInclusive(min) => min.min_inclusive().datatype().to_string(),
+                IRComponent::MaxExclusive(max) => max.max_exclusive().datatype().to_string(),
+                IRComponent::HasValue(value) => value.value().lang().unwrap().to_string(),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        literals.sort();
+        assert_eq!(
+            literals,
+            [
+                "en",
+                "http://example.org/year",
+                "http://www.w3.org/2001/XMLSchema#decimal"
+            ]
+        );
+    }
+
+    #[test]
+    fn property_shapes_of_property_shapes_are_written() {
+        let turtle = write(&compile(&format!(
+            "{PATH_PREFIXES}:S sh:targetNode :a ; sh:property :P . :P sh:path :p ; sh:property :Q . :Q sh:path :q ."
+        )));
+        let schema = compile(&turtle);
+        match schema.get_shape(&Object::iri(iri!("http://example.org/P"))) {
+            Some(IRShape::PropertyShape(ps)) => assert_eq!(ps.property_shapes().len(), 1, "{turtle}"),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn logical_operators_are_written_as_lists() {
+        for operator in ["sh:and", "sh:or", "sh:xone"] {
+            let shapes =
+                format!(":S sh:targetNode :a ; {operator} ( :T :U :T ) . :T sh:nodeKind sh:IRI . :U sh:class :C .");
+            let turtle = write(&compile(&format!("{PATH_PREFIXES}{shapes}")));
+            let schema = compile(&turtle);
+            let shape = schema.get_shape(&Object::iri(iri!("http://example.org/S"))).unwrap();
+            let members = match shape.components().as_slice() {
+                [IRComponent::And(and)] => and.shapes().clone(),
+                [IRComponent::Or(or)] => or.shapes().clone(),
+                [IRComponent::Xone(xone)] => xone.shapes().clone(),
+                other => panic!("{operator}: {other:?}"),
+            };
+            let members = members
+                .iter()
+                .map(|idx| schema.get_shape_from_idx(idx).unwrap().id().to_string());
+            assert_eq!(
+                members.collect::<Vec<_>>(),
+                ["http://example.org/T", "http://example.org/U", "http://example.org/T"],
+                "{operator}"
+            );
+        }
+    }
+
+    fn write(schema: &IRSchema) -> String {
+        let mut writer: ShaclWriter<OxigraphInMemory> = ShaclWriter::new();
+        writer.register(schema).unwrap();
+        let mut turtle = Vec::new();
+        writer.serialize(&RDFFormat::Turtle, &mut turtle).unwrap();
+        String::from_utf8(turtle).unwrap()
+    }
+
+    fn compile(shapes: &str) -> IRSchema {
+        IRSchema::from_str(shapes, &RDFFormat::Turtle, None, &ReaderMode::default()).unwrap()
+    }
+
+    fn in_values(schema: &IRSchema) -> Vec<Object> {
+        let components = schema.iter().flat_map(|(_, shape)| shape.components());
+        components
+            .filter_map(|component| match component {
+                IRComponent::In(values) => Some(values.values().clone()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
     }
 }

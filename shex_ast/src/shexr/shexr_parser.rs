@@ -757,22 +757,18 @@ fn parse_value_set_value<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<Value
         Some(ShexRVocab::SX_LANGUAGE_STEM) => {
             let s = read_stem_string(rdf)?;
             let stem = if s.is_empty() {
-                LangOrWildcard::Wildcard
+                LangOrWildcard::AnyLang
             } else {
                 LangOrWildcard::Lang(parse_lang(&s)?)
             };
             Ok(ValueSetValue::LanguageStem { stem })
         },
         Some(ShexRVocab::SX_LANGUAGE_STEM_RANGE) => {
-            // A wildcard stem can be spelled either as `[a sx:Wildcard]`
-            // (checked by `read_stem_or_wildcard` itself) or, in a few
-            // corpus fixtures, as a bare empty string (see
-            // `common::is_wildcard_vs_empty_string` for the write-direction
-            // counterpart of this same ambiguity).
+            // `[ a sx:Wildcard ]` is any value, and the empty string is any language
             let stem = read_stem_or_wildcard(rdf, |rdf| {
                 let s = string_property(rdf)?;
                 if s.is_empty() {
-                    Ok(LangOrWildcard::Wildcard)
+                    Ok(LangOrWildcard::AnyLang)
                 } else {
                     Ok(LangOrWildcard::Lang(parse_lang(&s)?))
                 }

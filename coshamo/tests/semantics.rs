@@ -36,7 +36,7 @@ mod run {
     fn read_tests() -> Vec<ValidationTest> {
         let shacl_files: HashMap<String, PathBuf> = read_entries()
             .into_iter()
-            .map(|entry| (format!("../schemas/{}.shex", entry.name), entry.shacl))
+            .filter_map(|entry| Some((format!("../schemas/{}.shex", entry.name), entry.shacl?)))
             .collect();
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(VALIDATION);
         let manifest: Value = serde_json::from_str(&read_file(&folder.join("manifest.jsonld")))
@@ -67,12 +67,13 @@ mod run {
             test.shape,
             test.focus
         );
-        let schema = IRSchema::from_str(&shapes, &RDFFormat::Turtle, None, &ReaderMode::Strict)?;
+        let schema = IRSchema::from_str(&shapes, &RDFFormat::Turtle, Some(BASE), &ReaderMode::Strict)?;
         let data = RdfData::from_str(
             &read_file(&test.data),
             &RDFFormat::Turtle,
             Some(BASE),
-            &ReaderMode::Strict,
+            // Some data has language tags that are not registered
+            &ReaderMode::Lax,
         )?;
         // Recursive ShEx schemas have the greatest fixpoint semantics
         let config = ShaclConfig::default().with_recursion_semantics(RecursionSemantics::Gfp);

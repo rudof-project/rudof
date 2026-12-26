@@ -1,4 +1,4 @@
-use rudof_rdf::rdf_core::term::literal::Lang;
+use crate::types::LanguageRange;
 use std::fmt::{Display, Formatter};
 
 /// The condition specified by sh:languageIn is that the allowed language tags
@@ -7,15 +7,15 @@ use std::fmt::{Display, Formatter};
 /// https://www.w3.org/TR/shacl/#LanguageInConstraintComponent
 #[derive(Debug, Clone)]
 pub struct LanguageIn {
-    langs: Vec<Lang>,
+    langs: Vec<LanguageRange>,
 }
 
 impl LanguageIn {
-    pub fn new(langs: Vec<Lang>) -> Self {
+    pub fn new(langs: Vec<LanguageRange>) -> Self {
         LanguageIn { langs }
     }
 
-    pub fn langs(&self) -> &Vec<Lang> {
+    pub fn langs(&self) -> &Vec<LanguageRange> {
         &self.langs
     }
 }

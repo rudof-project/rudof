@@ -1,0 +1,9 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Team a sh:NodeShape ;
+  sh:targetNode :blue , :red , :teal , :lime ;
+  sh:property [ sh:path [ sh:inversePath :memberOf ] ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 2 ] ;
+  # A leader is a member of one team
+  sh:property [ sh:path [ sh:inversePath :leads ] ; sh:minCount 1 ;
+    sh:qualifiedValueShape [ sh:path :memberOf ; sh:maxCount 1 ] ; sh:qualifiedMinCount 1 ] .

@@ -1,15 +1,23 @@
 use crate::ComparatorError;
-use coshamo::{Shape, ValueConstraint};
-use rudof_iri::IriS;
+use coshamo::{Path, Shape, TripleExpr, ValueConstraint};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fmt::Display};
+use std::{
+    collections::{BTreeSet, HashMap},
+    fmt::Display,
+};
 
 // Shapes Comparison: Captures the results of comparing two shapes
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShaCo {
-    equal_properties: HashMap<IriS, EqualProperty>,
-    properties1: HashMap<IriS, DiffProperty>,
-    properties2: HashMap<IriS, DiffProperty>,
+    equal_properties: HashMap<Path, EqualProperty>,
+    properties1: HashMap<Path, DiffProperty>,
+    properties2: HashMap<Path, DiffProperty>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    equal_expressions: BTreeSet<TripleExpr>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    expressions1: BTreeSet<TripleExpr>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    expressions2: BTreeSet<TripleExpr>,
 }
 
 impl ShaCo {
@@ -18,34 +26,42 @@ impl ShaCo {
             equal_properties: HashMap::new(),
             properties1: HashMap::new(),
             properties2: HashMap::new(),
+            equal_expressions: BTreeSet::new(),
+            expressions1: BTreeSet::new(),
+            expressions2: BTreeSet::new(),
         }
     }
 
-    /// Compares the properties of two shapes. It pairs them by predicate only: a property of both
-    /// shapes is in `equal_properties` even if its constraints are different.
+    /// Compares the properties of two shapes. It pairs them by path only: a property of both
+    /// shapes is in `equal_properties` even if its constraints are different. The triple expressions
+    /// are only equal if all their parts are.
     pub fn compare(shape1: &Shape, shape2: &Shape) -> Self {
         let mut shaco = ShaCo::new();
-        for (predicate, property1) in shape1.properties() {
-            let description1 = ValueDescription::new(predicate, property1.value());
-            match shape2.properties().get(predicate) {
+        for (path, property1) in shape1.properties() {
+            let description1 = ValueDescription::new(path, property1.value());
+            match shape2.properties().get(path) {
                 Some(property2) => {
-                    let description2 = ValueDescription::new(predicate, property2.value());
-                    shaco.add_equals_property(predicate.clone(), description1, description2);
+                    let description2 = ValueDescription::new(path, property2.value());
+                    shaco.add_equals_property(path.clone(), description1, description2);
                 },
-                None => shaco.add_diff_property1(predicate.clone(), description1),
+                None => shaco.add_diff_property1(path.clone(), description1),
             }
         }
-        for (predicate, property2) in shape2.properties() {
-            if !shape1.properties().contains_key(predicate) {
-                shaco.add_diff_property2(predicate.clone(), ValueDescription::new(predicate, property2.value()));
+        for (path, property2) in shape2.properties() {
+            if !shape1.properties().contains_key(path) {
+                shaco.add_diff_property2(path.clone(), ValueDescription::new(path, property2.value()));
             }
         }
+        let (expressions1, expressions2) = (shape1.expressions(), shape2.expressions());
+        shaco.equal_expressions = expressions1 & expressions2;
+        shaco.expressions1 = expressions1 - expressions2;
+        shaco.expressions2 = expressions2 - expressions1;
         shaco
     }
 
-    pub fn add_equals_property(&mut self, iri_s: IriS, descr1: ValueDescription, descr2: ValueDescription) {
+    pub fn add_equals_property(&mut self, path: Path, descr1: ValueDescription, descr2: ValueDescription) {
         self.equal_properties.insert(
-            iri_s,
+            path,
             EqualProperty {
                 description1: Some(descr1),
                 description2: Some(descr2),
@@ -53,12 +69,12 @@ impl ShaCo {
         );
     }
 
-    pub fn add_diff_property1(&mut self, iri_s: IriS, descr: ValueDescription) {
-        self.properties1.insert(iri_s, DiffProperty::new(descr));
+    pub fn add_diff_property1(&mut self, path: Path, descr: ValueDescription) {
+        self.properties1.insert(path, DiffProperty::new(descr));
     }
 
-    pub fn add_diff_property2(&mut self, iri_s: IriS, descr: ValueDescription) {
-        self.properties2.insert(iri_s, DiffProperty::new(descr));
+    pub fn add_diff_property2(&mut self, path: Path, descr: ValueDescription) {
+        self.properties2.insert(path, DiffProperty::new(descr));
     }
 
     pub fn as_json(&self) -> Result<String, ComparatorError> {
@@ -76,7 +92,7 @@ impl Default for ShaCo {
 /// A property of a shape, as the result of a comparison shows it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ValueDescription {
-    iri_ref: IriS,
+    iri_ref: Path,
     #[serde(default, skip_serializing_if = "is_any")]
     value_constraint: ValueConstraint,
 }
@@ -86,9 +102,9 @@ fn is_any(value: &ValueConstraint) -> bool {
 }
 
 impl ValueDescription {
-    pub fn new(predicate: &IriS, value: &ValueConstraint) -> Self {
+    pub fn new(path: &Path, value: &ValueConstraint) -> Self {
         ValueDescription {
-            iri_ref: predicate.clone(),
+            iri_ref: path.clone(),
             value_constraint: value.clone(),
         }
     }
@@ -142,6 +158,24 @@ impl Display for ShaCo {
             writeln!(f, " Properties in shape 2 that are not in shape 1:")?;
             for (property, descr) in self.properties2.iter() {
                 writeln!(f, "  - {property}: {descr}")?;
+            }
+        }
+        for (title, expressions) in [
+            ("Equal triple expressions:", &self.equal_expressions),
+            (
+                "Triple expressions in shape 1 that are not in shape 2:",
+                &self.expressions1,
+            ),
+            (
+                "Triple expressions in shape 2 that are not in shape 1:",
+                &self.expressions2,
+            ),
+        ] {
+            if !expressions.is_empty() {
+                writeln!(f, " {title}")?;
+                for expression in expressions {
+                    writeln!(f, "  - {expression}")?;
+                }
             }
         }
         Ok(())

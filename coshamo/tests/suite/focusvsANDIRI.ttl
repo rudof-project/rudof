@@ -1,0 +1,6 @@
+PREFIX ex: <http://a.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:vs1 a sh:NodeShape ;
+  sh:nodeKind sh:IRI ;
+  sh:in ( ex:v1 ex:v2 ex:v3 ) .

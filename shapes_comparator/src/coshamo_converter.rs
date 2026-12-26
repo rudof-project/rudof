@@ -1,5 +1,5 @@
 use crate::{ComparatorConfig, ComparatorError};
-use coshamo::{ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, Shape};
+use coshamo::{ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, Shape, ValueConstraint};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
 use shacl::ir::{IRSchema, IRShape};
@@ -43,7 +43,10 @@ impl CoShaMoConverter {
             .map_err(|e| not_found(e.to_string()))?
             .ok_or_else(|| not_found("Shape not found".to_owned()))?;
         let prefixmap = schema.prefixmap().unwrap_or_default();
-        Ok(ShEx2CoShaMo::new(self.options).convert_shape(&shape, &prefixmap)?)
+        check_properties(
+            label,
+            ShEx2CoShaMo::new(self.options).convert_shape(&shape, &prefixmap)?,
+        )
     }
 
     pub fn populate_from_shacl(&self, schema: &IRSchema, label: Option<&str>) -> Result<Shape, ComparatorError> {
@@ -59,10 +62,39 @@ impl CoShaMoConverter {
         };
         let iri = IriS::from_str(label).map_err(|e| not_found(e.to_string()))?;
         match schema.get_shape(&Object::Iri(iri)) {
-            Some(IRShape::NodeShape(shape)) => Ok(Shacl2CoShaMo::new(self.options).convert_shape(shape, schema)?),
+            Some(IRShape::NodeShape(shape)) => {
+                check_properties(label, Shacl2CoShaMo::new(self.options).convert_shape(shape, schema)?)
+            },
             Some(IRShape::PropertyShape(_)) => Err(not_found("It is a property shape".to_owned())),
             None => Err(not_found("Shape not found".to_owned())),
         }
+    }
+}
+
+/// The comparison only sees [`Shape::properties`] and [`Shape::expressions`].
+fn check_properties(label: &str, shape: Shape) -> Result<Shape, ComparatorError> {
+    if has_shapes(shape.constraint()) {
+        return Err(ComparatorError::HiddenProperties {
+            label: label.to_owned(),
+            constraint: shape.constraint().to_string(),
+        });
+    }
+    Ok(shape)
+}
+
+fn has_shapes(constraint: &ValueConstraint) -> bool {
+    match constraint {
+        ValueConstraint::Ref(_) | ValueConstraint::Shape(_) => true,
+        ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => constraints.iter().any(has_shapes),
+        ValueConstraint::Not(constraint) => has_shapes(constraint),
+        ValueConstraint::Any
+        | ValueConstraint::Datatype(_)
+        | ValueConstraint::NodeKind(_)
+        | ValueConstraint::Class(_)
+        | ValueConstraint::Values(_)
+        | ValueConstraint::Stem(_)
+        | ValueConstraint::Language(_)
+        | ValueConstraint::Facet(_) => false,
     }
 }
 
@@ -108,6 +140,47 @@ mod tests {
     }
 
     #[test]
+    fn a_predicate_and_its_inverse_are_different() {
+        let shape1 = converter()
+            .populate_from_shex(&shex(":S { ^:p IRI ; :p . }"), S)
+            .unwrap();
+        let schema = shacl(":S a sh:NodeShape ; sh:property [ sh:path [ sh:inversePath :p ] ; sh:nodeKind sh:IRI ] .");
+        let shape2 = converter().populate_from_shacl(&schema, S).unwrap();
+        let shaco = serde_json::to_value(ShaCo::compare(&shape1, &shape2)).unwrap();
+        assert!(
+            shaco["equal_properties"]["^http://example.org/p"].is_object(),
+            "{shaco}"
+        );
+        assert!(shaco["properties1"]["http://example.org/p"].is_object(), "{shaco}");
+    }
+
+    #[test]
+    fn repeated_properties_are_not_a_conjunction() {
+        let shape1 = converter()
+            .populate_from_shex(&shex(":S { :p IRI ; :p LITERAL ; :q . }"), S)
+            .unwrap();
+        let compare = |properties: &str| {
+            let schema = shacl(&format!(
+                ":S a sh:NodeShape ; sh:property [ sh:path :q ] , {properties} ."
+            ));
+            let shape2 = converter().populate_from_shacl(&schema, S).unwrap();
+            let shaco = serde_json::to_value(ShaCo::compare(&shape1, &shape2)).unwrap();
+            let count = |key: &str| shaco[key].as_array().map_or(0, Vec::len);
+            (
+                count("equal_expressions"),
+                count("expressions1"),
+                shaco["properties2"].as_object().unwrap().len(),
+            )
+        };
+        let repeated = "[ sh:path :p ; sh:minCount 2 ; sh:maxCount 2 ] ,
+            [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ,
+            [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:Literal ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ]";
+        assert_eq!(compare(repeated), (1, 0, 0));
+        let conjunctive = "[ sh:path :p ; sh:nodeKind sh:IRI ] , [ sh:path :p ; sh:nodeKind sh:Literal ]";
+        assert_eq!(compare(conjunctive), (0, 1, 1));
+    }
+
+    #[test]
     fn other_shapes_and_skippable_features_do_not_prevent_the_conversion() {
         let schema = shex(":S CLOSED { :p IRI // :note 1 }\n:T { :p . | :q . }");
         let shape1 = converter().populate_from_shex(&schema, S).unwrap();
@@ -120,6 +193,39 @@ mod tests {
         assert_eq!(shaco["equal_properties"].as_object().unwrap().len(), 1);
         assert_eq!(shaco["properties1"], serde_json::json!({}));
         assert_eq!(shaco["properties2"], serde_json::json!({}));
+    }
+
+    #[test]
+    fn properties_in_logical_operators_are_errors() {
+        for source in [
+            ":S { :p . } OR { :q . }",
+            ":S NOT { :p . }",
+            ":S { :p . } AND @:T :T { :q . }",
+            ":S { :p . } AND NOT @:T :T { :q . }",
+            ":S CLOSED { :p . } AND { :q . }",
+        ] {
+            let error = converter()
+                .populate_from_shex(&shex(source), S)
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("http://example.org/S: it has properties in"),
+                "{source}: {error}"
+            );
+        }
+        let schema = shacl(":S sh:or ( [ sh:path :p ] [ sh:nodeKind sh:IRI ] ) .");
+        assert!(converter().populate_from_shacl(&schema, S).is_err());
+
+        for source in [
+            ":S IRI AND { :p . }",
+            ":S { :p . } AND { :q . }",
+            ":S { :p . } AND (IRI OR NOT xsd:string)",
+            ":S { :p @:S OR { :q . } }",
+        ] {
+            let source = format!("PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n{source}");
+            let shape = converter().populate_from_shex(&shex(&source), S).unwrap();
+            assert!(!shape.properties().is_empty(), "{source}");
+        }
     }
 
     #[test]

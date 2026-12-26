@@ -41,9 +41,10 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | Item | Purpose |
 | --- | --- |
 | `CoShaMo` | The model: shapes by label. `from_yaml` and `to_yaml` read and write it. |
-| `Shape`, `Property`, `ValueConstraint`, `Cardinality` | The parts of a model. |
+| `Shape`, `Path`, `Property`, `TripleExpr`, `ValueConstraint`, `Cardinality` | The parts of a model. |
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
+| `CoShaMo::shacl_obstacles` | What has no conversion to SHACL, and why. |
 | `ConversionOptions` | The options of the conversions to CoShaMo. |
 
 ## The YAML syntax
@@ -52,43 +53,192 @@ The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<
 
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
-| `properties` | A mapping from predicates to constraints | Triple constraints | `sh:property` |
+| `properties` | A mapping from paths to constraints | Triple constraints | `sh:property` |
+| `expressions` | A list of triple expressions | Several triple constraints on a predicate, `\|` and groups | `sh:qualifiedValueShape`, `sh:hasValue`, `sh:or` |
 | `closed` | `true` or `false` | `CLOSED` | `sh:closed` |
 | `targetClass` | A class or a list of classes | Only with `CoShaMo2ShEx::with_target_class_constraints` | `sh:targetClass` |
 
-Each property has these keys:
+A path is a predicate such as `ex:p`, or its inverse `^ex:p`. The values of an inverse path are the subjects of the triples that have the node as the object. It is `^ex:p` in ShEx and `sh:path [ sh:inversePath ex:p ]` in SHACL. All these triples must match the constraints, but `closed` and `EXTRA` only apply to the outgoing triples.
+
+Each property has the key `card` and the keys of a constraint on its values. A shape can also have the keys of a constraint, which is about the node itself:
 
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
 | `datatype` | A datatype | `xsd:string` | `sh:datatype` |
 | `nodeKind` | `IRI`, `BNode`, `Literal`, `NonLiteral`, `BNodeOrLiteral` or `IRIOrLiteral` | `IRI`, `BNODE`, `LITERAL`, `NONLITERAL` | `sh:nodeKind` |
 | `class` | A class | `EXTRA a { a [ ex:Person ] }` | `sh:class` |
-| `shape` | The label of a shape | `@ex:Person` | `sh:node` |
+| `shape` | The label of a shape, or a shape without a label | `@ex:Person`, `{ ex:p . }` | `sh:node` |
+| `values` | A list of values | `[ ex:a "b"@en 1 ]` | `sh:in` |
+| `iriStem` | The start of an IRI | `[ ex:a~ ]` | `sh:nodeKind sh:IRI` and `sh:pattern` |
+| `literalStem` | The start of a literal | `[ "a"~ ]` | `sh:nodeKind sh:Literal` and `sh:pattern` |
+| `languageStem` | A language and its variants | `[ @en~ ]` | `sh:languageIn` |
+| `language` | Exactly one language | `[ @en ]` | None |
+| `minLength`, `maxLength` | A number | `MINLENGTH 2`, `MAXLENGTH 5` | `sh:minLength`, `sh:maxLength` |
+| `length` | A number | `LENGTH 5` | `sh:minLength` and `sh:maxLength` |
+| `pattern` | A regular expression | `/^a/` | `sh:pattern` |
+| `minInclusive`, `minExclusive`, `maxInclusive`, `maxExclusive` | A number, or any literal in SHACL | `MININCLUSIVE 1` | `sh:minInclusive` |
+| `totalDigits`, `fractionDigits` | A number | `TOTALDIGITS 5` | None |
+| `or` | A list of constraints | `OR` | `sh:or` |
+| `and` | A list of constraints | `AND` | `sh:and` |
+| `not` | A constraint | `NOT` | `sh:not` |
 | `card` | `n`, `min..max` or `min..*` | `{n}`, `{min,max}`, `{min,*}` | `sh:minCount`, `sh:maxCount` |
 
-A property can have several constraints, and its values must conform to all of them. The value of `datatype`, `nodeKind`, `class` and `shape` can also be a list. The default cardinality is `1`, as in ShEx. In SHACL, the default is `0..*`.
+The values must conform to all the constraints of a property. The value of `datatype`, `nodeKind`, `class`, `shape`, `pattern`, `not`, the stems and `language` can also be a list, and the values must conform to all its items. The default cardinality is `1`, as in ShEx. In SHACL, the default is `0..*`.
+
+A constraint in `or`, `and` and `not` is a mapping with the same keys, except `card`:
+
+```yaml
+ex:Contact:
+  nodeKind: IRI
+  not: { shape: { properties: { ex:blocked: {} } } }
+  properties:
+    ex:email: { or: [{ nodeKind: IRI }, { datatype: xsd:string }], card: 0..* }
+```
+
+A value in `values` is one of these:
+
+- An IRI, such as `ex:a` or `<http://example.org/a>`.
+- A number or a boolean, such as `1`, `2.50`, `1E0` or `true`. Its datatype is the one that Turtle gives it.
+- A string with a Turtle literal in double quotes, such as `'"b"'`, `'"b"@en'` or `'"3"^^xsd:byte'`.
+
+A value set of ShEx with values and stems is an `or`, and an exclusion is a `not`. This is `[ ex:top ex:c~ - ex:c0 ]`:
+
+```yaml
+ex:Concept:
+  properties:
+    ex:broader: { or: [{ values: [ex:top] }, { iriStem: ex:c, not: { values: [ex:c0] } }] }
+```
+
+`[ @~ ]` is the datatype `rdf:langString`, and `[ . - @en~ ]` is `not: { languageStem: en }`. The exclusion `- "a"` in ShEx is about the text of any literal, so it is `not: { nodeKind: Literal, pattern: '^a$' }`.
+
+A pattern is a string, or a mapping if it has flags. Use single quotes, so that YAML does not change the backslashes:
+
+```yaml
+ex:Employee:
+  properties:
+    ex:code: { pattern: { regex: '^ab-\d+$', flags: i } }
+    ex:nick: { datatype: xsd:string, minLength: 2, maxLength: 5 }
+    ex:age: { datatype: xsd:integer, minInclusive: 18, maxExclusive: 67 }
+```
+
+Values are RDF terms, so `1` and `01` are different. The order of the values is not kept.
+
+## Conjunctive and additive constraints
+
+CoShaMo has the two ways to combine the constraints on a predicate:
+
+- `properties` and the items of `expressions` are conjunctive, as in SHACL. All the triples with a predicate must satisfy each of them.
+- The inside of a triple expression is additive, as in ShEx. Each triple matches only one constraint.
+
+For example, a product needs one string and one integer in the first shape. In the second shape, it needs one value that is both, which is impossible:
+
+```yaml
+ex:Additive:
+  expressions:
+    - { eachOf: [{ ex:code: { datatype: xsd:string } }, { ex:code: { datatype: xsd:integer } }] }
+ex:Conjunctive:
+  properties:
+    ex:code: { datatype: [xsd:string, xsd:integer] }
+```
+
+A triple expression is a mapping with these keys:
+
+| Key | Value | ShEx |
+| --- | --- | --- |
+| A path | A property, as in `properties` | `ex:p IRI`, `^ex:p IRI` |
+| `eachOf` | A list of triple expressions | `ex:p IRI ; ex:p LITERAL` |
+| `oneOf` | A list of triple expressions | `ex:p . \| ex:q .` |
+| `card` | A cardinality | The cardinality of the group |
+
+With several keys, the triples must match all of them. So `{ ex:p: {}, ex:q: {}, card: 0..* }` is `( ex:p . ; ex:q . )*`.
+
+The model has no key for `EXTRA`. `EXTRA ex:p { ex:p IRI }` accepts the values that are not IRIs, so it is the additive expression `ex:p IRI ; ex:p NOT IRI *`:
+
+```yaml
+ex:Person:
+  expressions:
+    - { eachOf: [{ ex:p: { nodeKind: IRI } }, { ex:p: { not: { nodeKind: IRI }, card: 0..* } }] }
+```
+
+If the constraint has no maximum, the other values are `ex:p . *`, which has the same meaning. The conversion to ShEx finds these expressions and writes `EXTRA`.
+
+`EXTRA ex:p` has no effect if the shape has no constraint on `ex:p`. A closed shape rejects these triples, and an open shape accepts them.
+
+### Triple expressions in SHACL
+
+SHACL has no additive operator, but it can count values. The conversion has two steps:
+
+1. It writes the expression as a list of alternatives, in `sh:or`. In an alternative, each constraint has its own range of triples, and the ranges do not depend on each other.
+2. For each predicate of an alternative, it counts the values with `sh:qualifiedValueShape`. If a value can satisfy several constraints, it counts sets of constraints. By the marriage theorem of Hall, these counts hold if and only if each value can match one constraint.
+
+A test compares the result with the definition of ShEx for random expressions.
+
+This is related to the Restricted ShEx of [Labra Gayo et al.](https://arxiv.org/abs/2604.20946), which has an equivalent fragment of SHACL. In both, a group with `;` cannot have `*`. The conversion also accepts groups with a maximum, such as `( ex:p . ; ex:q . ){2,3}`, because it can write all the repetitions.
+
+Call `CoShaMo::shacl_obstacles` to know if a model has a conversion before you convert it. `coshamo2shacl` calls it first, and returns its result in `CoShaMoError::NotInShacl`:
+
+```rust
+use coshamo::CoShaMo;
+
+let coshamo = CoShaMo::from_yaml(r#"
+prefixes:
+  ex: http://example.org/
+shapes:
+  ex:Calendar:
+    expressions:
+      - { ex:start: {}, ex:end: {}, card: 0..* }
+"#)?;
+let obstacles = coshamo.shacl_obstacles();
+assert!(obstacles[0].reason.contains("depend on each other"));
+# Ok::<(), coshamo::CoShaMoError>(())
+```
+
+These are the possible obstacles:
+
+- The numbers of values depend on each other, as in `( ex:p . ; ex:q . )*`, or must be a multiple of another number, as in `( ex:p . {2} )*`.
+- The result has too many combinations. This is a limit of the crate, not of SHACL.
+- A shape refers to itself in a negation, or in a count with a maximum. The `shacl` crate rejects such a shapes graph.
+- The facets `TOTALDIGITS` and `FRACTIONDIGITS`.
+- An exact language, such as `[ @en ]`. `sh:languageIn ( "en" )` also accepts `en-US`.
+
+The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
+
+## The simplest form
+
+The conversions write each constraint in its simplest form, so that a ShEx schema and a SHACL shapes graph with the same meaning give the same model more often:
+
+- A triple expression without repeated predicates or groups becomes `properties`, because its constraints do not share triples. `( ex:p . | ex:q . )*` becomes `ex:p . * ; ex:q . *`.
+- `{ ex:p . } AND { ex:q . }` is one shape with two properties, because open shapes can be merged. Closed shapes are not merged.
+- Double negations disappear, and nested `AND` and `OR` are flat. The order of the operands is not kept.
+- `LENGTH 5` is a minimum and a maximum length. Of two lengths or two numeric bounds of the same kind, only the strictest one stays.
+- The bounds of the facets do not keep the datatype of a number, so `5`, `5.0` and `5E0` are the same bound.
+- `sh:nodeKind sh:IRI` with a `sh:pattern` such as `"^http://example\\.org/a"` is an `iriStem`. The dot needs the backslash.
+- `sh:xone` is a disjunction. Each alternative is one of the shapes and the negation of the others. The result has every shape several times, so avoid it for long lists.
+- A blank node with a SHACL shape has no label in the model if only one shape refers to it. It keeps its label if it is recursive or has targets.
 
 ## Unsupported features
 
-The model does not cover all of ShEx and SHACL yet. By default, a conversion returns `CoShaMoError::NotImplemented` for a feature that it cannot represent. The SHACL parser of rudof ignores `sh:group`, so CoShaMo cannot report it.
+The model does not cover all of ShEx and SHACL yet. By default, a conversion returns `CoShaMoError::NotImplemented` for a feature that it cannot represent.
 
-`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as facets or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
+`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
 
 `ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets, annotations and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
 
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx constraint accepts only its direct instances, because ShEx does not use `rdfs:subClassOf`.
 
+In CoShaMo and in SHACL, no blank node satisfies a length or a pattern. In ShEx, these facets apply to the label of a blank node, which has no meaning in RDF. The conversion to ShEx adds `NOT BNODE` where it is necessary. The conversion from ShEx returns an error for `BNODE` with these facets. For other constraints, such as `NONLITERAL LENGTH 5`, the result rejects the blank nodes.
+
+SHACL has no `TOTALDIGITS` and `FRACTIONDIGITS`, and ShEx has no bounds that are not numbers, such as dates. The conversions to these languages return an error for them.
+
 These features are not supported yet:
 
-- `EXTRA` on other predicates, qualified value shapes and inverse or complex paths.
-- Value sets and facets.
-- `OR` and `NOT` in ShEx, `sh:or`, `sh:and`, `sh:xone` and `sh:not` in SHACL.
-- `OneOf` and several triple constraints on the same predicate.
+- References to triple expressions with `&`, and paths other than a predicate or its inverse.
+- `sh:uniqueLang`, and the constraints on pairs of properties, such as `sh:equals` and `sh:lessThan`.
 - Other targets, `start`, imports, annotations, messages and semantic actions.
 
 ## Tests
 
-[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics.
+[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics. If SHACL cannot represent the schema, the test has a part of the reason instead of a shapes graph.
 
 ## Documentation
 

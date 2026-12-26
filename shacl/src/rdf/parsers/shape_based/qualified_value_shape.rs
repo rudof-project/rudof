@@ -4,7 +4,6 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
 };
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use rudof_rdf::rdf_core::{FocusRDF, RDFError, SHACLPath};
 use std::collections::HashSet;
@@ -35,7 +34,7 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for QualifiedValueShapeSiblings<RDF> {
             Some(focus) => {
                 let mut siblings = Vec::new();
                 let maybe_disjoint = rdf.object_for(focus, &ShaclVocab::sh_qualified_value_shapes_disjoint().into())?;
-                if let Some(Object::Literal(ConcreteLiteral::BooleanLiteral(true))) = maybe_disjoint {
+                if matches!(&maybe_disjoint, Some(Object::Literal(disjoint)) if disjoint.as_bool() == Some(true)) {
                     let qvs = rdf.objects_for(focus, &ShaclVocab::sh_qualified_value_shape().into())?;
                     if !qvs.is_empty() {
                         let ps = rdf.subjects_for(&ShaclVocab::sh_property().into(), focus)?;

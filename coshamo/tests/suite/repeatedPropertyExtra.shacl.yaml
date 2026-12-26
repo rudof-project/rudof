@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    expressions:
+      - { eachOf: [{ ex:p1: { nodeKind: IRI } }, { ex:p1: { not: { nodeKind: IRI }, card: 0..* } }] }
+      - { eachOf: [{ ex:p1: { nodeKind: Literal, card: 0..1 } }, { ex:p1: { not: { nodeKind: Literal }, card: 0..* } }] }

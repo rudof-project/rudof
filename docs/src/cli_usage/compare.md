@@ -102,7 +102,20 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 
 `rudof` can compare a ShEx shape with a SHACL node shape. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
 
-`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A property that both shapes have is in `Equal properties`, even if its constraints are different. The comparison ignores cardinalities, targets, facets and closed shapes. It returns an error if it cannot represent a property of the shape, for example one with a value set or `sh:class`.
+`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties`, even if its constraints are different. The comparison ignores cardinalities, targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
+
+`rudof` returns an error if it cannot represent a property of the shape. It also returns an error if a logical operator or a reference hides some properties, as in `{ :p . } OR { :q . }` or `{ :p . } AND @:Other`.
+
+Several triple constraints on the same predicate, constraints with `EXTRA`, choices with `|` and groups are triple expressions. They are different from several property shapes with the same path, because each triple matches only one constraint. The comparison lists the triple expressions apart. Two of them are equal only if all their constraints and cardinalities are equal. For example, a SHACL shape has the triple expression of `{ :code xsd:string ; :code xsd:integer }` if it counts each kind of value with `sh:qualifiedValueShape`:
+
+```sh
+$ rudof compare --schema1 product.shex --schema2 product.ttl --mode2 shacl --format2 turtle --shape1 http://example.org/Product --shape2 http://example.org/Product
+Shapes Comparison:
+ Equal triple expressions:
+  - (http://example.org/code http://www.w3.org/2001/XMLSchema#integer 1 ; http://example.org/code http://www.w3.org/2001/XMLSchema#string 1) 1
+```
+
+In this example, `product.ttl` is the [conversion of `product.shex` to SHACL](convert.md#repeated-predicates-choices-groups-and-extra).
 
 This command compares `examples/shex/compare2.shex` with its SHACL version, `examples/shacl/compare2.ttl`:
 

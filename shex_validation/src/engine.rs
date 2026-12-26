@@ -923,12 +923,8 @@ impl Engine {
     {
         // trace!("check_node_shape: node = {node}, shape = {idx} [No extends]");
         let extra_preds = shape.extra().clone();
-        let mut candidate_preds = shape.preds();
-        for p in &extra_preds {
-            if !candidate_preds.contains(p) {
-                candidate_preds.push(p.clone());
-            }
-        }
+        // EXTRA adds no predicates: it only has an effect on those of the triple expression.
+        let candidate_preds = shape.preds();
         let (values, reminder) = self.neighs(node, candidate_preds.clone(), rdf)?;
         let values_ctx = values
             .iter()
@@ -992,12 +988,7 @@ impl Engine {
         }
 
         let extra_preds = shape.extra().clone();
-        let mut candidate_preds = Vec::from_iter(schema.get_preds_extends(idx));
-        for p in &extra_preds {
-            if !candidate_preds.contains(p) {
-                candidate_preds.push(p.clone());
-            }
-        }
+        let candidate_preds = Vec::from_iter(schema.get_preds_extends(idx));
         /*trace!(
             "Predicates in this shape with extends: [{}]",
             candidate_preds.iter().map(|p| p.to_string()).join(", ")
@@ -1424,11 +1415,6 @@ impl Engine {
             }
         }
         let extra_preds = shape.extra().clone();
-        for p in &extra_preds {
-            if !candidate_preds.contains(p) {
-                candidate_preds.push(p.clone());
-            }
-        }
 
         let (values, reminder) = self.neighs(node, candidate_preds.clone(), rdf)?;
         if shape.is_closed() && !reminder.is_empty() {

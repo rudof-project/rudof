@@ -1,0 +1,17 @@
+PREFIX ex: <http://a.example/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:S1 a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path ex:p1 ; sh:node ex:List0PlusDot ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+ex:List0PlusDot a sh:NodeShape ;
+  sh:or (
+    [ sh:in ( rdf:nil ) ]
+    [
+      sh:closed true ;
+      sh:property [ sh:path rdf:first ; sh:minCount 1 ; sh:maxCount 1 ] ;
+      sh:property [ sh:path rdf:rest ; sh:node ex:List0PlusDot ; sh:minCount 1 ; sh:maxCount 1 ]
+    ]
+  ) .
