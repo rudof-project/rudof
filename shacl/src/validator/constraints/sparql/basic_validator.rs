@@ -21,7 +21,6 @@ use rudof_rdf::rdf_core::query::{QueryRDF, QuerySolutions};
 use rudof_rdf::rdf_core::term::Object;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::Term;
-#[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::fmt::Debug;
 

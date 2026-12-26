@@ -288,7 +288,7 @@ impl<'a> Snapshot<'a> {
                 .focus_nodes(&self.graph, engine, ir)
                 .map_err(|e| err(e.to_string()))?;
             for node in targets {
-                if seen.contains(&node) || self.deactivated(shape, &node, ir, engine).map_err(&err)? {
+                if seen.contains(&node) || self.deactivated(shape, &node, ir, engine).map_err(err)? {
                     continue;
                 }
                 seen.insert(node.clone());

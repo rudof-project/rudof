@@ -73,6 +73,14 @@ impl TryFrom<&str> for ShapeLabel {
     type Error = ShapeLabelError;
 
     fn try_from(s: &str) -> Result<Self, Self::Error> {
+        s.parse()
+    }
+}
+
+impl FromStr for ShapeLabel {
+    type Err = ShapeLabelError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s == "Start" {
             Ok(ShapeLabel::Start)
         } else if let Ok(iri) = IriS::from_str(s) {
