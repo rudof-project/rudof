@@ -12,7 +12,7 @@ use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::vocabs::RdfVocab;
 use shacl::ast::{ASTComponent, ASTNodeShape, ASTPropertyShape, ASTSchema, ASTShape};
-use shacl::ir::{IRComponent, IRNodeShape, IRPropertyShape, IRSchema, IRShape, ShapeLabelIdx};
+use shacl::ir::{IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, ShapeLabelIdx};
 use shacl::types::{LanguageRange, Severity, Target};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::discriminant;
@@ -34,52 +34,53 @@ impl Shacl2CoShaMo {
         self.options.unsupported_if(!schema.rules().is_empty(), "SHACL rules")?;
 
         let inlined = InlinedShapes::new(schema);
-        let mut node_shapes = Vec::new();
+        let mut shapes = Vec::new();
         for (id, shape) in schema.iter() {
-            let idx = schema.get_idx(id);
-            match shape {
-                IRShape::NodeShape(ns) if idx.is_none_or(|idx| !inlined.contains(idx)) => {
-                    node_shapes.push((convert_label(id)?, ns));
-                },
-                IRShape::NodeShape(_) => {},
-                IRShape::PropertyShape(_) => self.options.unsupported_if(
-                    idx.is_none_or(|idx| !inlined.used.contains(idx)),
-                    "SHACL property shapes outside a node shape",
-                )?,
+            let is_in = |set: &HashSet<ShapeLabelIdx>| schema.get_idx(id).is_some_and(|idx| set.contains(idx));
+            let has_label = match shape {
+                IRShape::NodeShape(_) => !is_in(&inlined.inlined),
+                // Its targets need a label, also if another shape has it
+                IRShape::PropertyShape(ps) => !is_in(&inlined.used) || !ps.targets().is_empty(),
+            };
+            if has_label {
+                shapes.push((convert_label(id)?, shape));
             }
         }
 
         // The shapes graph has no order
-        node_shapes.sort_by(|(a, _), (b, _)| a.cmp(b));
+        shapes.sort_by(|(a, _), (b, _)| a.cmp(b));
         let mut coshamo = CoShaMo::new().with_prefixmap(schema.prefix_map().clone());
-        for (label, node_shape) in node_shapes {
-            coshamo.add_shape(label, self.convert_node_shape(node_shape, schema, &inlined)?)?;
+        for (label, shape) in shapes {
+            coshamo.add_shape(label, self.convert_labelled_shape(shape, schema, &inlined)?)?;
         }
         Ok(coshamo)
     }
 
-    /// Converts one node shape of `schema`.
-    pub fn convert_shape(&self, shape: &IRNodeShape, schema: &IRSchema) -> Result<Shape> {
-        self.convert_node_shape(shape, schema, &InlinedShapes::new(schema))
+    /// Converts one shape of `schema`. A property shape becomes a shape with one property.
+    pub fn convert_shape(&self, shape: &IRShape, schema: &IRSchema) -> Result<Shape> {
+        self.convert_labelled_shape(shape, schema, &InlinedShapes::new(schema))
+    }
+
+    fn convert_labelled_shape(&self, shape: &IRShape, schema: &IRSchema, inlined: &InlinedShapes) -> Result<Shape> {
+        match shape {
+            IRShape::NodeShape(ns) => self.convert_node_shape(ns, schema, inlined),
+            IRShape::PropertyShape(ps) => {
+                if is_deactivated(ps.deactivated())? {
+                    return Ok(Shape::new());
+                }
+                let target_classes = self.convert_targets(ps.targets())?;
+                let property = self.convert_property_shapes([ps.as_ref()], false, &[], schema, inlined)?;
+                Ok(Shape::from(property).with_target_classes(target_classes))
+            },
+        }
     }
 
     fn convert_node_shape(&self, shape: &IRNodeShape, schema: &IRSchema, inlined: &InlinedShapes) -> Result<Shape> {
         let options = &self.options;
-        if shape.deactivated().is_some() {
-            return Err(CoShaMoError::not_implemented("sh:deactivated"));
+        if is_deactivated(shape.deactivated())? {
+            return Ok(Shape::new());
         }
-        let mut target_classes = Vec::new();
-        for target in shape.targets() {
-            match target {
-                Target::Class(Object::Iri(class)) | Target::ImplicitClass(Object::Iri(class)) => {
-                    target_classes.push(class.clone());
-                },
-                Target::Node(_) | Target::SubjectsOf(_) | Target::ObjectsOf(_) | Target::Where(_) => {
-                    options.unsupported_info_if(true, "SHACL targets that are not classes")?;
-                },
-                _ => options.unsupported("malformed SHACL targets")?,
-            }
-        }
+        let target_classes = self.convert_targets(shape.targets())?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
         options.unsupported_info_if(shape.name().is_some(), "sh:name")?;
@@ -107,6 +108,23 @@ impl Shacl2CoShaMo {
         Ok(Shape::from(constraint).with_target_classes(target_classes))
     }
 
+    fn convert_targets(&self, targets: &[IRTarget]) -> Result<Vec<IriS>> {
+        let mut classes = Vec::new();
+        for target in targets {
+            match target {
+                Target::Class(Object::Iri(class)) | Target::ImplicitClass(Object::Iri(class)) => {
+                    classes.push(class.clone());
+                },
+                Target::Node(_) | Target::SubjectsOf(_) | Target::ObjectsOf(_) | Target::Where(_) => {
+                    self.options
+                        .unsupported_info_if(true, "SHACL targets that are not classes")?;
+                },
+                _ => self.options.unsupported("malformed SHACL targets")?,
+            }
+        }
+        Ok(classes)
+    }
+
     /// Converts the values of `sh:property` and `sh:closed` of a node shape or a property shape.
     fn convert_properties(
         &self,
@@ -116,15 +134,37 @@ impl Shacl2CoShaMo {
         schema: &IRSchema,
         inlined: &InlinedShapes,
     ) -> Result<ValueConstraint> {
+        let property_shapes = property_shapes
+            .iter()
+            .map(|idx| match schema.get_shape_from_idx(idx) {
+                Some(IRShape::PropertyShape(ps)) => Ok(ps.as_ref()),
+                _ => Err(CoShaMoError::ShaclError {
+                    error: "a value of sh:property is not a property shape".to_owned(),
+                }),
+            })
+            .collect::<Result<Vec<_>>>()?;
+        self.convert_property_shapes(property_shapes, closed, components, schema, inlined)
+    }
+
+    fn convert_property_shapes<'a>(
+        &self,
+        property_shapes: impl IntoIterator<Item = &'a IRPropertyShape>,
+        closed: bool,
+        components: &[IRComponent],
+        schema: &IRSchema,
+        inlined: &InlinedShapes,
+    ) -> Result<ValueConstraint> {
         let any = || Property::new(ValueConstraint::Any, Cardinality::ANY);
         let mut properties: BTreeMap<Path, Property> = BTreeMap::new();
         let mut qualified: BTreeMap<Path, Vec<Property>> = BTreeMap::new();
-        for idx in property_shapes {
-            let Some(IRShape::PropertyShape(ps)) = schema.get_shape_from_idx(idx) else {
-                return Err(CoShaMoError::ShaclError {
-                    error: "a value of sh:property is not a property shape".to_owned(),
-                });
-            };
+        for ps in property_shapes {
+            if is_deactivated(ps.deactivated())? {
+                // A closed shape allows its predicate
+                if closed && let Some(path) = convert_path(ps.path()) {
+                    properties.entry(path).or_insert_with(any);
+                }
+                continue;
+            }
             let (path, property, counts) = self.convert_property_shape(ps, schema, inlined)?;
             if !counts.is_empty() {
                 qualified.entry(path.clone()).or_default().extend(counts);
@@ -201,10 +241,6 @@ impl Shacl2CoShaMo {
                 shape.path()
             ))
         })?;
-        if shape.deactivated().is_some() {
-            return Err(CoShaMoError::not_implemented("sh:deactivated"));
-        }
-        options.unsupported_info_if(!shape.targets().is_empty(), "SHACL targets of property shapes")?;
         options.unsupported_if(shape.values().is_some(), "sh:values")?;
         options.unsupported_info_if(shape.default_value().is_some(), "sh:defaultValue")?;
         options.unsupported_if(shape.reifier_info().is_some(), "sh:reifierShape")?;
@@ -295,6 +331,7 @@ impl Shacl2CoShaMo {
                 IRComponent::MinCount(_)
                 | IRComponent::MaxCount(_)
                 | IRComponent::Closed(_)
+                | IRComponent::Deactivated(_)
                 | IRComponent::HasValue(_)
                 | IRComponent::QualifiedValueShape(_) => continue,
                 IRComponent::Datatype(d) => ValueConstraint::Datatype(d.datatype().clone()),
@@ -384,6 +421,19 @@ fn find_stem(mut constraints: Vec<ValueConstraint>) -> Vec<ValueConstraint> {
         constraints.push(stem.into());
     }
     constraints
+}
+
+/// A deactivated shape accepts every node. The value of an expression can depend on the data.
+fn is_deactivated(deactivated: Option<&IRNodeExpr>) -> Result<bool> {
+    let Some(expr) = deactivated else {
+        return Ok(false);
+    };
+    match expr.as_constant() {
+        // The validator does not accept "1"^^xsd:boolean
+        Some(Object::Literal(literal)) => Ok(literal.as_bool() == Some(true) && literal.lexical_form() == "true"),
+        Some(_) => Ok(false),
+        None => Err(CoShaMoError::not_implemented("sh:deactivated with a node expression")),
+    }
 }
 
 fn convert_path(path: &SHACLPath) -> Option<Path> {
@@ -972,6 +1022,7 @@ mod tests {
     use rudof_rdf::rdf_impl::ReaderMode;
 
     const PREFIXES: &str = "PREFIX : <http://example.org/>\n\
+        PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>\n\
         PREFIX sh: <http://www.w3.org/ns/shacl#>\n\
         PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n";
 
@@ -987,7 +1038,7 @@ mod tests {
     }
 
     /// Each shapes graph has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 10] = [
+    const SKIPPABLE: [(&str, &str); 9] = [
         (
             ":S a sh:NodeShape ; sh:targetNode :n ; sh:property [ sh:path :p ] .",
             "targets that are not classes",
@@ -1024,10 +1075,6 @@ mod tests {
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:uniqueLang true ] .",
             "sh:uniqueLang",
         ),
-        (
-            ":S a sh:NodeShape ; sh:property [ sh:path :p ] . :P a sh:PropertyShape ; sh:path :q .",
-            "outside a node shape",
-        ),
     ];
 
     /// These features hide a property or a value constraint.
@@ -1053,7 +1100,7 @@ mod tests {
             "sh:equals in a property shape",
         ),
         (
-            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:deactivated true ] .",
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:deactivated [ shnex:pathValues :off ] ] .",
             "sh:deactivated",
         ),
     ];
@@ -1096,6 +1143,65 @@ mod tests {
             );
             assert_eq!(convert(options, shapes).is_ok(), skipped, "{shapes}");
         }
+    }
+
+    #[test]
+    fn deactivated_shapes_accept_every_node() {
+        let empty = convert(ConversionOptions::new(), ":S a sh:NodeShape .").unwrap();
+        for shapes in [
+            // Not converted, because no node is validated with them
+            ":S a sh:NodeShape ; sh:deactivated true ; sh:equals :q ; sh:targetClass :C .",
+            ":S a sh:NodeShape ; sh:property [ sh:path ( :p :q ) ; sh:minCount 1 ; sh:deactivated true ] .",
+            ":S a sh:NodeShape ; sh:node [ sh:nodeKind sh:IRI ; sh:deactivated true ] .",
+            ":S a sh:PropertyShape ; sh:path :p ; sh:minCount 1 ; sh:deactivated true .",
+        ] {
+            let coshamo = convert(ConversionOptions::new(), shapes).unwrap_or_else(|e| panic!("{shapes}: {e}"));
+            assert_eq!(coshamo.shapes(), empty.shapes(), "{shapes}");
+        }
+        for (shapes, expected) in [
+            (
+                ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:minCount 1 ; sh:deactivated false ] .",
+                ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:minCount 1 ] .",
+            ),
+            // It is not "true"
+            (
+                ":S a sh:NodeShape ; sh:nodeKind sh:IRI ; sh:deactivated \"1\"^^xsd:boolean .",
+                ":S a sh:NodeShape ; sh:nodeKind sh:IRI .",
+            ),
+            // sh:closed allows the predicate
+            (
+                ":S a sh:NodeShape ; sh:closed true ; sh:property [ sh:path :p ; sh:maxCount 0 ; sh:deactivated true ] .",
+                ":S a sh:NodeShape ; sh:closed true ; sh:property [ sh:path :p ] .",
+            ),
+            (
+                ":S a sh:NodeShape ; sh:not [ sh:nodeKind sh:IRI ; sh:deactivated true ] .",
+                ":S a sh:NodeShape ; sh:in () .",
+            ),
+        ] {
+            let shapes = convert(ConversionOptions::new(), shapes).unwrap_or_else(|e| panic!("{shapes}: {e}"));
+            let expected = convert(ConversionOptions::new(), expected).unwrap();
+            assert_eq!(shapes.shapes(), expected.shapes());
+        }
+    }
+
+    #[test]
+    fn property_shapes_outside_a_node_shape() {
+        let options = ConversionOptions::new().with_conformance_only(true);
+        let shapes = |shapes: &str| convert(options, shapes).unwrap_or_else(|e| panic!("{shapes}: {e}"));
+        let expected = shapes(":P a sh:NodeShape ; sh:property [ sh:path :p ; sh:minCount 1 ] .");
+        assert_eq!(
+            shapes(":P sh:path :p ; sh:minCount 1 ; sh:targetNode :n .").shapes(),
+            expected.shapes()
+        );
+
+        // A property shape with targets is also a shape if a node shape has it
+        let both = shapes(":P sh:path :p ; sh:minCount 1 ; sh:targetNode :n . :S a sh:NodeShape ; sh:property :P .");
+        let [p, s] = [0, 1].map(|i| &both.shapes()[i]);
+        assert_eq!(p, &expected.shapes()[0]);
+        assert_eq!(p.properties(), s.properties());
+
+        let class = shapes(":P sh:path :p ; sh:targetClass :C .");
+        assert_eq!(class.shapes()[0].target_classes().len(), 1);
     }
 
     #[test]

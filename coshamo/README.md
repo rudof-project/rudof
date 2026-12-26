@@ -215,6 +215,8 @@ The conversions write each constraint in its simplest form, so that a ShEx schem
 - `sh:nodeKind sh:IRI` with a `sh:pattern` such as `"^http://example\\.org/a"` is an `iriStem`. The dot needs the backslash.
 - `sh:xone` is a disjunction. Each alternative is one of the shapes and the negation of the others. The result has every shape several times, so avoid it for long lists.
 - A blank node with a SHACL shape has no label in the model if only one shape refers to it. It keeps its label if it is recursive or has targets.
+- A SHACL property shape is a shape with one property if no other shape refers to it, or if it has targets.
+- A shape with `sh:deactivated true` has no constraints, because it accepts every node. In a closed shape, the predicate of a deactivated property shape is a property with any values.
 
 ## Unsupported features
 
@@ -223,6 +225,8 @@ The model does not cover all of ShEx and SHACL yet. By default, a conversion ret
 `ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
 
 `ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets, annotations and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
+
+`sh:deactivated` with a SHACL 1.2 node expression is an error, because its value can depend on the data.
 
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx constraint accepts only its direct instances, because ShEx does not use `rdfs:subClassOf`.
 

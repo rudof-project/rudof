@@ -49,26 +49,23 @@ mod run {
     const NESTED_PROPERTIES: [&str; 2] = ["property/property-001", "validation-reports/shared"];
 
     /// Tests of the SHACL test suite that rudof cannot convert to ShEx, with a part of the error.
-    const NOT_CONVERTIBLE: [(&str, &str); 26] = [
+    const NOT_CONVERTIBLE: [(&str, &str); 22] = [
         ("complex/shacl-shacl", "paths other than a predicate"),
-        ("misc/deactivated-001", "sh:deactivated"),
-        ("misc/deactivated-002", "sh:deactivated"),
         ("node/disjoint-001", "sh:disjoint in a node shape"),
         ("node/equals-001", "sh:equals in a node shape"),
         ("node/minInclusive-002", "facets that are not numbers"),
         ("node/minInclusive-003", "facets that are not numbers"),
-        ("path/path-alternative-001", "property shapes outside a node shape"),
-        ("path/path-complex-001", "property shapes outside a node shape"),
-        ("path/path-complex-002", "property shapes outside a node shape"),
-        ("path/path-oneOrMore-001", "property shapes outside a node shape"),
-        ("path/path-sequence-001", "property shapes outside a node shape"),
-        ("path/path-sequence-002", "property shapes outside a node shape"),
+        ("path/path-alternative-001", "paths other than a predicate"),
+        ("path/path-complex-001", "paths other than a predicate"),
+        ("path/path-complex-002", "paths other than a predicate"),
+        ("path/path-oneOrMore-001", "paths other than a predicate"),
+        ("path/path-sequence-001", "paths other than a predicate"),
+        ("path/path-sequence-002", "paths other than a predicate"),
         ("path/path-sequence-duplicate-001", "paths other than a predicate"),
-        ("path/path-strange-001", "property shapes outside a node shape"),
-        ("path/path-strange-002", "property shapes outside a node shape"),
-        ("path/path-zeroOrMore-001", "property shapes outside a node shape"),
-        ("path/path-zeroOrOne-001", "property shapes outside a node shape"),
-        ("property/datatype-ill-formed", "property shapes outside a node shape"),
+        ("path/path-strange-001", "paths other than a predicate"),
+        ("path/path-strange-002", "paths other than a predicate"),
+        ("path/path-zeroOrMore-001", "paths other than a predicate"),
+        ("path/path-zeroOrOne-001", "paths other than a predicate"),
         ("property/disjoint-001", "sh:disjoint in a property shape"),
         ("property/equals-001", "sh:equals in a property shape"),
         ("property/lessThan-001", "sh:lessThan in a property shape"),
@@ -78,7 +75,6 @@ mod run {
             "sh:lessThanOrEquals in a property shape",
         ),
         ("property/uniqueLang-001", "sh:uniqueLang in a property shape"),
-        ("property/uniqueLang-002", "property shapes outside a node shape"),
     ];
 
     /// Tests of the ShEx test suite where the results are different after the conversion to SHACL. In

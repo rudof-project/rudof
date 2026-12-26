@@ -576,7 +576,7 @@ fn test_targets_that_cannot_be_a_shapemap_are_errors() {
     let mut rudof = Rudof::new(RudofConfig::default());
     let shapes = InputSpec::str(
         "PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n\
-         :P a sh:PropertyShape ; sh:path :p ; sh:targetNode :n .",
+         :S a sh:NodeShape ; sh:targetWhere [ a sh:NodeShape ; sh:nodeKind sh:IRI ] .",
     );
     let mut convert = |format: ResultConversionFormat| {
         rudof

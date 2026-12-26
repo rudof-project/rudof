@@ -54,7 +54,7 @@ impl CoShaMoConverter {
         let not_found = |error: String| {
             let mut available: Vec<String> = schema
                 .iter()
-                .filter(|(_, shape)| matches!(shape, IRShape::NodeShape(_)))
+                .filter(|(id, shape)| matches!(shape, IRShape::NodeShape(_)) || matches!(id, Object::Iri(_)))
                 .map(|(id, _)| id.to_string())
                 .collect();
             available.sort();
@@ -62,10 +62,7 @@ impl CoShaMoConverter {
         };
         let iri = IriS::from_str(label).map_err(|e| not_found(e.to_string()))?;
         match schema.get_shape(&Object::Iri(iri)) {
-            Some(IRShape::NodeShape(shape)) => {
-                check_properties(label, Shacl2CoShaMo::new(self.options).convert_shape(shape, schema)?)
-            },
-            Some(IRShape::PropertyShape(_)) => Err(not_found("It is a property shape".to_owned())),
+            Some(shape) => check_properties(label, Shacl2CoShaMo::new(self.options).convert_shape(shape, schema)?),
             None => Err(not_found("Shape not found".to_owned())),
         }
     }
@@ -317,10 +314,21 @@ mod tests {
     }
 
     #[test]
+    fn a_property_shape_is_a_shape_with_one_property() {
+        let schema = shacl(":T a sh:NodeShape ; sh:property :S . :S sh:path :p ; sh:minCount 1 ; sh:maxCount 1 .");
+        let shape = converter().populate_from_shacl(&schema, S).unwrap();
+        let expected = converter().populate_from_shex(&shex(":S { :p . }"), S).unwrap();
+        assert_eq!(shape, expected);
+    }
+
+    #[test]
     fn errors_name_the_available_shapes() {
         let shacl = shacl(":T a sh:NodeShape ; sh:property :P . :P sh:path :p .");
         let error = converter().populate_from_shacl(&shacl, S).unwrap_err().to_string();
-        assert!(error.contains("Available shapes: http://example.org/T:"), "{error}");
+        assert!(
+            error.contains("Available shapes: http://example.org/P, http://example.org/T:"),
+            "{error}"
+        );
         let error = converter()
             .populate_from_shex(&shex(":T { }"), S)
             .unwrap_err()

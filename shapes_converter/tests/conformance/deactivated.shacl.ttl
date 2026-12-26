@@ -1,0 +1,18 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# No node is validated with this shape
+:Off a sh:NodeShape ;
+  sh:deactivated true ;
+  sh:targetNode :off ;
+  sh:property [ sh:path :name ; sh:minCount 1 ] .
+
+:Person a sh:NodeShape ;
+  sh:deactivated false ;
+  sh:targetNode :ok , :noName , :other ;
+  sh:closed true ;
+  sh:node :Off ;
+  sh:property [ sh:path :name ; sh:minCount 1 ] ;
+  # Its predicate is still valid in the closed shape
+  sh:property [ sh:path :age ; sh:datatype xsd:integer ; sh:deactivated true ] .

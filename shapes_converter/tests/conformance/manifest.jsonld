@@ -738,6 +738,32 @@
           ]
         },
         {
+          "@id": "#shacl-deactivated",
+          "@type": "ShaclToShEx",
+          "name": "shacl-deactivated",
+          "comment": "A deactivated shape accepts every node, and a closed shape allows its predicate",
+          "schema": "deactivated.shacl.ttl",
+          "data": "deactivated.ttl",
+          "nonConformant": [
+            "http://example.org/noName",
+            "http://example.org/other"
+          ]
+        },
+        {
+          "@id": "#shacl-property-shapes",
+          "@type": "ShaclToShEx",
+          "name": "shacl-property-shapes",
+          "comment": "Property shapes with targets, inside and outside a node shape",
+          "schema": "property-shapes.shacl.ttl",
+          "data": "property-shapes.ttl",
+          "nonConformant": [
+            "http://example.org/bob",
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/frank"
+          ]
+        },
+        {
           "@id": "#shex-literal-terms",
           "@type": "ShExToShacl",
           "name": "shex-literal-terms",

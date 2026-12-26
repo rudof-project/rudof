@@ -164,7 +164,7 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 
 ### Compare ShEx with SHACL
 
-`rudof` can compare a ShEx shape with a SHACL node shape. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
+`rudof` can compare a ShEx shape with a SHACL shape. A SHACL property shape is a shape with one property. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
 
 `rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties` if it has the same cardinality and the same value constraint in both. If not, it is in [`Properties with different cardinalities`](#cardinalities), in [`Properties with different value constraints`](#value-constraints), or in both lists. The comparison ignores targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
 

@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+
+:off :age 1 .
+:ok :name "A" ; :age "old" .
+:noName :age 1 .
+:other :name "A" ; :other 1 .

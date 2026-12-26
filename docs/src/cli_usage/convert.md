@@ -241,6 +241,8 @@ The converter supports a subset of SHACL:
 | SHACL | ShEx |
 | --- | --- |
 | Node shapes | Shapes |
+| Property shapes outside a node shape, or with targets | Shapes with one property |
+| `sh:deactivated true` | No constraint |
 | `sh:property` with a predicate as `sh:path` | A triple constraint |
 | `sh:property` with the `sh:inversePath` of a predicate | An inverse triple constraint, such as `^:p .` |
 | `sh:minCount`, `sh:maxCount` | A cardinality |
@@ -260,6 +262,35 @@ The converter supports a subset of SHACL:
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
 rudof reports an error for any other constraint, for example `sh:uniqueLang`. The ShEx schema does not include targets, names, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
+
+A property shape can be outside a node shape, and it can have targets. In ShEx, it is a shape with one property. A shape with `sh:deactivated true` accepts every node, so its constraints are not in the ShEx schema. In a closed shape, the predicate of a deactivated property shape is still valid. For example, this is `names.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Name a sh:PropertyShape ;
+  sh:targetClass :Person ;
+  sh:path :name ;
+  sh:datatype xsd:string ;
+  sh:minCount 1 .
+
+:Employee a sh:NodeShape ;
+  sh:property [ sh:path :code ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :fax ; sh:minCount 1 ; sh:deactivated true ] .
+```
+
+```sh
+$ rudof convert -m shacl -x shex -s names.ttl -f turtle -r shexc
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix : <http://example.org/>
+:Employee { :code . }
+:Name { :name xsd:string + }
+```
+
+rudof reports an error if the value of `sh:deactivated` is a SHACL 1.2 node expression, because the result can depend on the data.
 
 For example, this is `person.ttl`:
 
@@ -356,7 +387,7 @@ The shape map has complete IRIs, so it does not depend on the prefixes of the da
 | `sh:targetSubjectsOf :p` | `{ FOCUS :p _ }@:Shape` |
 | `sh:targetObjectsOf :p` | `{ _ :p FOCUS }@:Shape` |
 
-rudof reports an error for other targets, for example `sh:targetWhere`, blank nodes and the targets of a property shape.
+rudof reports an error for other targets, for example `sh:targetWhere` and blank nodes.
 
 To validate data with ShEx instead of SHACL, convert both parts:
 

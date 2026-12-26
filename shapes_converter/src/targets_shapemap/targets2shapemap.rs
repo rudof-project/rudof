@@ -2,7 +2,7 @@ use super::{TargetsShapeMapError, instances_query};
 use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
-use shacl::ir::{IRSchema, IRShape, IRTarget};
+use shacl::ir::{IRSchema, IRTarget};
 use shacl::types::Target;
 use shex_ast::shapemap::{NodeSelector, Pattern, QueryShapeMap, SHACLPathRef, ShapeSelector};
 use shex_ast::{BNode, ShapeExprLabel};
@@ -33,10 +33,9 @@ impl Targets2ShapeMap {
                     target: target.to_string(),
                     shape: id.to_string(),
                 };
-                // ShEx has no equivalent of a property shape
-                let label = match (shape, id) {
-                    (IRShape::NodeShape(_), Object::Iri(iri)) => ShapeExprLabel::iri(iri.clone()),
-                    (IRShape::NodeShape(_), Object::BlankNode(id)) => ShapeExprLabel::bnode(BNode::new(id)),
+                let label = match id {
+                    Object::Iri(iri) => ShapeExprLabel::iri(iri.clone()),
+                    Object::BlankNode(id) => ShapeExprLabel::bnode(BNode::new(id)),
                     _ => return Err(unsupported()),
                 };
                 let selector = node_selector(target).ok_or_else(unsupported)?;
@@ -103,11 +102,19 @@ mod tests {
     }
 
     #[test]
+    fn property_shapes_have_targets() {
+        let shapemap = convert(":P a sh:PropertyShape ; sh:path :p ; sh:targetNode :n .").unwrap();
+        let shapes: Vec<String> = shapemap.iter().map(|a| a.shape_selector.to_string()).collect();
+        assert_eq!(shapes.len(), 1);
+        assert!(shapes[0].contains('P'), "{shapes:?}");
+    }
+
+    #[test]
     fn unsupported_targets_are_errors() {
         for shapes in [
             // SHACL 1.2
             ":S a sh:NodeShape ; sh:targetWhere [ a sh:NodeShape ; sh:nodeKind sh:IRI ] .",
-            ":P a sh:PropertyShape ; sh:path :p ; sh:targetNode :n .",
+            ":P a sh:PropertyShape ; sh:path :p ; sh:targetWhere [ a sh:NodeShape ; sh:nodeKind sh:IRI ] .",
         ] {
             let error = convert(shapes).expect_err(shapes);
             assert!(
