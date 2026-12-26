@@ -15,19 +15,44 @@ cargo add shapes_converter
 
 ## Usage
 
+All the conversions of schemas have two steps. First, convert the schema to a CoShaMo model with the [`coshamo`](https://crates.io/crates/coshamo) crate. Then, convert the model to the output:
+
+| Language | To CoShaMo | From CoShaMo | Configuration |
+| --- | --- | --- | --- |
+| ShEx | `coshamo::ShEx2CoShaMo` | `coshamo::CoShaMo2ShEx` | `Shacl2ShExConfig` |
+| SHACL | `coshamo::Shacl2CoShaMo` | `coshamo::coshamo2shacl` | |
+| DCTAP | `Tap2ShExConfig::to_coshamo_converter` | `coshamo::coshamo2dctap` | `Tap2ShExConfig` |
+| SPARQL | | `CoShaMo2Sparql` | `ShEx2SparqlConfig` |
+| UML (PlantUML or Graphviz) | | `CoShaMo2Uml` | `ShEx2UmlConfig` |
+| HTML pages | | `CoShaMo2Html` | `ShEx2HtmlConfig` |
+
+For example, this function makes a diagram of a ShEx schema. `with_outline` skips the constraints that the model does not have:
+
+```rust
+use coshamo::{ConversionOptions, ShEx2CoShaMo};
+use rudof_viz::{DiagramScope, VizConfig};
+use shapes_converter::{CoShaMo2Uml, ShEx2UmlConfig};
+use shex_ast::Schema;
+
+fn diagram(schema: &Schema) -> Result<String, Box<dyn std::error::Error>> {
+    let options = ConversionOptions::new().with_outline(true);
+    let model = ShEx2CoShaMo::new(options).convert(schema)?;
+    let mut uml = CoShaMo2Uml::new(&ShEx2UmlConfig::default());
+    uml.convert(&model)?;
+    let mut plantuml = Vec::new();
+    uml.as_plantuml(&mut plantuml, &DiagramScope::all(), &VizConfig::default())?;
+    Ok(String::from_utf8(plantuml)?)
+}
+```
+
+For a conversion between ShEx and SHACL, use `with_conformance_only`. It skips only what does not change which nodes conform to a shape.
+
+The crate also has these converters:
+
 | Conversion | Converter | Configuration |
 | --- | --- | --- |
-| SHACL to ShEx | `Shacl2ShEx` | `Shacl2ShExConfig` |
-| ShEx to SHACL | `ShEx2Shacl` | |
 | SHACL targets to a ShEx shape map | `Targets2ShapeMap` | |
 | ShEx shape map to SHACL targets | `ShapeMap2Targets` | |
-| DCTAP to ShEx | `Tap2ShEx` | `Tap2ShExConfig` |
-| ShEx to SPARQL | `ShEx2Sparql` | `ShEx2SparqlConfig` |
-| ShEx to UML (PlantUML or Graphviz) | `ShEx2Uml` | `ShEx2UmlConfig` |
-| ShEx to HTML pages | `ShEx2Html` | `ShEx2HtmlConfig` |
-| CoShaMo to SPARQL | `CoShaMo2Sparql` | `ShEx2SparqlConfig` |
-| CoShaMo to UML (PlantUML or Graphviz) | `CoShaMo2Uml` | `ShEx2UmlConfig` |
-| CoShaMo to HTML pages | `CoShaMo2Html` | `ShEx2HtmlConfig` |
 | SPARQL service description to MIE | `Service2Mie` | `Service2MieConfig` |
 
 `ConverterConfig` groups the configuration of all the converters.
@@ -60,7 +85,7 @@ See the [API reference](https://docs.rs/shapes_converter) for all public types a
 
 ## Internals
 
-- All the conversions of schemas use [`coshamo`](https://crates.io/crates/coshamo), a common model of ShEx, SHACL and DCTAP. The conversions from ShEx to SPARQL, UML and HTML first convert the schema to this model. Its README lists the supported features.
+- The README of [`coshamo`](https://crates.io/crates/coshamo) lists the features that the model supports.
 - `tests/conformance` has a manifest of tests with schemas, shape maps and data. Each test checks that the same nodes fail before and after a conversion. `cargo test -p shapes_converter --test conformance` also runs the ShEx test suite and the Core tests of the SHACL test suite. These tests compare the results with the declared ones. rudof skips the ShEx tests that it cannot convert. The test file lists the SHACL tests that rudof cannot convert.
 - UML diagrams use the [`rudof_viz`](https://crates.io/crates/rudof_viz) diagram model, so they render with PlantUML or Graphviz.
 - HTML pages use [MiniJinja](https://crates.io/crates/minijinja) templates. You can replace the default templates with your own templates folder.

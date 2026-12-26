@@ -15,7 +15,7 @@
 
 #[cfg(not(target_family = "wasm"))]
 mod run {
-    use coshamo::{CoShaMo, ConversionOptions, Shacl2CoShaMo, coshamo2shacl};
+    use coshamo::{CoShaMo, CoShaMoError, ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, coshamo2shacl, coshamo2shex};
     use libtest_mimic::{Arguments, Failed, Trial};
     use rudof_iri::IriS;
     use rudof_rdf::rdf_core::term::{Object, Triple};
@@ -26,7 +26,7 @@ mod run {
     use shacl::validator::processor::{GraphValidation, ShaclProcessor};
     use shacl::validator::store::Graph;
     use shacl::validator::{ShaclConfig, ShaclValidationMode};
-    use shapes_converter::{ShEx2Shacl, Shacl2ShEx, Shacl2ShExConfig, ShapeMap2Targets, Targets2ShapeMap};
+    use shapes_converter::{ShapeMap2Targets, Targets2ShapeMap};
     use shex_ast::ir::external_resolver::ExternalShapeResolverRegistry;
     use shex_ast::ir::schema_ir::SchemaIR;
     use shex_ast::ir::semantic_actions_registry::SemanticActionsRegistry;
@@ -151,9 +151,18 @@ mod run {
         Ok(report.results().iter().map(|r| r.focus_node().to_string()).collect())
     }
 
+    fn options() -> ConversionOptions {
+        ConversionOptions::new().with_conformance_only(true)
+    }
+
+    fn convert_shacl(shapes: &IRSchema) -> Result<Schema, CoShaMoError> {
+        coshamo2shex(&Shacl2CoShaMo::new(options()).convert(shapes)?)
+    }
+
     /// `None` if the conversion does not support a feature of the schema.
     fn shex_to_shacl(schema: &Schema, shapemap: &QueryShapeMap) -> Result<Option<IRSchema>, Failed> {
-        let Ok(mut shapes) = ShEx2Shacl::new().convert(schema) else {
+        let coshamo = ShEx2CoShaMo::new(options()).convert(schema);
+        let Ok(mut shapes) = coshamo.and_then(|coshamo| coshamo2shacl(&coshamo)) else {
             return Ok(None);
         };
         ShapeMap2Targets::new().add_targets(&mut shapes, shapemap, schema)?;
@@ -161,12 +170,11 @@ mod run {
     }
 
     fn shacl_to_shex(shapes: &IRSchema) -> Result<Option<(Schema, QueryShapeMap)>, Failed> {
-        let mut converter = Shacl2ShEx::new(&Shacl2ShExConfig::default());
-        if converter.convert(shapes).is_err() {
+        let Ok(schema) = convert_shacl(shapes) else {
             return Ok(None);
-        }
+        };
         let shapemap = Targets2ShapeMap::new().convert(shapes)?;
-        Ok(Some((converter.current_shex().clone(), shapemap)))
+        Ok(Some((schema, shapemap)))
     }
 
     fn check(step: &str, actual: &Failing, expected: &Failing) -> Result<(), Failed> {
@@ -335,9 +343,8 @@ mod run {
 
     /// Converts the shapes to a CoShaMo document and back. The model has more features than ShEx.
     fn check_coshamo(name: &str, shapes: &IRSchema, data: &RdfData, expected: &Failing) -> Result<(), Failed> {
-        let options = ConversionOptions::new().with_conformance_only(true);
         let reason = NOT_IN_COSHAMO.iter().find(|(test, _)| *test == name).map(|(_, r)| *r);
-        let coshamo = match (Shacl2CoShaMo::new(options).convert(shapes), reason) {
+        let coshamo = match (Shacl2CoShaMo::new(options()).convert(shapes), reason) {
             (Ok(coshamo), None) => coshamo,
             (Ok(_), Some(_)) => return Err("the model has it now, remove it from NOT_IN_COSHAMO".into()),
             (Err(error), Some(reason)) if error.to_string().contains(reason) => return Ok(()),
@@ -360,19 +367,17 @@ mod run {
         check("SHACL", &validate_shacl(&shapes, &data)?, &expected)?;
         check_coshamo(name, &shapes, &data, &expected)?;
 
-        let mut converter = Shacl2ShEx::new(&Shacl2ShExConfig::default());
-        let converted = converter.convert(&shapes).map_err(|e| e.to_string());
+        let converted = convert_shacl(&shapes).map_err(|e| e.to_string());
         let reason = NOT_CONVERTIBLE.iter().find(|(test, _)| *test == name).map(|(_, r)| *r);
-        match (converted, reason) {
-            (Ok(()), None) => {},
-            (Ok(()), Some(_)) => return Err("it is convertible now, remove it from NOT_CONVERTIBLE".into()),
+        let schema = match (converted, reason) {
+            (Ok(schema), None) => schema,
+            (Ok(_), Some(_)) => return Err("it is convertible now, remove it from NOT_CONVERTIBLE".into()),
             (Err(error), Some(reason)) if error.contains(reason) => return Ok(()),
             (Err(error), _) => return Err(error.into()),
-        }
+        };
 
-        let schema = converter.current_shex();
         let shapemap = Targets2ShapeMap::new().convert(&shapes)?;
-        let failing = validate_shex(schema, &shapemap, &data)?;
+        let failing = validate_shex(&schema, &shapemap, &data)?;
         let same = failing == expected;
         let expected_back = if SUBCLASS_DIFFERENCES.contains(&name) {
             if same || !failing.is_superset(&expected) {
@@ -393,7 +398,7 @@ mod run {
             &expected
         };
 
-        let shapes = shex_to_shacl(schema, &shapemap)?.ok_or_else(unsupported)?;
+        let shapes = shex_to_shacl(&schema, &shapemap)?.ok_or_else(unsupported)?;
         check(
             "Converted back to SHACL",
             &validate_shacl(&shapes, &data)?,

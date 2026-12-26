@@ -15,7 +15,7 @@ use coshamo::{CoShaMo, CoShaMo2ShEx, ConversionOptions, ShEx2CoShaMo, Shacl2CoSh
 use prefixmap::PrefixMap;
 use rudof_viz::{DiagramScope, ImageFormat, VizEngine};
 use shacl::ir::IRSchema;
-use shapes_converter::{CoShaMo2Html, CoShaMo2Sparql, CoShaMo2Uml, ShEx2Sparql, ShapeMap2Targets, Targets2ShapeMap};
+use shapes_converter::{CoShaMo2Html, CoShaMo2Sparql, CoShaMo2Uml, ShapeMap2Targets, Targets2ShapeMap};
 use shex_ast::{Schema as ShExSchema, ShapeMapParser};
 use std::{
     fmt::Display,
@@ -295,16 +295,23 @@ impl Conversion<'_> {
     fn write_sparql<W: io::Write>(&self, coshamo: &CoShaMo, writer: &mut W) -> Result<()> {
         let shape = self.shape.map(ShapeMapParser::parse_iri_ref).transpose();
         let shape = shape.map_err(|e| self.failed(e))?;
-        let config = self.rudof.config.shex2sparql();
-        let sparql = if self.input_mode == ConversionMode::ShEx {
+        let shape = shape.map(|shape| coshamo.prefixmap().resolve_iriref(shape)).transpose();
+        let mut shape = shape.map_err(|e| self.failed(e))?.map(ShapeLabel::Iri);
+        let mut coshamo = coshamo.clone();
+        let mut base = None;
+        if self.input_mode == ConversionMode::ShEx {
             // The model has neither the start shape nor the base IRI of the schema
-            ShEx2Sparql::new(config).convert(self.shex()?, shape)
-        } else {
-            let shape = shape.map(|shape| coshamo.prefixmap().resolve_iriref(shape)).transpose();
-            let shape = shape.map_err(|e| self.failed(e))?.map(ShapeLabel::Iri);
-            CoShaMo2Sparql::new(config).convert(coshamo, shape.as_ref())
-        };
-        write!(writer, "{}", sparql.map_err(|e| self.failed(e))?).map_err(|e| self.failed(e))
+            let schema = self.shex()?;
+            base = schema.base();
+            if shape.is_none() {
+                let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
+                shape = converter.add_start(schema, &mut coshamo).map_err(|e| self.failed(e))?;
+            }
+        }
+        let query = CoShaMo2Sparql::new(self.rudof.config.shex2sparql())
+            .convert(&coshamo, shape.as_ref())
+            .map_err(|e| self.failed(e))?;
+        write!(writer, "{}", query.with_base(base)).map_err(|e| self.failed(e))
     }
 
     fn write_uml<W: io::Write>(&self, coshamo: &CoShaMo, writer: &mut W) -> Result<()> {

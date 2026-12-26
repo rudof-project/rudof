@@ -5,8 +5,6 @@ use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_viz::VizEngine;
 #[cfg(feature = "conversion")]
 use rudof_viz::{DiagramScope, ImageFormat};
-#[cfg(feature = "conversion")]
-use shapes_converter::ShEx2Uml;
 use shex_ast::ShExFormatter;
 use shex_ast::ShapeLabelIdx;
 use shex_ast::ShapeMapParser;
@@ -17,6 +15,11 @@ use shex_ast::shexr::shexr_builder::ShExRBuilder;
 use std::io;
 #[cfg(not(target_family = "wasm"))]
 use std::time::Instant;
+#[cfg(feature = "conversion")]
+use {
+    coshamo::{ConversionOptions, ShEx2CoShaMo},
+    shapes_converter::CoShaMo2Uml,
+};
 
 pub fn serialize_shex_schema<W: io::Write>(
     rudof: &Rudof,
@@ -290,9 +293,15 @@ fn serialize_uml(
     viz_engine: VizEngine,
     writer: &mut impl io::Write,
 ) -> Result<()> {
-    let mut converter = ShEx2Uml::new(rudof.config.shex2uml());
-    converter
+    let coshamo = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true))
         .convert(shex_schema)
+        .map_err(|e| ShExError::FailedSerializingShExSchema {
+            format: shex_format.to_string(),
+            error: e.to_string(),
+        })?;
+    let mut converter = CoShaMo2Uml::new(rudof.config.shex2uml());
+    converter
+        .convert(&coshamo)
         .map_err(|e| ShExError::FailedSerializingShExSchema {
             format: shex_format.to_string(),
             error: e.to_string(),

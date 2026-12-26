@@ -1,9 +1,8 @@
-//! CoShaMo and ShEx to SPARQL
+//! CoShaMo to SPARQL
 //!
 //!
 pub mod coshamo2sparql;
 mod select_query;
-pub mod shex2sparql;
 pub mod shex2sparql_config;
 pub mod shex2sparql_error;
 mod triple_pattern;

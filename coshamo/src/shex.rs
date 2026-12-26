@@ -85,6 +85,21 @@ impl ShEx2CoShaMo {
         )
     }
 
+    /// The label of the start shape of `schema`, if any. The model has no start shape. If the start
+    /// shape has no label, this function adds it to `coshamo` with the label `_:start`.
+    pub fn add_start(&self, schema: &Schema, coshamo: &mut CoShaMo) -> Result<Option<ShapeLabel>> {
+        let prefixmap = schema.prefixmap().unwrap_or_default();
+        match schema.start() {
+            None => Ok(None),
+            Some(ShapeExpr::Ref(label)) => Ok(Some(convert_label(&label, &prefixmap)?)),
+            Some(start) => {
+                let label = ShapeLabel::BNode("start".to_owned());
+                coshamo.add_shape(label.clone(), self.convert_shape(&start, &prefixmap)?)?;
+                Ok(Some(label))
+            },
+        }
+    }
+
     /// Converts one shape. `prefixmap` resolves its prefixed names.
     pub fn convert_shape(&self, shape_expr: &ShapeExpr, prefixmap: &PrefixMap) -> Result<Shape> {
         let mut shape_expr = shape_expr.clone();
@@ -1118,6 +1133,23 @@ mod tests {
             let options = ConversionOptions::new().with_outline(true);
             let coshamo = convert(options, shex).unwrap_or_else(|e| panic!("{shex}: {e}"));
             assert_eq!(coshamo.shapes().len(), 1, "{shex}");
+        }
+    }
+
+    #[test]
+    fn the_start_shape_has_a_label() {
+        let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
+        for (start, expected, shapes) in [
+            ("", None, 1),
+            ("start = @:S", Some("http://example.org/S"), 1),
+            ("start = { :q . }", Some("_:start"), 2),
+        ] {
+            let source = format!("PREFIX : <http://example.org/>\n{start}\n:S {{ :p . }}");
+            let schema = ShExParser::parse(&source, None, &IriS::new_unchecked("http://example.org/")).unwrap();
+            let mut coshamo = converter.convert(&schema).unwrap();
+            let label = converter.add_start(&schema, &mut coshamo).unwrap();
+            assert_eq!(label.map(|label| label.to_string()).as_deref(), expected);
+            assert_eq!(coshamo.shapes().len(), shapes, "{start}");
         }
     }
 

@@ -1,5 +1,4 @@
-use coshamo::{CoShaMoError, ShapeLabel};
-use prefixmap::error::PrefixMapError;
+use coshamo::ShapeLabel;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -9,12 +8,6 @@ pub enum ShEx2SparqlError {
 
     #[error("There are no shapes to convert to SPARQL")]
     NoShapes,
-
-    #[error(transparent)]
-    CoShaMo(#[from] CoShaMoError),
-
-    #[error(transparent)]
-    PrefixMap(#[from] PrefixMapError),
 
     #[error("ShEx2Sparql: Feature not implemented: {msg}")]
     NotImplemented { msg: String },

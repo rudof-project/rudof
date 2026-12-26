@@ -1,10 +1,9 @@
-//! CoShaMo and ShEx to UML
+//! CoShaMo to UML
 //!
 //!
 pub mod coshamo2uml;
 mod name;
 mod node_id;
-pub mod shex2uml;
 pub mod shex2uml_config;
 pub mod shex2uml_error;
 mod uml;

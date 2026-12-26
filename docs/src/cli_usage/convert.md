@@ -798,7 +798,7 @@ In ShEx, `@en` is exactly this language, and `@en~` also accepts variants such a
 
 ```sh
 $ rudof convert -m shex -x shacl -r turtle -s exact.shex
-Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': ShEx2Shacl error: The model has no conversion to SHACL: http://example.org/Concept has the exact language @en, because sh:languageIn also accepts its variants, as @en~ in ShEx
+Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Concept has the exact language @en, because sh:languageIn also accepts its variants, as @en~ in ShEx
 ```
 
 An exclusion of an exact language, such as `[ @~ - @en ]`, is an error too. Use `[ @~ - @en~ ]`.

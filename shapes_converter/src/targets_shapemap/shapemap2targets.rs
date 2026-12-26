@@ -17,8 +17,7 @@ impl ShapeMap2Targets {
         ShapeMap2Targets
     }
 
-    /// Adds the targets to `shapes`, which is the result of converting `schema` with
-    /// [`ShEx2Shacl`](crate::ShEx2Shacl). If there is an error, `shapes` does not change.
+    /// Adds the targets to `shapes`, which is the result of converting `schema` to SHACL. If there is an error, `shapes` does not change.
     pub fn add_targets(
         &self,
         shapes: &mut IRSchema,
@@ -122,7 +121,7 @@ fn resolve(iri: &IriRef, prefixmap: &PrefixMap) -> Result<IriS, TargetsShapeMapE
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ShEx2Shacl;
+    use coshamo::{ShEx2CoShaMo, coshamo2shacl};
     use shex_ast::{ShExParser, ShapeMapParser};
 
     fn parse(schema: &str, shapemap: &str) -> (ShExSchema, QueryShapeMap, IRSchema) {
@@ -130,7 +129,7 @@ mod tests {
         let schema = ShExParser::parse(&schema, None, &IriS::new_unchecked("http://example.org/schema")).unwrap();
         let prefixmap = schema.prefixmap();
         let shapemap = ShapeMapParser::parse(shapemap, &prefixmap, &None, &prefixmap, &None).unwrap();
-        let shapes = ShEx2Shacl::new().convert(&schema).unwrap();
+        let shapes = coshamo2shacl(&ShEx2CoShaMo::default().convert(&schema).unwrap()).unwrap();
         (schema, shapemap, shapes)
     }
 
