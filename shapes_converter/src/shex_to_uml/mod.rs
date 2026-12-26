@@ -16,7 +16,7 @@ mod uml_error;
 mod uml_link;
 mod value_constraint;
 
-pub(crate) use coshamo2uml::constraint2uml;
+pub(crate) use coshamo2uml::{constraint2uml, property2uml};
 pub use name::*;
 pub use node_id::*;
 pub use rudof_viz::{Direction, LineType};

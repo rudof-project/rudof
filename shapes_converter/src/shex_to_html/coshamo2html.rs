@@ -1,6 +1,6 @@
 use super::{HtmlSchema, HtmlShape, Name, ShEx2HtmlConfig, ShEx2HtmlError, ShapeTemplateEntry, ValueConstraint};
 use crate::CoShaMo2Uml;
-use crate::shex_to_uml::{constraint_to_text, constraint2uml};
+use crate::shex_to_uml::{constraint_to_text, constraint2uml, property2uml};
 use coshamo::{Annotations, CoShaMo, Property, Shape, ShapeLabel};
 use minijinja::{Environment, Template, path_loader};
 use prefixmap::PrefixMap;
@@ -99,11 +99,11 @@ impl CoShaMo2Html {
             html_shape.set_constraint(&self.text(&coshamo::ValueConstraint::and(others)));
         }
         for (path, property) in shape.property_ranges() {
-            let mut name = self.iri_name(path.predicate());
-            if path.is_inverse() {
-                let text = format!("^{}", name.name());
-                name = name.with_text(&text);
-            }
+            let text = path.to_sparql(&|iri| self.prefixmap.qualify(iri));
+            let mut name = match path.predicate() {
+                Some(predicate) => self.iri_name(predicate).with_text(&text),
+                None => Name::new(&text, None, self.config.target_folder()),
+            };
             self.add_label(&mut name, property.annotations());
             let value = self.convert_value(&property, parent)?;
             html_shape.add_entry(ShapeTemplateEntry::new(name, value, property.cardinality().into()));
@@ -121,6 +121,10 @@ impl CoShaMo2Html {
             constraints.retain(|c| !matches!(c, coshamo::ValueConstraint::NodeKind(_)));
         }
         let value = coshamo::ValueConstraint::and(constraints.into_iter().cloned());
+        if !property.set_constraints().is_empty() {
+            let text = constraint_to_text(&property2uml(property, &self.prefixmap), &|name| name.name());
+            return Ok(ValueConstraint::Text(text));
+        }
         Ok(match &value {
             coshamo::ValueConstraint::Any => ValueConstraint::Any,
             coshamo::ValueConstraint::Datatype(iri) => ValueConstraint::datatype(self.iri_name(iri)),
@@ -283,6 +287,7 @@ shapes:
       ex:knows: { shape: ex:Person, card: 0..* }
       ex:gender: { values: [ex:Male, ex:Female], card: 2..* }
       ^ex:owns: { nodeKind: IRI, shape: ex:Thing }
+      ex:address/ex:city: { nodeKind: IRI, uniqueLang: true, disjoint: ex:birthPlace }
   <http://other.org/a/b>:
     extends: ex:Person
     properties: { ex:code: { card: 2 } }
@@ -324,6 +329,9 @@ shapes:
             "[ ex:Female ex:Male ]",
             "2 or more",
             "^ex:owns",
+            "ex:address&#x2f;ex:city",
+            "uniqueLang",
+            "disjoint=ex:birthPlace",
             "@<a href=\"ex_Thing.html\">ex:Thing</a>",
         ] {
             assert!(person.contains(expected), "{expected}: {person}");

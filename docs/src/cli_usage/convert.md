@@ -436,7 +436,7 @@ The converter supports a subset of SHACL:
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
-rudof reports an error for any other constraint, for example `sh:uniqueLang`. `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
+rudof reports an error for any other constraint and for [property paths](#shacl-features-that-shex-does-not-have). `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
 
 A property shape can be outside a node shape, and it can have targets. In ShEx, it is a shape with one property. A shape with `sh:deactivated true` accepts every node, so its constraints are not in the ShEx schema. In a closed shape, the predicate of a deactivated property shape is still valid. For example, this is `names.ttl`:
 
@@ -529,6 +529,46 @@ ex:XoneConstraintExampleShape NOT { ex:firstName . +; ex:lastName . + } AND {
 ```
 
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx schema accepts only its direct instances.
+
+#### SHACL features that ShEx does not have
+
+ShEx has no property paths other than inverse predicates. It also has no equivalent of `sh:uniqueLang`, `sh:equals`, `sh:disjoint`, `sh:lessThan`, `sh:lessThanOrEquals` and `sh:subsetOf`. For example, this is `event.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Event a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:uniqueLang true ] ;
+  sh:property [ sh:path :start ; sh:datatype xsd:date ; sh:maxCount 1 ; sh:lessThan :end ] ;
+  sh:property [ sh:path ( :venue :country ) ; sh:nodeKind sh:IRI ] .
+```
+
+The conversion to ShEx is an error that lists them:
+
+```sh
+$ rudof convert -m shacl -s event.ttl -x shex
+Error: Conversion error: Conversion error from 'shacl' to 'shex' with input format 'turtle' and output format 'default': The model has no conversion to ShEx: http://example.org/Event has the constraint lessThan(http://example.org/end) on http://example.org/start, which is not supported in ShEx yet; http://example.org/Event has the constraint uniqueLang on http://example.org/title, which is not supported in ShEx yet; http://example.org/Event has the property path <http://example.org/venue>/<http://example.org/country>, which is not supported in ShEx yet
+```
+
+The CoShaMo model has these features:
+
+```sh
+$ rudof convert -m shacl -s event.ttl -x coshamo
+prefixes:
+  sh: http://www.w3.org/ns/shacl#
+  "": http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ":Event":
+    properties:
+      ":start": { datatype: xsd:date, card: 0..1, lessThan: ":end" }
+      ":title": { card: 1..*, uniqueLang: true }
+      ":venue/:country": { nodeKind: IRI, card: 0..* }
+```
+
+They are also in the UML diagrams and in the HTML pages. The SPARQL queries have the property paths.
 
 ### From SHACL targets to a shape map
 
@@ -941,6 +981,8 @@ The diagram is similar to a UML class diagram:
 | A constraint about the node itself | The first line of the class |
 | A property in a choice or in a group | An attribute with the lowest and the highest number of values |
 | An inverse property | A name with the prefix `^` |
+| A SHACL property path | A name such as `:venue/:country` |
+| `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | A part of the constraint, such as `lessThan=:end` |
 
 To see the text of the diagram, use `-r plantuml`. For example, this is the CoShaMo model `team.yaml`:
 

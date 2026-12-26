@@ -561,7 +561,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 None,
             )
             .unwrap_err();
-        assert!(err.to_string().contains("sh:equals"), "{err}");
+        assert!(err.to_string().contains("the constraint equals"), "{err}");
 
         // SPARQL queries declare the base with BASE
         let sparql = rudof

@@ -182,6 +182,11 @@ shapes:
             ("{ nodeKind: IRI }", "a constraint on the focus node"),
             ("{ properties: { ex:p: { card: 2..3 } } }", "the cardinality 2..3"),
             ("{ properties: { ^ex:p: {} } }", "an inverse path"),
+            ("{ properties: { ex:p/ex:q: {} } }", "a property path"),
+            (
+                "{ properties: { ex:p: { uniqueLang: true } } }",
+                "the constraint uniqueLang",
+            ),
             ("{ properties: { ex:p: { class: ex:C } } }", "the class"),
             (
                 "{ properties: { ex:p: { minLength: 1, maxLength: 2 } } }",

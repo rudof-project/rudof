@@ -1,5 +1,5 @@
 use crate::ComparatorError;
-use coshamo::{Cardinality, Path, Property, Shape, TripleExpr, ValueConstraint};
+use coshamo::{Cardinality, Path, Property, SetConstraint, Shape, TripleExpr, ValueConstraint};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -53,7 +53,9 @@ impl ShaCo {
                         shaco.add_equals_property(path.clone(), description1, description2);
                         continue;
                     }
-                    if property1.value() != property2.value() {
+                    if property1.value() != property2.value()
+                        || property1.set_constraints() != property2.set_constraints()
+                    {
                         shaco.add_different_constraint(path.clone(), description1.clone(), description2.clone());
                     }
                     if property1.cardinality() != property2.cardinality() {
@@ -117,6 +119,8 @@ pub struct ValueDescription {
     value_constraint: ValueConstraint,
     #[serde(default)]
     cardinality: Cardinality,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    set_constraints: BTreeSet<SetConstraint>,
 }
 
 fn is_any(value: &ValueConstraint) -> bool {
@@ -129,6 +133,7 @@ impl ValueDescription {
             iri_ref: path.clone(),
             value_constraint: property.value().clone(),
             cardinality: property.cardinality(),
+            set_constraints: property.set_constraints().clone(),
         }
     }
 }
@@ -137,7 +142,9 @@ impl Display for ValueDescription {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "  - value: {}", self.iri_ref)?;
         writeln!(f, "  - datatype: {}", self.value_constraint)?;
-        writeln!(f, "  - cardinality: {}", self.cardinality)
+        writeln!(f, "  - cardinality: {}", self.cardinality)?;
+        let mut constraints = self.set_constraints.iter();
+        constraints.try_for_each(|constraint| writeln!(f, "  - {constraint}"))
     }
 }
 

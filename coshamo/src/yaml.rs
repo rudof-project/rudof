@@ -2,20 +2,30 @@
 
 use crate::facet::exact_length;
 use crate::{
-    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, Path, Pattern, Property, Shape, ShapeLabel,
-    Stem, TripleExpr, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, Path, Pattern, Property, SetConstraint,
+    Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
 };
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::literal::Lang;
 use rudof_rdf::rdf_core::vocabs::RdfsVocab;
+use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::str::FromStr;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{Yaml, YamlLoader};
 
 type Result<T> = std::result::Result<T, CoShaMoError>;
+
+const SET_CONSTRAINT_KEYS: [&str; 6] = [
+    "uniqueLang",
+    "equals",
+    "disjoint",
+    "subsetOf",
+    "lessThan",
+    "lessThanOrEquals",
+];
 
 const ANNOTATION_KEYS: [&str; 3] = ["label", "comment", "annotations"];
 
@@ -205,10 +215,28 @@ fn write_property(path: &Path, property: &Property, names: &PrefixMap) -> String
     if property.cardinality() != Cardinality::ONE {
         fields.push(format!("card: {}", property.cardinality()));
     }
+    fields.extend(set_constraint_fields(property.set_constraints(), names));
     fields.extend(annotation_fields(property.annotations(), names));
-    let inverse = if path.is_inverse() { "^" } else { "" };
-    let path = scalar(&format!("{inverse}{}", names.qualify(path.predicate())));
-    format!("{path}: {}", flow_mapping(&fields))
+    format!("{}: {}", write_path(path, names), flow_mapping(&fields))
+}
+
+fn write_path(path: &Path, names: &PrefixMap) -> String {
+    scalar(&path.to_sparql(&|predicate| names.qualify(predicate)))
+}
+
+/// `uniqueLang: true` and `equals: ex:q`
+fn set_constraint_fields(constraints: &BTreeSet<SetConstraint>, names: &PrefixMap) -> Vec<String> {
+    let mut fields: IndexMap<&str, Vec<String>> = IndexMap::new();
+    for constraint in constraints {
+        let value = constraint
+            .path()
+            .map_or_else(|| "true".to_owned(), |path| write_path(&path, names));
+        fields.entry(constraint.name()).or_default().push(value);
+    }
+    let fields = fields.into_iter();
+    fields
+        .map(|(key, values)| format!("{key}: {}", one_or_many(values)))
+        .collect()
 }
 
 /// `{ eachOf: [{ ex:p: {} }, { ex:p: { nodeKind: IRI } }] }`, or `{ ex:p: {}, ex:q: {} }` if no
@@ -421,16 +449,50 @@ fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Prope
     let Some(fields) = optional_mapping(yaml, name)? else {
         return Ok(Property::default());
     };
+    let other_keys = [["card"].as_slice(), &SET_CONSTRAINT_KEYS, &ANNOTATION_KEYS].concat();
     Ok(Property::new(
-        read_constraint(
-            fields,
-            &[["card"].as_slice(), ANNOTATION_KEYS.as_slice()].concat(),
-            name,
-            prefixmap,
-        )?,
+        read_constraint(fields, &other_keys, name, prefixmap)?,
         read_cardinality(fields)?,
     )
+    .with_set_constraints(read_set_constraints(fields, name, prefixmap)?)
     .with_annotations(read_annotations(fields, name, prefixmap)?))
+}
+
+fn read_set_constraints(fields: &Hash, name: &str, prefixmap: &PrefixMap) -> Result<Vec<SetConstraint>> {
+    let mut constraints = Vec::new();
+    for (key, value) in fields {
+        let key = string(key, "a key")?;
+        let mut add = |constraint: fn(IriS) -> SetConstraint| {
+            for predicate in strings(value, key)? {
+                let Path::Predicate(predicate) = resolve_path(predicate, prefixmap)? else {
+                    return Err(CoShaMoError::invalid_document(format!(
+                        "{key} needs a predicate, found '{predicate}' in {name}"
+                    )));
+                };
+                constraints.push(constraint(predicate));
+            }
+            Ok::<_, CoShaMoError>(())
+        };
+        match key {
+            "uniqueLang" => {
+                let unique = value
+                    .as_bool()
+                    .ok_or_else(|| CoShaMoError::invalid_document(format!("uniqueLang is not a boolean in {name}")))?;
+                constraints.extend(unique.then_some(SetConstraint::UniqueLang));
+            },
+            "equals" => add(SetConstraint::Equals)?,
+            "disjoint" => add(SetConstraint::Disjoint)?,
+            "lessThan" => add(SetConstraint::LessThan)?,
+            "lessThanOrEquals" => add(SetConstraint::LessThanOrEquals)?,
+            "subsetOf" => {
+                for path in strings(value, key)? {
+                    constraints.push(SetConstraint::SubsetOf(resolve_path(path, prefixmap)?));
+                }
+            },
+            _ => {},
+        }
+    }
+    Ok(constraints)
 }
 
 fn read_cardinality(fields: &Hash) -> Result<Cardinality> {
@@ -463,6 +525,12 @@ fn read_triple_expr(yaml: &Yaml, shape: &str, prefixmap: &PrefixMap) -> Result<T
             "oneOf" => members.push(TripleExpr::one_of(read_members("oneOf")?, Cardinality::ONE)),
             name if name.contains(':') => {
                 let property = read_property(value, name, prefixmap)?;
+                if let Some(constraint) = property.set_constraints().first() {
+                    return Err(CoShaMoError::invalid_document(format!(
+                        "{} is in {context}, but it can only be in properties",
+                        constraint.name()
+                    )));
+                }
                 members.push(TripleExpr::Property(resolve_path(name, prefixmap)?, property));
             },
             other => return Err(unknown_key(other, &context)),
@@ -726,12 +794,9 @@ fn resolve_label(name: &str, prefixmap: &PrefixMap) -> Result<ShapeLabel> {
     }
 }
 
-/// `ex:p`, or `^ex:p` for an inverse path
+/// `ex:p`, `^ex:p` for an inverse path, or a path such as `ex:p/ex:q*`
 fn resolve_path(name: &str, prefixmap: &PrefixMap) -> Result<Path> {
-    match name.strip_prefix('^') {
-        Some(predicate) => Ok(Path::Inverse(resolve_iri(predicate, prefixmap)?)),
-        None => Ok(Path::Predicate(resolve_iri(name, prefixmap)?)),
-    }
+    Path::from_sparql(name, &|predicate| resolve_iri(predicate, prefixmap))
 }
 
 /// Resolves `<iri>` or `prefix:local`.
@@ -790,6 +855,40 @@ mod tests {
 
     fn iri(s: &str) -> IriS {
         IriS::from_str(s).unwrap()
+    }
+
+    #[test]
+    fn predicates_with_the_characters_of_a_path_are_iris() {
+        let source = "prefixes: { ex: http://e.org/ }
+shapes: { ex:S: { properties: { <http://e.org/a/b>: {}, '<http://e.org/c>|<http://e.org/d(1)>': {} } } }";
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        let yaml = coshamo.to_yaml();
+        assert!(yaml.contains("<http://e.org/a/b>:"), "{yaml}");
+        assert!(yaml.contains("ex:c|<http://e.org/d(1)>"), "{yaml}");
+        assert_eq!(CoShaMo::from_yaml(&yaml).unwrap().shapes(), coshamo.shapes());
+    }
+
+    #[test]
+    fn wrong_paths_and_set_constraints_are_errors() {
+        for (property, expected) in [
+            ("ex:p/: {}", "property path"),
+            ("ex:p/q: {}", "Cannot resolve q"),
+            ("'(ex:p': {}", "property path"),
+            ("ex:p: { uniqueLang: 1 }", "uniqueLang is not a boolean"),
+            ("ex:p: { equals: ex:q/ex:r }", "equals needs a predicate"),
+        ] {
+            let source =
+                format!("prefixes: {{ ex: http://e.org/ }}\nshapes: {{ ex:S: {{ properties: {{ {property} }} }} }}");
+            let error = CoShaMo::from_yaml(&source).expect_err(property).to_string();
+            assert!(error.contains(expected), "{property}: {error}");
+        }
+        let group = "prefixes: { ex: http://e.org/ }\n\
+            shapes: { ex:S: { expressions: [{ ex:p: { uniqueLang: true }, ex:q: {}, card: 0..1 }] } }";
+        let error = CoShaMo::from_yaml(group).unwrap_err().to_string();
+        assert!(
+            error.contains("uniqueLang is in a triple expression of ex:S"),
+            "{error}"
+        );
     }
 
     #[test]

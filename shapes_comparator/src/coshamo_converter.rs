@@ -152,6 +152,34 @@ mod tests {
     }
 
     #[test]
+    fn property_paths_and_set_constraints_are_compared() {
+        let shape = |property: &str| {
+            let path = "sh:path ( :p [ sh:zeroOrMorePath :q ] )";
+            let schema = shacl(&format!(
+                ":S a sh:NodeShape ; sh:property [ {path} ] , [ sh:path :r {property} ] ."
+            ));
+            converter().populate_from_shacl(&schema, S).unwrap()
+        };
+        let comparison = ShaCo::compare(&shape("; sh:lessThan :s"), &shape(""));
+        let shaco = serde_json::to_value(&comparison).unwrap();
+        let path = "<http://example.org/p>/<http://example.org/q>*";
+        assert!(shaco["equal_properties"][path].is_object(), "{shaco}");
+        let different = &shaco["different_constraints"]["http://example.org/r"];
+        assert_eq!(
+            different["description1"]["set_constraints"],
+            serde_json::json!([{ "LessThan": "http://example.org/s" }])
+        );
+        assert!(different["description2"].get("set_constraints").is_none(), "{shaco}");
+        assert!(
+            comparison.to_string().contains("- lessThan(http://example.org/s)"),
+            "{comparison}"
+        );
+        let same = ShaCo::compare(&shape("; sh:lessThan :s"), &shape("; sh:lessThan :s"));
+        let same = serde_json::to_value(&same).unwrap();
+        assert!(same["equal_properties"]["http://example.org/r"].is_object(), "{same}");
+    }
+
+    #[test]
     fn properties_with_different_cardinalities_are_not_equal() {
         let shape1 = converter()
             .populate_from_shex(&shex(":S { :one . ; :any . * ; :some . {2,5} ; :p IRI }"), S)

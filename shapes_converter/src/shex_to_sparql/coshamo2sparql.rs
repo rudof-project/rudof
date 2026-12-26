@@ -1,6 +1,5 @@
 use super::{SelectQuery, ShEx2SparqlConfig, ShEx2SparqlError, TriplePattern, Var, VarBuilder};
 use coshamo::{CoShaMo, Path, Shape, ShapeLabel, ValueConstraint};
-use prefixmap::IriRef;
 use std::collections::HashSet;
 
 /// Converts a shape of a CoShaMo model to a SPARQL query that finds the values of its properties.
@@ -65,22 +64,50 @@ impl<'a> QueryBuilder<'a> {
     // TODO: use the cardinalities and the constraints on the values
     fn add_properties(&mut self, shape: &Shape) {
         for (path, _) in shape.property_ranges() {
-            let predicate = IriRef::iri(path.predicate().clone());
             let value = self.variable(&path);
             self.patterns.push(if path.is_inverse() {
-                TriplePattern::new(&value, &predicate, &self.this)
+                TriplePattern::new(&value, &path.inverse(), &self.this)
             } else {
-                TriplePattern::new(&self.this, &predicate, &value)
+                TriplePattern::new(&self.this, &path, &value)
             });
         }
     }
 
-    /// The local name of the predicate, if it can be the name of a variable.
+    /// The local name of the predicate, if there is only one and it can be the name of a variable.
     fn variable(&mut self, path: &Path) -> Var {
         let is_name = |name: &String| !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_');
-        match self.coshamo.prefixmap().qualify_local(path.predicate()).filter(is_name) {
+        let prefixmap = self.coshamo.prefixmap();
+        let name = path
+            .predicate()
+            .and_then(|predicate| prefixmap.qualify_local(predicate));
+        match name.filter(is_name) {
             Some(name) => Var::new(&name),
             None => self.variables.generate(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use spargebra::SparqlParser;
+
+    #[test]
+    fn property_paths_are_paths_in_the_query() {
+        let source = r#"
+prefixes: { ex: http://example.org/ }
+shapes:
+  ex:S:
+    properties:
+      "ex:p/ex:q": { uniqueLang: true }
+      "(ex:p|^ex:q)*": { card: 0..* }
+"#;
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        let converter = CoShaMo2Sparql::new(&ShEx2SparqlConfig::default());
+        let query = converter.convert(&coshamo, None).unwrap().to_string();
+        SparqlParser::new().parse_query(&query).unwrap();
+        for pattern in ["?this ex:p/ex:q ?var1 .", "?this (ex:p|^ex:q)* ?var2 ."] {
+            assert!(query.contains(pattern), "{pattern}: {query}");
         }
     }
 }

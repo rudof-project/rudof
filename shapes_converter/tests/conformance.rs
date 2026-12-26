@@ -15,6 +15,7 @@
 
 #[cfg(not(target_family = "wasm"))]
 mod run {
+    use coshamo::{CoShaMo, ConversionOptions, Shacl2CoShaMo, coshamo2shacl};
     use libtest_mimic::{Arguments, Failed, Trial};
     use rudof_iri::IriS;
     use rudof_rdf::rdf_core::term::{Object, Triple};
@@ -45,36 +46,39 @@ mod run {
     const SUBCLASS_DIFFERENCES: [&str; 3] = ["node/class-001", "node/class-003", "property/class-001"];
 
     /// Tests of the SHACL test suite with a `sh:property` in a property shape. The results of SHACL name
-    /// the value node that fails, and the ones of ShEx name the target.
+    /// the value node that fails, and the ones of ShEx and CoShaMo name the target.
     const NESTED_PROPERTIES: [&str; 2] = ["property/property-001", "validation-reports/shared"];
+
+    /// Tests of the SHACL test suite that rudof cannot convert to CoShaMo, with a part of the error.
+    const NOT_IN_COSHAMO: [(&str, &str); 2] = [
+        ("node/disjoint-001", "sh:disjoint in a node shape"),
+        ("node/equals-001", "sh:equals in a node shape"),
+    ];
 
     /// Tests of the SHACL test suite that rudof cannot convert to ShEx, with a part of the error.
     const NOT_CONVERTIBLE: [(&str, &str); 22] = [
-        ("complex/shacl-shacl", "paths other than a predicate"),
+        ("complex/shacl-shacl", "the property path"),
         ("node/disjoint-001", "sh:disjoint in a node shape"),
         ("node/equals-001", "sh:equals in a node shape"),
         ("node/minInclusive-002", "facets that are not numbers"),
         ("node/minInclusive-003", "facets that are not numbers"),
-        ("path/path-alternative-001", "paths other than a predicate"),
-        ("path/path-complex-001", "paths other than a predicate"),
-        ("path/path-complex-002", "paths other than a predicate"),
-        ("path/path-oneOrMore-001", "paths other than a predicate"),
-        ("path/path-sequence-001", "paths other than a predicate"),
-        ("path/path-sequence-002", "paths other than a predicate"),
-        ("path/path-sequence-duplicate-001", "paths other than a predicate"),
-        ("path/path-strange-001", "paths other than a predicate"),
-        ("path/path-strange-002", "paths other than a predicate"),
-        ("path/path-zeroOrMore-001", "paths other than a predicate"),
-        ("path/path-zeroOrOne-001", "paths other than a predicate"),
-        ("property/disjoint-001", "sh:disjoint in a property shape"),
-        ("property/equals-001", "sh:equals in a property shape"),
-        ("property/lessThan-001", "sh:lessThan in a property shape"),
-        ("property/lessThan-002", "sh:lessThan in a property shape"),
-        (
-            "property/lessThanOrEquals-001",
-            "sh:lessThanOrEquals in a property shape",
-        ),
-        ("property/uniqueLang-001", "sh:uniqueLang in a property shape"),
+        ("path/path-alternative-001", "the property path"),
+        ("path/path-complex-001", "the property path"),
+        ("path/path-complex-002", "the property path"),
+        ("path/path-oneOrMore-001", "the property path"),
+        ("path/path-sequence-001", "the property path"),
+        ("path/path-sequence-002", "the property path"),
+        ("path/path-sequence-duplicate-001", "the property path"),
+        ("path/path-strange-001", "the property path"),
+        ("path/path-strange-002", "the property path"),
+        ("path/path-zeroOrMore-001", "the property path"),
+        ("path/path-zeroOrOne-001", "the property path"),
+        ("property/disjoint-001", "the constraint disjoint"),
+        ("property/equals-001", "the constraint equals"),
+        ("property/lessThan-001", "the constraint lessThan"),
+        ("property/lessThan-002", "the constraint lessThan"),
+        ("property/lessThanOrEquals-001", "the constraint lessThanOrEquals"),
+        ("property/uniqueLang-001", "the constraint uniqueLang"),
     ];
 
     /// Tests of the ShEx test suite where the results are different after the conversion to SHACL. In
@@ -329,9 +333,32 @@ mod run {
         })
     }
 
+    /// Converts the shapes to a CoShaMo document and back. The model has more features than ShEx.
+    fn check_coshamo(name: &str, shapes: &IRSchema, data: &RdfData, expected: &Failing) -> Result<(), Failed> {
+        let options = ConversionOptions::new().with_conformance_only(true);
+        let reason = NOT_IN_COSHAMO.iter().find(|(test, _)| *test == name).map(|(_, r)| *r);
+        let coshamo = match (Shacl2CoShaMo::new(options).convert(shapes), reason) {
+            (Ok(coshamo), None) => coshamo,
+            (Ok(_), Some(_)) => return Err("the model has it now, remove it from NOT_IN_COSHAMO".into()),
+            (Err(error), Some(reason)) if error.to_string().contains(reason) => return Ok(()),
+            (Err(error), _) => return Err(error.into()),
+        };
+        let coshamo = CoShaMo::from_yaml(&coshamo.to_yaml())?;
+        // The model only has the targets that are classes
+        let shapemap = Targets2ShapeMap::new().convert(shapes)?;
+        let mut converted = coshamo2shacl(&coshamo)?;
+        ShapeMap2Targets::new().add_targets(&mut converted, &shapemap, &Schema::default())?;
+        let failing = validate_shacl(&converted, data)?;
+        if NESTED_PROPERTIES.contains(&name) && failing.is_empty() == expected.is_empty() {
+            return Ok(());
+        }
+        check("Converted to CoShaMo and back", &failing, expected)
+    }
+
     fn run_shacl_suite_test(name: &str, path: &Path) -> Result<(), Failed> {
         let ShaclSuiteTest { shapes, data, expected } = read_shacl_suite_test(path)?;
         check("SHACL", &validate_shacl(&shapes, &data)?, &expected)?;
+        check_coshamo(name, &shapes, &data, &expected)?;
 
         let mut converter = Shacl2ShEx::new(&Shacl2ShExConfig::default());
         let converted = converter.convert(&shapes).map_err(|e| e.to_string());

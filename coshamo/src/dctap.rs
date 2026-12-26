@@ -480,8 +480,16 @@ impl<'a> TapWriter<'a> {
 
     fn convert_property(&self, path: &Path, property: &Property) -> Obstructed<TapStatement> {
         let Path::Predicate(predicate) = path else {
-            return Err("an inverse path".to_owned());
+            return Err(if path.is_inverse() {
+                "an inverse path"
+            } else {
+                "a property path"
+            }
+            .to_owned());
         };
+        if let Some(constraint) = property.set_constraints().first() {
+            return Err(format!("the constraint {constraint}"));
+        }
         let mut statement = TapStatement::new(PropertyId::new(&self.show(predicate), 0));
         let cardinality = property.cardinality();
         let repeatable = match (cardinality.min(), cardinality.max()) {

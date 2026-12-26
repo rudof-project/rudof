@@ -1,4 +1,5 @@
 use crate::ShapeLabel;
+use crate::path::PathSyntaxError;
 use std::fmt::{Display, Formatter};
 use thiserror::Error;
 
@@ -11,6 +12,10 @@ pub enum CoShaMoError {
     /// The result of [`CoShaMo::shacl_obstacles`](crate::CoShaMo::shacl_obstacles), if there is any.
     #[error("The model has no conversion to SHACL: {}", show(.obstacles))]
     NotInShacl { obstacles: Vec<Obstacle> },
+
+    /// The result of [`CoShaMo::shex_obstacles`](crate::CoShaMo::shex_obstacles), if there is any.
+    #[error("The model has no conversion to ShEx: {}", show(.obstacles))]
+    NotInShEx { obstacles: Vec<Obstacle> },
 
     /// The result of `CoShaMo::dctap_obstacles`, if there is any.
     #[error("The model has no conversion to DCTAP: {}", show(.obstacles))]
@@ -35,7 +40,7 @@ pub enum CoShaMoError {
     ShaclError { error: String },
 }
 
-/// A part of a model that has no conversion to SHACL or to DCTAP.
+/// A part of a model that has no conversion to another language.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Obstacle {
     /// The shape that has it.
@@ -53,6 +58,12 @@ impl Display for Obstacle {
 fn show(obstacles: &[Obstacle]) -> String {
     let obstacles: Vec<_> = obstacles.iter().map(ToString::to_string).collect();
     obstacles.join("; ")
+}
+
+impl From<PathSyntaxError> for CoShaMoError {
+    fn from(PathSyntaxError(found): PathSyntaxError) -> Self {
+        CoShaMoError::invalid_document(format!("expected a property path, found '{found}'"))
+    }
 }
 
 impl CoShaMoError {

@@ -41,7 +41,7 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | Item | Purpose |
 | --- | --- |
 | `CoShaMo` | The model: shapes by label. `from_yaml` and `to_yaml` read and write it. |
-| `Shape`, `Path`, `Property`, `TripleExpr`, `ValueConstraint`, `Cardinality` | The parts of a model. |
+| `Shape`, `Path`, `Property`, `TripleExpr`, `ValueConstraint`, `SetConstraint`, `Cardinality` | The parts of a model. |
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
 | `Dctap2CoShaMo`, `coshamo2dctap` | The conversions from and to DCTAP. They need the feature `dctap`, which is on by default. |
@@ -63,6 +63,8 @@ The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<
 | `label`, `comment`, `annotations` | See [Annotations](#annotations) | `// rdfs:label "Person"` | `sh:name`, `sh:description` |
 
 A path is a predicate such as `ex:p`, or its inverse `^ex:p`. The values of an inverse path are the subjects of the triples that have the node as the object. It is `^ex:p` in ShEx and `sh:path [ sh:inversePath ex:p ]` in SHACL. All these triples must match the constraints, but `closed` and `EXTRA` only apply to the outgoing triples.
+
+A path can also be a [property path](#property-paths), such as `ex:p/ex:q`.
 
 Each property has the key `card` and the keys of a constraint on its values. A shape can also have the keys of a constraint, which is about the node itself:
 
@@ -230,6 +232,65 @@ These are the possible obstacles:
 
 The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
 
+## Features without a ShEx equivalent
+
+The model has some features of SHACL that ShEx and DCTAP do not have. Call `CoShaMo::shex_obstacles` to find them in a model. `coshamo2shex` calls it first, and returns its result in `CoShaMoError::NotInShEx`. UML diagrams, HTML pages and comparisons show these features. SPARQL queries have the property paths.
+
+```rust
+use coshamo::{CoShaMo, coshamo2shacl};
+
+let coshamo = CoShaMo::from_yaml(r#"
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Event:
+    properties:
+      ex:title: { uniqueLang: true, card: 1..* }
+      ex:start: { datatype: xsd:date, lessThan: ex:end }
+      ex:venue/ex:country: { nodeKind: IRI }
+"#)?;
+assert!(coshamo2shacl(&coshamo).is_ok());
+let obstacles = coshamo.shex_obstacles();
+assert_eq!(obstacles.len(), 3);
+assert!(obstacles[0].reason.contains("lessThan"));
+# Ok::<(), coshamo::CoShaMoError>(())
+```
+
+### Property paths
+
+A property path has the syntax of SPARQL:
+
+| Path | Values | SHACL |
+| --- | --- | --- |
+| `ex:p/ex:q` | The values of `ex:q` in the values of `ex:p` | `( ex:p ex:q )` |
+| `ex:p\|ex:q` | The values of `ex:p` and of `ex:q` | `[ sh:alternativePath ( ex:p ex:q ) ]` |
+| `^ex:p` | The nodes whose `ex:p` is this node | `[ sh:inversePath ex:p ]` |
+| `ex:p*` | This node, its values of `ex:p`, the values of `ex:p` in them, and so on | `[ sh:zeroOrMorePath ex:p ]` |
+| `ex:p+` | The same, without the first step | `[ sh:oneOrMorePath ex:p ]` |
+| `ex:p?` | This node, and its values of `ex:p` | `[ sh:zeroOrOnePath ex:p ]` |
+
+Use parentheses for groups, such as `(ex:p|ex:q)*`. In YAML, a path with `|` needs quotes. The values are a set, so `card` counts each value once, even if there are several ways to it.
+
+`closed` does not allow the predicates of a property path, as in SHACL. Add them to `properties`, for example as `ex:p: { card: 0..* }`.
+
+The model writes a path in its simplest form. For example, `^(ex:p/ex:q)` is `^ex:q/^ex:p`, and the alternatives have no order.
+
+### Constraints on all the values
+
+These keys of a property are about all its values together:
+
+| Key | Value | Meaning | SHACL |
+| --- | --- | --- | --- |
+| `uniqueLang` | `true` or `false` | Two values cannot have the same language tag | `sh:uniqueLang` |
+| `equals` | A predicate or a list | The values are the same as the values of the predicate | `sh:equals` |
+| `disjoint` | A predicate or a list | No value is also a value of the predicate | `sh:disjoint` |
+| `subsetOf` | A path or a list | All the values are also values of the path | `sh:subsetOf` |
+| `lessThan` | A predicate or a list | Each value is less than each value of the predicate | `sh:lessThan` |
+| `lessThanOrEquals` | A predicate or a list | Each value is less than or equal to each value of the predicate | `sh:lessThanOrEquals` |
+
+They can only be in `properties`, not in `expressions`, because a triple expression counts a part of the values. In SHACL, `sh:equals` and `sh:disjoint` can also be about the node itself. The model does not have this case.
+
 ## DCTAP
 
 A DCTAP profile is a table. Each row is a property of a shape, and the columns are these parts of the model:
@@ -259,7 +320,8 @@ A profile has no prefix declarations. `Dctap2CoShaMo::with_prefixmap` and `Dctap
 
 DCTAP has fewer features than the other languages. `CoShaMo::dctap_obstacles` returns what a profile cannot have:
 
-- Other cardinalities, inverse paths, `closed`, and constraints on the node itself.
+- Other cardinalities, inverse paths, property paths, `closed`, and constraints on the node itself.
+- `uniqueLang`, `equals` and the other constraints on all the values.
 - `class`, `not`, `and`, and `or` between different kinds of constraints.
 - More than one facet, value set or stem in a property.
 - Facets with flags, digits, and bounds that are not numbers.
@@ -325,8 +387,7 @@ SHACL has no `TOTALDIGITS` and `FRACTIONDIGITS`, and ShEx has no bounds that are
 
 These features are not supported yet:
 
-- Paths other than a predicate or its inverse.
-- `sh:uniqueLang`, and the constraints on pairs of properties, such as `sh:equals` and `sh:lessThan`.
+- `sh:equals` and `sh:disjoint` about the node itself.
 - Other targets, `start`, imports, `ABSTRACT`, messages and semantic actions.
 
 ## Tests

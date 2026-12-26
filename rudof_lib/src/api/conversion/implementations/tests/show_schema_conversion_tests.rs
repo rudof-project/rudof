@@ -423,11 +423,12 @@ fn test_convert_shacl_to_shex_reports_unsupported_features() {
     for (constraint, name) in [
         ("sh:equals :p", "sh:equals"),
         ("sh:or ( [ sh:uniqueLang true ] :T )", "sh:uniqueLang"),
-        ("sh:property [ sh:path :p ; sh:equals :q ]", "sh:equals"),
+        ("sh:property [ sh:path :p ; sh:equals :q ]", "the constraint equals"),
         (
             "sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:uniqueLang true ]",
-            "sh:uniqueLang",
+            "the constraint uniqueLang",
         ),
+        ("sh:property [ sh:path ( :p :q ) ]", "the property path"),
     ] {
         let shapes = format!(":S a sh:NodeShape ; {constraint} . :T a sh:NodeShape .");
         let error = shacl_to_shex(RudofConfig::default(), &shapes).unwrap_err().to_string();

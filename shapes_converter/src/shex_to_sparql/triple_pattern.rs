@@ -1,19 +1,21 @@
+use coshamo::Path;
+use prefixmap::PrefixMap;
 use prefixmap::error::PrefixMapError;
-use prefixmap::{IriRef, PrefixMap};
 
 use crate::shex_to_sparql::Var;
 
+/// Two variables with a path between them.
 pub struct TriplePattern {
     subj: Var,
-    pred: IriRef,
+    path: Path,
     obj: Var,
 }
 
 impl TriplePattern {
-    pub fn new(subj: &Var, pred: &IriRef, obj: &Var) -> TriplePattern {
+    pub fn new(subj: &Var, path: &Path, obj: &Var) -> TriplePattern {
         TriplePattern {
             subj: subj.clone(),
-            pred: pred.clone(),
+            path: path.clone(),
             obj: obj.clone(),
         }
     }
@@ -23,14 +25,8 @@ impl TriplePattern {
         formatter: &mut std::fmt::Formatter<'_>,
         prefixmap: &PrefixMap,
     ) -> Result<(), PrefixMapError> {
-        let pred_str = match &self.pred {
-            IriRef::Iri(iri) => prefixmap.qualify(iri),
-            IriRef::Prefixed { prefix, local } => {
-                let iri = prefixmap.resolve_prefix_local(prefix, local)?;
-                iri.to_string()
-            },
-        };
-        write!(formatter, "{} {} {} .", self.subj, pred_str, self.obj).map_err(PrefixMapError::FormatError)?;
+        let path = self.path.to_sparql(&|iri| prefixmap.qualify(iri));
+        write!(formatter, "{} {} {} .", self.subj, path, self.obj).map_err(PrefixMapError::FormatError)?;
         Ok(())
     }
 }

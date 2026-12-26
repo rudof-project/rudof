@@ -103,7 +103,7 @@ impl TripleExpr {
         };
         let is_extra = |member: &TripleExpr| match member {
             TripleExpr::Property(path, property)
-                if !path.is_inverse() && property.cardinality() == Cardinality::ANY =>
+                if path.is_predicate() && property.cardinality() == Cardinality::ANY =>
             {
                 let rest = members.iter().filter(|other| *other != member).cloned();
                 let rest = TripleExpr::EachOf(rest.collect(), Cardinality::ONE);
@@ -113,7 +113,7 @@ impl TripleExpr {
         };
         let (extra, rest): (Vec<_>, Vec<_>) = members.iter().cloned().partition(is_extra);
         let paths = extra.iter().flat_map(Self::paths);
-        let predicates = paths.map(|path| path.predicate().clone()).collect();
+        let predicates = paths.filter_map(|path| path.predicate().cloned()).collect();
         (Self::each_of(rest, Cardinality::ONE), predicates)
     }
 
@@ -259,7 +259,7 @@ impl Display for TripleExpr {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let (members, separator, cardinality) = match self {
             TripleExpr::Property(path, property) => {
-                return write!(f, "{path} {} {}", property.value(), property.cardinality());
+                return write!(f, "{path} {property}");
             },
             TripleExpr::EachOf(members, cardinality) => (members, " ; ", cardinality),
             TripleExpr::OneOf(members, cardinality) => (members, " | ", cardinality),
@@ -285,7 +285,7 @@ mod tests {
         let ranges = |expression: TripleExpr| {
             let mut properties = Vec::new();
             expression.collect_ranges(Cardinality::ONE, &mut properties);
-            let text = |(path, property): (Path, Property)| format!("{} {}", path.predicate(), property.cardinality());
+            let text = |(path, property): (Path, Property)| format!("{path} {}", property.cardinality());
             properties.into_iter().map(text).collect::<Vec<_>>()
         };
         let twice = Cardinality::new(2, Some(2));
@@ -348,7 +348,7 @@ mod tests {
         let predicates: Vec<_> = shape
             .properties()
             .keys()
-            .map(|path| path.predicate().as_str())
+            .filter_map(|path| Some(path.predicate()?.as_str()))
             .collect();
         assert_eq!(predicates, ["q", "s"]);
         let expressions: Vec<_> = shape.expressions().iter().map(ToString::to_string).collect();

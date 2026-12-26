@@ -177,8 +177,8 @@ impl CoShaMo2Uml {
             };
             self.uml.make_link(node, target, name.clone(), cardinality.clone());
         }
-        if targets.is_empty() || !others.is_empty() {
-            let value = conjunction(&others, &self.prefixmap);
+        if targets.is_empty() || !others.is_empty() || !property.set_constraints().is_empty() {
+            let value = with_set_constraints(conjunction(&others, &self.prefixmap), property, &self.prefixmap);
             class.add_entry(UmlEntry::new(name, value, cardinality));
         }
         Ok(())
@@ -264,12 +264,8 @@ fn label2name(label: &ShapeLabel, prefixmap: &PrefixMap) -> Name {
 }
 
 fn path2name(path: &Path, prefixmap: &PrefixMap) -> Name {
-    let name = iri2name(path.predicate(), prefixmap);
-    if path.is_inverse() {
-        Name::new(&format!("^{}", name.name()), name.href().as_deref())
-    } else {
-        name
-    }
+    let text = path.to_sparql(&|iri| prefixmap.qualify(iri));
+    Name::new(&text, path.predicate().map(IriS::as_str))
 }
 
 /// The text of a constraint in a class: `NodeKind`, `Datatype`, facets and values, in this order.
@@ -291,6 +287,35 @@ fn conjunction(constraints: &[&coshamo::ValueConstraint], prefixmap: &PrefixMap)
     values.extend(others.into_iter().map(convert));
     match values.len() {
         0 => ValueConstraint::Any,
+        1 => values.remove(0),
+        _ => ValueConstraint::and(values),
+    }
+}
+
+/// The text of all the constraints of a property, without arrows.
+pub(crate) fn property2uml(property: &Property, prefixmap: &PrefixMap) -> ValueConstraint {
+    let value = conjunction(&property.value().conjuncts(), prefixmap);
+    with_set_constraints(value, property, prefixmap)
+}
+
+/// Adds `uniqueLang` and `lessThan=ex:end`, similar to the facets.
+fn with_set_constraints(value: ValueConstraint, property: &Property, prefixmap: &PrefixMap) -> ValueConstraint {
+    let texts = property.set_constraints().iter().map(|constraint| {
+        let path = constraint.path();
+        let path = path.map(|path| format!("={}", path.to_sparql(&|iri| prefixmap.qualify(iri))));
+        let text = format!("{}{}", constraint.name(), path.unwrap_or_default());
+        ValueConstraint::Facet(vec![Name::new(&text, None)])
+    });
+    let mut values: Vec<_> = texts.collect();
+    if values.is_empty() {
+        return value;
+    }
+    match value {
+        ValueConstraint::Any => {},
+        ValueConstraint::And { values: others } => values.splice(..0, others).for_each(drop),
+        other => values.insert(0, other),
+    }
+    match values.len() {
         1 => values.remove(0),
         _ => ValueConstraint::and(values),
     }
@@ -320,7 +345,7 @@ pub(crate) fn constraint2uml(constraint: &coshamo::ValueConstraint, prefixmap: &
         C::Not(negated) => ValueConstraint::not_value(constraint2uml(negated, prefixmap)),
         C::Shape(shape) => {
             let entries = shape.property_ranges().into_iter().map(|(path, property)| {
-                let value = conjunction(&property.value().conjuncts(), prefixmap);
+                let value = property2uml(&property, prefixmap);
                 UmlEntry::new(path2name(&path, prefixmap), value, property.cardinality().into())
             });
             ValueConstraint::Shape(entries.collect())
@@ -374,4 +399,39 @@ fn facets2names(facets: &[&Facet]) -> Vec<Name> {
         .chain(names)
         .map(|name| Name::new(&name, None))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn property_paths_and_set_constraints_are_in_the_diagram() {
+        let source = "
+prefixes: { ex: http://example.org/, xsd: http://www.w3.org/2001/XMLSchema# }
+shapes:
+  ex:Event:
+    properties:
+      ex:start: { datatype: xsd:date, lessThan: ex:end }
+      ex:title: { uniqueLang: true, card: 0..* }
+      ex:venue/ex:country: { nodeKind: IRI }
+      ex:partOf*: { shape: ex:Event, disjoint: ex:cancels, card: 0..* }
+";
+        let mut converter = CoShaMo2Uml::new(&ShEx2UmlConfig::default());
+        converter.convert(&CoShaMo::from_yaml(source).unwrap()).unwrap();
+        let mut plantuml = Vec::new();
+        converter
+            .as_plantuml(&mut plantuml, &DiagramScope::all(), &rudof_viz::VizConfig::default())
+            .unwrap();
+        let plantuml = String::from_utf8(plantuml).unwrap();
+        for expected in [
+            "xsd:date]] AND lessThan=ex:end",
+            " : uniqueLang *",
+            "ex:venue/ex:country : iri",
+            "ex:partOf* : disjoint=ex:cancels *",
+            "1 --> \"*\" 1 : ex:partOf*",
+        ] {
+            assert!(plantuml.contains(expected), "{expected}: {plantuml}");
+        }
+    }
 }

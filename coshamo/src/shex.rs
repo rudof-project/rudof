@@ -4,8 +4,8 @@ use crate::TripleExpr;
 use crate::facet::exact_length;
 use crate::stem::{literals_with_text, text_of_literals};
 use crate::{
-    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Path, Pattern,
-    Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
+    Path, Pattern, Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -357,7 +357,7 @@ fn convert_class(shape: &shex_ast::Shape, prefixmap: &PrefixMap) -> Result<Optio
 }
 
 fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<ValueConstraint> {
-    let iri_stem = |iri: &IriRef| Ok(ValueConstraint::from(Stem::Iri(resolve(iri, prefixmap)?)));
+    let iri_stem = |iri: &IriRef| Ok::<_, CoShaMoError>(ValueConstraint::from(Stem::Iri(resolve(iri, prefixmap)?)));
     let literal_stem = |stem: &str| ValueConstraint::from(Stem::Literal(stem.to_owned()));
     let language_stem = |lang: &Lang| ValueConstraint::from(Stem::Language(lang.clone()));
     let mut values = BTreeSet::new();
@@ -645,7 +645,13 @@ impl CoShaMo2ShEx {
         self
     }
 
+    /// It first checks the property paths and the constraints on sets of values, with
+    /// [`CoShaMo::shex_obstacles`].
     pub fn convert(&self, coshamo: &CoShaMo) -> Result<Schema> {
+        let obstacles = coshamo.shex_obstacles();
+        if !obstacles.is_empty() {
+            return Err(CoShaMoError::NotInShEx { obstacles });
+        }
         let prefixmap = coshamo.prefixmap().clone().without_rich_qualifying();
         let mut schema = Schema::default().with_prefixmap(Some(prefixmap));
         let extended = coshamo.extended_shapes();
@@ -682,7 +688,7 @@ impl CoShaMo2ShEx {
             }
         }
         if shape.closed() {
-            let missing = others.iter().flat_map(|e| e.paths()).filter(|path| !path.is_inverse());
+            let missing = others.iter().flat_map(|e| e.paths()).filter(Path::is_predicate);
             for path in missing.collect::<BTreeSet<_>>().difference(&paths) {
                 let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
                 constraints.push(to_triple_constraint(path, &any)?);
@@ -692,7 +698,7 @@ impl CoShaMo2ShEx {
             let rdf_type = Path::from(IriS::rdf_type());
             match shape.properties().get(&rdf_type) {
                 None if !shape.expressions().iter().any(|e| e.paths().contains(&rdf_type)) => {
-                    extra.insert(rdf_type.predicate().clone());
+                    extra.insert(IriS::rdf_type());
                 },
                 // This constraint matches the other types
                 Some(p) if *p == Property::new(ValueConstraint::Any, Cardinality::ANY) => {},
@@ -733,6 +739,48 @@ impl CoShaMo2ShEx {
             exprs.push(ShapeExpr::shape(shape));
         }
         Ok(single_or(exprs, ShapeExpr::and))
+    }
+}
+
+impl CoShaMo {
+    /// The property paths and the constraints on sets of values, such as `uniqueLang`. ShEx has
+    /// neither. The conversion to ShEx can have other errors, for example for a bound that is not a
+    /// number.
+    pub fn shex_obstacles(&self) -> Vec<Obstacle> {
+        fn visit(constraint: &ValueConstraint, reasons: &mut BTreeSet<String>) {
+            match constraint {
+                ValueConstraint::Shape(shape) => visit_shape(shape, reasons),
+                ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => {
+                    constraints.iter().for_each(|c| visit(c, reasons));
+                },
+                ValueConstraint::Not(constraint) => visit(constraint, reasons),
+                _ => {},
+            }
+        }
+        fn visit_shape(shape: &Shape, reasons: &mut BTreeSet<String>) {
+            visit(shape.constraint(), reasons);
+            let expressions = shape.expressions().iter().flat_map(TripleExpr::properties);
+            for (path, property) in shape.properties().iter().chain(expressions) {
+                if path.predicate().is_none() {
+                    reasons.insert(format!("the property path {path}, which is not supported in ShEx yet"));
+                }
+                for constraint in property.set_constraints() {
+                    reasons.insert(format!(
+                        "the constraint {constraint} on {path}, which is not supported in ShEx yet"
+                    ));
+                }
+                visit(property.value(), reasons);
+            }
+        }
+        let shapes = self.shapes().iter().flat_map(|(label, shape)| {
+            let mut reasons = BTreeSet::new();
+            visit_shape(shape, &mut reasons);
+            reasons.into_iter().map(|reason| Obstacle {
+                shape: label.clone(),
+                reason,
+            })
+        });
+        shapes.collect()
     }
 }
 
@@ -923,10 +971,13 @@ fn to_triple_constraint(path: &Path, property: &Property) -> Result<shex_ast::Tr
         value => Some(to_shape_expr(value)?),
     };
     let (min, max) = to_min_max(property.cardinality())?;
+    let predicate = path
+        .predicate()
+        .ok_or_else(|| CoShaMoError::not_implemented(format!("the property path {path} in ShEx")))?;
     Ok(shex_ast::TripleExpr::triple_constraint(
         None,
         path.is_inverse().then_some(true),
-        IriRef::iri(path.predicate().clone()),
+        IriRef::iri(predicate.clone()),
         value_expr,
         min,
         max,
@@ -1068,6 +1119,36 @@ mod tests {
             let coshamo = convert(options, shex).unwrap_or_else(|e| panic!("{shex}: {e}"));
             assert_eq!(coshamo.shapes().len(), 1, "{shex}");
         }
+    }
+
+    #[test]
+    fn the_model_says_what_shex_does_not_have() {
+        let source = "
+prefixes: { ex: http://example.org/ }
+shapes:
+  ex:S:
+    properties:
+      ex:p: { equals: ex:q, uniqueLang: true, shape: { properties: { ex:a/ex:b*: {} } } }
+      ^ex:r: {}
+  ex:T: { properties: { ex:p: {} } }
+";
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        let obstacles: Vec<_> = coshamo.shex_obstacles().iter().map(ToString::to_string).collect();
+        let shape = "http://example.org/S has the";
+        assert_eq!(
+            obstacles,
+            [
+                format!(
+                    "{shape} constraint equals(http://example.org/q) on http://example.org/p, which is not supported in ShEx yet"
+                ),
+                format!("{shape} constraint uniqueLang on http://example.org/p, which is not supported in ShEx yet"),
+                format!(
+                    "{shape} property path <http://example.org/a>/<http://example.org/b>*, which is not supported in ShEx yet"
+                ),
+            ]
+        );
+        let error = coshamo2shex(&coshamo).unwrap_err().to_string();
+        assert!(obstacles.iter().all(|obstacle| error.contains(obstacle)), "{error}");
     }
 
     #[test]

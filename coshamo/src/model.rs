@@ -1,4 +1,4 @@
-use crate::{Annotations, CoShaMoError, Facet, Path, Stem, TripleExpr, Value};
+use crate::{Annotations, CoShaMoError, Facet, Path, SetConstraint, Stem, TripleExpr, Value};
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -175,7 +175,7 @@ impl Shape {
     }
 
     /// If true, the outgoing triples of a focus node only have the predicates in [`Self::properties`] and
-    /// [`Self::expressions`].
+    /// [`Self::expressions`]. The predicates inside a property path do not count, as in SHACL.
     pub fn closed(&self) -> bool {
         self.closed
     }
@@ -302,20 +302,25 @@ impl From<ValueConstraint> for Shape {
     }
 }
 
-/// How many values a predicate has, and the constraint that all of them satisfy.
+/// How many values a path has, and the constraints that they satisfy.
 ///
 /// The annotations are not part of the equality, because they are not constraints.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Property {
     value: ValueConstraint,
     cardinality: Cardinality,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    set_constraints: BTreeSet<SetConstraint>,
     #[serde(default, skip_serializing_if = "Annotations::is_empty")]
     annotations: Annotations,
 }
 
 impl Ord for Property {
     fn cmp(&self, other: &Self) -> Ordering {
-        (&self.value, self.cardinality).cmp(&(&other.value, other.cardinality))
+        fn key(property: &Property) -> impl Ord {
+            (&property.value, property.cardinality, &property.set_constraints)
+        }
+        key(self).cmp(&key(other))
     }
 }
 
@@ -338,6 +343,7 @@ impl Property {
         Property {
             value,
             cardinality,
+            set_constraints: BTreeSet::new(),
             annotations: Annotations::default(),
         }
     }
@@ -350,6 +356,19 @@ impl Property {
 
     pub fn annotations(&self) -> &Annotations {
         &self.annotations
+    }
+
+    /// Replaces the constraints on all the values together. Only the properties of a
+    /// [`Shape`] can have them, not the ones of a [`TripleExpr`].
+    #[must_use]
+    pub fn with_set_constraints(mut self, constraints: impl IntoIterator<Item = SetConstraint>) -> Self {
+        self.set_constraints = constraints.into_iter().collect();
+        self
+    }
+
+    /// The constraints on all the values together, such as `uniqueLang`.
+    pub fn set_constraints(&self) -> &BTreeSet<SetConstraint> {
+        &self.set_constraints
     }
 
     #[must_use]
@@ -370,6 +389,7 @@ impl Property {
     #[must_use]
     pub fn and(mut self, other: Property) -> Property {
         self.annotations.extend(other.annotations);
+        self.set_constraints.extend(other.set_constraints);
         let (c1, c2) = (self.cardinality, other.cardinality);
         let max = match (c1.max, c2.max) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -378,8 +398,17 @@ impl Property {
         Property {
             value: ValueConstraint::and([self.value, other.value]),
             cardinality: Cardinality::new(c1.min.max(c2.min), max),
+            set_constraints: self.set_constraints,
             annotations: self.annotations,
         }
+    }
+}
+
+impl Display for Property {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {}", self.value, self.cardinality)?;
+        let mut constraints = self.set_constraints.iter();
+        constraints.try_for_each(|constraint| write!(f, " {constraint}"))
     }
 }
 
@@ -562,8 +591,7 @@ impl Display for ValueConstraint {
                     write!(f, "EXTENDS @{label} ")?;
                 }
                 let properties = shape.properties.iter();
-                let properties =
-                    properties.map(|(p, property)| format!("{p} {} {}", property.value, property.cardinality));
+                let properties = properties.map(|(p, property)| format!("{p} {property}"));
                 let expressions = shape.expressions.iter().map(ToString::to_string);
                 let properties = properties.chain(expressions);
                 write!(f, "{{ {} }}", properties.collect::<Vec<_>>().join(" ; "))?;
