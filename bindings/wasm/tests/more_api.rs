@@ -687,6 +687,30 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert!(comparison.contains("email"), "{comparison}");
     }
 
+    #[cfg(all(feature = "conversion", feature = "dctap"))]
+    #[test]
+    fn convert_through_coshamo() {
+        let yaml = "prefixes: { ex: http://example.org/ }\nshapes: { ex:S: { properties: { ex:p: {} } } }";
+        let mut rudof = Session::new(None);
+        for (mode, format, expected) in [
+            ("shex", "shexc", "ex:p ."),
+            ("shacl", "turtle", "sh:path ex:p"),
+            ("dctap", "csv", "ex:S,,ex:p,"),
+            ("coshamo", "yaml", "ex:S:"),
+        ] {
+            let result = rudof
+                .convert_schemas(yaml, "coshamo", mode, "yaml", format, None, None, None, None, None)
+                .unwrap();
+            assert!(result.contains(expected), "{result}");
+        }
+        let shacl = "prefix sh: <http://www.w3.org/ns/shacl#> prefix ex: <http://example.org/> \
+                     ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .";
+        let result = rudof
+            .convert_schemas(shacl, "shacl", "dctap", "turtle", "csv", None, None, None, None, None)
+            .unwrap();
+        assert!(result.contains("ex:S,,ex:p,,TRUE,TRUE"), "{result}");
+    }
+
     // DCTAP, rdf-config and service descriptions
 
     #[cfg(feature = "dctap")]

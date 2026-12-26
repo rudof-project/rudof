@@ -4437,6 +4437,7 @@ name = "rudof_lib"
 version = "0.3.50"
 dependencies = [
  "colored",
+ "coshamo",
  "crossterm",
  "dctap",
  "either",

@@ -4,24 +4,24 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum ConversionError {
     /// The conversion input mode is not supported by Rudof.
-    #[error("Unsupported conversion input mode: '{mode}'. Valid modes are: 'shacl', 'shex', 'dctap'")]
+    #[error("Unsupported conversion input mode: '{mode}'. Valid modes are: 'shacl', 'shex', 'dctap', 'coshamo'")]
     UnsupportedConversionMode { mode: String },
 
     /// The conversion result mode is not supported by Rudof.
     #[error(
-        "Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl', 'shapemap'"
+        "Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl', 'shapemap', 'coshamo', 'dctap'"
     )]
     UnsupportedResultConversionMode { mode: String },
 
     /// The input format for conversion is not supported by Rudof.
     #[error(
-        "Unsupported conversion input format: '{format}'. Valid formats are: 'csv', 'xlsx', 'shexc', 'shexj', 'turtle'"
+        "Unsupported conversion input format: '{format}'. Valid formats are: 'csv', 'xlsx', 'shexc', 'shexj', 'turtle', 'yaml'"
     )]
     UnsupportedConversionFormat { format: String },
 
     /// The conversion result format is not supported by Rudof.
     #[error(
-        "Unsupported result conversion format: '{format}'. Valid formats are: 'default', 'internal', 'json', 'shexc', 'shexj', 'turtle', 'uml', 'html', 'svg', 'png'"
+        "Unsupported result conversion format: '{format}'. Valid formats are: 'default', 'internal', 'json', 'shexc', 'shexj', 'turtle', 'plantuml', 'html', 'svg', 'png', 'yaml', 'csv'"
     )]
     UnsupportedResultConversionFormat { format: String },
 
@@ -38,8 +38,24 @@ pub enum ConversionError {
     UnsupportedConversionToDCTap { format: String },
 
     /// The result conversion format cannot be used for ShEx conversion.
-    #[error("Cannot use output format '{format}' for ShEx conversion. Supported formats: 'shexc', 'shexj', 'turtle'")]
+    #[error(
+        "Cannot use output format '{format}' for ShEx conversion. Supported formats: 'default', 'shexc', 'shexj', 'turtle'"
+    )]
     UnsupportedResultConversionFormatToShEx { format: String },
+
+    /// The format cannot be converted to CoShaMo.
+    #[error("Cannot convert format '{format}' to CoShaMo. Supported formats for CoShaMo: 'yaml'")]
+    UnsupportedConversionToCoShaMo { format: String },
+
+    /// The result conversion format cannot be used for CoShaMo conversion.
+    #[error("Cannot use output format '{format}' for CoShaMo conversion. Supported formats: 'default', 'yaml'")]
+    UnsupportedResultConversionFormatToCoShaMo { format: String },
+
+    /// The result conversion format cannot be used for DC-TAP conversion.
+    #[error(
+        "Cannot use output format '{format}' for DC-TAP conversion. Supported formats: 'default', 'csv', 'json', 'internal'"
+    )]
+    UnsupportedResultConversionFormatToDCTap { format: String },
 
     /// The result conversion format cannot be used for SHACL conversion.
     #[error("Cannot use output format '{format}' for SHACL conversion. Supported formats: 'default', 'turtle'")]

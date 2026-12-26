@@ -76,6 +76,9 @@ be `nil`.
  "PREFIX : <http://example.org/> :Person { :name . }"
  "shex" "shacl" "shexc" "turtle" nil ":alice@:Person")
 
+;; DCTAP to CoShaMo, the common model of all these languages
+(rudof-convert-schema (rudof-new) profile "dctap" "coshamo" nil nil nil nil)
+
 ;; The targets of SHACL shapes to a ShapeMap
 (rudof-convert-schema (rudof-new) shapes "shacl" "shapemap" "turtle" nil nil nil)
 ```

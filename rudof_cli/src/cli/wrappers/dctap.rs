@@ -21,5 +21,6 @@ cli_wrapper!(
     {
         Internal,
         Json,
+        Csv,
     }
 );

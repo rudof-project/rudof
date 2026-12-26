@@ -2573,6 +2573,10 @@ class ConversionFormat(enum.Enum):
     r"""
     Excel workbook (`.xlsx`).
     """
+    Yaml = ...
+    r"""
+    YAML - syntax of CoShaMo models.
+    """
 
     def __new__(cls) -> ConversionFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -2601,6 +2605,10 @@ class ConversionMode(enum.Enum):
     Dctap = ...
     r"""
     DCTAP profile.
+    """
+    CoShaMo = ...
+    r"""
+    CoShaMo model, the common model of the other languages.
     """
 
     def __new__(cls) -> ConversionMode: ...
@@ -3099,6 +3107,14 @@ class ResultConversionFormat(enum.Enum):
     r"""
     PNG - Portable Network Graphics image.
     """
+    Yaml = ...
+    r"""
+    YAML - syntax of CoShaMo models.
+    """
+    Csv = ...
+    r"""
+    CSV - comma-separated values, for DCTAP profiles.
+    """
 
     def __new__(cls) -> ResultConversionFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -3140,6 +3156,14 @@ class ResultConversionMode(enum.Enum):
     r"""
     ShEx shape map, from the targets of a SHACL shapes graph.
     """
+    CoShaMo = ...
+    r"""
+    CoShaMo model, the common model of the other languages.
+    """
+    Dctap = ...
+    r"""
+    DCTAP profile.
+    """
 
     def __new__(cls) -> ResultConversionMode: ...
     def __str__(self) -> builtins.str: ...
@@ -3159,6 +3183,10 @@ class ResultDCTapFormat(enum.Enum):
     Json = ...
     r"""
     JSON - machine-readable JSON serialization.
+    """
+    Csv = ...
+    r"""
+    CSV - comma-separated values, with the columns of DCTAP.
     """
 
     def __new__(cls) -> ResultDCTapFormat: ...

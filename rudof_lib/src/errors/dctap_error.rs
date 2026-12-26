@@ -8,7 +8,7 @@ pub enum DCTapError {
     UnsupportedDCTapFormat { format: String },
 
     /// The DCTap result format specified is not supported by Rudof.
-    #[error("Unsupported DCTap result format: '{format}'. Valid formats are: 'internal', 'json'")]
+    #[error("Unsupported DCTap result format: '{format}'. Valid formats are: 'internal', 'json', 'csv'")]
     UnsupportedResultDCTapFormat { format: String },
 
     /// Errors related to specifying the data source.

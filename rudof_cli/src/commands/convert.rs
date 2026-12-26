@@ -1,7 +1,7 @@
 use crate::cli::parser::ConvertArgs;
 use crate::commands::base::{Command, CommandContext};
 use anyhow::Result;
-use rudof_lib::formats::VizEngine;
+use rudof_lib::formats::{ConversionMode, VizEngine};
 
 /// Implementation of the `convert` command.
 ///
@@ -26,9 +26,9 @@ impl Command for ConvertCommand {
 
     /// Executes the Convert command logic.
     fn execute(&self, ctx: &mut CommandContext) -> Result<()> {
-        let input_mode = self.args.input_mode.into();
+        let input_mode: ConversionMode = self.args.input_mode.into();
         let output_mode = self.args.output_mode.into();
-        let format = self.args.format.into();
+        let format = self.args.format.map_or_else(|| input_mode.default_format(), Into::into);
         let result_format = self.args.result_format.into();
         let reader_mode = self.args.reader_mode.into();
         let viz_engine: Option<VizEngine> = self.args.viz_engine.map(Into::into);

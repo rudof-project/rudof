@@ -12,6 +12,7 @@ cli_wrapper!(
         ShExJ,
         Turtle,
         Xlsx,
+        Yaml,
     }
 );
 
@@ -22,6 +23,7 @@ cli_wrapper!(
         Shacl,
         ShEx,
         Dctap,
+        CoShaMo,
     }
 );
 
@@ -39,6 +41,8 @@ cli_wrapper!(
         Html,
         Svg,
         Png,
+        Yaml,
+        Csv,
     }
 );
 
@@ -52,5 +56,7 @@ cli_wrapper!(
         Html,
         Shacl,
         ShapeMap,
+        CoShaMo,
+        Dctap,
     }
 );

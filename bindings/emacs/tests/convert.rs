@@ -71,4 +71,28 @@ mod tests {
         assert!(convert(&mut rudof, SCHEMA, ("shex", "bogus"), None).is_err());
         assert!(convert(&mut rudof, SCHEMA, ("shex", "shacl"), Some("_:b@:Person")).is_err());
     }
+
+    #[test]
+    fn a_coshamo_model_converts_to_the_other_languages_and_back() {
+        let yaml = "shapes: { <http://example.org/S>: { properties: { <http://example.org/p>: {} } } }";
+        let convert = |input: &str, from: &str, to: &str, format: &str| {
+            convert_schema(
+                &mut Rudof::new(RudofConfig::default()),
+                input.to_owned(),
+                from.to_owned(),
+                to.to_owned(),
+                None,
+                Some(format.to_owned()),
+                None,
+                None,
+            )
+            .unwrap()
+        };
+        for (mode, format) in [("shex", "shexc"), ("shacl", "turtle"), ("dctap", "csv")] {
+            let result = convert(yaml, "coshamo", mode, format);
+            let model = convert(&result, mode, "coshamo", "yaml");
+            let names = ["<http://example.org/p>", "\":p\""];
+            assert!(names.iter().any(|name| model.contains(name)), "{mode}: {model}");
+        }
+    }
 }

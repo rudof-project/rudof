@@ -28,6 +28,8 @@ pub enum ResultDCTapFormat {
     Internal,
     /// JSON format - machine-readable JSON serialization
     Json,
+    /// CSV - Comma-Separated Values format, with the columns of DC-TAP
+    Csv,
 }
 
 // ============================================================================
@@ -85,6 +87,7 @@ impl Display for ResultDCTapFormat {
         match self {
             ResultDCTapFormat::Internal => write!(dest, "internal"),
             ResultDCTapFormat::Json => write!(dest, "json"),
+            ResultDCTapFormat::Csv => write!(dest, "csv"),
         }
     }
 }
@@ -96,6 +99,7 @@ impl FromStr for ResultDCTapFormat {
         match s.to_lowercase().as_str() {
             "internal" => Ok(ResultDCTapFormat::Internal),
             "json" => Ok(ResultDCTapFormat::Json),
+            "csv" => Ok(ResultDCTapFormat::Csv),
             other => Err(DCTapError::UnsupportedResultDCTapFormat {
                 format: other.to_owned(),
             }),

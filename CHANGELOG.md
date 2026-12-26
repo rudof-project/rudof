@@ -13,6 +13,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 ## [Unreleased]
 ### Added
+- `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `coshamo` is a new input and output mode, with the format `yaml`. `dctap` is a new output mode, with the format `csv`. All the conversions between ShEx, SHACL, DCTAP and CoShaMo are available. SHACL, DCTAP and CoShaMo also convert to UML, HTML and SPARQL ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `rudof_lib`, `rudof dctap` and the bindings: the new result format `csv` writes a DCTAP profile as CSV ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: `Dctap2CoShaMo` converts DCTAP profiles to CoShaMo, and `coshamo2dctap` converts CoShaMo to DCTAP. `CoShaMo::dctap_obstacles` lists the parts of a model that DCTAP cannot represent. The new feature `dctap` contains these conversions, and it is on by default ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `dctap`: `DCTap::write_csv` writes a profile as CSV. The reader accepts the value constraint types `IRIstem`, `languageTag`, `minLength`, `maxLength`, `minInclusive`, `minExclusive`, `maxInclusive` and `maxExclusive`. Before, it ignored them. A cell of `extendsID` can have several shapes ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the conversions between ShEx and SHACL keep labels and comments. `rdfs:label` in ShEx is `sh:name` in SHACL, and `rdfs:comment` is `sh:description`. The conversions also accept `EXTENDS`, if the shapes do not have the same predicates. In the CoShaMo model, shapes have the new keys `extends`, `label`, `comment` and `annotations`, and properties have the last three. The conversion from ShEx keeps the order of the properties ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
@@ -54,6 +56,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`, `sparql_service`: the new `query_select_prebound` method of `QueryRDF` runs a SELECT query with variables pre-bound to terms, blank nodes included. In-memory graphs support it. It returns `None` for SPARQL endpoints and for `RdfData` with endpoints ([#891](https://github.com/rudof-project/rudof/issues/891)).
 - Releases have a binary for Linux on aarch64, `rudof_X.Y.Z_aarch64_linux_gnu`, next to the x86_64 one.
 ### Fixed
+- `rudof convert`: `-r plantuml` does not panic ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: the conversion from DCTAP to ShEx uses the columns `valueNodeType` and `note`, and patterns. Before, it ignored the columns, and it gave an error for a pattern. The values of a picklist are literals if they do not look like IRIs. Before, `red` became the IRI `<http://default/red>`. Several rows of the same shape can be in different places. A name can be a full IRI, such as `<http://example.org/a>` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `dctap`: the reader removes the spaces around the values of a picklist ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shex_ast`: the ShExC parser keeps the annotations of a group with `|`, such as `( :p . | :q . ) // rdfs:label "a"`. Before, it ignored them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
@@ -83,6 +86,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: JSON-LD data now resolves relative IRIs, such as `"@id": ""`, against the base IRI. Before, rudof ignored the base and dropped the triples with relative IRIs ([#986](https://github.com/rudof-project/rudof/issues/986)).
 
 ### Changed
+- `rudof convert`: the default input format depends on the input mode. It is `turtle` for `shacl`, `csv` for `dctap` and `yaml` for `coshamo`. Before, it was always `shexc`. The default output format of a ShEx schema is `shexc`. Before, it was an error ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: `Tap2ShEx` uses the `coshamo` crate. `Tap2ShExError` has only the `CoShaMo` variant. `Tap2ShExConfig` has the new method `to_coshamo_converter`, and it does not have `resolve_iri`. The function `prefix_local_name` is removed ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `dctap`: `ValueConstraint::IRIStem` and `ValueConstraint::LanguageTag` contain a list of strings ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: `Shacl2ShEx` uses the `coshamo` crate. It keeps `new`, `convert` and `current_shex`, and its other public methods are removed. It also converts `sh:nodeKind` in property shapes. `Shacl2ShExError` has only the `CoShaMo` variant ([#1025](https://github.com/rudof-project/rudof/issues/1025)).

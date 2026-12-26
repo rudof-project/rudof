@@ -2,35 +2,43 @@
 
 `rudof convert` converts a schema from one data modeling language to another, or to a UML diagram, HTML pages or a SPARQL query.
 
-| From | To | `-m` | `-x` |
-| --- | --- | --- | --- |
-| DCTAP | ShEx | `dctap` | `shex` |
-| DCTAP | UML | `dctap` | `uml` |
-| DCTAP | HTML | `dctap` | `html` |
-| SHACL | ShEx | `shacl` | `shex` |
-| SHACL targets | ShEx shape map | `shacl` | `shapemap` |
-| ShEx, with an optional shape map | SHACL | `shex` | `shacl` |
-| ShEx | UML | `shex` | `uml` |
-| ShEx | HTML | `shex` | `html` |
-| ShEx | SPARQL | `shex` | `sparql` |
+These are the languages:
 
-DCTAP conversions go through ShEx, so DCTAP to HTML and DCTAP to UML have the same limits as ShEx to HTML and ShEx to UML.
+| Language | `-m` | `-x` | Default input format |
+| --- | --- | --- | --- |
+| ShEx | `shex` | `shex` | `shexc` |
+| SHACL | `shacl` | `shacl` | `turtle` |
+| DCTAP | `dctap` | `dctap` | `csv` |
+| [CoShaMo](#coshamo) | `coshamo` | `coshamo` | `yaml` |
+
+Each language converts to all the others. Each language also converts to these outputs:
+
+| Output | `-x` | From |
+| --- | --- | --- |
+| UML diagram | `uml` | All the languages |
+| HTML pages | `html` | All the languages |
+| SPARQL query | `sparql` | All the languages |
+| ShEx shape map, from the targets | `shapemap` | SHACL and CoShaMo |
+
+The conversions between languages have two steps. rudof first converts the input to CoShaMo, and then it converts the CoShaMo model to the output. If a language cannot represent a part of the model, the conversion returns an error.
+
+UML diagrams, HTML pages and SPARQL queries come from a ShEx schema. For the other languages, rudof first converts the input to ShEx.
 
 The main options are:
 
 | Option | Description |
 | --- | --- |
-| `-m`, `--input-mode` | The input language: `shacl`, `shex` or `dctap`. |
-| `-x`, `--export-mode` | The output: `shex`, `shacl`, `shapemap`, `uml`, `html` or `sparql`. |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap` or `coshamo`. |
+| `-x`, `--export-mode` | The output: `shex`, `shacl`, `dctap`, `coshamo`, `shapemap`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
-| `-f`, `--format` | The input format, for example `shexc`, `turtle` or `csv`. The default is `shexc`. |
-| `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `plantuml`, `svg` or `png`. |
+| `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv` or `yaml`. The default depends on the input language. |
+| `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `csv`, `yaml`, `plantuml`, `svg` or `png`. |
 | `-o`, `--output-file` | The output file. The default is the terminal. |
 | `-t`, `--target-folder` | The output folder, for HTML. |
 | `--shapemap` | A shape map, from ShEx to SHACL. It becomes the targets of the shapes. |
 | `-c`, `--config-file` | A configuration file, for example with DCTAP prefixes. |
 
-The mode is the language (DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
+The mode is the language (CoShaMo, DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
 
 ## Prerequisites
 `svg` and `png` output needs an external drawing tool. This applies to UML diagrams from `convert` and `shex`, and to RDF graphs from `data`. rudof supports two tools. `--viz-engine` selects one:
@@ -177,6 +185,121 @@ xsd = "http://www.w3.org/2001/XMLSchema#"
 sdo = "https://schema.org/"
 ex = "http://example.org/"
 ```
+
+## CoShaMo
+
+CoShaMo, the Common Shapes Model, is the model that rudof uses between the other languages. It has a YAML syntax. The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md) describes this syntax and what each language cannot represent.
+
+### From CoShaMo to the other languages
+
+You can write a model by hand. For example, this is `company.yaml`:
+
+```yaml
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person:
+    properties:
+      ex:name: { datatype: xsd:string }
+      ex:birthDate: { datatype: xsd:date, card: 0..1 }
+      ex:worksFor: { shape: ex:Company, card: 0..* }
+  ex:Company:
+    properties:
+      ex:name: { datatype: xsd:string, minLength: 1 }
+```
+
+This command converts it to ShEx:
+
+```sh
+$ rudof convert -m coshamo -s company.yaml -x shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:Person { ex:name xsd:string; ex:birthDate xsd:date ?; ex:worksFor @ex:Company * }
+ex:Company { ex:name xsd:string MINLENGTH 1 }
+```
+
+This command converts it to DCTAP:
+
+```sh
+$ rudof convert -m coshamo -s company.yaml -x dctap
+shapeID,shapeLabel,propertyID,propertyLabel,mandatory,repeatable,valueNodeType,valueDataType,valueConstraint,valueConstraintType,valueShape,note
+ex:Person,,ex:name,,TRUE,FALSE,literal,xsd:string,,,,
+ex:Person,,ex:birthDate,,FALSE,FALSE,literal,xsd:date,,,,
+ex:Person,,ex:worksFor,,FALSE,TRUE,,,,,ex:Company,
+ex:Company,,ex:name,,TRUE,FALSE,literal,xsd:string,1,minLength,,
+```
+
+To get SHACL shapes in Turtle, use `-x shacl -r turtle`. For a UML diagram, use `-x uml`.
+
+### From the other languages to CoShaMo
+
+Use `-x coshamo` to see the model of a schema. For example, this command shows the model of the DCTAP profile `library.csv` of [this section](#from-dctap-to-shex):
+
+```sh
+$ rudof convert -m dctap -s library.csv -c config.toml -x coshamo
+prefixes:
+  dct: http://purl.org/dc/terms/
+  ex: http://example.org/
+  foaf: http://xmlns.com/foaf/0.1/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  sdo: https://schema.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Book:
+    properties:
+      dct:title: { or: [{ languageStem: en }, { languageStem: es }], card: 1..*, comment: "One for each language" }
+      dct:creator: { nodeKind: NonLiteral, shape: ex:Author, card: 1..* }
+      dct:subject: { iriStem: <http://id.loc.gov/>, card: 0..* }
+      ex:state: { values: ['"new"', '"used"'] }
+      ex:pages: { datatype: xsd:integer, minInclusive: 1, card: 0..1 }
+      sdo:isbn: { datatype: xsd:string, pattern: '^[0-9]{13}$', card: 0..1 }
+  ex:Author:
+    properties:
+      foaf:name: { datatype: xsd:string }
+```
+
+### From SHACL or ShEx to DCTAP
+
+For example, this is `catalog.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Product a sh:NodeShape ;
+  sh:property
+    [ sh:path :code ; sh:pattern "^[A-Z]{3}$" ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :price ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:minCount 1 ] ,
+    [ sh:path :status ; sh:in ( "active" "retired" ) ; sh:maxCount 1 ] .
+```
+
+```sh
+$ rudof convert -m shacl -s catalog.ttl -x dctap
+shapeID,shapeLabel,propertyID,propertyLabel,mandatory,repeatable,valueNodeType,valueDataType,valueConstraint,valueConstraintType,valueShape,note
+:Product,,:code,,TRUE,FALSE,,,^[A-Z]{3}$,pattern,,
+:Product,,:price,,TRUE,TRUE,literal,xsd:decimal,0,minInclusive,,
+:Product,,:status,,FALSE,FALSE,literal,xsd:string,active|retired,picklist,,
+```
+
+A DCTAP profile is only a table, so it cannot represent all the schemas. For example, this is `three.shex`:
+
+```shex
+prefix : <http://example.org/>
+:Triangle CLOSED { :side . {3} }
+```
+
+The error of the conversion has all the reasons:
+
+```sh
+$ rudof convert -m shex -s three.shex -x dctap
+Error: Conversion error: Conversion error from 'shex' to 'dctap' with input format 'shexc' and output format 'default': The model has no conversion to DCTAP: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the cardinality 3, in http://example.org/side
+```
+
+A DCTAP file does not have prefix declarations. To convert it from DCTAP again, write the prefixes in a [configuration file](#configuration-files).
+
+A profile also has no targets. The conversion does not write them, and it does not return an error.
 
 ## From DCTAP
 [DCTAP](https://www.dublincore.org/specifications/dctap/) describes application profiles as tables. The [Dublin Core Application Profiles Working Group](https://github.com/dcmi/dctap) develops it.
@@ -831,17 +954,17 @@ Arguments for the `convert` command
 Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
 
 Options:
-  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap]
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo]
   -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
-  -f, --format <FORMAT>            Input file format [default: shexc] [possible values: csv, shexc, shexj, turtle, xlsx]
+  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo] [possible values: csv, shexc, shexj, turtle, xlsx, yaml]
   -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
-  -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png]
+  -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png, yaml, csv]
       --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
   -t, --target-folder <FOLDER>     Target folder
   -e, --templates-folder <FOLDER>  Templates folder
   -l, --shape-label <LABEL>        shape label (default = START)
       --reader-mode <MODE>         RDF Reader mode [default: strict] [possible values: lax, strict]
-  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl, shapemap]
+  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl, shapemap, coshamo, dctap]
       --shapemap <INPUT>           ShapeMap that becomes the targets of the SHACL shapes, from shex to shacl (URI, file or - for stdin)
       --show-time <SHOW_TIME>      Show processing time [possible values: true, false]
   -c, --config-file <FILE>         Config file name

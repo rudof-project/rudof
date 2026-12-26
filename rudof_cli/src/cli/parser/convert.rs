@@ -32,10 +32,9 @@ pub struct ConvertArgs {
         long = "format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Input file format",
-        default_value_t = ConversionFormatCli::ShExC
+        help = "Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo]"
     )]
-    pub format: ConversionFormatCli,
+    pub format: Option<ConversionFormatCli>,
 
     #[arg(
         short = 'b',

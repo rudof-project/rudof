@@ -131,4 +131,22 @@ mod tests {
             shapemap.stderr
         );
     }
+
+    /// The input format depends on the input mode if there is no `-f`.
+    #[test]
+    fn convert_through_coshamo_with_the_default_formats() {
+        let dir = tempfile::tempdir().expect("failed to create temp dir for convert test");
+        std::fs::write(dir.path().join("schema.shex"), SCHEMA_SHEX).expect("failed to write");
+        let convert = |from: &str, to: &str, format: &str, source: &str, target: &str| {
+            let args = ["convert", "-m", from, "-x", to, "-r", format, "-s", source];
+            let out = rudof_in(dir.path(), &args);
+            std::fs::write(dir.path().join(target), &out.stdout).expect("failed to write");
+            assert!(out.stdout.contains("name"), "{}\n{}", out.stdout, out.stderr);
+            out.stdout
+        };
+        convert("shex", "coshamo", "default", "schema.shex", "model.yaml");
+        convert("coshamo", "shacl", "turtle", "model.yaml", "shapes.ttl");
+        convert("shacl", "dctap", "csv", "shapes.ttl", "profile.csv");
+        convert("dctap", "uml", "plantuml", "profile.csv", "profile.puml");
+    }
 }

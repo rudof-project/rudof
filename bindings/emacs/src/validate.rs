@@ -165,11 +165,13 @@ pub fn read_shapemap(
 
 /// Convert INPUT, a schema in the language INPUT-MODE, to the language
 /// OUTPUT-MODE, and return the result as a string. The modes are the ones of
-/// `rudof convert`, for example "shex" and "shacl". The output mode
+/// `rudof convert`, for example "shex", "shacl", "dctap" and "coshamo". The
+/// output mode
 /// "shapemap" converts the targets of SHACL shapes to a ShapeMap.
 ///
-/// INPUT-FORMAT names the format of INPUT, for example "shexc" (the default)
-/// or "turtle". OUTPUT-FORMAT names the format of the result (nil means
+/// INPUT-FORMAT names the format of INPUT. If it is nil, it is "shexc" for
+/// "shex", "turtle" for "shacl", "csv" for "dctap" and "yaml" for "coshamo".
+/// OUTPUT-FORMAT names the format of the result (nil means
 /// "default"). BASE as in `read_data`. SHAPEMAP is an optional ShapeMap in
 /// compact syntax. The conversion from "shex" to "shacl" adds it to the shapes
 /// as targets. For other conversions, it is an error.
@@ -191,7 +193,10 @@ pub fn convert_schema(
     let shapemap = shapemap.as_deref().map(InputSpec::str);
     let input_mode = ConversionMode::from_str(&input_mode)?;
     let output_mode = ResultConversionMode::from_str(&output_mode)?;
-    let input_format = ConversionFormat::from_str(input_format.as_deref().unwrap_or("shexc"))?;
+    let input_format = input_format.map_or_else(
+        || Ok(input_mode.default_format()),
+        |format| ConversionFormat::from_str(&format),
+    )?;
     let output_format = ResultConversionFormat::from_str(output_format.as_deref().unwrap_or("default"))?;
     let mut output = Vec::new();
     let mut conversion = rudof.show_schema_conversion(

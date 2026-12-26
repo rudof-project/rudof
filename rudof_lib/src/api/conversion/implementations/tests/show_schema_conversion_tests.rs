@@ -599,3 +599,197 @@ fn test_targets_that_cannot_be_a_shapemap_are_errors() {
     let error = convert(ResultConversionFormat::Svg);
     assert!(error.contains("'svg'"), "{error}");
 }
+
+const PERSON_YAML: &str = "\
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person:
+    properties:
+      ex:name: { datatype: xsd:string }
+      ex:knows: { shape: ex:Person, card: 0..* }
+";
+
+/// The same schema in the language of the mode, with the formats that rudof uses by default.
+fn person_in(mode: ConversionMode) -> &'static str {
+    match mode {
+        ConversionMode::CoShaMo => PERSON_YAML,
+        ConversionMode::ShEx => {
+            "PREFIX ex: <http://example.org/>\n\
+             PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\
+             ex:Person { ex:name xsd:string ; ex:knows @ex:Person * }"
+        },
+        ConversionMode::Shacl => {
+            "PREFIX ex: <http://example.org/>\n\
+             PREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+             PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n\
+             ex:Person a sh:NodeShape ;\n\
+             sh:property [ sh:path ex:name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,\n\
+             [ sh:path ex:knows ; sh:node ex:Person ] ."
+        },
+        ConversionMode::Dctap => {
+            "shapeID,propertyID,mandatory,repeatable,valueDataType,valueShape\n\
+             ex:Person,ex:name,TRUE,FALSE,xsd:string,\n\
+             ,ex:knows,FALSE,TRUE,,ex:Person\n"
+        },
+    }
+}
+
+fn config_with_prefix_ex() -> RudofConfig {
+    #[cfg(feature = "dctap")]
+    {
+        let mut prefixmap = PrefixMap::new();
+        for (alias, iri) in [
+            ("ex", "http://example.org/"),
+            ("xsd", "http://www.w3.org/2001/XMLSchema#"),
+        ] {
+            prefixmap.add_prefix(alias, IriS::new_unchecked(iri));
+        }
+        RudofConfig::default().with_tap2shex(Tap2ShExConfig::new().with_prefixmap(prefixmap))
+    }
+    #[cfg(not(feature = "dctap"))]
+    RudofConfig::default()
+}
+
+fn convert_from(
+    (input_mode, schema): (ConversionMode, &str),
+    output_mode: ResultConversionMode,
+    output_format: ResultConversionFormat,
+) -> crate::Result<String> {
+    let mut buffer = Vec::new();
+    Rudof::new(config_with_prefix_ex())
+        .show_schema_conversion(
+            &InputSpec::str(schema),
+            &input_mode,
+            &output_mode,
+            &input_mode.default_format(),
+            &output_format,
+            &mut buffer,
+        )
+        .execute()?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
+}
+
+/// Every language converts to every other language and back.
+#[test]
+fn test_convert_between_all_the_languages() {
+    let mut languages = vec![
+        (
+            ConversionMode::CoShaMo,
+            ResultConversionMode::CoShaMo,
+            ResultConversionFormat::Default,
+        ),
+        (
+            ConversionMode::ShEx,
+            ResultConversionMode::ShEx,
+            ResultConversionFormat::Default,
+        ),
+        (
+            ConversionMode::Shacl,
+            ResultConversionMode::Shacl,
+            ResultConversionFormat::Turtle,
+        ),
+    ];
+    if cfg!(feature = "dctap") {
+        languages.push((
+            ConversionMode::Dctap,
+            ResultConversionMode::Dctap,
+            ResultConversionFormat::Default,
+        ));
+    }
+    let to_yaml = |mode, schema: &str| {
+        convert_from(
+            (mode, schema),
+            ResultConversionMode::CoShaMo,
+            ResultConversionFormat::Yaml,
+        )
+        .unwrap()
+        .replace("card: '*'", "card: 0..*")
+    };
+    let shapes = |yaml: String| yaml.split_once("shapes:").map(|(_, shapes)| shapes.to_owned()).unwrap();
+    let expected = shapes(to_yaml(ConversionMode::CoShaMo, PERSON_YAML));
+    for (from, _, _) in &languages {
+        for (to, output_mode, output_format) in &languages {
+            let result = convert_from((*from, person_in(*from)), *output_mode, *output_format).unwrap();
+            let shapes = shapes(to_yaml(*to, &result));
+            for line in expected.lines() {
+                assert!(
+                    shapes.contains(line),
+                    "{from} to {to}: '{line}' is not in\n{shapes}\n{result}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn test_convert_coshamo_to_the_other_outputs() {
+    let convert = |mode, format| convert_from((ConversionMode::CoShaMo, PERSON_YAML), mode, format);
+    let uml = convert(ResultConversionMode::Uml, ResultConversionFormat::PlantUML).unwrap();
+    assert!(uml.contains("@startuml") && uml.contains("ex:Person"), "{uml}");
+    let sparql = convert(ResultConversionMode::Sparql, ResultConversionFormat::Default).unwrap();
+    assert!(sparql.contains("SELECT"), "{sparql}");
+
+    let yaml = "prefixes: { ex: http://example.org/ }\n\
+                shapes: { ex:S: { targetClass: [ex:C], properties: { ex:p: {} } } }";
+    let shapemap = convert_from(
+        (ConversionMode::CoShaMo, yaml),
+        ResultConversionMode::ShapeMap,
+        ResultConversionFormat::Default,
+    )
+    .unwrap();
+    assert!(shapemap.contains("@<http://example.org/S>"), "{shapemap}");
+}
+
+#[test]
+fn test_the_errors_of_the_conversions_through_coshamo() {
+    for (from, schema, to, format, message) in [
+        (
+            ConversionMode::ShEx,
+            "PREFIX : <http://example.org/>\n:S CLOSED { :p . }",
+            ResultConversionMode::Dctap,
+            ResultConversionFormat::Csv,
+            if cfg!(feature = "dctap") {
+                "DCTAP"
+            } else {
+                "Unsupported"
+            },
+        ),
+        (
+            ConversionMode::ShEx,
+            person_in(ConversionMode::ShEx),
+            ResultConversionMode::ShapeMap,
+            ResultConversionFormat::Default,
+            "from 'shex' to 'shapemap'",
+        ),
+        (
+            ConversionMode::CoShaMo,
+            "shapes: [",
+            ResultConversionMode::ShEx,
+            ResultConversionFormat::ShExC,
+            "from 'coshamo' to 'shex'",
+        ),
+        (
+            ConversionMode::CoShaMo,
+            PERSON_YAML,
+            ResultConversionMode::CoShaMo,
+            ResultConversionFormat::Turtle,
+            "'yaml'",
+        ),
+    ] {
+        let error = convert_from((from, schema), to, format).unwrap_err().to_string();
+        assert!(error.contains(message), "{error}");
+    }
+}
+
+#[test]
+fn test_names_of_the_conversion_formats() {
+    // The command line uses both names
+    for name in ["uml", "plantuml"] {
+        assert_eq!(
+            name.parse::<ResultConversionFormat>().unwrap(),
+            ResultConversionFormat::PlantUML
+        );
+    }
+}
