@@ -12,40 +12,48 @@ Shapes Comparison:
  Equal properties:
   - http://example.org/knows:
   - descr1:   - value: http://example.org/knows
-  - datatype: _
+  - datatype: @http://example.org/Person
+  - cardinality: 0..*
 
   - descr2:   - value: http://example.org/knows
-  - datatype: _
+  - datatype: @http://example.org/Person
+  - cardinality: 0..*
 
 
   - http://example.org/name:
   - descr1:   - value: http://example.org/name
-  - datatype: _
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
 
   - descr2:   - value: http://example.org/name
-  - datatype: _
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
 
 
  Properties in shape 1 that are not in shape 2:
   - http://example.org/worksFor:
   - descr:   - value: http://example.org/worksFor
-  - datatype: _
+  - datatype: @http://example.org/Organization
+  - cardinality: 0..1
 
 
   - http://example.org/age:
   - descr:   - value: http://example.org/age
-  - datatype: _
+  - datatype: http://www.w3.org/2001/XMLSchema#integer
+  - cardinality: 1
 
 
  Properties in shape 2 that are not in shape 1:
-  - http://example.org/email:
-  - descr:   - value: http://example.org/email
-  - datatype: _
-
-
   - http://example.org/birthDate:
   - descr:   - value: http://example.org/birthDate
-  - datatype: _
+  - datatype: http://www.w3.org/2001/XMLSchema#date
+  - cardinality: 0..1
+
+
+  - http://example.org/email:
+  - descr:   - value: http://example.org/email
+  - datatype: nodekind(IRI)
+  - cardinality: 1
 ```
 
 The output of the comparison can be in compact form (by default) or in JSON using the option `-r json`:
@@ -54,44 +62,100 @@ The output of the comparison can be in compact form (by default) or in JSON usin
 $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person" -r json
 {
   "equal_properties": {
-    "http://example.org/knows": {
-      "description1": {
-        "iri_ref": "http://example.org/knows"
-      },
-      "description2": {
-        "iri_ref": "http://example.org/knows"
-      }
-    },
     "http://example.org/name": {
       "description1": {
-        "iri_ref": "http://example.org/name"
+        "iri_ref": "http://example.org/name",
+        "value_constraint": {
+          "Datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        }
       },
       "description2": {
-        "iri_ref": "http://example.org/name"
+        "iri_ref": "http://example.org/name",
+        "value_constraint": {
+          "Datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        }
+      }
+    },
+    "http://example.org/knows": {
+      "description1": {
+        "iri_ref": "http://example.org/knows",
+        "value_constraint": {
+          "Ref": "http://example.org/Person"
+        },
+        "cardinality": {
+          "min": 0,
+          "max": null
+        }
+      },
+      "description2": {
+        "iri_ref": "http://example.org/knows",
+        "value_constraint": {
+          "Ref": "http://example.org/Person"
+        },
+        "cardinality": {
+          "min": 0,
+          "max": null
+        }
       }
     }
   },
   "properties1": {
-    "http://example.org/worksFor": {
-      "description": {
-        "iri_ref": "http://example.org/worksFor"
-      }
-    },
     "http://example.org/age": {
       "description": {
-        "iri_ref": "http://example.org/age"
+        "iri_ref": "http://example.org/age",
+        "value_constraint": {
+          "Datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        }
+      }
+    },
+    "http://example.org/worksFor": {
+      "description": {
+        "iri_ref": "http://example.org/worksFor",
+        "value_constraint": {
+          "Ref": "http://example.org/Organization"
+        },
+        "cardinality": {
+          "min": 0,
+          "max": 1
+        }
       }
     }
   },
   "properties2": {
     "http://example.org/email": {
       "description": {
-        "iri_ref": "http://example.org/email"
+        "iri_ref": "http://example.org/email",
+        "value_constraint": {
+          "NodeKind": "IRI"
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        }
       }
     },
     "http://example.org/birthDate": {
       "description": {
-        "iri_ref": "http://example.org/birthDate"
+        "iri_ref": "http://example.org/birthDate",
+        "value_constraint": {
+          "Datatype": "http://www.w3.org/2001/XMLSchema#date"
+        },
+        "cardinality": {
+          "min": 0,
+          "max": 1
+        }
       }
     }
   }
@@ -102,7 +166,7 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 
 `rudof` can compare a ShEx shape with a SHACL node shape. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
 
-`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties`, even if its constraints are different. The comparison ignores cardinalities, targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
+`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties` if it has the same cardinality in both. If not, it is in [`Properties with different cardinalities`](#cardinalities). The comparison shows the value constraint of each property, such as a datatype, but it does not compare them. It ignores targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
 
 `rudof` returns an error if it cannot represent a property of the shape. It also returns an error if a logical operator or a reference hides some properties, as in `{ :p . } OR { :q . }` or `{ :p . } AND @:Other`.
 
@@ -126,36 +190,94 @@ Shapes Comparison:
   - http://example.org/knows:
   - descr1:   - value: http://example.org/knows
   - datatype: @http://example.org/Person
+  - cardinality: 0..*
 
   - descr2:   - value: http://example.org/knows
   - datatype: @http://example.org/Person
+  - cardinality: 0..*
 
 
   - http://example.org/birthDate:
   - descr1:   - value: http://example.org/birthDate
   - datatype: http://www.w3.org/2001/XMLSchema#date
+  - cardinality: 0..1
 
   - descr2:   - value: http://example.org/birthDate
   - datatype: http://www.w3.org/2001/XMLSchema#date
+  - cardinality: 0..1
 
 
   - http://example.org/email:
   - descr1:   - value: http://example.org/email
   - datatype: nodekind(IRI)
+  - cardinality: 1
 
   - descr2:   - value: http://example.org/email
   - datatype: nodekind(IRI)
+  - cardinality: 1
 
 
   - http://example.org/name:
   - descr1:   - value: http://example.org/name
   - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
 
   - descr2:   - value: http://example.org/name
   - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
 ```
 
 The order of the properties can change between runs.
+
+### Cardinalities
+
+The cardinality is the number of values that a property can have. `1` is exactly one value, `0..1` is an optional value, and `0..*` is any number of values. In JSON, `max` is `null` if there is no maximum.
+
+The defaults of ShEx and SHACL are different. In ShEx, a property without a cardinality has exactly one value. In SHACL, a property without `sh:minCount` and `sh:maxCount` has any number of values. For example, this is `person.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person { :name xsd:string ; :phone xsd:string * }
+```
+
+This is `person.ttl`. The property `:name` has no `sh:maxCount`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person a sh:NodeShape ;
+  sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+  sh:property [ sh:path :phone ; sh:datatype xsd:string ] .
+```
+
+```sh
+$ rudof compare --schema1 person.shex --schema2 person.ttl --mode2 shacl --format2 turtle --shape1 http://example.org/Person --shape2 http://example.org/Person
+Shapes Comparison:
+ Equal properties:
+  - http://example.org/phone:
+  - descr1:   - value: http://example.org/phone
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 0..*
+
+  - descr2:   - value: http://example.org/phone
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 0..*
+
+
+ Properties with different cardinalities:
+  - http://example.org/name:
+  - descr1:   - value: http://example.org/name
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
+
+  - descr2:   - value: http://example.org/name
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1..*
+```
 
 ### Python
 

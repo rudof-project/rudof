@@ -273,7 +273,8 @@ fn test_compare_shapes_with_one_property() {
     let result = compare_with_shex(ComparisonMode::ShEx, ComparisonFormat::ShExC, PERSON_SHEX);
     let description = serde_json::json!({
         "iri_ref": "http://example.org/name",
-        "value_constraint": { "Datatype": "http://www.w3.org/2001/XMLSchema#string" }
+        "value_constraint": { "Datatype": "http://www.w3.org/2001/XMLSchema#string" },
+        "cardinality": { "min": 1, "max": 1 }
     });
     assert_eq!(
         result,
@@ -309,7 +310,8 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
             "http://example.org/knows": {
                 "description": {
                     "iri_ref": "http://example.org/knows",
-                    "value_constraint": { "Ref": "http://example.org/Person" }
+                    "value_constraint": { "Ref": "http://example.org/Person" },
+                    "cardinality": { "min": 0, "max": null }
                 }
             }
         })

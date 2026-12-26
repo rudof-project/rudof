@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn a_predicate_and_its_inverse_are_different() {
         let shape1 = converter()
-            .populate_from_shex(&shex(":S { ^:p IRI ; :p . }"), S)
+            .populate_from_shex(&shex(":S { ^:p IRI * ; :p . }"), S)
             .unwrap();
         let schema = shacl(":S a sh:NodeShape ; sh:property [ sh:path [ sh:inversePath :p ] ; sh:nodeKind sh:IRI ] .");
         let shape2 = converter().populate_from_shacl(&schema, S).unwrap();
@@ -152,6 +152,54 @@ mod tests {
             "{shaco}"
         );
         assert!(shaco["properties1"]["http://example.org/p"].is_object(), "{shaco}");
+    }
+
+    #[test]
+    fn properties_with_different_cardinalities_are_not_equal() {
+        let shape1 = converter()
+            .populate_from_shex(&shex(":S { :one . ; :any . * ; :some . {2,5} ; :p IRI }"), S)
+            .unwrap();
+        // Without sh:minCount and sh:maxCount, a property can have any number of values
+        let schema = shacl(
+            ":S a sh:NodeShape ;
+               sh:property [ sh:path :one ; sh:minCount 1 ; sh:maxCount 1 ] , [ sh:path :any ] ,
+                 [ sh:path :some ; sh:minCount 2 ] , [ sh:path :p ; sh:nodeKind sh:IRI ] .",
+        );
+        let shape2 = converter().populate_from_shacl(&schema, S).unwrap();
+        let comparison = ShaCo::compare(&shape1, &shape2);
+        let shaco = serde_json::to_value(&comparison).unwrap();
+        let names = |key: &str| {
+            let mut names: Vec<String> = shaco[key].as_object().unwrap().keys().cloned().collect();
+            names.sort();
+            names
+        };
+        assert_eq!(
+            names("equal_properties"),
+            ["http://example.org/any", "http://example.org/one"]
+        );
+        assert_eq!(
+            names("different_cardinalities"),
+            ["http://example.org/p", "http://example.org/some"]
+        );
+        assert!(names("properties1").is_empty() && names("properties2").is_empty());
+
+        let some = &shaco["different_cardinalities"]["http://example.org/some"];
+        assert_eq!(
+            some["description1"]["cardinality"],
+            serde_json::json!({ "min": 2, "max": 5 })
+        );
+        assert_eq!(
+            some["description2"]["cardinality"],
+            serde_json::json!({ "min": 2, "max": null })
+        );
+        let text = comparison.to_string();
+        for line in [
+            "Properties with different cardinalities:",
+            "- cardinality: 2..5",
+            "- cardinality: 2..*",
+        ] {
+            assert!(text.contains(line), "{line}: {text}");
+        }
     }
 
     #[test]
@@ -182,7 +230,7 @@ mod tests {
 
     #[test]
     fn other_shapes_and_skippable_features_do_not_prevent_the_conversion() {
-        let schema = shex(":S CLOSED { :p IRI // :note 1 }\n:T { :p . | :q . }");
+        let schema = shex(":S CLOSED { :p IRI * // :note 1 }\n:T { :p . | :q . }");
         let shape1 = converter().populate_from_shex(&schema, S).unwrap();
         let schema = shacl(
             ":S a sh:NodeShape ; sh:targetNode :s ; sh:property [ sh:path :p ; sh:nodeKind sh:IRI ; sh:name \"p\" ] .\n\
