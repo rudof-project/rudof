@@ -9,6 +9,8 @@ mod facet;
 mod model;
 mod options;
 mod path;
+#[cfg(feature = "rdf-config")]
+mod rdf_config;
 mod set_constraint;
 mod shacl;
 mod shex;
@@ -25,6 +27,8 @@ pub use facet::{Bound, Facet, Pattern};
 pub use model::{Cardinality, CoShaMo, NodeKind, Property, Shape, ShapeLabel, ValueConstraint};
 pub use options::ConversionOptions;
 pub use path::{Path, PathError};
+#[cfg(feature = "rdf-config")]
+pub use rdf_config::{RdfConfig2CoShaMo, coshamo2rdf_config};
 pub use set_constraint::SetConstraint;
 pub use shacl::{Shacl2CoShaMo, coshamo2shacl};
 pub use shex::{CoShaMo2ShEx, ShEx2CoShaMo, coshamo2shex};

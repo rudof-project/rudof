@@ -21,6 +21,10 @@ pub enum CoShaMoError {
     #[error("The model has no conversion to DCTAP: {}", show(.obstacles))]
     NotInDctap { obstacles: Vec<Obstacle> },
 
+    /// The result of `CoShaMo::rdf_config_obstacles`, if there is any.
+    #[error("The model has no conversion to rdf-config: {}", show(.obstacles))]
+    NotInRdfConfig { obstacles: Vec<Obstacle> },
+
     #[error("Cannot resolve {name}: {error}")]
     UnresolvedName { name: String, error: String },
 
@@ -35,6 +39,9 @@ pub enum CoShaMoError {
 
     #[error("Invalid CoShaMo document: {error}")]
     InvalidDocument { error: String },
+
+    #[error("Cannot read the rdf-config document: {error}")]
+    RdfConfigError { error: String },
 
     #[error("Cannot build the SHACL shapes graph: {error}")]
     ShaclError { error: String },

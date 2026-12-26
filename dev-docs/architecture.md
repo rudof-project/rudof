@@ -47,7 +47,7 @@ Each crate has a README with its purpose, usage and internals. crates.io shows t
 | [`rdf_config`](../rdf_config) | rdf-config documents. |
 | [`mie`](../mie) | MIE documents. |
 | [`shapes_converter`](../shapes_converter) | Conversions between shape languages. |
-| [`coshamo`](../coshamo) | CoShaMo, the Common Shapes Model, and its conversions from and to ShEx, SHACL and DCTAP. |
+| [`coshamo`](../coshamo) | CoShaMo, the Common Shapes Model, and its conversions from and to ShEx, SHACL, DCTAP and rdf-config. |
 | [`shapes_comparator`](../shapes_comparator) | Comparison of shapes, also across languages. |
 | [`sparql_service`](../sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_microdata`](../rudof_microdata) | RDF extraction from HTML microdata. |
@@ -98,6 +98,8 @@ graph TD;
  shapes_comparator --> shex_ast;
  coshamo --> shacl;
  coshamo --> shex_ast;
+ coshamo --> dctap;
+ coshamo --> rdf_config;
  shex_validation --> shex_ast;
  shex_validation --> rbe;
  shex_validation --> shape_path;

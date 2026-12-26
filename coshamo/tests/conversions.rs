@@ -71,6 +71,43 @@ mod run {
         Ok(())
     }
 
+    /// Every model that rdf-config can represent is the same after a conversion to its YAML and back.
+    #[cfg(feature = "rdf-config")]
+    fn check_rdf_config(coshamo: &CoShaMo) -> Result<(), Failed> {
+        if !coshamo.rdf_config_obstacles().is_empty() {
+            return Ok(());
+        }
+        let read = |config: &rdf_config::RdfConfigModel| {
+            let documents = config.to_documents()?;
+            let config = rdf_config::RdfConfigModel::from_reader(documents.as_bytes(), String::new())?;
+            let base = Some(IriS::new_unchecked("http://a.example/"));
+            let converter = coshamo::RdfConfig2CoShaMo::default().with_base(base);
+            Ok::<_, Failed>(converter.convert(&config)?)
+        };
+        let config = coshamo::coshamo2rdf_config(coshamo)?;
+        let again = read(&config)?;
+        let written = coshamo::coshamo2rdf_config(&again)?;
+        check("Second rdf-config round trip", &read(&written)?, &again)?;
+        // A subject has a CamelCase name, and its classes are also a constraint
+        let has_targets = coshamo
+            .shapes()
+            .values()
+            .any(|shape| !shape.target_classes().is_empty());
+        if has_targets || !coshamo.shapes().keys().eq(again.shapes().keys()) {
+            return Ok(());
+        }
+        let mut found = CoShaMo::new();
+        for (label, shape) in again.shapes() {
+            found.add_shape(label.clone(), shape.clone().with_target_classes([]))?;
+        }
+        check("rdf-config round trip", &found, coshamo)
+    }
+
+    #[cfg(not(feature = "rdf-config"))]
+    fn check_rdf_config(_: &CoShaMo) -> Result<(), Failed> {
+        Ok(())
+    }
+
     fn run_entry(entry: &Entry) -> Result<(), Failed> {
         let expected = CoShaMo::from_yaml(&read_file(&entry.coshamo))?;
         check("YAML round trip", &CoShaMo::from_yaml(&expected.to_yaml())?, &expected)?;
@@ -86,6 +123,7 @@ mod run {
         check("CoShaMo to ShExC", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
 
         check_dctap(&expected)?;
+        check_rdf_config(&expected)?;
 
         let obstacles = expected.shacl_obstacles();
         let Some(shacl) = &entry.shacl else {

@@ -2,7 +2,7 @@
 name = "coshamo"
 version.workspace = true
 authors.workspace = true
-description = "Common Shapes Model: a data model that represents ShEx schemas, SHACL shapes graphs and DCTAP profiles"
+description = "Common Shapes Model: a data model that represents ShEx schemas, SHACL shapes graphs, DCTAP profiles and rdf-config models"
 documentation = "https://docs.rs/coshamo"
 edition.workspace = true
 license.workspace = true
@@ -13,14 +13,17 @@ repository.workspace = true
 workspace = true
 
 [features]
-default = ["dctap"]
+default = ["dctap", "rdf-config"]
 # The conversions between CoShaMo and DCTAP.
 dctap = ["dep:dctap"]
+# The conversions between CoShaMo and rdf-config.
+rdf-config = ["dep:rdf_config"]
 
 [dependencies]
 dctap = { workspace = true, optional = true }
 indexmap.workspace = true
 prefixmap.workspace = true
+rdf_config = { workspace = true, optional = true }
 rudof_iri.workspace = true
 rudof_rdf.workspace = true
 serde.workspace = true
@@ -38,6 +41,10 @@ sparql_service.workspace = true
 [[test]]
 name = "dctap"
 required-features = ["dctap"]
+
+[[test]]
+name = "rdf_config"
+required-features = ["rdf-config"]
 
 [[test]]
 name = "conversions"

@@ -890,6 +890,7 @@ dependencies = [
  "indexmap 2.14.2",
  "libtest-mimic",
  "prefixmap",
+ "rdf_config",
  "rudof_iri",
  "rudof_rdf",
  "serde",

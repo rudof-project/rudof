@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/coshamo.svg)](https://crates.io/crates/coshamo)
 [![docs.rs](https://img.shields.io/docsrs/coshamo)](https://docs.rs/coshamo)
 
-CoShaMo, the Common Shapes Model, is one data model for ShEx schemas, SHACL shapes graphs and [DCTAP](https://www.dublincore.org/specifications/dctap/) profiles. The crate converts each of them to CoShaMo, and CoShaMo to each of them.
+CoShaMo, the Common Shapes Model, is one data model for ShEx schemas, SHACL shapes graphs, [DCTAP](https://www.dublincore.org/specifications/dctap/) profiles and [rdf-config](https://github.com/dbcls/rdf-config) models. The crate converts each of them to CoShaMo, and CoShaMo to each of them.
 
 This crate is part of [rudof](https://github.com/rudof-project/rudof). It is a prototype, and its API can change.
 
@@ -45,7 +45,8 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
 | `Dctap2CoShaMo`, `coshamo2dctap` | The conversions from and to DCTAP. They need the feature `dctap`, which is on by default. |
-| `CoShaMo::shacl_obstacles`, `CoShaMo::dctap_obstacles` | What has no conversion to SHACL or to DCTAP, and why. |
+| `RdfConfig2CoShaMo`, `coshamo2rdf_config` | The conversions from and to rdf-config. They need the feature `rdf-config`, which is on by default. |
+| `CoShaMo::shacl_obstacles`, `CoShaMo::shex_obstacles`, `CoShaMo::dctap_obstacles`, `CoShaMo::rdf_config_obstacles` | What has no conversion to a language, and why. |
 | `Annotations` | The labels, comments and other annotations of a shape or a property. |
 | `ConversionOptions` | The options of the conversions to CoShaMo. |
 
@@ -350,6 +351,72 @@ assert!(String::from_utf8(csv).unwrap().contains("ex:Person,,ex:knows,,FALSE,TRU
 # }
 ```
 
+## rdf-config
+
+[rdf-config](https://github.com/dbcls/rdf-config/blob/master/doc/spec.md) describes an RDF dataset with example values. The conversion reads the files `model.yaml` and `prefix.yaml`:
+
+| rdf-config | CoShaMo |
+| --- | --- |
+| A subject, such as `Entry ex:1` | A shape. `RdfConfig2CoShaMo::with_base` gives the start of its label |
+| `[]` in a subject | `nodeKind: BNode` |
+| `a: ex:Entry` | `values` of `rdf:type`. Several classes have the cardinality `1..n` |
+| A predicate with `?`, `*`, `+`, `{n}` or `{n,m}` | A property with `card` |
+| An IRI, such as `<http://example.org/a>` or `ex:a` | `nodeKind: IRI` |
+| The name of a subject | `shape` |
+| `text`, `42`, `1.5`, `true`, `2020-05-21` | `datatype`: `xsd:string`, `xsd:integer`, `xsd:float`, `xsd:boolean`, `xsd:date` |
+| `'"hoge"@en'`, `'"1.5"^^xsd:decimal'` | `datatype`: `rdf:langString`, `xsd:decimal` |
+| `[]` in an object | `nodeKind: BNode`, and a `shape` with its predicates |
+| An object without an example | Any value |
+| The name of an object | The annotation `label` of the property |
+| The example values | Annotations with the predicate `skos:example` |
+
+A string is an IRI only if its prefix is in `prefix.yaml`. The conversion also has these rules:
+
+- The objects of a predicate are alternatives, so `ex:p*` with the objects `A` and `B` is `or`. Without a suffix, each object can have one value, and the cardinality is `1..n`.
+- A class becomes the `targetClass` of a shape if no other subject has it.
+- If a predicate appears several times in a subject, each one has its own triples, as in ShEx.
+
+The ShEx schemas of the rdf-config tools are different in some cases. For example, they do not have the content of blank nodes, and `'"hoge"@en'` is `xsd:string`.
+
+`coshamo2rdf_config` needs names and examples. It takes them from the annotations. If there are none, the names come from the IRIs, and the examples are standard values such as `text`.
+
+```rust
+# #[cfg(feature = "rdf-config")] {
+use coshamo::{CoShaMo, coshamo2rdf_config};
+
+let coshamo = CoShaMo::from_yaml(r#"
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person:
+    targetClass: ex:Person
+    properties:
+      ex:birthDate: { datatype: xsd:date, card: 0..1 }
+      ex:knows: { shape: ex:Person, card: 0..* }
+"#).unwrap();
+let config = coshamo2rdf_config(&coshamo).unwrap();
+assert_eq!(config.model().unwrap().to_string(), "\
+- Person:
+    - a: ex:Person
+    - ex:birthDate?:
+        - birth_date: 2020-01-01
+    - ex:knows*:
+        - knows: Person
+");
+# }
+```
+
+An example value is not a constraint, so rdf-config has fewer features than the other languages. `CoShaMo::rdf_config_obstacles` returns what a document cannot have:
+
+- `values`, except the classes of `rdf:type`.
+- `class`, facets, stems, languages, `not` and `and`.
+- `nodeKind`, except `IRI` and `BNode`. In a shape, only `BNode`.
+- `closed`, `extends`, inverse paths and property paths.
+- `uniqueLang`, `equals` and the other constraints on all the values.
+- Shapes inside other shapes, except in blank nodes.
+- `oneOf`, and groups with a cardinality.
+
 ## The simplest form
 
 The conversions write each constraint in its simplest form, so that a ShEx schema and a SHACL shapes graph with the same meaning give the same model more often:
@@ -392,7 +459,7 @@ These features are not supported yet:
 
 ## Tests
 
-[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. If DCTAP can represent the model of a test, the test also converts it to CSV and back. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics. If SHACL cannot represent the schema, the test has a part of the reason instead of a shapes graph.
+[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. If DCTAP or rdf-config can represent the model of a test, the test also converts it to that language and back. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics. If SHACL cannot represent the schema, the test has a part of the reason instead of a shapes graph.
 
 ## Documentation
 
