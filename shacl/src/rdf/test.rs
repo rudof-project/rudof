@@ -40,6 +40,28 @@ mod tests {
         }
     }
 
+    #[test]
+    fn test_name_and_description_of_node_shapes() {
+        let shape = r#"
+            @prefix :    <http://example.org/> .
+            @prefix sh:  <http://www.w3.org/ns/shacl#> .
+
+            :TestShape a sh:NodeShape ; sh:name "Test"@en ; sh:description "A test" .
+        "#;
+
+        let shape_id = Object::iri(iri!("http://example.org/TestShape"));
+        let graph = OxigraphInMemory::from_str(shape, &RDFFormat::Turtle, None, &ReaderMode::default()).unwrap();
+        let ast = ShaclParser::new(graph).parse().unwrap();
+        let mut writer: ShaclWriter<OxigraphInMemory> = ShaclWriter::new();
+        writer.register(&IRSchema::compile(&ast).unwrap()).unwrap();
+        assert!(ast.get_shape(&shape_id).is_some());
+        let mut turtle = Vec::new();
+        writer.serialize(&RDFFormat::Turtle, &mut turtle).unwrap();
+        let turtle = String::from_utf8(turtle).unwrap();
+        assert!(turtle.contains(r#"sh:name "Test"@en"#), "{turtle}");
+        assert!(turtle.contains(r#"sh:description "A test""#), "{turtle}");
+    }
+
     /// Parsing `sh:subsetOf` moves the focus node to the path it points to, and
     /// the component parsers run in sequence over the same focus node. If the
     /// focus is not restored, every component declared after `sh:subsetOf` is

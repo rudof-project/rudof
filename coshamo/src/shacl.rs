@@ -2,18 +2,18 @@
 
 use crate::counting::{Count, are_repeated_properties, translate};
 use crate::{
-    Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Path, Pattern, Property,
-    ShaclObstacle, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Path, Pattern,
+    Property, ShaclObstacle, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
-use rudof_rdf::rdf_core::vocabs::RdfVocab;
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfsVocab};
 use shacl::ast::{ASTComponent, ASTNodeShape, ASTPropertyShape, ASTSchema, ASTShape};
 use shacl::ir::{IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, ShapeLabelIdx};
-use shacl::types::{LanguageRange, Severity, Target};
+use shacl::types::{LanguageRange, MessageMap, Severity, Target};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::discriminant;
 
@@ -63,7 +63,9 @@ impl Shacl2CoShaMo {
 
     fn convert_labelled_shape(&self, shape: &IRShape, schema: &IRSchema, inlined: &InlinedShapes) -> Result<Shape> {
         match shape {
-            IRShape::NodeShape(ns) => self.convert_node_shape(ns, schema, inlined),
+            IRShape::NodeShape(ns) => Ok(self
+                .convert_node_shape(ns, schema, inlined)?
+                .with_annotations(convert_annotations(ns.name(), ns.description()))),
             IRShape::PropertyShape(ps) => {
                 if is_deactivated(ps.deactivated())? {
                     return Ok(Shape::new());
@@ -83,8 +85,6 @@ impl Shacl2CoShaMo {
         let target_classes = self.convert_targets(shape.targets())?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
-        options.unsupported_info_if(shape.name().is_some(), "sh:name")?;
-        options.unsupported_info_if(shape.description().is_some(), "sh:description")?;
 
         let (mut constraints, others) = self.convert_components(shape.components(), schema, inlined)?;
         // The focus node is the only value
@@ -246,8 +246,6 @@ impl Shacl2CoShaMo {
         options.unsupported_if(shape.reifier_info().is_some(), "sh:reifierShape")?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
-        options.unsupported_info_if(shape.name().is_some(), "sh:name")?;
-        options.unsupported_info_if(shape.description().is_some(), "sh:description")?;
         options.unsupported_info_if(shape.order().is_some(), "sh:order")?;
         options.unsupported_info_if(shape.group().is_some(), "sh:group")?;
 
@@ -262,8 +260,10 @@ impl Shacl2CoShaMo {
             }
         }
         let cardinality = Cardinality::new(min, max);
+        let annotations = convert_annotations(shape.name(), shape.description());
         if options.ignore_value_constraints() {
-            return Ok((path, Property::new(ValueConstraint::Any, cardinality), Vec::new()));
+            let property = Property::new(ValueConstraint::Any, cardinality).with_annotations(annotations);
+            return Ok((path, property, Vec::new()));
         }
 
         let (mut constraints, others) = self.convert_components(shape.components(), schema, inlined)?;
@@ -284,7 +284,15 @@ impl Shacl2CoShaMo {
             }
             options.unsupported(&format!("{other} in a property shape"))?;
         }
-        Ok((path, Property::new(value, cardinality), qualified))
+        let property = Property::new(value, cardinality).with_annotations(annotations);
+        if property == Property::new(ValueConstraint::Any, Cardinality::ANY) {
+            // Only the qualified values stay in the model
+            let qualified = qualified.into_iter();
+            let qualified = qualified.map(|p| p.with_annotations(property.annotations().clone()));
+            let qualified = qualified.collect();
+            return Ok((path, property, qualified));
+        }
+        Ok((path, property, qualified))
     }
 
     /// Converts the values of `sh:qualifiedValueShape`.
@@ -381,6 +389,9 @@ impl Shacl2CoShaMo {
     ) -> Result<ValueConstraint> {
         match schema.get_shape_from_idx(idx) {
             Some(IRShape::NodeShape(ns)) if inlined.contains(idx) => {
+                let has_annotations = ns.name().is_some() || ns.description().is_some();
+                self.options
+                    .unsupported_info_if(has_annotations, "sh:name and sh:description in a shape without a label")?;
                 Ok(self.convert_node_shape(ns, schema, inlined)?.into())
             },
             Some(IRShape::NodeShape(ns)) => Ok(ValueConstraint::Ref(convert_label(ns.id())?)),
@@ -396,6 +407,38 @@ impl Shacl2CoShaMo {
             }),
         }
     }
+}
+
+fn convert_annotations(name: Option<&MessageMap>, description: Option<&MessageMap>) -> Annotations {
+    let mut annotations = Annotations::new();
+    for (predicate, messages) in [
+        (RdfsVocab::rdfs_label(), name),
+        (RdfsVocab::rdfs_comment(), description),
+    ] {
+        // The map has no order
+        let messages: BTreeMap<_, _> = messages.into_iter().flat_map(MessageMap::iter).collect();
+        for (lang, text) in messages {
+            let literal = match lang {
+                Some(lang) => Literal::lang_string(text, lang.clone()),
+                None => Literal::string(text),
+            };
+            annotations.add(predicate.clone(), Value::Literal(literal));
+        }
+    }
+    annotations
+}
+
+/// The values of `sh:name` or `sh:description`. There is at most one in each language.
+fn to_messages(annotations: &Annotations, predicate: &IriS) -> Option<MessageMap> {
+    let mut messages: Option<MessageMap> = None;
+    for value in annotations.values(predicate) {
+        let Value::Literal(literal) = value else { continue };
+        let map = messages.take().unwrap_or_default();
+        let first = map.get(literal.lang()).cloned();
+        let text = first.unwrap_or_else(|| literal.lexical_form().to_owned());
+        messages = Some(map.with_message(literal.lang().cloned(), text));
+    }
+    messages
 }
 
 /// `sh:pattern "^a"` with `sh:nodeKind` can be a stem.
@@ -610,7 +653,7 @@ pub fn coshamo2shacl(coshamo: &CoShaMo) -> Result<IRSchema> {
     };
     for (label, shape) in coshamo.shapes() {
         let constraint = ValueConstraint::from(shape.clone());
-        builder.add_node_shape(label.into(), &constraint, shape.target_classes())?;
+        builder.add_node_shape(label.into(), &constraint, shape)?;
     }
     let ast = ASTSchema::new()
         .with_prefixmap(coshamo.prefixmap().clone().without_rich_qualifying())
@@ -633,6 +676,10 @@ impl CoShaMo {
                 reason,
             }));
             references.insert(label, check.references);
+            obstacles.extend(self.extends_obstacles(shape).map(|reason| ShaclObstacle {
+                shape: label.clone(),
+                reason,
+            }));
         }
         for (label, targets) in &references {
             let recursive = targets.iter().find(|(target, negated)| {
@@ -654,6 +701,90 @@ impl CoShaMo {
             }
         }
         obstacles
+    }
+}
+
+impl CoShaMo {
+    /// If the triples of the shape and of the ones that it extends have different predicates,
+    /// `EXTENDS` is a conjunction, and SHACL can represent it with `sh:node`.
+    fn extends_obstacles(&self, shape: &Shape) -> impl Iterator<Item = String> {
+        let mut reasons = BTreeSet::new();
+        let constraint = ValueConstraint::from(shape.clone());
+        for host in nested_shapes(&constraint)
+            .into_iter()
+            .filter(|s| !s.extends().is_empty())
+        {
+            let mut paths = own_paths(host);
+            if host.closed() {
+                reasons.insert("EXTENDS in a closed shape".to_owned());
+            }
+            for label in host.extends() {
+                let mut inherited = BTreeSet::new();
+                if let Some(obstacle) = self.add_inherited(label, &mut inherited, &mut BTreeSet::new()) {
+                    reasons.insert(format!("EXTENDS @{label}, which is or extends {obstacle}"));
+                }
+                if !paths.is_disjoint(&inherited) {
+                    reasons.insert(format!(
+                        "EXTENDS @{label}, because several of its shapes have constraints on the same predicate"
+                    ));
+                }
+                paths.extend(inherited);
+            }
+        }
+        reasons.into_iter()
+    }
+
+    /// Adds the paths of a shape and of the ones that it extends. Returns what makes the conversion
+    /// impossible, if anything.
+    fn add_inherited(
+        &self,
+        label: &ShapeLabel,
+        paths: &mut BTreeSet<Path>,
+        visited: &mut BTreeSet<ShapeLabel>,
+    ) -> Option<&'static str> {
+        let shape = self.shape(label).filter(|_| visited.insert(label.clone()))?;
+        if shape.closed() {
+            return Some("a closed shape");
+        }
+        // ShEx evaluates these shapes only with the triples of the extended shape
+        if has_shapes(shape.constraint()) {
+            return Some("a shape with other shapes about the same node");
+        }
+        paths.extend(own_paths(shape));
+        shape
+            .extends()
+            .iter()
+            .find_map(|label| self.add_inherited(label, paths, visited))
+    }
+}
+
+fn own_paths(shape: &Shape) -> BTreeSet<Path> {
+    let expressions = shape.expressions().iter().flat_map(TripleExpr::paths);
+    shape.properties().keys().cloned().chain(expressions).collect()
+}
+
+/// The shapes about the same node.
+fn nested_shapes(constraint: &ValueConstraint) -> Vec<&Shape> {
+    match constraint {
+        ValueConstraint::Shape(shape) => {
+            let mut shapes = nested_shapes(shape.constraint());
+            shapes.push(shape);
+            shapes
+        },
+        ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => {
+            constraints.iter().flat_map(nested_shapes).collect()
+        },
+        ValueConstraint::Not(constraint) => nested_shapes(constraint),
+        _ => Vec::new(),
+    }
+}
+
+fn has_shapes(constraint: &ValueConstraint) -> bool {
+    match constraint {
+        ValueConstraint::Ref(_) | ValueConstraint::Shape(_) => true,
+        ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => constraints.iter().any(has_shapes),
+        ValueConstraint::Not(constraint) => has_shapes(constraint),
+        _ => false,
     }
 }
 
@@ -683,6 +814,8 @@ impl ShaclCheck {
             ValueConstraint::Not(constraint) => self.visit(constraint, true),
             ValueConstraint::Shape(shape) => {
                 self.visit(shape.constraint(), negated);
+                self.references
+                    .extend(shape.extends().iter().map(|label| (label.clone(), negated)));
                 for property in shape.properties().values() {
                     self.visit(property.value(), negated);
                 }
@@ -733,12 +866,8 @@ impl ShapesBuilder<'_> {
         }
     }
 
-    fn add_node_shape(
-        &mut self,
-        id: Object,
-        constraint: &ValueConstraint,
-        target_classes: &BTreeSet<IriS>,
-    ) -> Result<()> {
+    /// `labelled` has the targets and the annotations.
+    fn add_node_shape(&mut self, id: Object, constraint: &ValueConstraint, labelled: &Shape) -> Result<()> {
         // A node shape has the properties of one shape
         let host = constraint.conjuncts().into_iter().find_map(|conjunct| match conjunct {
             ValueConstraint::Shape(shape) => Some(&**shape),
@@ -755,11 +884,12 @@ impl ShapesBuilder<'_> {
                 let alternatives = translate(expression).map_err(CoShaMoError::not_implemented)?;
                 if let [counts] = alternatives.as_slice() {
                     paths.extend(counts.iter().map(|c| c.path().clone()));
-                    property_shapes.extend(self.add_counts(counts)?);
+                    property_shapes.extend(self.add_counts(counts, expression)?);
                 } else {
                     let shapes = alternatives.iter().map(|counts| {
                         let id = self.new_id("shape");
-                        let shape = ASTNodeShape::new(id.clone()).with_property_shapes(self.add_counts(counts)?);
+                        let shape =
+                            ASTNodeShape::new(id.clone()).with_property_shapes(self.add_counts(counts, expression)?);
                         self.shapes.insert(id.clone(), ASTShape::node_shape(shape));
                         Ok(id)
                     });
@@ -779,11 +909,17 @@ impl ShapesBuilder<'_> {
                 });
             }
         }
-        let targets = target_classes.iter().cloned();
+        if let Some(host) = host {
+            // `shacl_obstacles` checks that the triples of both shapes are different
+            components.extend(host.extends().iter().map(|label| ASTComponent::Node(label.into())));
+        }
+        let targets = labelled.target_classes().iter().cloned();
         let node_shape = ASTNodeShape::new(id.clone())
             .with_components(components)
             .with_targets(targets.map(|class| Target::Class(Object::Iri(class))).collect())
-            .with_property_shapes(property_shapes);
+            .with_property_shapes(property_shapes)
+            .with_name(to_messages(labelled.annotations(), &RdfsVocab::rdfs_label()))
+            .with_description(to_messages(labelled.annotations(), &RdfsVocab::rdfs_comment()));
         self.shapes.insert(id, ASTShape::node_shape(node_shape));
         Ok(())
     }
@@ -794,14 +930,22 @@ impl ShapesBuilder<'_> {
             return Ok(label.into());
         }
         let id = self.new_id("shape");
-        self.add_node_shape(id.clone(), constraint, &BTreeSet::new())?;
+        self.add_node_shape(id.clone(), constraint, &Shape::new())?;
         Ok(id)
     }
 
-    fn add_counts(&mut self, counts: &[Count]) -> Result<Vec<Object>> {
+    /// The counts of an expression do not have its annotations.
+    fn add_counts(&mut self, counts: &[Count], expression: &TripleExpr) -> Result<Vec<Object>> {
+        let properties = expression.properties();
+        let annotate = |path: &Path, property: &Property| {
+            let mut same_path = properties.iter().filter(|(p, _)| *p == path);
+            let annotated = same_path.find(|(_, other)| !other.annotations().is_empty());
+            let annotations = annotated.map(|(_, other)| other.annotations().clone());
+            property.clone().with_annotations(annotations.unwrap_or_default())
+        };
         let ids = counts.iter().map(|count| match count {
-            Count::All(path, property) => self.add_property_shape(path, property),
-            Count::Qualified(path, property) => self.add_qualified_shape(path, property),
+            Count::All(path, property) => self.add_property_shape(path, &annotate(path, property)),
+            Count::Qualified(path, property) => self.add_qualified_shape(path, &annotate(path, property)),
         });
         ids.collect()
     }
@@ -811,7 +955,8 @@ impl ShapesBuilder<'_> {
         if let (ValueConstraint::Values(values), 1) = (property.value(), property.cardinality().min())
             && let (Some(value), 1) = (values.first(), values.len())
         {
-            return Ok(self.insert_property_shape(path, vec![ASTComponent::HasValue(to_value(value))]));
+            let component = ASTComponent::HasValue(to_value(value));
+            return Ok(self.insert_property_shape(path, vec![component], property.annotations()));
         }
         let (min, max) = to_counts(property.cardinality())?;
         let component = ASTComponent::QualifiedValueShape {
@@ -821,7 +966,7 @@ impl ShapesBuilder<'_> {
             disjoint: None,
             siblings: Vec::new(),
         };
-        Ok(self.insert_property_shape(path, vec![component]))
+        Ok(self.insert_property_shape(path, vec![component], property.annotations()))
     }
 
     fn add_property_shape(&mut self, path: &Path, property: &Property) -> Result<Object> {
@@ -829,12 +974,20 @@ impl ShapesBuilder<'_> {
         let (min, max) = to_counts(property.cardinality())?;
         components.extend(min.map(ASTComponent::MinCount));
         components.extend(max.map(ASTComponent::MaxCount));
-        Ok(self.insert_property_shape(path, components))
+        Ok(self.insert_property_shape(path, components, property.annotations()))
     }
 
-    fn insert_property_shape(&mut self, path: &Path, components: Vec<ASTComponent>) -> Object {
+    fn insert_property_shape(
+        &mut self,
+        path: &Path,
+        components: Vec<ASTComponent>,
+        annotations: &Annotations,
+    ) -> Object {
         let id = self.new_id("property");
-        let property_shape = ASTPropertyShape::new(id.clone(), to_shacl_path(path)).with_components(components);
+        let property_shape = ASTPropertyShape::new(id.clone(), to_shacl_path(path))
+            .with_components(components)
+            .with_name(to_messages(annotations, &RdfsVocab::rdfs_label()))
+            .with_description(to_messages(annotations, &RdfsVocab::rdfs_comment()));
         self.shapes.insert(id.clone(), ASTShape::property_shape(property_shape));
         id
     }
@@ -1056,11 +1209,11 @@ mod tests {
             "sh:message",
         ),
         (
-            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:name \"n\" ] .",
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ] ; sh:node [ sh:name \"n\" ] .",
             "sh:name",
         ),
         (
-            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:description \"d\" ] .",
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ] ; sh:node [ sh:description \"d\" ] .",
             "sh:description",
         ),
         (

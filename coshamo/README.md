@@ -45,6 +45,7 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
 | `CoShaMo::shacl_obstacles` | What has no conversion to SHACL, and why. |
+| `Annotations` | The labels, comments and other annotations of a shape or a property. |
 | `ConversionOptions` | The options of the conversions to CoShaMo. |
 
 ## The YAML syntax
@@ -57,6 +58,8 @@ The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<
 | `expressions` | A list of triple expressions | Several triple constraints on a predicate, `\|` and groups | `sh:qualifiedValueShape`, `sh:hasValue`, `sh:or` |
 | `closed` | `true` or `false` | `CLOSED` | `sh:closed` |
 | `targetClass` | A class or a list of classes | Only with `CoShaMo2ShEx::with_target_class_constraints` | `sh:targetClass` |
+| `extends` | The label of a shape or a list of labels | `EXTENDS @ex:Person` | `sh:node`, if the shapes have different predicates |
+| `label`, `comment`, `annotations` | See [Annotations](#annotations) | `// rdfs:label "Person"` | `sh:name`, `sh:description` |
 
 A path is a predicate such as `ex:p`, or its inverse `^ex:p`. The values of an inverse path are the subjects of the triples that have the node as the object. It is `^ex:p` in ShEx and `sh:path [ sh:inversePath ex:p ]` in SHACL. All these triples must match the constraints, but `closed` and `EXTRA` only apply to the outgoing triples.
 
@@ -121,7 +124,29 @@ ex:Employee:
     ex:age: { datatype: xsd:integer, minInclusive: 18, maxExclusive: 67 }
 ```
 
-Values are RDF terms, so `1` and `01` are different. The order of the values is not kept.
+Values are RDF terms, so `1` and `01` are different. The order of the values is not kept. The order of the properties is kept, but it has no meaning.
+
+## Annotations
+
+A shape with a label, and a property, can have annotations. They do not change which nodes conform to a shape, and two shapes with different annotations are equal:
+
+```yaml
+ex:Person:
+  label: Person
+  properties:
+    ex:name: { datatype: xsd:string, label: ['"Name"@en', '"Nombre"@es'], comment: Their full name }
+    ex:age: { card: 0..1, annotations: { ex:unit: ex:years, ex:rank: 2 } }
+```
+
+`label` is `rdfs:label` and `comment` is `rdfs:comment`. Their values are texts, or literals in double quotes as in Turtle. The values in `annotations` are the same as in `values`.
+
+SHACL only gets the labels and the comments, as `sh:name` and `sh:description`. It has one of each in each language, so the conversion takes the first one. The annotations of a group or of a nested shape are not supported.
+
+## Extended shapes
+
+`extends` has the meaning of `EXTENDS` in ShEx: each triple of a node matches the shape or one of the shapes that it extends, but not several. In SHACL, the constraints of `sh:node` are about all the triples. Both are the same if the shapes have no predicate in common. Otherwise, or if one of the shapes is closed, `CoShaMo::shacl_obstacles` reports it.
+
+ShEx ignores the `EXTRA` of an extended shape, and the model has no key for `EXTRA`. So the conversion from ShEx returns an error for an extended shape with `EXTRA`.
 
 ## Conjunctive and additive constraints
 
@@ -199,6 +224,7 @@ These are the possible obstacles:
 - The result has too many combinations. This is a limit of the crate, not of SHACL.
 - A shape refers to itself in a negation, or in a count with a maximum. The `shacl` crate rejects such a shapes graph.
 - The facets `TOTALDIGITS` and `FRACTIONDIGITS`.
+- `EXTENDS` between shapes with the same predicate or with a closed shape.
 - An exact language, such as `[ @en ]`. `sh:languageIn ( "en" )` also accepts `en-US`.
 
 The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
@@ -222,9 +248,9 @@ The conversions write each constraint in its simplest form, so that a ShEx schem
 
 The model does not cover all of ShEx and SHACL yet. By default, a conversion returns `CoShaMoError::NotImplemented` for a feature that it cannot represent.
 
-`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or annotations. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
+`ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or semantic actions. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
 
-`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets, annotations and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
+`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
 
 `sh:deactivated` with a SHACL 1.2 node expression is an error, because its value can depend on the data.
 
@@ -238,7 +264,7 @@ These features are not supported yet:
 
 - References to triple expressions with `&`, and paths other than a predicate or its inverse.
 - `sh:uniqueLang`, and the constraints on pairs of properties, such as `sh:equals` and `sh:lessThan`.
-- Other targets, `start`, imports, annotations, messages and semantic actions.
+- Other targets, `start`, imports, `ABSTRACT`, messages and semantic actions.
 
 ## Tests
 

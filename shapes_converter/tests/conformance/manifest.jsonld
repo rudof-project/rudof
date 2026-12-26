@@ -790,6 +790,20 @@
           ]
         },
         {
+          "@id": "#shex-extends",
+          "@type": "ShExToShacl",
+          "name": "shex-extends",
+          "comment": "EXTENDS with different predicates in each shape, and labels",
+          "schema": "staff.shex",
+          "shapemap": "staff.sm",
+          "data": "staff.ttl",
+          "nonConformant": [
+            "http://example.org/cat",
+            "http://example.org/dan",
+            "http://example.org/eve"
+          ]
+        },
+        {
           "@id": "#shex-closed-extra",
           "@type": "ShExToShacl",
           "name": "shex-closed-extra",

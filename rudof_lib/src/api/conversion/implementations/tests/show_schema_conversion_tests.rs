@@ -398,7 +398,9 @@ fn test_convert_shacl_to_shex_keeps_the_constraints() {
         :T a sh:NodeShape .";
     let shex = shacl_to_shex(RudofConfig::default(), shapes).unwrap();
     assert!(
-        shex.contains(":S CLOSED { :a EXTRA a { a [ :C ] } AND @:T; :b IRI * }"),
+        shex.contains(
+            ":S CLOSED { :a EXTRA a { a [ :C ] } AND @:T; :b IRI * // <http://www.w3.org/2000/01/rdf-schema#label> \"b\" }"
+        ),
         "{shex}"
     );
 }

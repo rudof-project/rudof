@@ -417,7 +417,7 @@ impl TripleExpr {
                 min,
                 max,
                 sem_acts,
-                annotations: new_annotations,
+                ..
             } => TripleExpr::OneOf {
                 id,
                 expressions,

@@ -2,19 +2,22 @@
 
 use crate::facet::exact_length;
 use crate::{
-    Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, Path, Pattern, Property, Shape, ShapeLabel, Stem,
-    TripleExpr, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, Path, Pattern, Property, Shape, ShapeLabel,
+    Stem, TripleExpr, Value, ValueConstraint,
 };
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::literal::Lang;
+use rudof_rdf::rdf_core::vocabs::RdfsVocab;
 use std::fmt::Write;
 use std::str::FromStr;
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::{Yaml, YamlLoader};
 
 type Result<T> = std::result::Result<T, CoShaMoError>;
+
+const ANNOTATION_KEYS: [&str; 3] = ["label", "comment", "annotations"];
 
 impl CoShaMo {
     /// Reads a model in the YAML syntax.
@@ -65,11 +68,17 @@ impl CoShaMo {
         let names = self.prefixmap().clone().without_rich_qualifying().with_base(None);
         writeln!(out, "shapes:")?;
         for (shape_label, shape) in self.shapes() {
-            if *shape == Shape::default() {
+            if *shape == Shape::default() && shape.annotations().is_empty() {
                 writeln!(out, "  {}: {{}}", write_label(shape_label, &names))?;
                 continue;
             }
             writeln!(out, "  {}:", write_label(shape_label, &names))?;
+            for field in annotation_fields(shape.annotations(), &names) {
+                writeln!(out, "    {field}")?;
+            }
+            if !shape.extends().is_empty() {
+                writeln!(out, "    {}", write_extends(shape, &names))?;
+            }
             if !shape.target_classes().is_empty() {
                 let classes = shape.target_classes().iter().map(|c| scalar(&names.qualify(c)));
                 writeln!(out, "    targetClass: {}", one_or_many(classes.collect()))?;
@@ -104,12 +113,99 @@ fn write_label(label: &ShapeLabel, names: &PrefixMap) -> String {
     }
 }
 
+fn write_extends(shape: &Shape, names: &PrefixMap) -> String {
+    let labels = shape.extends().iter().map(|label| write_label(label, names));
+    format!("extends: {}", one_or_many(labels.collect()))
+}
+
+/// The fields `label`, `comment` and `annotations`.
+fn annotation_fields(annotations: &Annotations, names: &PrefixMap) -> Vec<String> {
+    let mut fields = Vec::new();
+    for (key, predicate) in text_annotations() {
+        let texts: Vec<_> = annotations
+            .values(&predicate)
+            .map(|v| write_annotation(v, names))
+            .collect();
+        if !texts.is_empty() {
+            fields.push(format!("{key}: {}", one_or_many(texts)));
+        }
+    }
+    let others = annotations
+        .predicates()
+        .filter(|p| !text_annotations().iter().any(|(_, text)| text == *p))
+        .map(|p| {
+            let values = annotations.values(p).map(|value| match value {
+                Value::Iri(iri) => scalar(&names.qualify(iri)),
+                Value::Literal(literal) => write_literal(literal, names),
+            });
+            format!("{}: {}", scalar(&names.qualify(p)), one_or_many(values.collect()))
+        });
+    let others: Vec<_> = others.collect();
+    if !others.is_empty() {
+        fields.push(format!("annotations: {}", flow_mapping(&others)));
+    }
+    fields
+}
+
+/// The keys of the annotations that are usually a text.
+fn text_annotations() -> [(&'static str, IriS); 2] {
+    [
+        ("label", RdfsVocab::rdfs_label()),
+        ("comment", RdfsVocab::rdfs_comment()),
+    ]
+}
+
+/// A string is a text. Other values are as in Turtle, for example `'"Name"@en'` or `<http://a.org>`.
+fn write_annotation(value: &Value, names: &PrefixMap) -> String {
+    match value {
+        Value::Iri(iri) => format!("<{iri}>"),
+        Value::Literal(literal) if *literal == Literal::string(literal.lexical_form()) => {
+            let text = literal.lexical_form();
+            if text.starts_with(['"', '<']) || text.contains(char::is_control) {
+                single_quoted(&literal.to_quoted_turtle(|iri| names.qualify(iri)))
+            } else {
+                scalar(text)
+            }
+        },
+        Value::Literal(literal) => single_quoted(&literal.to_quoted_turtle(|iri| names.qualify(iri))),
+    }
+}
+
+fn read_annotations(fields: &Hash, name: &str, prefixmap: &PrefixMap) -> Result<Annotations> {
+    let mut annotations = Annotations::new();
+    for (key, predicate) in text_annotations() {
+        let texts = fields.get(&Yaml::String(key.to_owned()));
+        for text in texts
+            .map(|texts| strings(texts, &format!("{key} of {name}")))
+            .transpose()?
+            .unwrap_or_default()
+        {
+            let value = if text.starts_with('"') {
+                Value::Literal(Literal::from_turtle(text, |iri| resolve_iri(iri, prefixmap))?)
+            } else if text.starts_with('<') {
+                Value::Iri(resolve_iri(text, prefixmap)?)
+            } else {
+                Value::Literal(Literal::string(text))
+            };
+            annotations.add(predicate.clone(), value);
+        }
+    }
+    for (predicate, values) in entries(fields, "annotations")? {
+        let predicate = resolve_iri(string(predicate, "an annotation")?, prefixmap)?;
+        for value in one_or_more(values) {
+            annotations.add(predicate.clone(), read_value(value, prefixmap)?);
+        }
+    }
+    Ok(annotations)
+}
+
 /// `ex:p: { nodeKind: IRI, card: 0..1 }`
 fn write_property(path: &Path, property: &Property, names: &PrefixMap) -> String {
     let mut fields = constraint_fields(property.value(), names);
     if property.cardinality() != Cardinality::ONE {
         fields.push(format!("card: {}", property.cardinality()));
     }
+    fields.extend(annotation_fields(property.annotations(), names));
     let inverse = if path.is_inverse() { "^" } else { "" };
     let path = scalar(&format!("{inverse}{}", names.qualify(path.predicate())));
     format!("{path}: {}", flow_mapping(&fields))
@@ -236,6 +332,9 @@ fn write_nested_shape(shape: &Shape, names: &PrefixMap) -> String {
     if shape.closed() {
         fields.push("closed: true".to_owned());
     }
+    if !shape.extends().is_empty() {
+        fields.push(write_extends(shape, names));
+    }
     fields.extend(constraint_fields(shape.constraint(), names));
     if !shape.properties().is_empty() {
         let properties = shape.properties().iter();
@@ -285,6 +384,12 @@ fn read_shape(yaml: &Yaml, label: &str, prefixmap: &PrefixMap) -> Result<Shape> 
         let classes = classes.into_iter().map(|class| resolve_iri(class, prefixmap));
         shape = shape.with_target_classes(classes.collect::<Result<Vec<_>>>()?);
     }
+    if let Some(labels) = fields.get(&Yaml::String("extends".to_owned())) {
+        let labels = strings(labels, "extends")?.into_iter();
+        let labels = labels.map(|label| resolve_label(label, prefixmap));
+        shape = shape.with_extends(labels.collect::<Result<Vec<_>>>()?);
+    }
+    let annotations = read_annotations(fields, label, prefixmap)?;
     for (predicate, property) in entries(fields, "properties")? {
         let name = string(predicate, "a predicate")?;
         let property = read_property(property, name, prefixmap)?;
@@ -299,14 +404,17 @@ fn read_shape(yaml: &Yaml, label: &str, prefixmap: &PrefixMap) -> Result<Shape> 
             shape.add_triple_expr(read_triple_expr(expression, label, prefixmap)?);
         }
     }
-    let other_keys = ["targetClass", "closed", "properties", "expressions"];
+    let other_keys = ["targetClass", "closed", "extends", "properties", "expressions"];
+    let other_keys = [other_keys.as_slice(), ANNOTATION_KEYS.as_slice()].concat();
     let constraint = read_constraint(fields, &other_keys, label, prefixmap)?;
     if constraint.is_any() {
-        return Ok(shape);
+        return Ok(shape.with_annotations(annotations));
     }
     let target_classes = shape.target_classes().clone();
     let shape = ValueConstraint::from(shape.with_constraint(constraint));
-    Ok(Shape::from(shape).with_target_classes(target_classes))
+    Ok(Shape::from(shape)
+        .with_target_classes(target_classes)
+        .with_annotations(annotations))
 }
 
 fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Property> {
@@ -314,9 +422,15 @@ fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Prope
         return Ok(Property::default());
     };
     Ok(Property::new(
-        read_constraint(fields, &["card"], name, prefixmap)?,
+        read_constraint(
+            fields,
+            &[["card"].as_slice(), ANNOTATION_KEYS.as_slice()].concat(),
+            name,
+            prefixmap,
+        )?,
         read_cardinality(fields)?,
-    ))
+    )
+    .with_annotations(read_annotations(fields, name, prefixmap)?))
 }
 
 fn read_cardinality(fields: &Hash) -> Result<Cardinality> {
@@ -409,8 +523,10 @@ fn read_constraint(fields: &Hash, other_keys: &[&str], name: &str, prefixmap: &P
                 for shape in one_or_more(value) {
                     values.push(match shape {
                         Yaml::Hash(fields) => {
-                            if fields.contains_key(&Yaml::String("targetClass".to_owned())) {
-                                return Err(unknown_key("targetClass", &format!("a nested shape of {name}")));
+                            for key in ["targetClass"].iter().chain(&ANNOTATION_KEYS) {
+                                if fields.contains_key(&Yaml::String((*key).to_owned())) {
+                                    return Err(unknown_key(key, &format!("a nested shape of {name}")));
+                                }
                             }
                             read_shape(shape, name, prefixmap)?.into()
                         },

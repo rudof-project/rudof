@@ -23,7 +23,7 @@ pub enum TripleExpr {
 impl TripleExpr {
     /// The group `(e1 ; e2 ; ...){cardinality}` in its simplest form.
     pub fn each_of(expressions: impl IntoIterator<Item = TripleExpr>, cardinality: Cardinality) -> Self {
-        let mut properties: BTreeMap<(Path, ValueConstraint), Cardinality> = BTreeMap::new();
+        let mut properties: BTreeMap<(Path, ValueConstraint), Property> = BTreeMap::new();
         let mut groups = Vec::new();
         for expression in expressions {
             let members = match expression {
@@ -33,11 +33,13 @@ impl TripleExpr {
             for member in members {
                 match member {
                     TripleExpr::Property(path, property) => {
-                        let count = property.cardinality();
                         properties
                             .entry((path, property.value().clone()))
-                            .and_modify(|previous| *previous = previous.plus(count))
-                            .or_insert(count);
+                            .and_modify(|previous| {
+                                let total = previous.cardinality().plus(property.cardinality());
+                                *previous = previous.clone().and(property.clone()).with_cardinality(total);
+                            })
+                            .or_insert(property);
                     },
                     group => groups.push(group),
                 }
@@ -45,7 +47,7 @@ impl TripleExpr {
         }
         let mut members: Vec<_> = properties
             .into_iter()
-            .map(|((path, value), count)| TripleExpr::Property(path, Property::new(value, count)))
+            .map(|((path, _), property)| TripleExpr::Property(path, property))
             .chain(groups)
             .collect();
         simplify_others(&mut members);
@@ -127,7 +129,7 @@ impl TripleExpr {
     fn repeat(self, cardinality: Cardinality) -> Self {
         match self {
             TripleExpr::Property(path, property) => match property.cardinality().times(cardinality) {
-                Some(count) => TripleExpr::Property(path, Property::new(property.value().clone(), count)),
+                Some(count) => TripleExpr::Property(path, property.with_cardinality(count)),
                 None => TripleExpr::EachOf(vec![TripleExpr::Property(path, property)], cardinality),
             },
             TripleExpr::EachOf(members, own) => match own.times(cardinality) {
@@ -219,7 +221,9 @@ fn simplify_others(members: &mut [TripleExpr]) {
             }
         }
         if is_unbounded && !values.is_empty() && others(&values) == *property.value() {
-            members[i] = TripleExpr::Property(path.clone(), Property::new(ValueConstraint::Any, Cardinality::ANY));
+            let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
+            let any = any.with_annotations(property.annotations().clone());
+            members[i] = TripleExpr::Property(path.clone(), any);
         }
     }
 }

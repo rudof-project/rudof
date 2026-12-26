@@ -15,7 +15,7 @@ impl ConversionOptions {
     }
 
     /// Skips the features that the model cannot represent but that do not hide a property or its
-    /// value constraint, for example `CLOSED` or annotations. By default, they are errors.
+    /// value constraint, for example `CLOSED` or semantic actions. By default, they are errors.
     ///
     /// The result of a lossy conversion can accept more or fewer nodes than the original.
     #[must_use]

@@ -44,6 +44,8 @@ ShEx and SHACL select the nodes to validate in different ways. A ShEx schema has
 
 `ShapeMap2Targets` also converts `{ FOCUS a :C }` to `sh:targetClass :C`. Other targets and node selectors are errors, for example `sh:targetWhere`, blank nodes and other SPARQL queries.
 
+`rdfs:label` and `rdfs:comment` annotations in ShEx become `sh:name` and `sh:description` in SHACL. The conversion from SHACL does the opposite.
+
 If the data has `rdfs:subClassOf` triples, two conversions can change the result, because SHACL uses these triples and ShEx does not:
 
 - `{ FOCUS a :C }` selects the direct instances of `:C`. `sh:targetClass :C` also selects the instances of its subclasses.

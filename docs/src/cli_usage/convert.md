@@ -261,7 +261,7 @@ The converter supports a subset of SHACL:
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
-rudof reports an error for any other constraint, for example `sh:uniqueLang`. The ShEx schema does not include targets, names, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
+rudof reports an error for any other constraint, for example `sh:uniqueLang`. `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
 
 A property shape can be outside a node shape, and it can have targets. In ShEx, it is a shape with one property. A shape with `sh:deactivated true` accepts every node, so its constraints are not in the ShEx schema. In a closed shape, the predicate of a deactivated property shape is still valid. For example, this is `names.ttl`:
 
@@ -452,7 +452,50 @@ _:b1 a sh:PropertyShape ;
 	sh:node :Company .
 ```
 
-The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It also supports `EXTRA`, repeated predicates, `|` and groups, as the next section explains. It reports an error for any other constraint, for example `EXTENDS`. SHACL has nothing like `TOTALDIGITS` and `FRACTIONDIGITS`, so they are errors too.
+The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It also supports `EXTRA`, repeated predicates, `|` and groups, as the next section explains. It reports an error for any other constraint. SHACL has nothing like `TOTALDIGITS` and `FRACTIONDIGITS`, so they are errors too.
+
+`EXTENDS` becomes `sh:node`. The labels and the comments of shapes and properties become `sh:name` and `sh:description`. For example, this is `labels.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+:Person {
+  :name xsd:string // rdfs:label "Name"@en // rdfs:comment "The full name"@en
+} // rdfs:label "Person"@en
+
+:Employee EXTENDS @:Person { :salary xsd:integer }
+```
+
+```sh
+$ rudof convert -m shex -x shacl -r turtle -s labels.shex
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Employee sh:property _:b0 ;
+	a sh:NodeShape ;
+	sh:node :Person .
+:Person sh:name "Person"@en ;
+	sh:property _:b1 ;
+	a sh:NodeShape .
+_:b0 sh:path :salary ;
+	sh:datatype xsd:integer ;
+	sh:minCount 1 ;
+	a sh:PropertyShape ;
+	sh:maxCount 1 .
+_:b1 sh:path :name ;
+	sh:name "Name"@en ;
+	sh:datatype xsd:string ;
+	sh:minCount 1 ;
+	a sh:PropertyShape ;
+	sh:maxCount 1 ;
+	sh:description "The full name"@en .
+```
+
+rudof reports an error for `EXTENDS` if the shapes have constraints on the same predicate, or if one of them is closed. In ShEx, each triple matches only one of the shapes. In SHACL, every shape sees all the triples.
 
 A ShEx schema does not say which nodes to validate, so the shapes have no targets. Use `--shapemap` to add them.
 

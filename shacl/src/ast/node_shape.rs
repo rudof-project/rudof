@@ -40,6 +40,18 @@ impl ASTNodeShape {
     }
 
     #[must_use]
+    pub fn with_name(mut self, name: Option<MessageMap>) -> Self {
+        self.name = name;
+        self
+    }
+
+    #[must_use]
+    pub fn with_description(mut self, description: Option<MessageMap>) -> Self {
+        self.description = description;
+        self
+    }
+
+    #[must_use]
     pub fn with_targets(mut self, targets: Vec<ASTTarget>) -> Self {
         self.targets = targets;
         self

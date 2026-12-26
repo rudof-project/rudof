@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod annotations;
 mod counting;
 mod error;
 mod facet;
@@ -13,6 +14,7 @@ mod triple_expr;
 mod value;
 mod yaml;
 
+pub use annotations::Annotations;
 pub use error::{CoShaMoError, ShaclObstacle};
 pub use facet::{Bound, Facet, Pattern};
 pub use model::{Cardinality, CoShaMo, NodeKind, Property, Shape, ShapeLabel, ValueConstraint};

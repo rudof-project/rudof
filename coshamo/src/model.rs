@@ -1,4 +1,4 @@
-use crate::{CoShaMoError, Facet, Path, Stem, TripleExpr, Value};
+use crate::{Annotations, CoShaMoError, Facet, Path, Stem, TripleExpr, Value};
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -51,11 +51,40 @@ impl CoShaMo {
     pub fn shape(&self, label: &ShapeLabel) -> Option<&Shape> {
         self.shapes.get(label)
     }
+
+    /// The labels of the shapes that others extend.
+    pub(crate) fn extended_shapes(&self) -> BTreeSet<&ShapeLabel> {
+        fn visit<'a>(constraint: &'a ValueConstraint, labels: &mut BTreeSet<&'a ShapeLabel>) {
+            match constraint {
+                ValueConstraint::Shape(shape) => visit_shape(shape, labels),
+                ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => {
+                    constraints.iter().for_each(|c| visit(c, labels));
+                },
+                ValueConstraint::Not(constraint) => visit(constraint, labels),
+                _ => {},
+            }
+        }
+        fn visit_shape<'a>(shape: &'a Shape, labels: &mut BTreeSet<&'a ShapeLabel>) {
+            labels.extend(&shape.extends);
+            visit(&shape.constraint, labels);
+            let expressions = shape.expressions.iter().flat_map(TripleExpr::properties);
+            let properties = shape
+                .properties
+                .values()
+                .chain(expressions.map(|(_, property)| property));
+            properties.for_each(|property| visit(&property.value, labels));
+        }
+        let mut labels = BTreeSet::new();
+        self.shapes.values().for_each(|shape| visit_shape(shape, &mut labels));
+        labels
+    }
 }
 
 /// The constraints on a focus node. By default, a shape is open: it says nothing about other
 /// predicates.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// The annotations are not part of the equality, because they are not constraints.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Shape {
     properties: IndexMap<Path, Property>,
@@ -67,6 +96,10 @@ pub struct Shape {
     constraint: ValueConstraint,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     target_classes: BTreeSet<IriS>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    extends: BTreeSet<ShapeLabel>,
+    #[serde(skip_serializing_if = "Annotations::is_empty")]
+    annotations: Annotations,
 }
 
 impl Shape {
@@ -148,7 +181,48 @@ impl Shape {
     pub fn target_classes(&self) -> &BTreeSet<IriS> {
         &self.target_classes
     }
+
+    #[must_use]
+    pub fn with_extends(mut self, labels: impl IntoIterator<Item = ShapeLabel>) -> Self {
+        self.extends = labels.into_iter().collect();
+        self
+    }
+
+    /// The shapes that this one extends, as `EXTENDS` in ShEx. A triple of the focus node matches
+    /// this shape or one of these, but not several.
+    pub fn extends(&self) -> &BTreeSet<ShapeLabel> {
+        &self.extends
+    }
+
+    #[must_use]
+    pub fn with_annotations(mut self, annotations: Annotations) -> Self {
+        self.annotations = annotations;
+        self
+    }
+
+    pub fn annotations(&self) -> &Annotations {
+        &self.annotations
+    }
+
+    /// An open shape without `extends` is the conjunction of its properties.
+    fn can_be_merged(&self) -> bool {
+        !self.closed && self.extends.is_empty()
+    }
+
+    /// Writes the properties in the order of `paths`, and then the others.
+    pub(crate) fn sort_properties(&mut self, paths: &[Path]) {
+        let position = |path: &Path| paths.iter().position(|p| p == path).unwrap_or(paths.len());
+        self.properties.sort_by_cached_key(|path, _| position(path));
+    }
 }
+
+impl PartialEq for Shape {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Shape {}
 
 /// The order of the properties is not part of the equality, so it is not part of the order either.
 impl Ord for Shape {
@@ -161,6 +235,7 @@ impl Ord for Shape {
                 shape.closed,
                 &shape.constraint,
                 &shape.target_classes,
+                &shape.extends,
             )
         }
         key(self).cmp(&key(other))
@@ -173,7 +248,8 @@ impl PartialOrd for Shape {
     }
 }
 
-/// The shape in its simplest form, without its target classes: a constraint has no targets.
+/// The shape in its simplest form, without its target classes and its annotations: a constraint has
+/// neither.
 impl From<Shape> for ValueConstraint {
     fn from(shape: Shape) -> Self {
         let Shape {
@@ -181,12 +257,14 @@ impl From<Shape> for ValueConstraint {
             expressions,
             closed,
             constraint,
+            extends,
             ..
         } = shape;
         let host = Shape {
             properties,
             expressions,
             closed,
+            extends,
             ..Shape::default()
         };
         ValueConstraint::and([ValueConstraint::Shape(Box::new(host)), constraint])
@@ -201,7 +279,7 @@ impl From<ValueConstraint> for Shape {
             _ => None,
         });
         // A closed shape cannot be merged with the others
-        let Some(host) = shapes.max_by_key(|shape| shape.closed).cloned() else {
+        let Some(host) = shapes.max_by_key(|s| (s.closed, !s.extends.is_empty())).cloned() else {
             return Shape::new().with_constraint(constraint);
         };
         let host = ValueConstraint::Shape(host);
@@ -215,15 +293,59 @@ impl From<ValueConstraint> for Shape {
 }
 
 /// How many values a predicate has, and the constraint that all of them satisfy.
-#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+///
+/// The annotations are not part of the equality, because they are not constraints.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Property {
     value: ValueConstraint,
     cardinality: Cardinality,
+    #[serde(default, skip_serializing_if = "Annotations::is_empty")]
+    annotations: Annotations,
 }
+
+impl Ord for Property {
+    fn cmp(&self, other: &Self) -> Ordering {
+        (&self.value, self.cardinality).cmp(&(&other.value, other.cardinality))
+    }
+}
+
+impl PartialOrd for Property {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for Property {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Property {}
 
 impl Property {
     pub fn new(value: ValueConstraint, cardinality: Cardinality) -> Self {
-        Property { value, cardinality }
+        Property {
+            value,
+            cardinality,
+            annotations: Annotations::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_annotations(mut self, annotations: Annotations) -> Self {
+        self.annotations = annotations;
+        self
+    }
+
+    pub fn annotations(&self) -> &Annotations {
+        &self.annotations
+    }
+
+    #[must_use]
+    pub(crate) fn with_cardinality(mut self, cardinality: Cardinality) -> Self {
+        self.cardinality = cardinality;
+        self
     }
 
     pub fn value(&self) -> &ValueConstraint {
@@ -236,7 +358,8 @@ impl Property {
 
     /// The property that satisfies both properties.
     #[must_use]
-    pub fn and(self, other: Property) -> Property {
+    pub fn and(mut self, other: Property) -> Property {
+        self.annotations.extend(other.annotations);
         let (c1, c2) = (self.cardinality, other.cardinality);
         let max = match (c1.max, c2.max) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -245,6 +368,7 @@ impl Property {
         Property {
             value: ValueConstraint::and([self.value, other.value]),
             cardinality: Cardinality::new(c1.min.max(c2.min), max),
+            annotations: self.annotations,
         }
     }
 }
@@ -286,7 +410,7 @@ impl ValueConstraint {
         for conjunct in constraints.iter().flat_map(Self::conjuncts) {
             match conjunct {
                 // A node conforms to several open shapes if it conforms to all their properties
-                ValueConstraint::Shape(shape) if !shape.closed => {
+                ValueConstraint::Shape(shape) if shape.can_be_merged() => {
                     for (predicate, property) in &shape.properties {
                         open_shape.and_property(predicate.clone(), property.clone());
                     }
@@ -423,6 +547,9 @@ impl Display for ValueConstraint {
             ValueConstraint::Shape(shape) => {
                 if shape.closed {
                     write!(f, "CLOSED ")?;
+                }
+                for label in &shape.extends {
+                    write!(f, "EXTENDS @{label} ")?;
                 }
                 let properties = shape.properties.iter();
                 let properties =

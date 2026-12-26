@@ -123,6 +123,11 @@ impl Literal {
         if Self::bare_datatype(&self.lexical_form).as_ref() == Some(&self.datatype) {
             return self.lexical_form.clone();
         }
+        self.to_quoted_turtle(iri)
+    }
+
+    /// Same as [`Self::to_turtle`], but a number also has quotes and a datatype.
+    pub(crate) fn to_quoted_turtle(&self, iri: impl Fn(&IriS) -> String) -> String {
         let text = format!("\"{}\"", escape(&self.lexical_form));
         match &self.lang {
             Some(lang) => format!("{text}@{}", lang.as_str()),

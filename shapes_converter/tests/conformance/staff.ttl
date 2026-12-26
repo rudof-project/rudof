@@ -1,0 +1,7 @@
+@prefix : <http://example.org/> .
+
+:ann a :Human ; :name "Ann" ; :salary 40 ; :manages :bob .
+:bob a :Human ; :name "Bob" ; :salary 30 ; :boss :ann ; :other 1 .
+:cat a :Human ; :name "Cat" .
+:dan :name "Dan" ; :salary 20 .
+:eve a :Human ; :name "Eve" ; :salary 40 ; :manages :cat .
