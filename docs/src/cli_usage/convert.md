@@ -10,6 +10,7 @@ These are the languages:
 | SHACL | `shacl` | `shacl` | `turtle` |
 | DCTAP | `dctap` | `dctap` | `csv` |
 | [CoShaMo](#coshamo) | `coshamo` | `coshamo` | `yaml` |
+| [rdf-config](#rdf-config) | `rdf-config` | `rdf-config` | `yaml` |
 
 Each language converts to all the others. Each language also converts to these outputs:
 
@@ -18,7 +19,7 @@ Each language converts to all the others. Each language also converts to these o
 | UML diagram | `uml` | All the languages |
 | HTML pages | `html` | All the languages |
 | SPARQL query | `sparql` | All the languages |
-| ShEx shape map, from the targets | `shapemap` | SHACL and CoShaMo |
+| ShEx shape map, from the targets | `shapemap` | SHACL, CoShaMo and rdf-config |
 
 The conversions between languages have two steps. rudof first converts the input to CoShaMo, and then it converts the CoShaMo model to the output. If a language cannot represent a part of the model, the conversion returns an error.
 
@@ -28,17 +29,17 @@ The main options are:
 
 | Option | Description |
 | --- | --- |
-| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap` or `coshamo`. |
-| `-x`, `--export-mode` | The output: `shex`, `shacl`, `dctap`, `coshamo`, `shapemap`, `uml`, `html` or `sparql`. |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap`, `coshamo` or `rdf-config`. |
+| `-x`, `--export-mode` | The output: `shex`, `shacl`, `dctap`, `coshamo`, `rdf-config`, `shapemap`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
 | `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv` or `yaml`. The default depends on the input language. |
 | `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `csv`, `yaml`, `plantuml`, `svg` or `png`. |
 | `-o`, `--output-file` | The output file. The default is the terminal. |
-| `-t`, `--target-folder` | The output folder, for HTML. |
+| `-t`, `--target-folder` | The output folder, for HTML and rdf-config. |
 | `--shapemap` | A shape map, from ShEx to SHACL. It becomes the targets of the shapes. |
 | `-c`, `--config-file` | A configuration file, for example with DCTAP prefixes. |
 
-The mode is the language (CoShaMo, DCTAP, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
+The mode is the language (CoShaMo, DCTAP, rdf-config, SHACL, ShEx), and the format is its serialization. For example, ShEx has a compact syntax (ShExC) and a JSON syntax (ShExJ).
 
 ## Prerequisites
 `svg` and `png` output needs an external drawing tool. This applies to UML diagrams from `convert` and `shex`, and to RDF graphs from `data`. rudof supports two tools. `--viz-engine` selects one:
@@ -627,6 +628,125 @@ it is possible to specify the conversion as:
 rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex -c examples/config/data_config.toml
 ```
 
+## rdf-config
+
+[rdf-config](https://github.com/dbcls/rdf-config), from DBCLS, describes an RDF dataset with example values. The file `model.yaml` has the subjects, their predicates and the examples. The file `prefix.yaml` has the prefixes.
+
+### From rdf-config to the other languages
+
+For example, this is `model.yaml`:
+
+```yaml
+- Entry <http://example.org/entry/1>:
+    - a: ex:Entry
+    - ex:title:
+        - title: "Hemoglobin"
+    - ex:version?:
+        - version: 3
+    - ex:organism*:
+        - organism: Organism
+    - ex:evidence?:
+        - []:
+            - ex:date:
+                - evidence_date: 2020-05-21
+- Organism <http://example.org/organism/9606>:
+    - a: ex:Organism
+    - ex:name+:
+        - name: "Homo sapiens"
+```
+
+This is `prefix.yaml`, in the same folder:
+
+```yaml
+ex: <http://example.org/>
+```
+
+This command converts the model to ShEx:
+
+```sh
+$ rudof convert -m rdf-config -s model.yaml -b http://example.org/ -x shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:Entry {
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>  [ ex:Entry ];
+    ex:title xsd:string // <http://www.w3.org/2000/01/rdf-schema#label> "title"
+    // <http://www.w3.org/2004/02/skos/core#example> "Hemoglobin";
+    ex:version xsd:integer ? // <http://www.w3.org/2000/01/rdf-schema#label> "version"
+    // <http://www.w3.org/2004/02/skos/core#example> 3;
+    ex:organism @ex:Organism * // <http://www.w3.org/2000/01/rdf-schema#label> "organism";
+    ex:evidence BNODE AND {
+            ex:date xsd:date // <http://www.w3.org/2000/01/rdf-schema#label> "evidence_date"
+            // <http://www.w3.org/2004/02/skos/core#example> "2020-05-21"^^xsd:date
+        } ?
+} // <http://www.w3.org/2004/02/skos/core#example> <http://example.org/entry/1>
+ex:Organism {
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>  [ ex:Organism ];
+    ex:name xsd:string + // <http://www.w3.org/2000/01/rdf-schema#label> "name"
+    // <http://www.w3.org/2004/02/skos/core#example> "Homo sapiens"
+} // <http://www.w3.org/2004/02/skos/core#example> <http://example.org/organism/9606>
+```
+
+- Each subject becomes a shape. `-b` gives the start of its IRI. Without it, the IRI starts with the folder of the file.
+- Each example value becomes a datatype, a node kind or a reference to a shape.
+- The names of the variables become labels, and the examples become `skos:example` annotations.
+- A class that only one subject has becomes the target class of its shape. ShEx has no targets. Use `-x shapemap` to get them, or `-x shacl` to get shapes with targets.
+
+rudof reads `prefix.yaml` from the folder of the model. If you read the model from stdin, add the prefixes at the end as a second YAML document, after a line with `---`.
+
+### From the other languages to rdf-config
+
+For example, this is `book.shex`:
+
+```shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:Book { ex:title xsd:string ; ex:pages xsd:integer ? ; ex:author @ex:Author + }
+ex:Author { ex:name xsd:string }
+```
+
+This command converts it to rdf-config:
+
+```sh
+$ rudof convert -m shex -s book.shex -x rdf-config
+- Book:
+    - ex:title:
+        - title: text
+    - ex:pages?:
+        - pages: 1
+    - ex:author+:
+        - author: Author
+- Author:
+    - ex:name:
+        - name: text
+---
+ex: <http://example.org/>
+xsd: <http://www.w3.org/2001/XMLSchema#>
+```
+
+A schema has no example values, so rudof writes standard values such as `text`. If the schema has labels and `skos:example` annotations, rudof uses them.
+
+The output has the model and the prefixes. To write the files `model.yaml` and `prefix.yaml`, use `-t` with a folder:
+
+```sh
+rudof convert -m shex -s book.shex -x rdf-config -t book
+```
+
+An example value is not a constraint, so rdf-config cannot represent all the schemas. For example, this is `triangle.shex`:
+
+```shex
+prefix : <http://example.org/>
+:Triangle CLOSED { :side . {3} ; :color [ "red" "blue" ] }
+```
+
+The error of the conversion has all the reasons:
+
+```sh
+$ rudof convert -m shex -s triangle.shex -x rdf-config
+Error: Conversion error: Conversion error from 'shex' to 'rdf-config' with input format 'shexc' and output format 'default': The model has no conversion to rdf-config: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the constraint [ "blue" "red" ], in http://example.org/color. An example value is not a constraint
+```
+
+The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-config) lists what rdf-config cannot represent.
+
 ## From ShEx
 ### From ShEx to SHACL
 
@@ -1070,9 +1190,9 @@ Arguments for the `convert` command
 Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
 
 Options:
-  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo]
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo, rdf-config]
   -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
-  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo] [possible values: csv, shexc, shexj, turtle, xlsx, yaml]
+  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config] [possible values: csv, shexc, shexj, turtle, xlsx, yaml]
   -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
   -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png, yaml, csv]
       --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
@@ -1080,7 +1200,7 @@ Options:
   -e, --templates-folder <FOLDER>  Templates folder
   -l, --shape-label <LABEL>        shape label (default = START)
       --reader-mode <MODE>         RDF Reader mode [default: strict] [possible values: lax, strict]
-  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl, shapemap, coshamo, dctap]
+  -x, --export-mode <MODE>         Result mode for conversion [possible values: sparql, shex, uml, html, shacl, shapemap, coshamo, dctap, rdf-config]
       --shapemap <INPUT>           ShapeMap that becomes the targets of the SHACL shapes, from shex to shacl (URI, file or - for stdin)
       --show-time <SHOW_TIME>      Show processing time [possible values: true, false]
   -c, --config-file <FILE>         Config file name

@@ -634,6 +634,10 @@ fn person_in(mode: ConversionMode) -> &'static str {
              ex:Person,ex:name,TRUE,FALSE,xsd:string,\n\
              ,ex:knows,FALSE,TRUE,,ex:Person\n"
         },
+        ConversionMode::RdfConfig => {
+            "- Person:\n  - ex:name:\n    - name: Alice\n  - ex:knows*:\n    - knows: Person\n\
+             ---\nex: <http://example.org/>\n"
+        },
     }
 }
 
@@ -668,6 +672,7 @@ fn convert_from(
             &output_format,
             &mut buffer,
         )
+        .with_base("http://example.org/")
         .execute()?;
     Ok(String::from_utf8_lossy(&buffer).into_owned())
 }
@@ -699,6 +704,13 @@ fn test_convert_between_all_the_languages() {
             ResultConversionFormat::Default,
         ));
     }
+    if cfg!(feature = "rdf-config") {
+        languages.push((
+            ConversionMode::RdfConfig,
+            ResultConversionMode::RdfConfig,
+            ResultConversionFormat::Default,
+        ));
+    }
     let to_yaml = |mode, schema: &str| {
         convert_from(
             (mode, schema),
@@ -714,7 +726,8 @@ fn test_convert_between_all_the_languages() {
         for (to, output_mode, output_format) in &languages {
             let result = convert_from((*from, person_in(*from)), *output_mode, *output_format).unwrap();
             let shapes = shapes(to_yaml(*to, &result));
-            for line in expected.lines() {
+            // rdf-config adds annotations at the end of the line
+            for line in expected.lines().map(|line| line.trim_end_matches(" }")) {
                 assert!(
                     shapes.contains(line),
                     "{from} to {to}: '{line}' is not in\n{shapes}\n{result}"
@@ -759,6 +772,17 @@ fn test_the_errors_of_the_conversions_through_coshamo() {
         ),
         (
             ConversionMode::ShEx,
+            "PREFIX : <http://example.org/>\n:S { :p [ 1 2 ] }",
+            ResultConversionMode::RdfConfig,
+            ResultConversionFormat::Default,
+            if cfg!(feature = "rdf-config") {
+                "The model has no conversion to rdf-config: http://example.org/S has the constraint [ 1 2 ]"
+            } else {
+                "Unsupported"
+            },
+        ),
+        (
+            ConversionMode::ShEx,
             person_in(ConversionMode::ShEx),
             ResultConversionMode::ShapeMap,
             ResultConversionFormat::Default,
@@ -782,6 +806,62 @@ fn test_the_errors_of_the_conversions_through_coshamo() {
         let error = convert_from((from, schema), to, format).unwrap_err().to_string();
         assert!(error.contains(message), "{error}");
     }
+}
+
+#[cfg(feature = "rdf-config")]
+#[test]
+fn test_rdf_config_files_have_their_prefixes_in_another_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = "- Person:\n    - a: ex:Person\n    - ex:name:\n        - name: Alice\n";
+    let prefixes = "ex: <http://example.org/>\nxsd: <http://www.w3.org/2001/XMLSchema#>\n";
+    std::fs::write(dir.path().join("model.yaml"), model).unwrap();
+    let convert = |output_mode, output_format, output_folder: Option<&std::path::Path>| {
+        let mut buffer = Vec::new();
+        let mut rudof = Rudof::new(RudofConfig::default());
+        let source = InputSpec::path(dir.path().join("model.yaml"));
+        let mut conversion = rudof
+            .show_schema_conversion(
+                &source,
+                &ConversionMode::RdfConfig,
+                &output_mode,
+                &ConversionFormat::Yaml,
+                &output_format,
+                &mut buffer,
+            )
+            .with_base("http://example.org/");
+        if let Some(folder) = output_folder {
+            conversion = conversion.with_output_folder(folder);
+        }
+        conversion.execute()?;
+        crate::Result::Ok(String::from_utf8(buffer).unwrap())
+    };
+    let to_shex = || convert(ResultConversionMode::ShEx, ResultConversionFormat::ShExC, None);
+    let error = to_shex().unwrap_err().to_string();
+    assert!(error.contains("ex:Person") && error.contains("prefix.yaml"), "{error}");
+
+    std::fs::write(dir.path().join("prefix.yaml"), prefixes).unwrap();
+    let shex = to_shex().unwrap();
+    assert!(shex.contains("[ ex:Person ]"), "{shex}");
+    let shapemap = convert(ResultConversionMode::ShapeMap, ResultConversionFormat::Default, None).unwrap();
+    assert!(shapemap.contains("@<http://example.org/Person>"), "{shapemap}");
+
+    let folder = dir.path().join("new/folder");
+    let output = convert(
+        ResultConversionMode::RdfConfig,
+        ResultConversionFormat::Yaml,
+        Some(&folder),
+    );
+    assert_eq!(output.unwrap(), "");
+    let read = |name| std::fs::read_to_string(folder.join(name)).unwrap();
+    assert_eq!(read("model.yaml"), model);
+    assert_eq!(read("prefix.yaml"), prefixes);
+
+    std::fs::write(dir.path().join("prefix.yaml"), "- ex").unwrap();
+    let error = to_shex().unwrap_err().to_string();
+    assert!(error.contains("Invalid rdf-config prefixes"), "{error}");
+    let error = convert(ResultConversionMode::RdfConfig, ResultConversionFormat::Turtle, None);
+    let error = error.unwrap_err().to_string();
+    assert!(error.contains("'yaml'"), "{error}");
 }
 
 #[test]

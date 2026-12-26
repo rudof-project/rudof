@@ -30,6 +30,17 @@ use {
     },
     coshamo::coshamo2dctap,
 };
+#[cfg(feature = "rdf-config")]
+use {
+    crate::{
+        api::rdf_config::implementations::load_rdf_config,
+        errors::{InputSpecError, RdfConfigError},
+        formats::{RdfConfigFormat, UrlSpec},
+    },
+    coshamo::{RdfConfig2CoShaMo, coshamo2rdf_config},
+    rdf_config::RdfConfigModel,
+    tracing::debug,
+};
 
 #[expect(clippy::too_many_arguments)]
 pub fn show_schema_conversion<W: io::Write>(
@@ -118,6 +129,11 @@ impl Conversion<'_> {
                 load_dctap(self.rudof, schema, Some(&self.input_format.try_into()?))?;
                 serialize_dctap(self.rudof, Some(&self.output_format.try_into()?), writer)
             },
+            #[cfg(feature = "rdf-config")]
+            (From::RdfConfig, To::RdfConfig) => {
+                let config = self.load_rdf_config(schema)?;
+                self.write_rdf_config(config, writer)
+            },
             _ => {
                 let coshamo = self.read_coshamo(schema)?;
                 self.write_coshamo(&coshamo, writer)
@@ -166,6 +182,22 @@ impl Conversion<'_> {
             },
             #[cfg(not(feature = "dctap"))]
             ConversionMode::Dctap => return Err(self.unsupported()),
+            #[cfg(feature = "rdf-config")]
+            ConversionMode::RdfConfig => {
+                let config = self.load_rdf_config(schema)?;
+                let base = get_base_iri(self.rudof, self.base)?;
+                let converter = RdfConfig2CoShaMo::new(options).with_base(Some(base));
+                return converter.convert(&config).map_err(|e| {
+                    let hint = if config.prefixes().is_empty() {
+                        ". The model has no prefixes. Put the file prefix.yaml in the same folder, or add the prefixes as a second YAML document"
+                    } else {
+                        ""
+                    };
+                    self.failed(format!("{e}{hint}"))
+                });
+            },
+            #[cfg(not(feature = "rdf-config"))]
+            ConversionMode::RdfConfig => return Err(self.unsupported()),
         };
         coshamo.map_err(|e| self.failed(e))
     }
@@ -224,6 +256,13 @@ impl Conversion<'_> {
             },
             #[cfg(not(feature = "dctap"))]
             ResultConversionMode::Dctap => Err(self.unsupported()),
+            #[cfg(feature = "rdf-config")]
+            ResultConversionMode::RdfConfig => {
+                let config = coshamo2rdf_config(coshamo).map_err(|e| self.failed(e))?;
+                self.write_rdf_config(config, writer)
+            },
+            #[cfg(not(feature = "rdf-config"))]
+            ResultConversionMode::RdfConfig => Err(self.unsupported()),
         }
     }
 
@@ -242,6 +281,71 @@ impl Conversion<'_> {
     fn load_shacl(&mut self, schema: &InputSpec) -> Result<()> {
         let format = self.input_format.try_into()?;
         load_shacl_schema(self.rudof, Some(schema), Some(&format), self.base, self.reader_mode)
+    }
+
+    /// Reads the model, and the prefixes of the file `prefix.yaml` in the same folder.
+    #[cfg(feature = "rdf-config")]
+    fn load_rdf_config(&mut self, schema: &InputSpec) -> Result<RdfConfigModel> {
+        if self.input_format != ConversionFormat::Yaml {
+            return Err(ConversionError::UnsupportedConversionToRdfConfig {
+                format: self.input_format.to_string(),
+            }
+            .into());
+        }
+        load_rdf_config(self.rudof, schema, Some(&RdfConfigFormat::Yaml))?;
+        let config = self.rudof.rdf_config.clone().ok_or(RdfConfigError::NoRdfConfigLoaded)?;
+        if !config.prefixes().is_empty() {
+            return Ok(config);
+        }
+        let config = match schema {
+            InputSpec::Path(path) => {
+                let path = path.with_file_name("prefix.yaml");
+                if !path.exists() {
+                    return Ok(config);
+                }
+                let prefixes = std::fs::read_to_string(&path)
+                    .map_err(|e| self.failed(format!("Cannot read {}: {e}", path.display())))?;
+                config.with_prefixes(&prefixes).map_err(|e| self.failed(e))?
+            },
+            InputSpec::Url(url) => match read_sibling(url, "prefix.yaml") {
+                // The server can return a page for a file that does not exist
+                Ok(prefixes) => config.clone().with_prefixes(&prefixes).unwrap_or(config),
+                Err(e) => {
+                    debug!("There are no prefixes for {url}: {e}");
+                    config
+                },
+            },
+            InputSpec::Stdin | InputSpec::Str(_) => config,
+        };
+        self.rudof.rdf_config = Some(config.clone());
+        Ok(config)
+    }
+
+    /// Writes `model.yaml` and `prefix.yaml` if there is an output folder, or both as one text.
+    #[cfg(feature = "rdf-config")]
+    fn write_rdf_config<W: io::Write>(&mut self, config: RdfConfigModel, writer: &mut W) -> Result<()> {
+        if !matches!(
+            self.output_format,
+            ResultConversionFormat::Default | ResultConversionFormat::Yaml
+        ) {
+            return Err(ConversionError::UnsupportedResultConversionFormatToRdfConfig {
+                format: self.output_format.to_string(),
+            }
+            .into());
+        }
+        if let Some(folder) = self.output_folder {
+            let model = config.model().map_err(|e| self.failed(e))?.to_string();
+            let write = |name, content| std::fs::write(folder.join(name), content);
+            std::fs::create_dir_all(folder)
+                .and_then(|()| write("model.yaml", model))
+                .and_then(|()| write("prefix.yaml", config.prefix_yaml()))
+                .map_err(|e| self.failed(format!("Cannot write in {}: {e}", folder.display())))?;
+        } else {
+            let documents = config.to_documents().map_err(|e| self.failed(e))?;
+            write!(writer, "{documents}").map_err(|e| self.failed(e))?;
+        }
+        self.rudof.rdf_config = Some(config);
+        Ok(())
     }
 
     fn shex(&self) -> Result<&ShExSchema> {
@@ -376,4 +480,21 @@ impl Conversion<'_> {
         }
         .into()
     }
+}
+
+#[cfg(feature = "rdf-config")]
+fn read_sibling(url: &UrlSpec, name: &str) -> std::result::Result<String, InputSpecError> {
+    let sibling = url.url().join(name).map_err(|e| InputSpecError::UrlDerefError {
+        url: url.url().clone(),
+        error: e.to_string(),
+    })?;
+    let mut text = String::new();
+    InputSpec::Url(UrlSpec::parse(sibling.as_str())?)
+        .open_read(None, name)?
+        .read_to_string(&mut text)
+        .map_err(|e| InputSpecError::UrlDerefError {
+            url: sibling,
+            error: e.to_string(),
+        })?;
+    Ok(text)
 }

@@ -36,7 +36,7 @@ pg-db = ["dep:lbug"]
 # Property graph schemas and property graph data.
 pgschema = ["dep:pgschema"]
 # rdf-config documents.
-rdf-config = ["dep:rdf_config"]
+rdf-config = ["dep:rdf_config", "coshamo?/rdf-config"]
 # Pull in the QLever Docker backend (sparql_service/qlever + rudof_rdf/qlever).
 qlever = ["sparql_service/qlever", "rudof_rdf/qlever", "dep:tokio"]
 sparql = [ "shacl/sparql", "sparql_service/sparql", "rudof_rdf/sparql" ]

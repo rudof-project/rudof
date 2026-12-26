@@ -1026,7 +1026,8 @@ impl JsRudof {
 
     /// Converts a schema between modes (e.g. `shex` to `uml`, `shacl` to
     /// `dctap`). The mode `coshamo` is the common model of the languages, with
-    /// the format `yaml`. Conversions that write to a folder (HTML)
+    /// the format `yaml`. The mode `rdf-config` also has the format `yaml`, and
+    /// its prefixes are a second YAML document. Conversions that write to a folder (HTML)
     /// or render images are not available on wasm. The `uml` mode with the
     /// `html` format writes an interactive page, drawn with `vizEngine`. The
     /// `shapemap` mode converts the targets of SHACL shapes to a ShapeMap. From

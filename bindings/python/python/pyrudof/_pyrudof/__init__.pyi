@@ -2575,7 +2575,7 @@ class ConversionFormat(enum.Enum):
     """
     Yaml = ...
     r"""
-    YAML - syntax of CoShaMo models.
+    YAML - syntax of CoShaMo and rdf-config models.
     """
 
     def __new__(cls) -> ConversionFormat: ...
@@ -2609,6 +2609,10 @@ class ConversionMode(enum.Enum):
     CoShaMo = ...
     r"""
     CoShaMo model, the common model of the other languages.
+    """
+    RdfConfig = ...
+    r"""
+    rdf-config model.
     """
 
     def __new__(cls) -> ConversionMode: ...
@@ -3109,7 +3113,7 @@ class ResultConversionFormat(enum.Enum):
     """
     Yaml = ...
     r"""
-    YAML - syntax of CoShaMo models.
+    YAML - syntax of CoShaMo and rdf-config models.
     """
     Csv = ...
     r"""
@@ -3163,6 +3167,10 @@ class ResultConversionMode(enum.Enum):
     Dctap = ...
     r"""
     DCTAP profile.
+    """
+    RdfConfig = ...
+    r"""
+    rdf-config model.
     """
 
     def __new__(cls) -> ResultConversionMode: ...

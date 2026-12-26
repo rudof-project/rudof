@@ -24,6 +24,8 @@ cli_wrapper!(
         ShEx,
         Dctap,
         CoShaMo,
+        #[value(name = "rdf-config")]
+        RdfConfig,
     }
 );
 
@@ -58,5 +60,7 @@ cli_wrapper!(
         ShapeMap,
         CoShaMo,
         Dctap,
+        #[value(name = "rdf-config")]
+        RdfConfig,
     }
 );

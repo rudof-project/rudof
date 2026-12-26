@@ -19,6 +19,8 @@ pub enum ConversionMode {
     Dctap,
     /// Convert from CoShaMo (Common Shapes Model)
     CoShaMo,
+    /// Convert from rdf-config, with the files `model.yaml` and `prefix.yaml`
+    RdfConfig,
 }
 
 /// Input formats for conversion supported by Rudof.
@@ -36,7 +38,7 @@ pub enum ConversionFormat {
     Turtle,
     /// XLSX - Excel 2007+ format (for DC-TAP)
     Xlsx,
-    /// YAML - syntax of CoShaMo models
+    /// YAML - syntax of CoShaMo and rdf-config models
     Yaml,
 }
 
@@ -61,6 +63,8 @@ pub enum ResultConversionMode {
     CoShaMo,
     /// Convert to DC-TAP (Dublin Core Tabular Application Profiles)
     Dctap,
+    /// Convert to rdf-config
+    RdfConfig,
 }
 
 /// Output formats for conversion supported by Rudof.
@@ -88,7 +92,7 @@ pub enum ResultConversionFormat {
     Svg,
     /// PNG - Portable Network Graphics image format
     Png,
-    /// YAML - syntax of CoShaMo models
+    /// YAML - syntax of CoShaMo and rdf-config models
     Yaml,
     /// CSV - Comma-Separated Values format (for DC-TAP)
     Csv,
@@ -105,7 +109,7 @@ impl ConversionMode {
             ConversionMode::ShEx => ConversionFormat::ShExC,
             ConversionMode::Shacl => ConversionFormat::Turtle,
             ConversionMode::Dctap => ConversionFormat::Csv,
-            ConversionMode::CoShaMo => ConversionFormat::Yaml,
+            ConversionMode::CoShaMo | ConversionMode::RdfConfig => ConversionFormat::Yaml,
         }
     }
 }
@@ -117,6 +121,7 @@ impl Display for ConversionMode {
             ConversionMode::ShEx => write!(dest, "shex"),
             ConversionMode::Dctap => write!(dest, "dctap"),
             ConversionMode::CoShaMo => write!(dest, "coshamo"),
+            ConversionMode::RdfConfig => write!(dest, "rdf-config"),
         }
     }
 }
@@ -130,6 +135,7 @@ impl FromStr for ConversionMode {
             "shex" => Ok(ConversionMode::ShEx),
             "dctap" => Ok(ConversionMode::Dctap),
             "coshamo" => Ok(ConversionMode::CoShaMo),
+            "rdf-config" | "rdfconfig" => Ok(ConversionMode::RdfConfig),
             other => Err(ConversionError::UnsupportedConversionMode { mode: other.to_owned() }),
         }
     }
@@ -227,6 +233,7 @@ impl Display for ResultConversionMode {
             ResultConversionMode::ShapeMap => write!(dest, "shapemap"),
             ResultConversionMode::CoShaMo => write!(dest, "coshamo"),
             ResultConversionMode::Dctap => write!(dest, "dctap"),
+            ResultConversionMode::RdfConfig => write!(dest, "rdf-config"),
         }
     }
 }
@@ -244,6 +251,7 @@ impl FromStr for ResultConversionMode {
             "shapemap" => Ok(ResultConversionMode::ShapeMap),
             "coshamo" => Ok(ResultConversionMode::CoShaMo),
             "dctap" => Ok(ResultConversionMode::Dctap),
+            "rdf-config" | "rdfconfig" => Ok(ResultConversionMode::RdfConfig),
             other => Err(ConversionError::UnsupportedResultConversionMode { mode: other.to_owned() }),
         }
     }

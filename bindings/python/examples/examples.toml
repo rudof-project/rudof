@@ -609,6 +609,19 @@ expected_output = [
 ]
 
 [[example]]
+key = "rdf_config_convert"
+source_file = "rdf_config/rdf_config_convert.py"
+title = "Convert RDF-config"
+description = "Convert an rdf-config model to ShEx, and a ShEx schema to rdf-config"
+category = "rdf_config"
+files = {}
+expected_output = [
+    "ex:worksFor @ex:Company *",
+    "- Book:",
+    "ex:pages?:",
+]
+
+[[example]]
 key = "rdf_config_read"
 source_file = "rdf_config/rdf_config_read.py"
 title = "Read RDF-config"

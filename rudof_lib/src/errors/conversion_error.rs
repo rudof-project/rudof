@@ -4,12 +4,14 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum ConversionError {
     /// The conversion input mode is not supported by Rudof.
-    #[error("Unsupported conversion input mode: '{mode}'. Valid modes are: 'shacl', 'shex', 'dctap', 'coshamo'")]
+    #[error(
+        "Unsupported conversion input mode: '{mode}'. Valid modes are: 'shacl', 'shex', 'dctap', 'coshamo', 'rdf-config'"
+    )]
     UnsupportedConversionMode { mode: String },
 
     /// The conversion result mode is not supported by Rudof.
     #[error(
-        "Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl', 'shapemap', 'coshamo', 'dctap'"
+        "Unsupported conversion result mode: '{mode}'. Valid modes are: 'sparql', 'shex', 'uml', 'html', 'shacl', 'shapemap', 'coshamo', 'dctap', 'rdf-config'"
     )]
     UnsupportedResultConversionMode { mode: String },
 
@@ -50,6 +52,14 @@ pub enum ConversionError {
     /// The result conversion format cannot be used for CoShaMo conversion.
     #[error("Cannot use output format '{format}' for CoShaMo conversion. Supported formats: 'default', 'yaml'")]
     UnsupportedResultConversionFormatToCoShaMo { format: String },
+
+    /// The input conversion format cannot be used for rdf-config conversion.
+    #[error("Cannot convert format '{format}' to rdf-config. Supported formats for rdf-config: 'yaml'")]
+    UnsupportedConversionToRdfConfig { format: String },
+
+    /// The result conversion format cannot be used for rdf-config conversion.
+    #[error("Cannot use output format '{format}' for rdf-config conversion. Supported formats: 'default', 'yaml'")]
+    UnsupportedResultConversionFormatToRdfConfig { format: String },
 
     /// The result conversion format cannot be used for DC-TAP conversion.
     #[error(

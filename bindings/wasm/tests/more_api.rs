@@ -749,6 +749,28 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert!(rudof.serialize_rdf_config(None).is_err());
     }
 
+    #[cfg(all(feature = "rdf-config", feature = "conversion"))]
+    #[test]
+    fn rdf_config_to_shex_and_back() {
+        let config = "- Person:\n    - ex:name:\n        - name: Alice\n---\nex: <http://example.org/>\n";
+        let mut rudof = Session::new(None);
+        let mut convert = |schema: &str, modes: (&str, &str), formats: (&str, &str)| {
+            let base = Some("http://example.org/");
+            rudof
+                .convert_schemas(
+                    schema, modes.0, modes.1, formats.0, formats.1, base, None, None, None, None,
+                )
+                .unwrap()
+        };
+        let shex = convert(config, ("rdf-config", "shex"), ("yaml", "shexc"));
+        assert!(shex.contains("ex:name"), "{shex}");
+        let again = convert(&shex, ("shex", "rdf-config"), ("shexc", "yaml"));
+        assert!(
+            again.starts_with("- Person:\n    - ex:name:\n        - name: Alice\n---\n"),
+            "{again}"
+        );
+    }
+
     #[test]
     fn service_description() {
         let service = r#"

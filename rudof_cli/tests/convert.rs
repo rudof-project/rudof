@@ -148,5 +148,7 @@ mod tests {
         convert("coshamo", "shacl", "turtle", "model.yaml", "shapes.ttl");
         convert("shacl", "dctap", "csv", "shapes.ttl", "profile.csv");
         convert("dctap", "uml", "plantuml", "profile.csv", "profile.puml");
+        convert("coshamo", "rdf-config", "yaml", "model.yaml", "rdf-config.yaml");
+        convert("rdf-config", "shex", "shexc", "rdf-config.yaml", "again.shex");
     }
 }

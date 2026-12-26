@@ -11,6 +11,8 @@ pyenum! {
         Dctap => Dctap,
         /// CoShaMo model, the common model of the other languages.
         CoShaMo => CoShaMo,
+        /// rdf-config model.
+        RdfConfig => RdfConfig,
     }
 }
 
@@ -33,6 +35,8 @@ pyenum! {
         CoShaMo => CoShaMo,
         /// DCTAP profile.
         Dctap => Dctap,
+        /// rdf-config model.
+        RdfConfig => RdfConfig,
     }
 }
 
@@ -49,7 +53,7 @@ pyenum! {
         Turtle => Turtle,
         /// Excel workbook (`.xlsx`).
         Xlsx   => Xlsx,
-        /// YAML - syntax of CoShaMo models.
+        /// YAML - syntax of CoShaMo and rdf-config models.
         Yaml   => Yaml,
     }
 }
@@ -78,7 +82,7 @@ pyenum! {
         Svg      => Svg,
         /// PNG - Portable Network Graphics image.
         Png      => Png,
-        /// YAML - syntax of CoShaMo models.
+        /// YAML - syntax of CoShaMo and rdf-config models.
         Yaml     => Yaml,
         /// CSV - comma-separated values, for DCTAP profiles.
         Csv      => Csv,
