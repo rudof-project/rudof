@@ -504,7 +504,7 @@ Source: [`shapes_comparator/src/comparator_config.rs`](https://github.com/rudof-
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `ignore_value_constraints` | boolean | `false` | Treat two shapes as equivalent even if their value constraints differ. |
+| `ignore_value_constraints` | boolean | `false` | Ignore the value constraints of the properties when rudof compares two shapes. |
 | `prefixes_equivalences` | list of `[iri, iri]` pairs | empty | Pairs of IRIs that rudof treats as equivalent prefixes when it compares shapes, for example `[["http://a/", "http://b/"]]`. |
 
 ## `[pg]` — property graphs

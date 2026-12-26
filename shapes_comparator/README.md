@@ -20,7 +20,7 @@ The `rudof compare` command uses this crate. The [compare page](https://rudof-pr
 | Item | Purpose |
 | --- | --- |
 | `CoShaMoConverter` | Selects a shape of a ShEx or SHACL schema and converts it to CoShaMo. |
-| `ShaCo` | The result of a comparison: equal properties, properties with different cardinalities, and properties only in the first or second shape. |
+| `ShaCo` | The result of a comparison: equal properties, properties with different cardinalities or value constraints, and properties only in the first or second shape. |
 | `CompareSchemaMode` | The input language: ShEx, SHACL or a SPARQL service description. |
 | `CompareSchemaFormat` | The input format, for example ShExC, ShExJ or Turtle. |
 | `ComparatorConfig` | The comparator configuration. |

@@ -166,7 +166,7 @@ $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 sh
 
 `rudof` can compare a ShEx shape with a SHACL node shape. Use `--mode1` and `--mode2` to select the language of each schema. SHACL needs an RDF format, for example `--format2 turtle`.
 
-`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties` if it has the same cardinality in both. If not, it is in [`Properties with different cardinalities`](#cardinalities). The comparison shows the value constraint of each property, such as a datatype, but it does not compare them. It ignores targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
+`rudof` converts both shapes to [CoShaMo](https://crates.io/crates/coshamo), the Common Shapes Model. The comparison pairs the properties by predicate. A predicate and its inverse, such as `^:p`, are different. A property that both shapes have is in `Equal properties` if it has the same cardinality and the same value constraint in both. If not, it is in [`Properties with different cardinalities`](#cardinalities), in [`Properties with different value constraints`](#value-constraints), or in both lists. The comparison ignores targets and closed shapes. It also ignores the constraints on the node itself, such as a node kind.
 
 `rudof` returns an error if it cannot represent a property of the shape. It also returns an error if a logical operator or a reference hides some properties, as in `{ :p . } OR { :q . }` or `{ :p . } AND @:Other`.
 
@@ -278,6 +278,66 @@ Shapes Comparison:
   - datatype: http://www.w3.org/2001/XMLSchema#string
   - cardinality: 1..*
 ```
+
+### Value constraints
+
+A value constraint says which values a property can have, for example a datatype, a node kind or a value set. The order of the operands of `AND` and `OR` has no meaning. For example, this is `book1.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Book { :title xsd:string ; :author IRI + }
+```
+
+In `book2.shex`, the authors are literals:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Book { :title xsd:string ; :author LITERAL + }
+```
+
+```sh
+$ rudof compare --schema1 book1.shex --schema2 book2.shex --shape1 http://example.org/Book --shape2 http://example.org/Book
+Shapes Comparison:
+ Equal properties:
+  - http://example.org/title:
+  - descr1:   - value: http://example.org/title
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
+
+  - descr2:   - value: http://example.org/title
+  - datatype: http://www.w3.org/2001/XMLSchema#string
+  - cardinality: 1
+
+
+ Properties with different value constraints:
+  - http://example.org/author:
+  - descr1:   - value: http://example.org/author
+  - datatype: nodekind(IRI)
+  - cardinality: 1..*
+
+  - descr2:   - value: http://example.org/author
+  - datatype: nodekind(Literal)
+  - cardinality: 1..*
+```
+
+rudof compares the form of the constraints. It does not detect two different constraints that accept the same values. For example, a reference to a shape is different from the same shape nested in the property.
+
+To ignore the value constraints, set `ignore_value_constraints` in the [`[comparator]`](../references/config.md#comparator--shape-comparison) table of the configuration file. For example, this is `comparator.toml`:
+
+```toml
+[comparator]
+ignore_value_constraints = true
+```
+
+```sh
+rudof compare --schema1 book1.shex --schema2 book2.shex --shape1 http://example.org/Book --shape2 http://example.org/Book -c comparator.toml
+```
+
+The result does not show the value constraints, and `:author` is in `Equal properties`.
 
 ### Python
 

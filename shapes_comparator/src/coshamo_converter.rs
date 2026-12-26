@@ -203,6 +203,46 @@ mod tests {
     }
 
     #[test]
+    fn properties_with_different_value_constraints_are_not_equal() {
+        let schema1 = shex(":S { :same IRI OR LITERAL ; :kind IRI ; :both [ 1 2 ] ; :any . }");
+        // The order of the operands has no meaning
+        let schema2 = shex(":S { :same LITERAL OR IRI ; :kind LITERAL ; :both [ 1 ] * ; :any IRI }");
+        let compare = |config: &ComparatorConfig| {
+            let converter = CoShaMoConverter::new(config);
+            let shape1 = converter.populate_from_shex(&schema1, S).unwrap();
+            let shape2 = converter.populate_from_shex(&schema2, S).unwrap();
+            ShaCo::compare(&shape1, &shape2)
+        };
+        let names = |shaco: &ShaCo, key: &str| {
+            let shaco = serde_json::to_value(shaco).unwrap();
+            let mut names: Vec<String> = shaco[key]
+                .as_object()
+                .map(|properties| {
+                    properties
+                        .keys()
+                        .map(|p| p.replace("http://example.org/", ":"))
+                        .collect()
+                })
+                .unwrap_or_default();
+            names.sort();
+            names
+        };
+
+        let shaco = compare(&ComparatorConfig::default());
+        assert_eq!(names(&shaco, "equal_properties"), [":same"]);
+        assert_eq!(names(&shaco, "different_constraints"), [":any", ":both", ":kind"]);
+        // Both the cardinality and the value constraint are different
+        assert_eq!(names(&shaco, "different_cardinalities"), [":both"]);
+        let text = shaco.to_string();
+        assert!(text.contains("Properties with different value constraints:"), "{text}");
+
+        let shaco = compare(&ComparatorConfig::default().with_ignore_value_constraints(true));
+        assert_eq!(names(&shaco, "equal_properties"), [":any", ":kind", ":same"]);
+        assert!(names(&shaco, "different_constraints").is_empty());
+        assert_eq!(names(&shaco, "different_cardinalities"), [":both"]);
+    }
+
+    #[test]
     fn repeated_properties_are_not_a_conjunction() {
         let shape1 = converter()
             .populate_from_shex(&shex(":S { :p IRI ; :p LITERAL ; :q . }"), S)

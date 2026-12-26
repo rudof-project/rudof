@@ -12,6 +12,8 @@ pub struct ShaCo {
     equal_properties: HashMap<Path, EqualProperty>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     different_cardinalities: HashMap<Path, EqualProperty>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    different_constraints: HashMap<Path, EqualProperty>,
     properties1: HashMap<Path, DiffProperty>,
     properties2: HashMap<Path, DiffProperty>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -27,6 +29,7 @@ impl ShaCo {
         ShaCo {
             equal_properties: HashMap::new(),
             different_cardinalities: HashMap::new(),
+            different_constraints: HashMap::new(),
             properties1: HashMap::new(),
             properties2: HashMap::new(),
             equal_expressions: BTreeSet::new(),
@@ -36,9 +39,9 @@ impl ShaCo {
     }
 
     /// Compares the properties of two shapes. It pairs them by path. A property of both shapes is in
-    /// `equal_properties` if its cardinalities are equal, even if its value constraints are
-    /// different. If not, it is in `different_cardinalities`. The triple expressions are only equal
-    /// if all their parts are.
+    /// `equal_properties` if its cardinalities and its value constraints are equal. If not, it is in
+    /// `different_cardinalities`, in `different_constraints`, or in both. The triple expressions are
+    /// only equal if all their parts are.
     pub fn compare(shape1: &Shape, shape2: &Shape) -> Self {
         let mut shaco = ShaCo::new();
         for (path, property1) in shape1.properties() {
@@ -46,9 +49,14 @@ impl ShaCo {
             match shape2.properties().get(path) {
                 Some(property2) => {
                     let description2 = ValueDescription::new(path, property2);
-                    if property1.cardinality() == property2.cardinality() {
+                    if property1 == property2 {
                         shaco.add_equals_property(path.clone(), description1, description2);
-                    } else {
+                        continue;
+                    }
+                    if property1.value() != property2.value() {
+                        shaco.add_different_constraint(path.clone(), description1.clone(), description2.clone());
+                    }
+                    if property1.cardinality() != property2.cardinality() {
                         shaco.add_different_cardinality(path.clone(), description1, description2);
                     }
                 },
@@ -73,6 +81,11 @@ impl ShaCo {
 
     pub fn add_different_cardinality(&mut self, path: Path, descr1: ValueDescription, descr2: ValueDescription) {
         self.different_cardinalities
+            .insert(path, EqualProperty::new(descr1, descr2));
+    }
+
+    pub fn add_different_constraint(&mut self, path: Path, descr1: ValueDescription, descr2: ValueDescription) {
+        self.different_constraints
             .insert(path, EqualProperty::new(descr1, descr2));
     }
 
@@ -169,10 +182,21 @@ impl Display for ShaCo {
                 writeln!(f, "  - {property}: {equals}")?;
             }
         }
-        if !self.different_cardinalities.is_empty() {
-            writeln!(f, " Properties with different cardinalities:")?;
-            for (property, descriptions) in self.different_cardinalities.iter() {
-                writeln!(f, "  - {property}: {descriptions}")?;
+        for (title, properties) in [
+            (
+                "Properties with different cardinalities:",
+                &self.different_cardinalities,
+            ),
+            (
+                "Properties with different value constraints:",
+                &self.different_constraints,
+            ),
+        ] {
+            if !properties.is_empty() {
+                writeln!(f, " {title}")?;
+                for (property, descriptions) in properties {
+                    writeln!(f, "  - {property}: {descriptions}")?;
+                }
             }
         }
         if !self.properties1.is_empty() {
