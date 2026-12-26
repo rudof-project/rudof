@@ -56,7 +56,7 @@ See the [API reference](https://docs.rs/shapes_converter) for all public types a
 ## Internals
 
 - The conversions between ShEx and SHACL use [`coshamo`](https://crates.io/crates/coshamo), a common model of both languages. Its README lists the supported features.
-- `tests/conformance` has a manifest of tests with schemas, shape maps and data. Each test checks that the same nodes fail before and after a conversion. `cargo test -p shapes_converter --test conformance` also runs the convertible tests of the ShEx and SHACL test suites.
+- `tests/conformance` has a manifest of tests with schemas, shape maps and data. Each test checks that the same nodes fail before and after a conversion. `cargo test -p shapes_converter --test conformance` also runs the ShEx test suite and the Core tests of the SHACL test suite. These tests compare the results with the declared ones. rudof skips the ShEx tests that it cannot convert. The test file lists the SHACL tests that rudof cannot convert.
 - UML diagrams use the [`rudof_viz`](https://crates.io/crates/rudof_viz) diagram model, so they render with PlantUML or Graphviz.
 - HTML pages use [MiniJinja](https://crates.io/crates/minijinja) templates. You can replace the default templates with your own templates folder.
 

@@ -5,7 +5,8 @@
 //!
 //! In both directions, the same nodes must fail before and after the conversion. The tests come
 //! from `tests/conformance/manifest.jsonld` and from the ShEx and SHACL test suites, which are git
-//! submodules. From these test suites, it runs the tests that rudof can convert.
+//! submodules. From the ShEx test suite, it runs only the tests that rudof can convert. From the SHACL
+//! test suite, it runs all the Core tests, with a list of the ones that rudof cannot convert.
 //!
 //! You can run a given test by name:
 //! ```sh
@@ -16,7 +17,8 @@
 mod run {
     use libtest_mimic::{Arguments, Failed, Trial};
     use rudof_iri::IriS;
-    use rudof_rdf::rdf_core::{RDFFormat, Rdf};
+    use rudof_rdf::rdf_core::term::{Object, Triple};
+    use rudof_rdf::rdf_core::{NeighsRDF, RDFFormat, Rdf};
     use rudof_rdf::rdf_impl::ReaderMode;
     use serde_json::Value;
     use shacl::ir::{IRSchema, RecursionSemantics};
@@ -38,10 +40,46 @@ mod run {
     const SHEX_SUITE: &str = "../shex_testsuite/shexTest/validation";
     const SHACL_SUITE: &str = "../shacl/tests/data-shapes/data-shapes-test-suite/tests/core";
 
-    /// Tests of the SHACL test suite where the results are different after the conversion to ShEx:
-    /// - `sh:class` accepts the instances of the subclasses, and ShEx only the direct instances.
-    /// - The results of a `sh:property` in a property shape name the value node, not the target.
-    const KNOWN_DIFFERENCES: [&str; 3] = ["class-001", "class-003", "property-001"];
+    /// Tests of the SHACL test suite where ShEx rejects more nodes. `sh:class` accepts the instances of
+    /// the subclasses, and ShEx only the direct instances.
+    const SUBCLASS_DIFFERENCES: [&str; 3] = ["node/class-001", "node/class-003", "property/class-001"];
+
+    /// Tests of the SHACL test suite with a `sh:property` in a property shape. The results of SHACL name
+    /// the value node that fails, and the ones of ShEx name the target.
+    const NESTED_PROPERTIES: [&str; 2] = ["property/property-001", "validation-reports/shared"];
+
+    /// Tests of the SHACL test suite that rudof cannot convert to ShEx, with a part of the error.
+    const NOT_CONVERTIBLE: [(&str, &str); 26] = [
+        ("complex/shacl-shacl", "paths other than a predicate"),
+        ("misc/deactivated-001", "sh:deactivated"),
+        ("misc/deactivated-002", "sh:deactivated"),
+        ("node/disjoint-001", "sh:disjoint in a node shape"),
+        ("node/equals-001", "sh:equals in a node shape"),
+        ("node/minInclusive-002", "facets that are not numbers"),
+        ("node/minInclusive-003", "facets that are not numbers"),
+        ("path/path-alternative-001", "property shapes outside a node shape"),
+        ("path/path-complex-001", "property shapes outside a node shape"),
+        ("path/path-complex-002", "property shapes outside a node shape"),
+        ("path/path-oneOrMore-001", "property shapes outside a node shape"),
+        ("path/path-sequence-001", "property shapes outside a node shape"),
+        ("path/path-sequence-002", "property shapes outside a node shape"),
+        ("path/path-sequence-duplicate-001", "paths other than a predicate"),
+        ("path/path-strange-001", "property shapes outside a node shape"),
+        ("path/path-strange-002", "property shapes outside a node shape"),
+        ("path/path-zeroOrMore-001", "property shapes outside a node shape"),
+        ("path/path-zeroOrOne-001", "property shapes outside a node shape"),
+        ("property/datatype-ill-formed", "property shapes outside a node shape"),
+        ("property/disjoint-001", "sh:disjoint in a property shape"),
+        ("property/equals-001", "sh:equals in a property shape"),
+        ("property/lessThan-001", "sh:lessThan in a property shape"),
+        ("property/lessThan-002", "sh:lessThan in a property shape"),
+        (
+            "property/lessThanOrEquals-001",
+            "sh:lessThanOrEquals in a property shape",
+        ),
+        ("property/uniqueLang-001", "sh:uniqueLang in a property shape"),
+        ("property/uniqueLang-002", "property shapes outside a node shape"),
+    ];
 
     /// Tests of the ShEx test suite where the results are different after the conversion to SHACL. In
     /// ShEx, the label of a blank node can satisfy a string facet. In SHACL, no blank node does.
@@ -247,7 +285,100 @@ mod run {
             .collect()
     }
 
-    /// The Core tests of the SHACL test suite whose shapes graphs rudof can convert to ShEx.
+    /// A validation test of the SHACL test suite.
+    struct ShaclSuiteTest {
+        shapes: IRSchema,
+        data: RdfData,
+        /// The focus nodes of the declared validation report.
+        expected: Failing,
+    }
+
+    /// Reads a test. Its shapes graph and its data graph can be in other files.
+    fn read_shacl_suite_test(path: &Path) -> Result<ShaclSuiteTest, Failed> {
+        const BASE: &str = "http://example.org/test/";
+        let folder = path.parent().ok_or("the test has no folder")?;
+        let name = path.file_name().ok_or("the test has no name")?.to_string_lossy();
+        let test = read_data(path, &format!("{BASE}{name}"))?;
+        let objects = |predicate: String| -> Result<Vec<Object>, Failed> {
+            let predicate = IriS::new_unchecked(&predicate).into();
+            test.triples_with_predicate(&predicate)?
+                .map(|triple| Ok(RdfData::term_as_object(&triple.into_object())?))
+                .collect()
+        };
+        let graph = |predicate: &str| -> Result<(PathBuf, String), Failed> {
+            let graphs = objects(format!("http://www.w3.org/ns/shacl-test#{predicate}"))?;
+            let [Object::Iri(graph)] = graphs.as_slice() else {
+                return Err(format!("expected one {predicate}, found {graphs:?}").into());
+            };
+            let file = graph
+                .as_str()
+                .strip_prefix(BASE)
+                .ok_or("the graph is not a local file")?;
+            Ok((folder.join(file), graph.as_str().to_owned()))
+        };
+        let (shapes, shapes_base) = graph("shapesGraph")?;
+        let (data, data_base) = graph("dataGraph")?;
+        Ok(ShaclSuiteTest {
+            shapes: IRSchema::from_str(
+                &read_file(&shapes),
+                &RDFFormat::Turtle,
+                Some(&shapes_base),
+                &ReaderMode::Lax,
+            )?,
+            data: read_data(&data, &data_base)?,
+            expected: objects("http://www.w3.org/ns/shacl#focusNode".to_owned())?
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+        })
+    }
+
+    fn run_shacl_suite_test(name: &str, path: &Path) -> Result<(), Failed> {
+        let ShaclSuiteTest { shapes, data, expected } = read_shacl_suite_test(path)?;
+        check("SHACL", &validate_shacl(&shapes, &data)?, &expected)?;
+
+        let mut converter = Shacl2ShEx::new(&Shacl2ShExConfig::default());
+        let converted = converter.convert(&shapes).map_err(|e| e.to_string());
+        let reason = NOT_CONVERTIBLE.iter().find(|(test, _)| *test == name).map(|(_, r)| *r);
+        match (converted, reason) {
+            (Ok(()), None) => {},
+            (Ok(()), Some(_)) => return Err("it is convertible now, remove it from NOT_CONVERTIBLE".into()),
+            (Err(error), Some(reason)) if error.contains(reason) => return Ok(()),
+            (Err(error), _) => return Err(error.into()),
+        }
+
+        let schema = converter.current_shex();
+        let shapemap = Targets2ShapeMap::new().convert(&shapes)?;
+        let failing = validate_shex(schema, &shapemap, &data)?;
+        let same = failing == expected;
+        let expected_back = if SUBCLASS_DIFFERENCES.contains(&name) {
+            if same || !failing.is_superset(&expected) {
+                return Err(
+                    format!("the nodes that fail in ShEx are {failing:?}, expected more than {expected:?}").into(),
+                );
+            }
+            &expected
+        } else if NESTED_PROPERTIES.contains(&name) {
+            if same || failing.is_empty() != expected.is_empty() {
+                return Err(
+                    format!("the nodes that fail in ShEx are {failing:?}, expected other than {expected:?}").into(),
+                );
+            }
+            &failing
+        } else {
+            check("Converted to ShEx", &failing, &expected)?;
+            &expected
+        };
+
+        let shapes = shex_to_shacl(schema, &shapemap)?.ok_or_else(unsupported)?;
+        check(
+            "Converted back to SHACL",
+            &validate_shacl(&shapes, &data)?,
+            expected_back,
+        )
+    }
+
+    /// The Core tests of the SHACL test suite. All of them run, also if rudof cannot convert them.
     fn shacl_suite_tests() -> Vec<Trial> {
         let mut files: Vec<PathBuf> = fs::read_dir(folder(SHACL_SUITE))
             .expect("the SHACL test suite is a git submodule")
@@ -255,32 +386,23 @@ mod run {
             .flatten()
             .filter_map(|entry| Some(entry.ok()?.path()))
             .filter(|path| path.extension().is_some_and(|e| e == "ttl"))
+            .filter(|path| read_file(path).contains("sht:dataGraph"))
             .collect();
         files.sort();
         files
             .into_iter()
-            .filter_map(|path| {
-                let source = read_file(&path);
-                // The data and the shapes are in the same file
-                if !source.contains("sht:dataGraph <>") || !source.contains("sht:shapesGraph <>") {
-                    return None;
-                }
-                let base = "http://example.org/test";
-                let shapes = IRSchema::from_str(&source, &RDFFormat::Turtle, Some(base), &ReaderMode::Lax).ok()?;
-                let converted = shacl_to_shex(&shapes).transpose()?;
-                let name = path.file_stem()?.to_string_lossy().into_owned();
-                let known_difference = KNOWN_DIFFERENCES.contains(&name.as_str());
-                Some(Trial::test(format!("data-shapes-{name}"), move || {
-                    let data = read_data(&path, base)?;
-                    let (schema, shapemap) = converted?;
-                    let expected = validate_shacl(&shapes, &data)?;
-                    let failing = validate_shex(&schema, &shapemap, &data)?;
-                    match (check("Converted to ShEx", &failing, &expected), known_difference) {
-                        (Ok(()), true) => Err("it works now, remove it from KNOWN_DIFFERENCES".into()),
-                        (Err(_), true) => Ok(()),
-                        (result, false) => result,
-                    }
-                }))
+            .map(|path| {
+                // The names are unique in a folder only
+                let file = path.with_extension("");
+                let folder = path.parent().and_then(Path::file_name).unwrap_or_default();
+                let name = Path::new(folder)
+                    .join(file.file_name().unwrap_or_default())
+                    .display()
+                    .to_string()
+                    .replace('\\', "/");
+                Trial::test(format!("data-shapes-{name}"), move || {
+                    run_shacl_suite_test(&name, &path)
+                })
             })
             .collect()
     }
