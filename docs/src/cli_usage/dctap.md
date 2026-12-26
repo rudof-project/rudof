@@ -45,6 +45,8 @@ Shape(Company)
  founder @Person ?
 ```
 
+To write the profile as CSV with the columns of DCTAP, use `-r csv`. The [`convert`](convert.md) command converts profiles to and from ShEx, SHACL and CoShaMo.
+
 rudof also reads spreadsheet formats such as `xlsx`. If the table above is in the file `user.xlsx`, run:
 
 ```sh
@@ -99,7 +101,7 @@ Usage: rudof dctap [OPTIONS]
 Options:
   -s, --source-file <FILE>      DCTap source file. If omitted, shows the currently loaded DCTap
   -f, --format <FORMAT>         DCTap file format [default: csv] [possible values: csv, xlsx, xlsb, xlsm, xls]
-  -r, --result-format <FORMAT>  Output results format [default: internal] [possible values: internal, json]
+  -r, --result-format <FORMAT>  Output results format [default: internal] [possible values: internal, json, csv]
   -c, --config-file <FILE>      Config file name
   -o, --output-file <FILE>      Output file name, default = terminal
       --force-overwrite         Force overwrite to output file if it already exists

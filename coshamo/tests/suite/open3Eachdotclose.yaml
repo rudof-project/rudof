@@ -1,0 +1,8 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: {}
+      ex:p2: {}
+      ex:p3: {}

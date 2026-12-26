@@ -10,6 +10,8 @@ The default result format, `internal`, shows the model as rudof reads it. With `
 
 The rdf-config repository has [example models](https://github.com/dbcls/rdf-config/tree/master/config).
 
+This command does not read the file `prefix.yaml`. The [`convert`](convert.md#rdf-config) command reads it, and converts models to and from ShEx, SHACL, DCTAP and CoShaMo.
+
 ## Options
 
 ```text
@@ -27,3 +29,7 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof convert`](convert.md#rdf-config) converts rdf-config models from and to other languages.

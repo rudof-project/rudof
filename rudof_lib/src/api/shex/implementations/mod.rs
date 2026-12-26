@@ -18,6 +18,8 @@ pub use check_shex_schema::check_shex_schema;
 pub use compile_shex_schema_to_file::compile_shex_schema_to_file;
 pub use evaluate_shex_path::evaluate_shex_path;
 pub use load_shapemap::load_shapemap;
+#[cfg(feature = "conversion")]
+pub(crate) use load_shapemap::read_shapemap_compact;
 pub use load_shex_schema::load_shex_schema;
 pub use load_shex_schema_precompiled::load_shex_schema_precompiled;
 pub use reset_shapemap::reset_shapemap;

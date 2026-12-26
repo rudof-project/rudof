@@ -352,6 +352,14 @@ mod tests {
     }
 
     #[test]
+    fn test_alternative_annotations() {
+        let source = r#"PREFIX : <http://example.org/> :S { ( :p . | :q . ) // :a "x" }"#;
+        let schema = ShExParser::parse(source, None, &IriS::new_unchecked("http://a.example/s")).unwrap();
+        let json = serde_json::to_string(&schema).unwrap();
+        assert!(json.contains("Annotation"), "{json}");
+    }
+
+    #[test]
     fn test_node_constraint_annotations_and_sem_acts() {
         let str = r#"
  prefix e: <http://example.org/>

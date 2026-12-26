@@ -1,0 +1,8 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Task a sh:NodeShape ;
+  sh:targetNode :t1 , :t2 , :t3 ;
+  sh:property [ sh:path :flag ; sh:hasValue "1"^^xsd:boolean ] ;
+  sh:property [ sh:path :date ; sh:in ( "2020-01-01T00:00:00.0"^^xsd:dateTime ) ] .

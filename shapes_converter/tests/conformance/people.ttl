@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice a :Person ; :name "Alice" ; :home <http://alice.example/> ; :knows :bob ; :worksFor :acme .
+:bob a :Person , :Teacher ; :name "Robert" ; :knows :alice .
+:carol a :Person ; :name "Carol" , "Caroline" .
+:dave a :Person ; :name 23 .
+:emily a :Person ; :name "Emily" ; :home "Oviedo" .
+:frank a :Person ; :name "Frank" ; :knows :carol .
+:grace a :Person ; :name "Grace" ; :worksFor :oviedo .
+:oscar a :Person ; :name "Oscar" ; :age 30 .
+:acme a :Organization , :Company .
+:oviedo a :City .

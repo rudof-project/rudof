@@ -1,8 +1,8 @@
 use crate::reader_range::ReaderRange;
 use crate::tap_error::Result;
 use crate::{
-    BasicNodeType, DatatypeId, NodeType, PlaceholderResolver, PropertyId, ShapeId, TapConfig, TapError, TapReaderState,
-    TapReaderWarning, TapShape, TapStatement, Value, ValueConstraint, ValueConstraintType,
+    BasicNodeType, DatatypeId, NodeType, Number, PlaceholderResolver, PropertyId, ShapeId, TapConfig, TapError,
+    TapReaderState, TapReaderWarning, TapShape, TapStatement, Value, ValueConstraint, ValueConstraintType,
 };
 use csv::{Position, Reader as CsvReader, StringRecord};
 use std::io::{self};
@@ -271,8 +271,10 @@ impl<R: io::Read> TapReader<R> {
         if let Some(str) = self.state.headers().extends_id(rcd)
             && let Some(clean_str) = strip_whitespace(&str)
         {
-            let shape_id = ShapeId::new(clean_str, line);
-            self.state.current_shape().add_extends_id(&shape_id, line);
+            for str in get_strs(clean_str) {
+                let shape_id = ShapeId::new(str, line);
+                self.state.current_shape().add_extends_id(&shape_id, line);
+            }
         }
     }
 
@@ -326,26 +328,48 @@ impl<R: io::Read> TapReader<R> {
         }
     }
 
-    fn read_value_constraint(&self, statement: &mut TapStatement, rcd: &StringRecord, pos: &Position) -> Result<()> {
-        if let Some(str) = self.state.headers().value_constraint(rcd) {
-            let value_constraint_type = self.read_value_constraint_type(rcd, pos)?;
-            match value_constraint_type {
-                ValueConstraintType::PickList => {
-                    let values = parse_values(str.as_str(), self.config.picklist_delimiter())?;
-                    if !values.is_empty() {
-                        trace!("Parsed picklist values: {values:?}");
-                        statement.set_value_constraint(&ValueConstraint::picklist(values));
-                    }
+    fn read_value_constraint(
+        &mut self,
+        statement: &mut TapStatement,
+        rcd: &StringRecord,
+        pos: &Position,
+    ) -> Result<()> {
+        if let Some(str) = self.state.headers().value_constraint(rcd)
+            && let Some(clean_str) = strip_whitespace(&str)
+        {
+            let delimiter = self.config.picklist_delimiter();
+            let invalid = |error: String| TapError::InvalidValueConstraint {
+                error,
+                pos: pos.clone(),
+            };
+            let number = || clean_str.parse::<Number>().map_err(invalid);
+            let length = || {
+                let length = clean_str.parse::<usize>();
+                length.map_err(|e| invalid(format!("{clean_str} is not a length: {e}")))
+            };
+            // Neither IRIs nor language tags have spaces
+            let names = || {
+                let names = clean_str.split(|c: char| c == delimiter || c.is_whitespace());
+                names.filter(|name| !name.is_empty()).map(str::to_owned).collect()
+            };
+            let value_constraint = match self.read_value_constraint_type(rcd, pos)? {
+                ValueConstraintType::PickList => ValueConstraint::picklist(parse_values(clean_str, delimiter)),
+                ValueConstraintType::Pattern => ValueConstraint::pattern(str.as_str()),
+                ValueConstraintType::IRIStem => ValueConstraint::IRIStem(names()),
+                ValueConstraintType::LanguageTag => ValueConstraint::LanguageTag(names()),
+                ValueConstraintType::MinLength => ValueConstraint::MinLength(length()?),
+                ValueConstraintType::MaxLength => ValueConstraint::MaxLength(length()?),
+                ValueConstraintType::MinInclusive => ValueConstraint::MinInclusive(number()?),
+                ValueConstraintType::MinExclusive => ValueConstraint::MinExclusive(number()?),
+                ValueConstraintType::MaxInclusive => ValueConstraint::MaxInclusive(number()?),
+                ValueConstraintType::MaxExclusive => ValueConstraint::MaxExclusive(number()?),
+                ValueConstraintType::Unknown { value, line } => {
+                    self.state
+                        .add_warning(TapReaderWarning::UnknownValueConstraintType { value, line });
+                    return Ok(());
                 },
-                ValueConstraintType::Pattern => {
-                    statement.set_value_constraint(&ValueConstraint::pattern(str.as_str()));
-                },
-                _ => {
-                    trace!(
-                        "Not implemented handling of value constraint type: {value_constraint_type:?}, It is just ignored"
-                    )
-                },
-            }
+            };
+            statement.set_value_constraint(&value_constraint);
         };
         Ok(())
     }
@@ -446,8 +470,11 @@ fn parse_boolean(str: &str, field: &str, pos: &Position) -> Result<bool> {
     }
 }
 
-fn parse_values(str: &str, delimiter: char) -> Result<Vec<Value>> {
-    Ok(str.split_terminator(delimiter).map(Value::new).collect())
+fn parse_values(str: &str, delimiter: char) -> Vec<Value> {
+    str.split(delimiter)
+        .filter_map(strip_whitespace)
+        .map(Value::new)
+        .collect()
 }
 
 fn strip_whitespace(str: &str) -> Option<&str> {
@@ -665,6 +692,30 @@ Person,gender,bibo:male bibo:female
         expected_shape1.add_statement(statement);
         let next_shape1 = tap_reader.shapes().next().unwrap().unwrap();
         assert_eq!(next_shape1, expected_shape1);
+    }
+
+    #[test]
+    fn invalid_value_constraints_are_errors() {
+        for (value, constraint_type) in [("a", "minLength"), ("-1", "maxLength"), ("a", "minInclusive")] {
+            let data =
+                format!("shapeID,propertyID,valueConstraint,valueConstraintType\nS,p,{value},{constraint_type}\n");
+            let mut tap_reader = TapReaderBuilder::from_reader(data.as_bytes(), &TapConfig::default()).unwrap();
+            let result = tap_reader.shapes().next().unwrap();
+            assert!(
+                matches!(result, Err(TapError::InvalidValueConstraint { .. })),
+                "{value} {constraint_type}: {result:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_value_constraint_types_are_warnings() {
+        let data = "shapeID,propertyID,valueConstraint,valueConstraintType\nS,p,a,other\n";
+        let mut tap_reader = TapReaderBuilder::from_reader(data.as_bytes(), &TapConfig::default()).unwrap();
+        let shape = tap_reader.shapes().next().unwrap().unwrap();
+        assert_eq!(shape.statements().next().unwrap().value_constraint(), &None);
+        let warnings: Vec<_> = tap_reader.warnings().map(ToString::to_string).collect();
+        assert!(warnings[0].contains("other at line"), "{warnings:?}");
     }
 
     #[test]

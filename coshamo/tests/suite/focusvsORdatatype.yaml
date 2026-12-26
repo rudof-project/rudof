@@ -1,0 +1,5 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:vs1:
+    or: [{ values: [ex:v1, ex:v2, ex:v3] }, { datatype: ex:dt1 }]

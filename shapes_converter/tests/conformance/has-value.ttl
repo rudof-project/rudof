@@ -1,0 +1,11 @@
+PREFIX : <http://example.org/>
+
+:o1 :tag "new"@en-us , :Urgent , 1 ; :state :Open .
+:o2 :tag "new"@en-US , :Urgent ; :state :Open .
+:o3 :tag "new"@en , :Urgent ; :state :Open .
+:o4 :tag "new"@en-US ; :state :Open .
+:o5 :tag "new"@en-US , :Urgent ; :state :Open , :Closed .
+:o6 :tag "new"@en-US , :Urgent .
+:o7 :tag "new"@en-US , :Urgent ; :state :Open .
+:shop :contains :o1 , :o2 , :o3 , :o4 , :o5 , :o6 .
+:other :contains :o1 , :o7 .

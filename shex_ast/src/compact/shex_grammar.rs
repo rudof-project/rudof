@@ -843,6 +843,10 @@ fn bracketed_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
             }
             let mut te = te;
             if let Some(card) = maybe_card {
+                // `(:p . {2})*` has two cardinalities, so it needs two expressions
+                if te.has_cardinality() {
+                    te = TripleExpr::each_of(vec![te]);
+                }
                 te = te.with_min(card.min());
                 te = te.with_max(card.max());
             };
@@ -1127,11 +1131,11 @@ fn language_range2<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
             let (i, (_, _, exclusions)) = (token_tws("@"), token_tws("~"), language_exclusions).parse(i)?;
             let v = if exclusions.is_empty() {
                 ValueSetValue::LanguageStem {
-                    stem: LangOrWildcard::wildcard(),
+                    stem: LangOrWildcard::AnyLang,
                 }
             } else {
                 ValueSetValue::LanguageStemRange {
-                    stem: LangOrWildcard::wildcard(),
+                    stem: LangOrWildcard::AnyLang,
                     exclusions: Some(exclusions),
                 }
             };
@@ -1694,7 +1698,8 @@ fn regexp(i: Span<'_>) -> IRes<'_, Pattern> {
 /// unescape characters in pattern strings
 fn unescape_pattern(str: &str) -> String {
     let non_escaped = [
-        'n', 'r', 't', '\\', '|', '.', '?', '*', '+', '(', ')', '{', '}', '$', '-', '[', ']', '^',
+        'n', 'r', 't', '\\', '|', '.', '?', '*', '+', '(', ')', '{', '}', '$', '-', '[', ']', '^', 'd', 'D', 's', 'S',
+        'w', 'W', 'p', 'P',
     ];
     let mut queue: VecDeque<_> = str.chars().collect();
     let mut r = String::new();
@@ -1756,8 +1761,11 @@ fn pattern(i: Span<'_>) -> IRes<'_, String> {
 }
 
 /// from [72b] escaped_pattern = '\\' [nrt\\|.?*+(){}$-\[\]^/]
+///
+/// As an extension, it also accepts the character classes of XPath, such as `\d` and `\p{L}`.
+/// Without them, there is no way to write some patterns of ShExJ and SHACL.
 fn escaped_pattern(i: Span<'_>) -> IRes<'_, Vec<char>> {
-    let (i, c) = preceded(token(r"\"), one_of(r#"nrt\|.?*+(){}$-[]^/"#)).parse(i)?;
+    let (i, c) = preceded(token(r"\"), one_of(r#"nrt\|.?*+(){}$-[]^/dDsSwWpP"#)).parse(i)?;
     Ok((i, vec!['\\', c]))
 }
 

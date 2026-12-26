@@ -12,6 +12,7 @@ cli_wrapper!(
         ShExJ,
         Turtle,
         Xlsx,
+        Yaml,
     }
 );
 
@@ -22,6 +23,9 @@ cli_wrapper!(
         Shacl,
         ShEx,
         Dctap,
+        CoShaMo,
+        #[value(name = "rdf-config")]
+        RdfConfig,
     }
 );
 
@@ -39,6 +43,8 @@ cli_wrapper!(
         Html,
         Svg,
         Png,
+        Yaml,
+        Csv,
     }
 );
 
@@ -51,5 +57,10 @@ cli_wrapper!(
         Uml,
         Html,
         Shacl,
+        ShapeMap,
+        CoShaMo,
+        Dctap,
+        #[value(name = "rdf-config")]
+        RdfConfig,
     }
 );

@@ -41,7 +41,9 @@ use rbe::{Cardinality, SingleCond};
 use rbe::{Component, MatchCond, Max, Min, RbeStruct, RbeTable};
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
+use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::literal::NumericLiteral;
+use rudof_rdf::rdf_core::vocabs::XsdVocab;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{info, trace};
@@ -1235,6 +1237,7 @@ fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetVal
 fn cnv_lang_or_wildcard(stem: &ASTLangOrWildcard) -> CResult<IRLangOrWildcard> {
     match stem {
         ASTLangOrWildcard::Lang(s) => Ok(IRLangOrWildcard::Lang(s.clone())),
+        ASTLangOrWildcard::AnyLang => Ok(IRLangOrWildcard::AnyLang),
         ASTLangOrWildcard::Wildcard => Ok(IRLangOrWildcard::Wildcard {
             type_: "Lang wildcard".to_owned(),
         }),
@@ -1376,7 +1379,24 @@ fn cnv_object_value(ov: &ast::ObjectValue, prefixmap: &PrefixMap) -> CResult<Obj
             let iri = cnv_iri_ref(ir, prefixmap)?;
             Ok(ObjectValue::IriRef(iri))
         },
-        ast::ObjectValue::Literal(lit) => Ok(ObjectValue::ObjectLiteral(lit.clone())),
+        ast::ObjectValue::Literal(lit) => Ok(ObjectValue::ObjectLiteral(cnv_literal(lit))),
+    }
+}
+
+/// The data has checked literals, for example `"a"^^xsd:string` is a string. Without the same
+/// conversion here, they do not match.
+fn cnv_literal(literal: &ConcreteLiteral) -> ConcreteLiteral {
+    if matches!(literal.datatype(), IriRef::Iri(iri) if iri.as_str() == XsdVocab::XSD_STRING) {
+        return ConcreteLiteral::str(&literal.lexical_form());
+    }
+    match literal.clone().into_checked_literal() {
+        // These lose the lexical form: `[ 1 ]` does not match 01
+        Err(_) | Ok(ConcreteLiteral::NumericLiteral(_)) => literal.clone(),
+        Ok(ConcreteLiteral::DatetimeLiteral(_)) => {
+            ConcreteLiteral::lit_datatype(&literal.lexical_form(), &literal.datatype())
+        },
+        Ok(ConcreteLiteral::BooleanLiteral(b)) if b.to_string() != literal.lexical_form() => literal.clone(),
+        Ok(checked) => checked,
     }
 }
 

@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Label a sh:NodeShape ;
+  sh:targetNode :l1 , :l2 , :l3 , :l4 , :l5 ;
+  sh:property [ sh:path :label ; sh:languageIn ( "*" ) ] .

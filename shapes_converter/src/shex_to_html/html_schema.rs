@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, btree_map, hash_map::Entry},
     time::SystemTime,
 };
 
@@ -16,7 +16,7 @@ use crate::{
 pub struct HtmlSchema {
     labels_counter: usize,
     labels: HashMap<String, NodeId>,
-    shapes: HashMap<NodeId, HtmlShape>,
+    shapes: BTreeMap<NodeId, HtmlShape>,
     prefixmap: PrefixMap,
     svg_schema: String,
 }
@@ -51,11 +51,11 @@ impl HtmlSchema {
 
     pub fn add_component(&mut self, node: NodeId, component: HtmlShape) -> Result<(), ShEx2HtmlError> {
         match self.shapes.entry(node) {
-            Entry::Occupied(mut v) => {
+            btree_map::Entry::Occupied(mut v) => {
                 v.get_mut().merge(&component);
                 Ok(())
             },
-            Entry::Vacant(v) => {
+            btree_map::Entry::Vacant(v) => {
                 v.insert(component);
                 Ok(())
             },
@@ -82,7 +82,7 @@ impl HtmlSchema {
         const VERSION: &str = env!("CARGO_PKG_VERSION");
         let curr_time = SystemTime::now();
         let dt: DateTime<Utc> = curr_time.into();
-        let created_time = dt.format("%Y-&m-%d %H:%M:%S").to_string();
+        let created_time = dt.format("%Y-%m-%d %H:%M:%S").to_string();
 
         LandingHtmlTemplate {
             title: config.title.clone(),
@@ -91,5 +91,18 @@ impl HtmlSchema {
             svg_schema: self.svg_schema.clone(),
             shapes,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDateTime;
+
+    #[test]
+    fn the_landing_page_has_a_valid_creation_time() {
+        let page = HtmlSchema::new().to_landing_html_schema(&ShEx2HtmlConfig::default());
+        let time = NaiveDateTime::parse_from_str(&page.created_time, "%Y-%m-%d %H:%M:%S");
+        assert!(time.is_ok(), "{}", page.created_time);
     }
 }

@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { nodeKind: Literal, pattern: '^\t(v:[0-9]+( *, *)?){2,3}/\.\r\n$|\\N/A' }

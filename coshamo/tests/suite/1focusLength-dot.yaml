@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    length: 19
+    properties:
+      ex:p1: {}

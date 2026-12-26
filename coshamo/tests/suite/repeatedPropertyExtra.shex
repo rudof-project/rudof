@@ -1,0 +1,6 @@
+PREFIX ex: <http://a.example/>
+
+ex:S1 EXTRA ex:p1 {
+  ex:p1 IRI ;
+  ex:p1 LITERAL ?
+}

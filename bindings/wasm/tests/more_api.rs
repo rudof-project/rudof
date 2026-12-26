@@ -417,7 +417,7 @@ BASE <http://ex.example/schema>
     fn convert_schemas() {
         let mut rudof = Session::new(None);
         let uml = rudof
-            .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None, None)
+            .convert_schemas(SHEX_SCHEMA, "shex", "uml", "shexc", "uml", None, None, None, None, None)
             .unwrap();
         assert!(uml.contains("@startuml"), "{uml}");
 
@@ -429,7 +429,18 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
         let shex = rudof
-            .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
+            .convert_schemas(
+                shacl_shapes,
+                "shacl",
+                "shex",
+                "turtle",
+                "shexc",
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
             .unwrap();
         assert!(shex.contains("PersonShape"), "{shex}");
 
@@ -440,6 +451,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
                 "sparql",
                 "shexc",
                 "internal",
+                None,
                 None,
                 None,
                 None,
@@ -455,6 +467,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
                 "nothing",
                 "shexc",
                 "turtle",
+                None,
                 None,
                 None,
                 None,
@@ -482,7 +495,18 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
   sh:property [ sh:path :name ; sh:datatype xsd:string ] .
 "#;
         let shexc = rudof
-            .convert_schemas(shacl_shapes, "shacl", "shex", "turtle", "shexc", None, None, None, None)
+            .convert_schemas(
+                shacl_shapes,
+                "shacl",
+                "shex",
+                "turtle",
+                "shexc",
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
             .unwrap();
         // The result is ShExC that can be read again
         let mut other = Session::new(None);
@@ -525,7 +549,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
             .convert_schemas(
                 r#"prefix : <http://example.org/>
 prefix sh: <http://www.w3.org/ns/shacl#>
-:S a sh:NodeShape ; sh:property [ sh:path :code ; sh:pattern "^[A-Z]+$" ] ."#,
+:S a sh:NodeShape ; sh:property [ sh:path :code ; sh:equals :other ] ."#,
                 "shacl",
                 "shex",
                 "turtle",
@@ -534,9 +558,10 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 None,
                 None,
                 None,
+                None,
             )
             .unwrap_err();
-        assert!(err.to_string().contains("sh:pattern"), "{err}");
+        assert!(err.to_string().contains("the constraint equals"), "{err}");
 
         // SPARQL queries declare the base with BASE
         let sparql = rudof
@@ -546,6 +571,7 @@ prefix sh: <http://www.w3.org/ns/shacl#>
                 "sparql",
                 "shexc",
                 "internal",
+                None,
                 None,
                 None,
                 None,
@@ -597,6 +623,43 @@ prefix sh: <http://www.w3.org/ns/shacl#>
         }
     }
 
+    #[cfg(feature = "conversion")]
+    #[test]
+    fn convert_targets_and_shapemaps() {
+        let mut rudof = Session::new(None);
+        let shapemap = "{ FOCUS :age _ }@:Person";
+        let shacl = rudof
+            .convert_schemas(
+                SHEX_SCHEMA,
+                "shex",
+                "shacl",
+                "shexc",
+                "turtle",
+                None,
+                None,
+                None,
+                None,
+                Some(shapemap),
+            )
+            .unwrap();
+        assert!(shacl.contains("sh:targetSubjectsOf :age"), "{shacl}");
+        let result = rudof
+            .convert_schemas(
+                &shacl, "shacl", "shapemap", "turtle", "default", None, None, None, None, None,
+            )
+            .unwrap();
+        assert!(
+            result.contains("FOCUS <http://example.org/age> _") && result.contains("@<http://example.org/Person>"),
+            "{result}"
+        );
+        // Both nodes have an age
+        rudof.read_data(DATA, None, None, None, None).unwrap();
+        rudof.read_shex(SHEX_SCHEMA, None, None, None).unwrap();
+        rudof.validate_shex(false, None, false).unwrap();
+        let results = rudof.serialize_shex_validation_results(Some("csv"), None).unwrap();
+        assert!(results.contains("alice") && results.contains("bob"), "{results}");
+    }
+
     #[cfg(feature = "comparison")]
     #[test]
     fn compare_schemas() {
@@ -624,6 +687,30 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert!(comparison.contains("email"), "{comparison}");
     }
 
+    #[cfg(all(feature = "conversion", feature = "dctap"))]
+    #[test]
+    fn convert_through_coshamo() {
+        let yaml = "prefixes: { ex: http://example.org/ }\nshapes: { ex:S: { properties: { ex:p: {} } } }";
+        let mut rudof = Session::new(None);
+        for (mode, format, expected) in [
+            ("shex", "shexc", "ex:p ."),
+            ("shacl", "turtle", "sh:path ex:p"),
+            ("dctap", "csv", "ex:S,,ex:p,"),
+            ("coshamo", "yaml", "ex:S:"),
+        ] {
+            let result = rudof
+                .convert_schemas(yaml, "coshamo", mode, "yaml", format, None, None, None, None, None)
+                .unwrap();
+            assert!(result.contains(expected), "{result}");
+        }
+        let shacl = "prefix sh: <http://www.w3.org/ns/shacl#> prefix ex: <http://example.org/> \
+                     ex:S a sh:NodeShape ; sh:property [ sh:path ex:p ; sh:minCount 1 ] .";
+        let result = rudof
+            .convert_schemas(shacl, "shacl", "dctap", "turtle", "csv", None, None, None, None, None)
+            .unwrap();
+        assert!(result.contains("ex:S,,ex:p,,TRUE,TRUE"), "{result}");
+    }
+
     // DCTAP, rdf-config and service descriptions
 
     #[cfg(feature = "dctap")]
@@ -637,7 +724,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         #[cfg(feature = "conversion")]
         {
             let shex = rudof
-                .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None, None)
+                .convert_schemas(tap, "dctap", "shex", "csv", "shexc", None, None, None, None, None)
                 .unwrap();
             assert!(shex.contains("name"), "{shex}");
         }
@@ -660,6 +747,28 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         assert!(serialized.contains("Person"), "{serialized}");
         rudof.reset_rdf_config();
         assert!(rudof.serialize_rdf_config(None).is_err());
+    }
+
+    #[cfg(all(feature = "rdf-config", feature = "conversion"))]
+    #[test]
+    fn rdf_config_to_shex_and_back() {
+        let config = "- Person:\n    - ex:name:\n        - name: Alice\n---\nex: <http://example.org/>\n";
+        let mut rudof = Session::new(None);
+        let mut convert = |schema: &str, modes: (&str, &str), formats: (&str, &str)| {
+            let base = Some("http://example.org/");
+            rudof
+                .convert_schemas(
+                    schema, modes.0, modes.1, formats.0, formats.1, base, None, None, None, None,
+                )
+                .unwrap()
+        };
+        let shex = convert(config, ("rdf-config", "shex"), ("yaml", "shexc"));
+        assert!(shex.contains("ex:name"), "{shex}");
+        let again = convert(&shex, ("shex", "rdf-config"), ("shexc", "yaml"));
+        assert!(
+            again.starts_with("- Person:\n    - ex:name:\n        - name: Alice\n---\n"),
+            "{again}"
+        );
     }
 
     #[test]
@@ -897,6 +1006,7 @@ CREATE NODE TYPE ( AdultStudentType: Student {
                     None,
                     None,
                     Some(engine),
+                    None,
                 )
                 .unwrap();
             assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");

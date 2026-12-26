@@ -1,11 +1,11 @@
 use crate::ast::node_expr::ASTNodeExpr;
-use crate::types::{MessageMap, NodeKind, Value};
+use crate::types::{LanguageRange, MessageMap, NodeKind, Value};
 use itertools::Itertools;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang};
+use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
@@ -28,7 +28,7 @@ pub enum ASTComponent {
         flags: Option<String>,
     },
     UniqueLang(bool),
-    LanguageIn(Vec<Lang>),
+    LanguageIn(Vec<LanguageRange>),
     Equals(IriRef),
     Disjoint(IriRef),
     LessThan(IriRef),

@@ -1,0 +1,7 @@
+PREFIX ex: <http://a.example/>
+
+ex:S1 CLOSED {
+  ex:p1 IRI + ;
+  ex:p1 LITERAL {0,2} ;
+  ex:p2 .
+}

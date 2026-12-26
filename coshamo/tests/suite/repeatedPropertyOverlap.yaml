@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S1:
+    expressions:
+      - { eachOf: [{ ex:p1: { values: [1, 2] } }, { ex:p1: { values: [2, 3] } }] }

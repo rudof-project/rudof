@@ -1,26 +1,13 @@
-use prefixmap::IriRef;
-use shex_ast::{Schema, SchemaJsonError, ShapeExprLabel};
+use coshamo::ShapeLabel;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
 pub enum ShEx2SparqlError {
-    #[error("Shape {iri} not found in schema {schema:?}")]
-    ShapeNotFound { iri: IriRef, schema: Box<Schema> },
+    #[error("Shape {label} not found")]
+    ShapeNotFound { label: ShapeLabel },
 
-    #[error("Shape reference {sref} not found in schema {schema:?}")]
-    ShapeRefNotFound { sref: ShapeExprLabel, schema: Box<Schema> },
-
-    #[error("No shapes found in schema to convert to SPARQL. Schema\n{schema:?}")]
-    NoShapes { schema: Box<Schema> },
-
-    #[error("No shape found to convert to SPARQL because list of shapes is empty. Schema\n{schema:?}")]
-    EmptyShapes { schema: Box<Schema> },
-
-    #[error(transparent)]
-    SchemaError {
-        #[from]
-        err: SchemaJsonError,
-    },
+    #[error("There are no shapes to convert to SPARQL")]
+    NoShapes,
 
     #[error("ShEx2Sparql: Feature not implemented: {msg}")]
     NotImplemented { msg: String },

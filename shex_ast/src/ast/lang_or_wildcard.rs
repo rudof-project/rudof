@@ -1,4 +1,5 @@
 use rudof_rdf::rdf_core::term::literal::Lang;
+use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use std::str::FromStr;
 use thiserror::Error;
@@ -6,6 +7,9 @@ use thiserror::Error;
 #[derive(Debug, PartialEq, Clone)]
 pub enum LangOrWildcard {
     Lang(Lang),
+    /// `@~`: any literal with a language tag. It is the empty string in ShExJ.
+    AnyLang,
+    /// `.`: any value. It only has a meaning in a range with exclusions.
     Wildcard,
 }
 
@@ -43,7 +47,12 @@ impl Serialize for LangOrWildcard {
     {
         match self {
             LangOrWildcard::Lang(lang) => serializer.serialize_str(&lang.to_string()),
-            LangOrWildcard::Wildcard => serializer.serialize_str(""),
+            LangOrWildcard::AnyLang => serializer.serialize_str(""),
+            LangOrWildcard::Wildcard => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("type", "Wildcard")?;
+                map.end()
+            },
         }
     }
 }

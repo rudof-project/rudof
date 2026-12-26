@@ -32,10 +32,9 @@ pub struct ConvertArgs {
         long = "format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Input file format",
-        default_value_t = ConversionFormatCli::ShExC
+        help = "Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config]"
     )]
-    pub format: ConversionFormatCli,
+    pub format: Option<ConversionFormatCli>,
 
     #[arg(
         short = 'b',
@@ -101,6 +100,13 @@ pub struct ConvertArgs {
         help = "Result mode for conversion"
     )]
     pub output_mode: ResultConversionModeCli,
+
+    #[arg(
+        long = "shapemap",
+        value_name = "INPUT",
+        help = "ShapeMap that becomes the targets of the SHACL shapes, from shex to shacl (URI, file or - for stdin)"
+    )]
+    pub shapemap: Option<InputSpec>,
 
     #[arg(long = "show-time", help = "Show processing time")]
     pub show_time: Option<bool>,

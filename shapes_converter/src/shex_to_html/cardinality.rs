@@ -9,8 +9,9 @@ pub enum Cardinality {
     Star,
     Plus,
     Optional,
-    Range(i32, i32),
-    Fixed(i32),
+    Range(u32, u32),
+    AtLeast(u32),
+    Fixed(u32),
 }
 
 impl Serialize for Cardinality {
@@ -23,8 +24,23 @@ impl Serialize for Cardinality {
             Cardinality::Star => serializer.serialize_str("Zero or more"),
             Cardinality::Plus => serializer.serialize_str("One or more"),
             Cardinality::Optional => serializer.serialize_str("Zero or one (optional)"),
-            Cardinality::Range(_, _) => todo!(),
-            Cardinality::Fixed(_) => todo!(),
+            Cardinality::Range(min, max) => serializer.serialize_str(&format!("From {min} to {max}")),
+            Cardinality::AtLeast(min) => serializer.serialize_str(&format!("{min} or more")),
+            Cardinality::Fixed(n) => serializer.serialize_str(&format!("Exactly {n}")),
+        }
+    }
+}
+
+impl From<coshamo::Cardinality> for Cardinality {
+    fn from(cardinality: coshamo::Cardinality) -> Self {
+        match (cardinality.min(), cardinality.max()) {
+            (1, Some(1)) => Cardinality::OneOne,
+            (0, None) => Cardinality::Star,
+            (1, None) => Cardinality::Plus,
+            (min, None) => Cardinality::AtLeast(min),
+            (0, Some(1)) => Cardinality::Optional,
+            (min, Some(max)) if min == max => Cardinality::Fixed(max),
+            (min, Some(max)) => Cardinality::Range(min, max),
         }
     }
 }

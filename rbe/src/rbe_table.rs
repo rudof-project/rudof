@@ -276,7 +276,10 @@ where
             candidates.push(pairs);
         }
 
-        if candidates.is_empty() || pairs_found == 0 {
+        // A nullable expression accepts no values, but it does not accept values that all the
+        // components reject.
+        let only_rejected = !prefilter_failed.is_empty() && self.rbe.nullable();
+        if candidates.is_empty() || (pairs_found == 0 && !only_rejected) {
             /*tracing::trace!(
                 "No candidates for rbe: {}, candidates: {:?}, pairs_found: {pairs_found}",
                 self.rbe,
@@ -887,6 +890,24 @@ mod tests {
         let (_candidate, key, _value, component, _err) = &failed[0];
         assert_eq!(*key, 'q');
         assert_eq!(*component, Some(c2));
+    }
+
+    /// A value that all the components of its key reject does not match a nullable expression.
+    #[test]
+    fn test_rbe_table_nullable_rejects_a_value_without_candidates() {
+        let mut rbe_table: Table = RbeTable::new();
+        let c1 = rbe_table.add_component('p', &is_x());
+        let c2 = rbe_table.add_component('p', &is_y());
+        rbe_table.with_rbe(RbeStruct::and(vec![
+            RbeStruct::symbol(c1, 0, Max::IntMax(1)),
+            RbeStruct::symbol(c2, 0, Max::IntMax(1)),
+        ]));
+
+        let mut iter = rbe_table.matches(vec![('p', 'z', ' ')]).unwrap();
+        assert!(!matches!(iter.next(), Some(Ok(_))));
+        assert_eq!(iter.failed_candidates().len(), 1);
+
+        assert!(matches!(rbe_table.matches(vec![]).unwrap().next(), Some(Ok(_))));
     }
 
     /// A cardinality violation names the component next to its key.

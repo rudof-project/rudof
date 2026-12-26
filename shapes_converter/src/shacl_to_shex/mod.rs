@@ -1,10 +1,6 @@
-//! SHACL to ShEx converter
+//! Configuration of the conversion from SHACL to ShEx
 //!
 //!
-pub mod shacl2shex;
 pub mod shacl2shex_config;
-pub mod shacl2shex_error;
 
-pub use shacl2shex::*;
 pub use shacl2shex_config::*;
-pub use shacl2shex_error::*;

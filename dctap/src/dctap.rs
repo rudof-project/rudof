@@ -63,6 +63,9 @@ impl DCTap {
             let shape = maybe_shape?;
             dctap.add_shape(&shape)
         }
+        for warning in tap_reader.warnings() {
+            info!("Warning: {warning}");
+        }
         Ok(dctap)
     }
 

@@ -842,9 +842,12 @@ class Rudof:
             ComparisonError: If a mode or format name is not recognized, or the comparison fails.
             InputError: If either schema cannot be resolved.
         """
-    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
+    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, viz_engine: typing.Optional[VizEngine] = None, shapemap: typing.Optional[builtins.str | os.PathLike[str]] = None) -> builtins.str:
         r"""
         Converts a schema from one language to another.
+        
+        ``ResultConversionMode.ShapeMap`` converts the targets of a SHACL shapes graph to a ShEx
+        ShapeMap. The ShapeMap also stays loaded, so you can validate data with it.
         
         Args:
             schema (str | os.PathLike): Schema to convert — inline, file path or URL.
@@ -860,6 +863,9 @@ class Rudof:
             viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
                 ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
                 ``VizEngine.D3`` for ``Html``.
+            shapemap (str | os.PathLike, optional): ShapeMap in compact syntax — inline, file path or
+                URL. The conversion from ShEx to SHACL adds it to the shapes as targets. For other
+                conversions, it is an error.
         
         Returns:
             str: The converted schema.
@@ -2567,6 +2573,10 @@ class ConversionFormat(enum.Enum):
     r"""
     Excel workbook (`.xlsx`).
     """
+    Yaml = ...
+    r"""
+    YAML - syntax of CoShaMo and rdf-config models.
+    """
 
     def __new__(cls) -> ConversionFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -2595,6 +2605,14 @@ class ConversionMode(enum.Enum):
     Dctap = ...
     r"""
     DCTAP profile.
+    """
+    CoShaMo = ...
+    r"""
+    CoShaMo model, the common model of the other languages.
+    """
+    RdfConfig = ...
+    r"""
+    rdf-config model.
     """
 
     def __new__(cls) -> ConversionMode: ...
@@ -3093,6 +3111,14 @@ class ResultConversionFormat(enum.Enum):
     r"""
     PNG - Portable Network Graphics image.
     """
+    Yaml = ...
+    r"""
+    YAML - syntax of CoShaMo and rdf-config models.
+    """
+    Csv = ...
+    r"""
+    CSV - comma-separated values, for DCTAP profiles.
+    """
 
     def __new__(cls) -> ResultConversionFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -3130,6 +3156,22 @@ class ResultConversionMode(enum.Enum):
     r"""
     SHACL shapes graph.
     """
+    ShapeMap = ...
+    r"""
+    ShEx shape map, from the targets of a SHACL shapes graph.
+    """
+    CoShaMo = ...
+    r"""
+    CoShaMo model, the common model of the other languages.
+    """
+    Dctap = ...
+    r"""
+    DCTAP profile.
+    """
+    RdfConfig = ...
+    r"""
+    rdf-config model.
+    """
 
     def __new__(cls) -> ResultConversionMode: ...
     def __str__(self) -> builtins.str: ...
@@ -3149,6 +3191,10 @@ class ResultDCTapFormat(enum.Enum):
     Json = ...
     r"""
     JSON - machine-readable JSON serialization.
+    """
+    Csv = ...
+    r"""
+    CSV - comma-separated values, with the columns of DCTAP.
     """
 
     def __new__(cls) -> ResultDCTapFormat: ...

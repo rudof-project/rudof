@@ -1,0 +1,13 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: {}
+      ex:p2: { shape: ex:S2, card: 0..1 }
+  ex:S2:
+    properties:
+      ex:p3: { shape: ex:S3 }
+  ex:S3:
+    properties:
+      ex:p4: { shape: ex:S1 }

@@ -8,7 +8,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 #[cfg(not(target_arch = "wasm32"))]
-use crate::rdf_core::term::literal::{BaseDirection, ConcreteLiteral, Lang, NumericLiteral};
+use crate::rdf_core::term::literal::{BaseDirection, ConcreteLiteral, Lang, NumericLiteral, XsdDateTime};
 #[cfg(not(target_arch = "wasm32"))]
 use prefixmap::IriRef;
 #[cfg(not(target_arch = "wasm32"))]
@@ -625,6 +625,10 @@ mod edge_case_tests {
             ("-00", "nonPositiveInteger"),
             ("01", "integer"),
             ("1.50", "decimal"),
+            ("1", "boolean"),
+            ("true", "boolean"),
+            ("2020-01-01T00:00:00.0", "dateTime"),
+            ("2020-01-01T00:00:00+00:00", "dateTime"),
         ] {
             let datatype = oxrdf::NamedNode::new_unchecked(format!("http://www.w3.org/2001/XMLSchema#{datatype}"));
             let original = oxrdf::Literal::new_typed_literal(lexical_form, datatype);
@@ -644,6 +648,34 @@ mod edge_case_tests {
         assert_ne!(long("01"), long("1"));
         assert_eq!(long("01").partial_cmp(&long("1")), Some(std::cmp::Ordering::Equal));
         assert_eq!(long("3").partial_cmp(&integer), Some(std::cmp::Ordering::Less));
+    }
+
+    #[test]
+    fn test_converted_booleans_and_dates_match_as_terms_and_compare_as_values() {
+        use std::cmp::Ordering::{Equal, Less};
+        let literal = |text: &str, datatype: oxrdf::NamedNodeRef<'_>| {
+            ConcreteLiteral::try_from(oxrdf::Literal::new_typed_literal(text, datatype)).unwrap()
+        };
+        let boolean = |text: &str| literal(text, oxrdf::vocab::xsd::BOOLEAN);
+        let date_time = |text: &str| literal(text, oxrdf::vocab::xsd::DATE_TIME);
+
+        assert_eq!(boolean("true"), ConcreteLiteral::boolean(true));
+        assert_ne!(boolean("1"), boolean("true"));
+        assert_eq!(boolean("1").as_bool(), Some(true));
+        assert_eq!(boolean("0").as_bool(), Some(false));
+        assert_eq!(ConcreteLiteral::str("true").as_bool(), None);
+        assert_eq!(boolean("1").partial_cmp(&boolean("true")), Some(Equal));
+        assert_eq!(boolean("0").partial_cmp(&boolean("true")), Some(Less));
+
+        let (utc, offset) = ("2020-01-01T00:00:00Z", "2020-01-01T05:00:00+05:00");
+        assert_ne!(date_time(utc), date_time(offset));
+        assert_eq!(date_time(utc).partial_cmp(&date_time(offset)), Some(Equal));
+        assert_eq!(
+            date_time("2020-01-01T10:00:00+12:00").partial_cmp(&date_time(utc)),
+            Some(Less)
+        );
+        let value = ConcreteLiteral::DatetimeLiteral(XsdDateTime::new(utc).unwrap());
+        assert_eq!(value.partial_cmp(&date_time(offset)), Some(Equal));
     }
 
     #[test]

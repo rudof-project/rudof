@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    expressions:
+      - { eachOf: [{ ex:p1: { iriStem: ex:a } }, { ex:p1: { iriStem: ex:b, card: 2 } }] }

@@ -1,0 +1,28 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:pen :label "Pen" , 7 ; :code "a" , "c" .
+:ink :label "Ink" , 8 ; :code "a" , "b" .
+:cup :label "Cup" , "Mug" ; :code "b" , "c" .
+:hat :label "Hat" , 9 , 10 ; :code "b" , "c" .
+:bag :label "Bag" , 5 ; :code "a" .
+:box :label "Box" , 6 ; :code "a" , "b" , "c" .
+:jar :label "Jar" , 4 ; :code "a" , "d" .
+
+:ann :name "Ann" ; :contact :site .
+:bob :givenName "Bob" , "Rob" ; :familyName "Smith" ; :contact :site , :blog , "555" .
+:cat :name "Cat" ; :familyName "Jones" ; :contact :site .
+:dan :givenName "Dan" ; :contact :site .
+:eve :name "Eve" ; :contact "555" .
+:fay :name "Fay" ; :contact :site , "555" , "556" .
+:gus :name "Gus" ; :contact :site ; :age 5 .
+
+:o1 :customer :ann .
+:o2 :customer :ann , :eve ;
+  :start "2024-01-01"^^xsd:date , "2024-03-01"^^xsd:date ;
+  :end "2024-02-01"^^xsd:date , "2024-04-01"^^xsd:date .
+:o3 :customer :eve .
+:o4 :customer :ann ; :start "2024-01-01"^^xsd:date ; :end "2024-02-01"^^xsd:date .
+:o5 :customer :ann ;
+  :start "2024-01-01"^^xsd:date , "2024-03-01"^^xsd:date ;
+  :end "2024-02-01"^^xsd:date , "2024-04-01"^^xsd:date , "2024-05-01"^^xsd:date .

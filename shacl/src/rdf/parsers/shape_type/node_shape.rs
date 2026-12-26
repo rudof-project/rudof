@@ -1,6 +1,6 @@
 use crate::ast::ASTNodeShape;
 use crate::rdf::parsers::components::components;
-use crate::rdf::parsers::non_shape::message;
+use crate::rdf::parsers::non_shape::{description, message, name};
 use crate::rdf::parsers::{property, severity, targets};
 use rudof_rdf::rdf_core::FocusRDF;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
@@ -23,6 +23,12 @@ pub(crate) fn node_shape<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNod
                 message()
                     .optional()
                     .flat_map(move |msg| Ok(ns.clone().with_message(msg)))
+            })
+            .then(|ns| name().optional().flat_map(move |name| Ok(ns.clone().with_name(name))))
+            .then(|ns| {
+                description()
+                    .optional()
+                    .flat_map(move |desc| Ok(ns.clone().with_description(desc)))
             })
             .then({
                 let budget = budget.clone();

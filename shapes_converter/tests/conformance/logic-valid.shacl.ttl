@@ -1,0 +1,16 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:ContactShape a sh:NodeShape ;
+  sh:targetNode :full , :parts , :friend ;
+  sh:nodeKind sh:IRI ;
+  sh:xone ( :FullName [ sh:property [ sh:path :firstName ; sh:minCount 1 ] ; sh:property [ sh:path :lastName ; sh:minCount 1 ] ] ) ;
+  sh:not [ sh:path :blocked ; sh:in ( true ) ; sh:minCount 1 ] ;
+  sh:and ( [ sh:path :fullName ; sh:maxCount 1 ] [ sh:property [ sh:path :lastName ; sh:maxCount 1 ] ] ) ;
+  sh:property [ sh:path :address ; sh:node [ sh:property [ sh:path :street ; sh:minCount 1 ] , [ sh:path :city ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ] ] ;
+  sh:property [ sh:path :email ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:datatype xsd:string ] ) ] ;
+  sh:property [ sh:path :knows ; sh:or ( :ContactShape [ sh:class :Organization ; sh:property [ sh:path :label ; sh:minCount 1 ] ] ) ] .
+
+:FullName a sh:NodeShape ;
+  sh:property [ sh:path :fullName ; sh:minCount 1 ; sh:datatype xsd:string ] .

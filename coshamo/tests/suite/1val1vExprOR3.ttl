@@ -1,0 +1,14 @@
+PREFIX ex: <http://a.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:S1 a sh:NodeShape ;
+  sh:property [
+    sh:path ex:p1 ;
+    sh:or (
+      [ sh:nodeKind sh:Literal ; sh:pattern "ab.*" ]
+      [ sh:nodeKind sh:Literal ; sh:pattern ".*cd.*" ]
+      [ sh:nodeKind sh:Literal ; sh:pattern ".*ef" ]
+    ) ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+  ] .

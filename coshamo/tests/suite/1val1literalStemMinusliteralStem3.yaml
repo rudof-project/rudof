@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { literalStem: 'v', not: { or: [{ literalStem: 'v1' }, { literalStem: 'v2' }, { literalStem: 'v3' }] } }

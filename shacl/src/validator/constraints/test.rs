@@ -1328,6 +1328,65 @@ prefix : <http://example.org/>
     }
 
     #[test]
+    fn booleans_and_dates_are_compared_as_terms() {
+        for (constraint, value, conforms) in [
+            ("sh:hasValue \"1\"^^xsd:boolean", "\"1\"^^xsd:boolean", true),
+            ("sh:in ( \"1\"^^xsd:boolean )", "\"1\"^^xsd:boolean", true),
+            ("sh:in ( true )", "\"1\"^^xsd:boolean", false),
+            (
+                "sh:hasValue \"2020-01-01T00:00:00.0\"^^xsd:dateTime",
+                "\"2020-01-01T00:00:00.0\"^^xsd:dateTime",
+                true,
+            ),
+            (
+                "sh:hasValue \"2020-01-01T00:00:00Z\"^^xsd:dateTime",
+                "\"2020-01-01T00:00:00+00:00\"^^xsd:dateTime",
+                false,
+            ),
+            // The order is the one of the values
+            (
+                "sh:minInclusive \"2020-01-01T00:00:00Z\"^^xsd:dateTime",
+                "\"2020-01-01T02:00:00+05:00\"^^xsd:dateTime",
+                false,
+            ),
+            (
+                "sh:minInclusive \"2020-01-01T00:00:00Z\"^^xsd:dateTime",
+                "\"2020-01-01T05:00:00+05:00\"^^xsd:dateTime",
+                true,
+            ),
+            ("sh:datatype xsd:boolean", "\"1\"^^xsd:boolean", true),
+            ("sh:datatype xsd:boolean", "\"2\"^^xsd:boolean", false),
+        ] {
+            let graph = format!(
+                "{PREFIXES}prefix xsd: <http://www.w3.org/2001/XMLSchema#>\n\
+                 :S sh:targetNode :a ; sh:property [ sh:path :p ; {constraint} ] .\n:a :p {value} .\n"
+            );
+            assert_eq!(
+                try_validate(&graph).unwrap().conforms(),
+                conforms,
+                "{constraint} {value}"
+            );
+        }
+    }
+
+    #[test]
+    fn disjoint_qualified_shapes_accept_1_as_true() {
+        let qualified = "sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1";
+        for (disjoint, conforms) in [
+            ("true", false),
+            ("\"1\"^^xsd:boolean", false),
+            ("\"0\"^^xsd:boolean", true),
+        ] {
+            let property = format!("[ sh:path :p ; sh:qualifiedValueShapesDisjoint {disjoint} ; {qualified} ]");
+            let graph = format!(
+                "{PREFIXES}prefix xsd: <http://www.w3.org/2001/XMLSchema#>\n\
+                 :S sh:targetNode :a ; sh:property {property} , {property} .\n:a :p :b .\n"
+            );
+            assert_eq!(try_validate(&graph).unwrap().conforms(), conforms, "{disjoint}");
+        }
+    }
+
+    #[test]
     fn ill_formed_target_is_written_back() {
         // `_:b` is not a well-formed node expression, so it is not a well-formed target
         let graph = format!("{PREFIXES}:S sh:targetNode _:b ; sh:class :C .\n_:b :foo 1 .\n");

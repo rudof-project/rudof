@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use crate::{
     errors::ConversionError,
-    formats::{DCTapFormat, ShExFormat, ShaclFormat},
+    formats::{DCTapFormat, ResultDCTapFormat, ShExFormat, ShaclFormat, ShapeMapFormat},
 };
 
 /// Conversion input modes supported by Rudof.
@@ -17,6 +17,10 @@ pub enum ConversionMode {
     ShEx,
     /// Convert from DC-TAP (Dublin Core Tabular Application Profiles)
     Dctap,
+    /// Convert from CoShaMo (Common Shapes Model)
+    CoShaMo,
+    /// Convert from rdf-config, with the files `model.yaml` and `prefix.yaml`
+    RdfConfig,
 }
 
 /// Input formats for conversion supported by Rudof.
@@ -34,6 +38,8 @@ pub enum ConversionFormat {
     Turtle,
     /// XLSX - Excel 2007+ format (for DC-TAP)
     Xlsx,
+    /// YAML - syntax of CoShaMo and rdf-config models
+    Yaml,
 }
 
 /// Conversion output modes supported by Rudof.
@@ -51,6 +57,14 @@ pub enum ResultConversionMode {
     Html,
     /// Convert to SHACL schema
     Shacl,
+    /// Convert the targets of a SHACL schema to a ShEx shape map
+    ShapeMap,
+    /// Convert to CoShaMo (Common Shapes Model)
+    CoShaMo,
+    /// Convert to DC-TAP (Dublin Core Tabular Application Profiles)
+    Dctap,
+    /// Convert to rdf-config
+    RdfConfig,
 }
 
 /// Output formats for conversion supported by Rudof.
@@ -78,11 +92,27 @@ pub enum ResultConversionFormat {
     Svg,
     /// PNG - Portable Network Graphics image format
     Png,
+    /// YAML - syntax of CoShaMo and rdf-config models
+    Yaml,
+    /// CSV - Comma-Separated Values format (for DC-TAP)
+    Csv,
 }
 
 // ============================================================================
 // ConvertMode
 // ============================================================================
+
+impl ConversionMode {
+    /// The input format of this language if the user does not select one.
+    pub fn default_format(&self) -> ConversionFormat {
+        match self {
+            ConversionMode::ShEx => ConversionFormat::ShExC,
+            ConversionMode::Shacl => ConversionFormat::Turtle,
+            ConversionMode::Dctap => ConversionFormat::Csv,
+            ConversionMode::CoShaMo | ConversionMode::RdfConfig => ConversionFormat::Yaml,
+        }
+    }
+}
 
 impl Display for ConversionMode {
     fn fmt(&self, dest: &mut Formatter<'_>) -> Result<(), std::fmt::Error> {
@@ -90,6 +120,8 @@ impl Display for ConversionMode {
             ConversionMode::Shacl => write!(dest, "shacl"),
             ConversionMode::ShEx => write!(dest, "shex"),
             ConversionMode::Dctap => write!(dest, "dctap"),
+            ConversionMode::CoShaMo => write!(dest, "coshamo"),
+            ConversionMode::RdfConfig => write!(dest, "rdf-config"),
         }
     }
 }
@@ -102,6 +134,8 @@ impl FromStr for ConversionMode {
             "shacl" => Ok(ConversionMode::Shacl),
             "shex" => Ok(ConversionMode::ShEx),
             "dctap" => Ok(ConversionMode::Dctap),
+            "coshamo" => Ok(ConversionMode::CoShaMo),
+            "rdf-config" | "rdfconfig" => Ok(ConversionMode::RdfConfig),
             other => Err(ConversionError::UnsupportedConversionMode { mode: other.to_owned() }),
         }
     }
@@ -163,6 +197,7 @@ impl FromStr for ConversionFormat {
             "shexc" => Ok(ConversionFormat::ShExC),
             "shexj" => Ok(ConversionFormat::ShExJ),
             "turtle" => Ok(ConversionFormat::Turtle),
+            "yaml" => Ok(ConversionFormat::Yaml),
             other => Err(ConversionError::UnsupportedConversionFormat {
                 format: other.to_owned(),
             }),
@@ -178,6 +213,7 @@ impl Display for ConversionFormat {
             ConversionFormat::ShExC => write!(dest, "shexc"),
             ConversionFormat::ShExJ => write!(dest, "shexj"),
             ConversionFormat::Turtle => write!(dest, "turtle"),
+            ConversionFormat::Yaml => write!(dest, "yaml"),
         }
     }
 }
@@ -194,6 +230,10 @@ impl Display for ResultConversionMode {
             ResultConversionMode::Uml => write!(dest, "uml"),
             ResultConversionMode::Html => write!(dest, "html"),
             ResultConversionMode::Shacl => write!(dest, "shacl"),
+            ResultConversionMode::ShapeMap => write!(dest, "shapemap"),
+            ResultConversionMode::CoShaMo => write!(dest, "coshamo"),
+            ResultConversionMode::Dctap => write!(dest, "dctap"),
+            ResultConversionMode::RdfConfig => write!(dest, "rdf-config"),
         }
     }
 }
@@ -208,6 +248,10 @@ impl FromStr for ResultConversionMode {
             "uml" => Ok(ResultConversionMode::Uml),
             "html" => Ok(ResultConversionMode::Html),
             "shacl" => Ok(ResultConversionMode::Shacl),
+            "shapemap" => Ok(ResultConversionMode::ShapeMap),
+            "coshamo" => Ok(ResultConversionMode::CoShaMo),
+            "dctap" => Ok(ResultConversionMode::Dctap),
+            "rdf-config" | "rdfconfig" => Ok(ResultConversionMode::RdfConfig),
             other => Err(ConversionError::UnsupportedResultConversionMode { mode: other.to_owned() }),
         }
     }
@@ -221,7 +265,7 @@ impl TryFrom<ResultConversionFormat> for ShExFormat {
     type Error = ConversionError;
     fn try_from(format: ResultConversionFormat) -> Result<Self, Self::Error> {
         match format {
-            ResultConversionFormat::ShExC => Ok(ShExFormat::ShExC),
+            ResultConversionFormat::Default | ResultConversionFormat::ShExC => Ok(ShExFormat::ShExC),
             ResultConversionFormat::ShExJ => Ok(ShExFormat::ShExJ),
             ResultConversionFormat::Turtle => Ok(ShExFormat::Turtle),
             other => Err(ConversionError::UnsupportedResultConversionFormatToShEx {
@@ -245,6 +289,35 @@ impl TryFrom<ResultConversionFormat> for ShaclFormat {
     }
 }
 
+impl TryFrom<ResultConversionFormat> for ResultDCTapFormat {
+    type Error = ConversionError;
+
+    fn try_from(format: ResultConversionFormat) -> Result<Self, Self::Error> {
+        match format {
+            ResultConversionFormat::Default | ResultConversionFormat::Csv => Ok(ResultDCTapFormat::Csv),
+            ResultConversionFormat::Internal => Ok(ResultDCTapFormat::Internal),
+            ResultConversionFormat::Json => Ok(ResultDCTapFormat::Json),
+            other => Err(ConversionError::UnsupportedResultConversionFormatToDCTap {
+                format: other.to_string(),
+            }),
+        }
+    }
+}
+
+impl TryFrom<ResultConversionFormat> for ShapeMapFormat {
+    type Error = ConversionError;
+
+    fn try_from(format: ResultConversionFormat) -> Result<Self, Self::Error> {
+        match format {
+            ResultConversionFormat::Default => Ok(ShapeMapFormat::Compact),
+            ResultConversionFormat::Json => Ok(ShapeMapFormat::Json),
+            other => Err(ConversionError::UnsupportedResultConversionFormatToShapeMap {
+                format: other.to_string(),
+            }),
+        }
+    }
+}
+
 impl Display for ResultConversionFormat {
     fn fmt(&self, dest: &mut Formatter<'_>) -> Result<(), std::fmt::Error> {
         match self {
@@ -258,6 +331,8 @@ impl Display for ResultConversionFormat {
             ResultConversionFormat::Html => write!(dest, "html"),
             ResultConversionFormat::Png => write!(dest, "png"),
             ResultConversionFormat::Svg => write!(dest, "svg"),
+            ResultConversionFormat::Yaml => write!(dest, "yaml"),
+            ResultConversionFormat::Csv => write!(dest, "csv"),
         }
     }
 }
@@ -273,10 +348,12 @@ impl FromStr for ResultConversionFormat {
             "shexc" => Ok(ResultConversionFormat::ShExC),
             "shexj" => Ok(ResultConversionFormat::ShExJ),
             "turtle" => Ok(ResultConversionFormat::Turtle),
-            "uml" => Ok(ResultConversionFormat::PlantUML),
+            "plantuml" | "uml" => Ok(ResultConversionFormat::PlantUML),
             "html" => Ok(ResultConversionFormat::Html),
             "svg" => Ok(ResultConversionFormat::Svg),
             "png" => Ok(ResultConversionFormat::Png),
+            "yaml" => Ok(ResultConversionFormat::Yaml),
+            "csv" => Ok(ResultConversionFormat::Csv),
             _ => Err(ConversionError::UnsupportedResultConversionFormat { format: s.to_owned() }),
         }
     }

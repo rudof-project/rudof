@@ -1,0 +1,15 @@
+PREFIX ex: <http://a.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:S a sh:NodeShape ;
+  sh:property [ sh:path ex:c ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:or (
+    [ sh:property [ sh:path ex:a ; sh:minCount 2 ; sh:maxCount 2 ] ;
+      sh:property [ sh:path ex:b ; sh:minCount 2 ; sh:maxCount 2 ] ]
+    [ sh:property [ sh:path ex:a ; sh:minCount 3 ; sh:maxCount 3 ] ;
+      sh:property [ sh:path ex:b ; sh:minCount 3 ; sh:maxCount 3 ] ]
+    [ sh:property [ sh:path ex:a ; sh:minCount 4 ; sh:maxCount 4 ] ;
+      sh:property [ sh:path ex:b ; sh:minCount 4 ; sh:maxCount 4 ] ]
+    [ sh:property [ sh:path ex:a ; sh:minCount 5 ; sh:maxCount 5 ] ;
+      sh:property [ sh:path ex:b ; sh:minCount 5 ; sh:maxCount 5 ] ]
+  ) .

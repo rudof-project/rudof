@@ -26,17 +26,17 @@ default = [ "sparql", "comparison", "conversion", "dctap", "pg-db", "pgschema", 
 # wasm). RDF data, ShEx, SHACL and SPARQL are always available.
 # Comparison of schemas.
 comparison = ["dep:shapes_comparator"]
-# Conversion of schemas (ShEx to UML, SHACL to ShEx, ...), and UML/image
+# Conversion of schemas (ShEx to SHACL, SHACL to CoShaMo, ...), and UML/image
 # output of ShEx schemas.
-conversion = ["dep:shapes_converter"]
+conversion = ["dep:coshamo", "dep:shapes_converter"]
 # DCTAP profiles.
-dctap = ["dep:dctap"]
+dctap = ["dep:dctap", "coshamo?/dctap"]
 # Embedded property graph database (lbug, a C++ library; native only).
 pg-db = ["dep:lbug"]
 # Property graph schemas and property graph data.
 pgschema = ["dep:pgschema"]
 # rdf-config documents.
-rdf-config = ["dep:rdf_config"]
+rdf-config = ["dep:rdf_config", "coshamo?/rdf-config"]
 # Pull in the QLever Docker backend (sparql_service/qlever + rudof_rdf/qlever).
 qlever = ["sparql_service/qlever", "rudof_rdf/qlever", "dep:tokio"]
 sparql = [ "shacl/sparql", "sparql_service/sparql", "rudof_rdf/sparql" ]
@@ -53,6 +53,8 @@ http-client = [ "sparql", "shacl/http-client", "sparql_service/http-client", "ru
 tokio = { workspace = true, optional = true }
 rudof_config.workspace = true
 colored.workspace = true
+# The common model that the conversions between schemas use
+coshamo = { workspace = true, optional = true }
 dctap = { workspace = true, optional = true }
 either.workspace = true
 oxrdf = { workspace = true, features = ["oxsdatatypes"] }

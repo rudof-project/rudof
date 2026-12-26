@@ -1,0 +1,22 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Product a sh:NodeShape ;
+  sh:targetNode :pen , :cup , :hat , :bag , :jar ;
+  # The labels are one string and one integer
+  sh:property [ sh:path :label ; sh:minCount 2 ; sh:maxCount 2 ] ;
+  sh:property [ sh:path :label ;
+    sh:qualifiedValueShape [ sh:datatype xsd:string ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;
+  sh:property [ sh:path :label ;
+    sh:qualifiedValueShape [ sh:datatype xsd:integer ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;
+  # There can be other codes
+  sh:property [ sh:path :code ; sh:qualifiedValueShape [ sh:in ( "b" "c" ) ] ; sh:qualifiedMinCount 1 ] .
+
+:Customer a sh:NodeShape ;
+  sh:targetNode :ann , :eve , :fay ;
+  sh:property [ sh:path :contact ; sh:qualifiedValueShape [ sh:nodeKind sh:Literal ] ; sh:qualifiedMaxCount 1 ] ;
+  sh:property [ sh:path :contact ; sh:qualifiedValueShapesDisjoint true ;
+    sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1 ] ;
+  sh:property [ sh:path :contact ; sh:qualifiedValueShapesDisjoint true ;
+    sh:qualifiedValueShape [ sh:in ( :blog ) ] ; sh:qualifiedMaxCount 0 ] .

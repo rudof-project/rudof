@@ -631,13 +631,21 @@ impl PartialOrd for NumericLiteral {
 // Conversions
 // ============================================================================
 
-/// Parse numeric literals from strings.
-///
-/// Attempts to parse as integer first, then float, then decimal.
 impl TryFrom<&str> for NumericLiteral {
     type Error = String;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
+    }
+}
+
+/// Parse numeric literals from strings.
+///
+/// Attempts to parse as integer first, then decimal, then float.
+impl FromStr for NumericLiteral {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         // Try integer first (most common case)
         if let Ok(i) = value.parse::<i128>() {
             return Ok(NumericLiteral::Integer(i));

@@ -1,0 +1,3 @@
+:pen@:Product, :cup@:Product, :hat@:Product, :bag@:Product, :box@:Product, :jar@:Product,
+:ann@:Customer, :cat@:Customer, :dan@:Customer, :eve@:Customer, :fay@:Customer, :gus@:Customer,
+:o1@:Order, :o3@:Order, :o4@:Order, :o5@:Order

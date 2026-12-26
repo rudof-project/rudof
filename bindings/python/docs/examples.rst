@@ -1267,6 +1267,145 @@ Compare two ShEx schemas and report the differences between two shapes
         main()
 
 
+Convert Schemas through CoShaMo
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Convert SHACL shapes to CoShaMo, and a CoShaMo model to ShEx and DCTAP
+
+**Source**: `shex/convert_coshamo.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/shex/convert_coshamo.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Convert SHACL shapes to CoShaMo, and a CoShaMo model to the other languages."""
+
+    from pyrudof import (
+        ConversionFormat,
+        ConversionMode,
+        ResultConversionFormat,
+        ResultConversionMode,
+        Rudof,
+    )
+
+    SHAPES = """
+    PREFIX : <http://example.org/>
+    PREFIX sh: <http://www.w3.org/ns/shacl#>
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+    :Person a sh:NodeShape ;
+      sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                  [ sh:path :knows ; sh:node :Person ] .
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            model = rudof.convert_schemas(
+                SHAPES,
+                ConversionMode.Shacl,
+                ResultConversionMode.CoShaMo,
+                ConversionFormat.Turtle,
+                ResultConversionFormat.Yaml,
+            )
+            print(model)
+
+            for mode, result_format in [
+                (ResultConversionMode.ShEx, ResultConversionFormat.ShExC),
+                (ResultConversionMode.Dctap, ResultConversionFormat.Csv),
+            ]:
+                print(
+                    rudof.convert_schemas(
+                        model,
+                        ConversionMode.CoShaMo,
+                        mode,
+                        ConversionFormat.Yaml,
+                        result_format,
+                    )
+                )
+
+
+    if __name__ == "__main__":
+        main()
+
+
+Convert SHACL Targets and ShapeMaps
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Convert the targets of SHACL shapes to a ShEx ShapeMap, and a ShapeMap to targets
+
+**Source**: `shex/convert_targets.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/shex/convert_targets.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Convert the targets of SHACL shapes to a ShEx ShapeMap, and a ShapeMap to targets."""
+
+    from pyrudof import (
+        ConversionFormat,
+        ConversionMode,
+        RDFFormat,
+        ResultConversionFormat,
+        ResultConversionMode,
+        Rudof,
+    )
+
+    SHAPES = """
+    PREFIX : <http://example.org/>
+    PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+    :Person a sh:NodeShape ;
+      sh:targetSubjectsOf :age ;
+      sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ] .
+    """
+
+    DATA = """
+    PREFIX : <http://example.org/>
+    :alice :name "Alice" ; :age 23 .
+    :bob :age 34 .
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            schema = rudof.convert_schemas(
+                SHAPES,
+                ConversionMode.Shacl,
+                ResultConversionMode.ShEx,
+                ConversionFormat.Turtle,
+                ResultConversionFormat.ShExC,
+            )
+            print(schema)
+            shapemap = rudof.convert_schemas(
+                SHAPES,
+                ConversionMode.Shacl,
+                ResultConversionMode.ShapeMap,
+                ConversionFormat.Turtle,
+                ResultConversionFormat.Default,
+            )
+            print(shapemap)
+
+            # The schema and the ShapeMap stay loaded
+            rudof.read_data(DATA, RDFFormat.Turtle)
+            for violation in rudof.validate_shex().violations:
+                print("Not valid:", violation.node)
+
+            shapes = rudof.convert_schemas(
+                schema,
+                ConversionMode.ShEx,
+                ResultConversionMode.Shacl,
+                ConversionFormat.ShExC,
+                ResultConversionFormat.Turtle,
+                shapemap=shapemap,
+            )
+            print("The shapes have a target:", "sh:targetSubjectsOf :age" in shapes)
+
+
+    if __name__ == "__main__":
+        main()
+
+
 Check ShEx Schema
 ^^^^^^^^^^^^^^^^^
 
@@ -2299,6 +2438,78 @@ RDF-config
 ----------
 
 Examples for reading and serializing RDF-config YAML specifications.
+
+
+Convert RDF-config
+^^^^^^^^^^^^^^^^^^
+
+Convert an rdf-config model to ShEx, and a ShEx schema to rdf-config
+
+**Source**: `rdf_config/rdf_config_convert.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/rdf_config/rdf_config_convert.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Convert an rdf-config model to ShEx, and a ShEx schema to rdf-config."""
+
+    from pyrudof import (
+        ConversionFormat,
+        ConversionMode,
+        ResultConversionFormat,
+        ResultConversionMode,
+        Rudof,
+    )
+
+    # The second YAML document has the prefixes of the file prefix.yaml
+    MODEL = """
+    - Person ex:alice:
+      - a: ex:Person
+      - ex:name+:
+        - name: Alice
+      - ex:birthDate?:
+        - birth_date: 2000-01-31
+      - ex:worksFor*:
+        - employer: Company
+    - Company ex:acme:
+      - a: ex:Company
+    ---
+    ex: <http://example.org/>
+    """
+
+    SCHEMA = """
+    PREFIX ex: <http://example.org/>
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+    ex:Book { ex:title xsd:string ; ex:pages xsd:integer ? }
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            shex = rudof.convert_schemas(
+                MODEL,
+                ConversionMode.RdfConfig,
+                ResultConversionMode.ShEx,
+                ConversionFormat.Yaml,
+                ResultConversionFormat.ShExC,
+                base="http://example.org/",
+            )
+            print(shex)
+            assert "ex:worksFor" in shex
+
+            model = rudof.convert_schemas(
+                SCHEMA,
+                ConversionMode.ShEx,
+                ResultConversionMode.RdfConfig,
+                ConversionFormat.ShExC,
+                ResultConversionFormat.Yaml,
+            )
+            print(model)
+            assert model.startswith("- Book:")
+
+
+    if __name__ == "__main__":
+        main()
 
 
 Read RDF-config

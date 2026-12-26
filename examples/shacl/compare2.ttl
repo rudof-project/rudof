@@ -1,0 +1,10 @@
+prefix : <http://example.org/>
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# The SHACL version of examples/shex/compare2.shex
+:Person a sh:NodeShape ;
+  sh:property [ sh:path :email ; sh:nodeKind sh:IRI ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :birthDate ; sh:datatype xsd:date ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :knows ; sh:node :Person ] .

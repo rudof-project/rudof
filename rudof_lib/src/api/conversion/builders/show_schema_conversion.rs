@@ -27,6 +27,7 @@ pub struct ShowSchemaConversionBuilder<'a, W: io::Write> {
     templates_folder: Option<&'a std::path::Path>,
     output_folder: Option<&'a std::path::Path>,
     viz_engine: Option<&'a VizEngine>,
+    shapemap: Option<&'a InputSpec>,
 }
 
 impl<'a, W: io::Write> ShowSchemaConversionBuilder<'a, W> {
@@ -58,6 +59,7 @@ impl<'a, W: io::Write> ShowSchemaConversionBuilder<'a, W> {
             templates_folder: None,
             output_folder: None,
             viz_engine: None,
+            shapemap: None,
         }
     }
 
@@ -132,6 +134,17 @@ impl<'a, W: io::Write> ShowSchemaConversionBuilder<'a, W> {
         self
     }
 
+    /// Sets a shape map in compact syntax. The conversion from ShEx to SHACL adds it to the shapes as
+    /// targets. For other conversions, it is an error.
+    ///
+    /// # Arguments
+    ///
+    /// * `shapemap` - The shape map. Its names use the prefixes of the ShEx schema.
+    pub fn with_shapemap(mut self, shapemap: &'a InputSpec) -> Self {
+        self.shapemap = Some(shapemap);
+        self
+    }
+
     /// Executes the schema conversion operation with the configured parameters.
     pub fn execute(self) -> Result<()> {
         <Rudof as ConversionOperations>::show_schema_conversion(
@@ -148,6 +161,7 @@ impl<'a, W: io::Write> ShowSchemaConversionBuilder<'a, W> {
             self.templates_folder,
             self.output_folder,
             self.viz_engine,
+            self.shapemap,
             self.writer,
         )
     }

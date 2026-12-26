@@ -1,6 +1,7 @@
 use rudof_iri::error::IriSError;
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
+use std::str::FromStr;
 
 use prefixmap::error::DerefError;
 use prefixmap::{DerefIri, IriRef};
@@ -36,8 +37,16 @@ impl DerefIri for TripleExprLabel {
 impl TryFrom<&str> for TripleExprLabel {
     type Error = IriSError;
 
-    /// `_:label` is a blank node (as written by `Display`), any other string an IRI
     fn try_from(s: &str) -> Result<Self, Self::Error> {
+        s.parse()
+    }
+}
+
+impl FromStr for TripleExprLabel {
+    type Err = IriSError;
+
+    /// `_:label` is a blank node (as written by `Display`), any other string an IRI
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         if let Some(label) = s.strip_prefix("_:") {
             return Ok(TripleExprLabel::BNode {
                 value: BNode::new(label),

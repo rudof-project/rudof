@@ -108,6 +108,12 @@ impl TapStatement {
     pub fn value_constraint(&self) -> &Option<ValueConstraint> {
         &self.value_constraint
     }
+    pub fn value_nodetype(&self) -> Option<&NodeType> {
+        self.value_nodetype.as_ref()
+    }
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
     pub fn property_label(&self) -> &Option<String> {
         &self.property_label
     }

@@ -26,6 +26,14 @@ pub fn serialize_dctap<W: io::Write>(
                 error: e.to_string(),
             })?;
         },
+        ResultDCTapFormat::Csv => {
+            dctap
+                .write_csv(writer, rudof.config.tap())
+                .map_err(|e| DCTapError::FailedSerializingDCTap {
+                    format: result_dctap_format.to_string(),
+                    error: e.to_string(),
+                })?;
+        },
     }
 
     Ok(())

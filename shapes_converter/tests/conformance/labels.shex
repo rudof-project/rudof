@@ -1,0 +1,9 @@
+PREFIX : <http://example.org/>
+
+# The code starts with "A." and is not "A.0"
+:Concept {
+  :code [ "A."~ - "A.0" ] ;
+  :label [ @en~ - @en-GB~ @es~ ] + ;
+  :broader [ :c~ :top ] ? ;
+  :note NOT [ @fr~ @de~ ] *
+}

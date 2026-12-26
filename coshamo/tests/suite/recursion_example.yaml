@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://schema.example/
+shapes:
+  ex:IssueShape:
+    properties:
+      ex:related: { shape: ex:IssueShape, card: 0..* }

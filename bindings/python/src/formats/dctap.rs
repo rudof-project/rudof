@@ -23,5 +23,7 @@ pyenum! {
         Internal => Internal,
         /// JSON - machine-readable JSON serialization.
         Json     => Json,
+        /// CSV - comma-separated values, with the columns of DCTAP.
+        Csv      => Csv,
     }
 }

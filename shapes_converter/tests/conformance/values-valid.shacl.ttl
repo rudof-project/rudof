@@ -1,0 +1,14 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+:Shape a sh:NodeShape ;
+  sh:targetNode :p1 , :p2 ;
+  sh:property [ sh:path rdf:type ; sh:in ( :Product ) ] ;
+  sh:property [ sh:path :status ; sh:in ( :Active :Discontinued :Draft ) ; sh:nodeKind sh:IRI ; sh:minCount 1 ] ;
+  sh:property [ sh:path :status ; sh:in ( :Discontinued :Active ) ] ;
+  sh:property [ sh:path :size ; sh:in ( 1 "XL" 2.5 true "3"^^xsd:byte ) ; sh:maxCount 1 ] ;
+  sh:property [ sh:path :label ; sh:in ( "small"@en "pequeño"@es ) ] ;
+  sh:property [ sh:path :since ; sh:in ( "2020-01-01T00:00:00Z"^^xsd:dateTime ) ] ;
+  sh:property [ sh:path :code ; sh:in ( "a"^^xsd:string ) ] .

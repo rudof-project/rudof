@@ -546,9 +546,6 @@ impl NeighsRDF for RdfData {
         subject: &Self::Subject,
         preds: &[Self::IRI],
     ) -> Result<(HashMap<Self::IRI, HashSet<Self::Term>>, Vec<Self::IRI>), Self::Err> {
-        if preds.is_empty() {
-            return Ok((HashMap::new(), Vec::new()));
-        }
         // Primary backend (in-memory or endpoint-backed): uses its own FILTER query when available
         #[cfg_attr(all(target_family = "wasm", not(feature = "jspi")), allow(unused_mut))]
         let (mut results, reminder) = self
@@ -690,6 +687,17 @@ mod tests {
             )
             .unwrap();
         assert_eq!(rdf_data.backend().as_in_memory().unwrap().triples().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn the_remainder_has_all_the_predicates_if_none_is_requested() {
+        let data = "<http://example.org/a> <http://example.org/p> <http://example.org/b> .";
+        let rdf_data = RdfData::from_str(data, &RDFFormat::NTriples, None, &ReaderMode::Strict).unwrap();
+        let (arcs, remainder) = rdf_data
+            .outgoing_arcs_from_list(&OxNamedNode::new_unchecked("http://example.org/a").into(), &[])
+            .unwrap();
+        assert!(arcs.is_empty());
+        assert_eq!(remainder, [OxNamedNode::new_unchecked("http://example.org/p")]);
     }
 
     #[test]

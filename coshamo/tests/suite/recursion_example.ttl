@@ -1,0 +1,8 @@
+PREFIX ex: <http://schema.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:IssueShape a sh:NodeShape ;
+  sh:property [
+    sh:path ex:related ;
+    sh:node ex:IssueShape ;
+  ] .

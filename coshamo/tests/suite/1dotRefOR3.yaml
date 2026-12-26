@@ -1,0 +1,15 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { or: [{ shape: ex:S2 }, { shape: ex:S3 }, { shape: ex:S4 }] }
+  ex:S2:
+    properties:
+      ex:p2: {}
+  ex:S3:
+    properties:
+      ex:p3: {}
+  ex:S4:
+    properties:
+      ex:p4: {}

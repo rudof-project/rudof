@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/dctap.svg)](https://crates.io/crates/dctap)
 [![docs.rs](https://img.shields.io/docsrs/dctap)](https://docs.rs/dctap)
 
-A processor for [DCTAP](https://www.dublincore.org/specifications/dctap/) (Dublin Core Tabular Application Profiles). DCTAP describes a data model as a table of shapes and statements, in a CSV or spreadsheet file. This crate reads DCTAP files from CSV and Excel.
+A processor for [DCTAP](https://www.dublincore.org/specifications/dctap/) (Dublin Core Tabular Application Profiles). DCTAP describes a data model as a table of shapes and statements, in a CSV or spreadsheet file. This crate reads DCTAP files from CSV and Excel, and writes CSV.
 
 This crate is part of [rudof](https://github.com/rudof-project/rudof).
 
@@ -26,6 +26,8 @@ for shape in tap.shapes() {
     println!("{:?}", shape.shape_label());
 }
 ```
+
+`DCTap::write_csv` writes a profile as CSV, with the 12 columns of DCTAP.
 
 To read an Excel file, use `DCTap::from_excel(path, sheet_name, &config)`. `TapConfig` holds the reader configuration, for example the delimiter and the placeholder rules.
 

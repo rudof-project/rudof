@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:p1 a :Product ; :status :Active ; :size 1 ; :label "small"@en ; :since "2020-01-01T00:00:00Z"^^xsd:dateTime .
+:p2 a :Product ; :status :Active , :Discontinued ; :size "XL" ; :label "small"@en , "pequeño"@ES ; :code "a" .
+:other a :Product ; :status :Unknown ; :size 1 .
+:mixed a :Product ; :status :Active , :Unknown ; :size 1 .
+:lexical a :Product ; :status :Active ; :size 01 .
+:datatype a :Product ; :status :Active ; :size "1" .
+:decimal a :Product ; :status :Active ; :size 1.0 .
+:language a :Product ; :status :Active ; :size 1 ; :label "small" .
+:missing a :Product ; :size 1 .
+:wrongType a :Product , :Service ; :status :Active ; :size 1 .
+:since a :Product ; :status :Active ; :size 1 ; :since "2021-01-01T00:00:00Z"^^xsd:dateTime .
+:code a :Product ; :status :Active ; :size 1 ; :code "a"@en .

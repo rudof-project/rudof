@@ -1,0 +1,19 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# One date and at most one integer, and any other time
+:Event EXTRA :time {
+  :time xsd:date ;
+  :time xsd:integer ?
+}
+
+# A room of the building, and any other place
+:Meeting CLOSED EXTRA :place EXTRA a {
+  a [ :Meeting ] ;
+  ( :place [ :room1 :room2 ] | :online [ true ] ) ;
+  :chair @:Person {1,2} ;
+  :chair IRI *
+}
+
+# Each person has one main contact
+:Person EXTRA :contact { :contact { :main [ true ] } }

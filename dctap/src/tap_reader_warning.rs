@@ -8,4 +8,7 @@ pub enum TapReaderWarning {
 
     #[error("Extends label found: {label} without extends ID at line {line}")]
     ExtendsLabelWithoutExtendsId { label: String, line: u64 },
+
+    #[error("Unknown value constraint type {value} at line {line}. The value constraint is ignored")]
+    UnknownValueConstraintType { value: String, line: u64 },
 }

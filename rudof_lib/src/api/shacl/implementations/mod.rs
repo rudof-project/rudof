@@ -8,6 +8,8 @@ mod validate_shacl;
 
 pub use infer_shacl::{infer_shacl, serialize_shacl_inference};
 pub use load_shacl_schema::load_shacl_schema;
+#[cfg(feature = "comparison")]
+pub(crate) use load_shacl_schema::read_shacl_only;
 pub use reset_shacl_schema::reset_shacl_schema;
 pub use reset_shacl_validation::reset_shacl_validation;
 pub use serialize_shacl_schema::serialize_shacl_schema;

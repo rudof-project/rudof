@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:c1 :code "A.1" ; :label "Colour"@en , "Color"@en-US , "Color"@es ; :broader :top ; :note "x" , 3 , "n"@it .
+:c2 :code "A."@en ; :label "Red"@ES-mx ; :broader :c1 .
+:c3 :code "AB" ; :label "Red"@en .
+:c4 :code "A.0"@en ; :label "Red"@en .
+:c5 :code "A.1" ; :label "Colour"@en-GB .
+:c6 :code "A.1" ; :label "Red" .
+:c7 :code "A.1" ; :label "Red"@eng .
+:c8 :code "A.1" ; :label "Red"@en ; :broader :other .
+:c9 :code "A.1" ; :label "Red"@en ; :broader "http://example.org/c1" .
+:c10 :code "A.1" ; :label "Red"@en ; :note "x"@fr-BE .
+:c11 :code <A.1> ; :label "Red"@en .
+:c12 :label "Red"@en .

@@ -1,0 +1,11 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Product {
+  a [ :Product ] ;
+  :status [ :Active :Discontinued ] + ;
+  :size [ 1 "XL" 2.5 true "3"^^xsd:byte ] ;
+  :label [ "small"@en "pequeño"@es ] * ;
+  :since [ "2020-01-01T00:00:00Z"^^xsd:dateTime ] ? ;
+  :code [ "a"^^xsd:string ] ?
+}

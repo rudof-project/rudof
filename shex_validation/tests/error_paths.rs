@@ -19,6 +19,7 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 
 :Person { :name xsd:string ; :age xsd:integer }
 :Twice { :p xsd:integer ; :p xsd:string }
+:Optional { :p xsd:integer ? ; :p xsd:string ? }
 :Nested { :q { :s xsd:string } }
 :Closed CLOSED { :p . }
 :Either { :p xsd:string } OR { :q xsd:string }
@@ -30,6 +31,7 @@ prefix : <http://example.org/>
 :old :name "Ann" ; :age "old" .
 :noname :age 3 .
 :once :p 1 .
+:neithertype :p true .
 :nested :q :inner .
 :inner :s 3 .
 :closed :p 1 ; :z 2 .
@@ -205,6 +207,22 @@ mod tests {
         }
         assert!(!failure.reason.contains("No candidates"), "{}", failure.reason);
         assert_eq!(failure.paths(), ["@:Person", "@:Person~:name", "@:Person~:age"]);
+    }
+
+    #[test]
+    fn a_value_that_no_constraint_accepts() {
+        let failure = super::failure("neithertype", "Twice");
+        assert_eq!(
+            failure.paths(),
+            ["@:Twice", "@:Twice~:p/self::[0]", "@:Twice~:p/self::[1]"]
+        );
+
+        let failure = super::failure("neithertype", "Optional");
+        assert!(
+            failure.reason.contains("property :p: Datatype error"),
+            "{}",
+            failure.reason
+        );
     }
 
     #[test]

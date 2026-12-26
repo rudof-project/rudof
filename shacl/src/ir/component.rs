@@ -221,14 +221,16 @@ impl IRComponent {
                 register_literal(&ConcreteLiteral::str(p.pattern()), ShaclVocab::sh_pattern(), id, graph)
             },
             IRComponent::UniqueLang(ul) => register_boolean(ul.unique_lang(), ShaclVocab::sh_unique_lang(), id, graph),
-            IRComponent::LanguageIn(li) => li.langs().iter().try_for_each(|l| {
-                register_literal(
-                    &ConcreteLiteral::str(&l.to_string()),
-                    ShaclVocab::sh_language_in(),
-                    id,
-                    graph,
-                )
-            }),
+            IRComponent::LanguageIn(li) => {
+                let langs = li.langs().iter().map(|lang| {
+                    let lang: RDF::Literal = ConcreteLiteral::str(&lang.to_string()).into();
+                    lang.into()
+                });
+                let list = graph
+                    .add_rdf_list(langs.collect())
+                    .map_err(|e| IRError::from_rdf_err::<RDF>("add sh:languageIn list", e))?;
+                register_term(&list, ShaclVocab::sh_language_in(), id, graph)
+            },
             IRComponent::Equals(eq) => register_iri(eq.iri(), ShaclVocab::sh_equals(), id, graph),
             IRComponent::Disjoint(d) => register_iri(d.iri(), ShaclVocab::sh_disjoint(), id, graph),
             IRComponent::LessThan(lt) => register_iri(lt.iri(), ShaclVocab::sh_less_than(), id, graph),
@@ -241,20 +243,8 @@ impl IRComponent {
             IRComponent::LessThanOrEquals(lte) => {
                 register_iri(lte.iri(), ShaclVocab::sh_less_than_or_equals(), id, graph)
             },
-            IRComponent::Or(or) => {
-                or.shapes().iter().try_for_each(|idx| {
-                    // TODO - Throw error instead of unwrap
-                    let shape = shape_map.get(idx).unwrap();
-                    register_term(&shape.id().clone().into(), ShaclVocab::sh_or(), id, graph)
-                })
-            },
-            IRComponent::And(and) => {
-                and.shapes().iter().try_for_each(|idx| {
-                    // TODO - Throw error instead of unwrap
-                    let shape = shape_map.get(idx).unwrap();
-                    register_term(&shape.id().clone().into(), ShaclVocab::sh_and(), id, graph)
-                })
-            },
+            IRComponent::Or(or) => register_shape_list(or.shapes(), ShaclVocab::sh_or(), id, graph, shape_map),
+            IRComponent::And(and) => register_shape_list(and.shapes(), ShaclVocab::sh_and(), id, graph, shape_map),
             IRComponent::Not(not) => register_term(
                 // TODO - Throw error instead of unwrap
                 &shape_map.get(not.shape()).unwrap().id().clone().into(),
@@ -262,13 +252,7 @@ impl IRComponent {
                 id,
                 graph,
             ),
-            IRComponent::Xone(xone) => {
-                xone.shapes().iter().try_for_each(|idx| {
-                    // TODO - Throw error instead of unwrap
-                    let shape = shape_map.get(idx).unwrap();
-                    register_term(&shape.id().clone().into(), ShaclVocab::sh_xone(), id, graph)
-                })
-            },
+            IRComponent::Xone(xone) => register_shape_list(xone.shapes(), ShaclVocab::sh_xone(), id, graph, shape_map),
             IRComponent::Node(n) => register_term(
                 // TODO - Throw error instead of unwrap
                 &shape_map.get(n.shape()).unwrap().id().clone().into(),
@@ -282,12 +266,11 @@ impl IRComponent {
                 _ => unreachable!(),
             },
             IRComponent::In(i) => {
-                // TODO - Review this code
-                i.values().iter().try_for_each(|v| match v {
-                    Object::Iri(iri) => register_iri(iri, ShaclVocab::sh_in(), id, graph),
-                    Object::Literal(lit) => register_literal(lit, ShaclVocab::sh_in(), id, graph),
-                    _ => unreachable!(),
-                })
+                let values = i.values().iter().map(RDF::object_as_term).collect();
+                let list = graph
+                    .add_rdf_list(values)
+                    .map_err(|e| IRError::from_rdf_err::<RDF>("add sh:in list", e))?;
+                register_term(&list, ShaclVocab::sh_in(), id, graph)
             },
             IRComponent::QualifiedValueShape(qvs) => {
                 if let Some(value) = qvs.qualified_min_count() {
@@ -315,10 +298,15 @@ impl IRComponent {
             IRComponent::Closed(closed) => {
                 register_boolean(closed.is_closed(), ShaclVocab::sh_closed(), id, graph)?;
 
-                closed
-                    .ignored_properties()
-                    .iter()
-                    .try_for_each(|iri| register_iri(iri, ShaclVocab::sh_ignored_properties(), id, graph))
+                if closed.ignored_properties().is_empty() {
+                    return Ok(());
+                }
+                // The parser reads them as a set, so sort them for a stable output
+                let properties = closed.ignored_properties().iter().sorted();
+                let list = graph
+                    .add_rdf_list(properties.map(|iri| Object::iri(iri.clone()).into()).collect())
+                    .map_err(|e| IRError::from_rdf_err::<RDF>("add sh:ignoredProperties list", e))?;
+                register_term(&list, ShaclVocab::sh_ignored_properties(), id, graph)
             },
             IRComponent::Deactivated(deactivated) => {
                 let value = deactivated.is_deactivated().register(graph, shape_map)?;
@@ -510,12 +498,29 @@ fn register_literal<RDF: BuildRDF>(
     node: &Object,
     graph: &mut RDF,
 ) -> Result<(), IRError> {
-    let literal: RDF::Literal = value.lexical_form().into();
+    let literal: RDF::Literal = value.clone().into();
     register_term(&literal.into(), predicate, node, graph)
 }
 
 fn register_iri<RDF: BuildRDF>(value: &IriS, predicate: IriS, node: &Object, graph: &mut RDF) -> Result<(), IRError> {
     register_term(&value.clone().into(), predicate, node, graph)
+}
+
+fn register_shape_list<RDF: BuildRDF>(
+    shapes: &[ShapeLabelIdx],
+    predicate: IriS,
+    node: &Object,
+    graph: &mut RDF,
+    shape_map: &HashMap<ShapeLabelIdx, IRShape>,
+) -> Result<(), IRError> {
+    let ids = shapes.iter().map(|idx| {
+        let shape = shape_map.get(idx).ok_or(IRError::ShapeNotFound(*idx))?;
+        Ok(shape.id().clone().into())
+    });
+    let list = graph
+        .add_rdf_list(ids.collect::<Result<Vec<RDF::Term>, IRError>>()?)
+        .map_err(|e| IRError::from_rdf_err::<RDF>("add a list of shapes", e))?;
+    register_term(&list, predicate, node, graph)
 }
 
 fn register_term<RDF: BuildRDF>(

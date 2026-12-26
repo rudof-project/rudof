@@ -10,6 +10,8 @@ pub enum ValueConstraint {
     Datatype(Name),
     Ref(Name),
     ValueSet(Vec<Value>),
+    /// Any other constraint, in a syntax similar to ShEx.
+    Text(String),
     None,
 }
 

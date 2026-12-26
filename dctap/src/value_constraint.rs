@@ -2,13 +2,15 @@ use itertools::Itertools;
 use rudof_iri::IriS;
 use serde::{Deserialize, Serialize};
 use std::fmt::{Debug, Display};
+use std::str::FromStr;
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub enum ValueConstraint {
     PickList(Vec<Value>),
     Pattern(String),
-    IRIStem(IriS),
-    LanguageTag(String),
+    /// The start of the IRIs. It can have a prefix.
+    IRIStem(Vec<String>),
+    LanguageTag(Vec<String>),
     MinLength(usize),
     MaxLength(usize),
     MinExclusive(Number),
@@ -34,8 +36,8 @@ impl Display for ValueConstraint {
                 write!(f, "[{}]", vs.iter().format(" | "))?;
             },
             ValueConstraint::Pattern(s) => write!(f, "Pattern({s})")?,
-            ValueConstraint::IRIStem(s) => write!(f, "IRIStem({s})")?,
-            ValueConstraint::LanguageTag(s) => write!(f, "LanguageTag({s})")?,
+            ValueConstraint::IRIStem(s) => write!(f, "IRIStem({})", s.join(" | "))?,
+            ValueConstraint::LanguageTag(s) => write!(f, "LanguageTag({})", s.join(" | "))?,
             ValueConstraint::MinLength(n) => write!(f, "MinLength({n})")?,
             ValueConstraint::MaxLength(n) => write!(f, "MaxLength({n})")?,
             ValueConstraint::MinInclusive(n) => write!(f, "MinInclusive({n})")?,
@@ -94,6 +96,16 @@ pub enum ValueConstraintType {
 pub enum Number {
     Int(i64),
     Double(f64),
+}
+
+impl FromStr for Number {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let double = || s.parse().ok().filter(|n: &f64| n.is_finite()).map(Number::Double);
+        let number = s.parse().ok().map(Number::Int).or_else(double);
+        number.ok_or_else(|| format!("{s} is not a number"))
+    }
 }
 
 impl Display for Number {

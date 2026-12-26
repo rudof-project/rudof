@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+:Person {
+  :name xsd:string // rdfs:label "Name" ;
+  a [ :Human ] +
+}
+:Employee EXTENDS @:Person {
+  :salary xsd:integer MININCLUSIVE 1 ;
+  :boss @:Person ?
+} // rdfs:label "Employee"
+:Manager EXTENDS @:Employee {
+  :manages @:Employee +
+}

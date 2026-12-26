@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:full a :Contact ; :fullName "Ann Lee" ; :email <mailto:ann@example.org> .
+:parts a :Contact ; :firstName "Bob" ; :lastName "Ray" ; :email "bob@example.org" .
+:friend a :Contact ; :fullName "Cat Fox" ; :address [ :street "Main St" ; :city :city ] ; :knows :full , :org .
+:org a :Organization ; :label "Org" .
+:both a :Contact ; :fullName "Dan Poe" ; :firstName "Dan" ; :lastName "Poe" .
+:none a :Contact ; :firstName "Eve" .
+:badEmail a :Contact ; :fullName "Fay Orr" ; :email 23 .
+:blocked a :Contact ; :fullName "Gus Hay" ; :blocked true .
+:badFriend a :Contact ; :fullName "Hal Kim" ; :knows :city .
+:badAddress a :Contact ; :fullName "Jan Hill" ; :address [ :street "Main St" ] .
+:two a :Contact ; :fullName "Ian Low" , "I. Low" .
+:city a :City .

@@ -1,3 +1,4 @@
+use super::in_constraint::is_lang_string_in;
 use crate::error::ValidationError;
 use crate::ir::components::HasValue;
 use crate::ir::{IRComponent, IRSchema, IRShape};
@@ -28,7 +29,10 @@ impl<S: NeighsRDF + Debug> Validator<S> for HasValue {
             FocusNodeIteration,
             |t| {
                 let value_term = &S::object_as_term(self.value());
-                !t.iter().any(|v| v == value_term)
+                let is_value = |v: &S::Term| {
+                    v == value_term || is_lang_string_in(S::term_as_object(v).ok(), std::slice::from_ref(self.value()))
+                };
+                !t.iter().any(is_value)
             },
             // sh:value is empty, as no value node is at fault, so the message lists them
             |values| {

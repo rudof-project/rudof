@@ -1,11 +1,12 @@
 use crate::{
     Result, Rudof,
+    api::shacl::implementations::read_shacl_only,
     errors::{ComparisonError, IriError, ShExError},
     formats::{ComparisonFormat, ComparisonMode, DataReaderMode, InputSpec, ResultComparisonFormat, ShExFormat},
     utils::get_base_iri,
 };
 use rudof_iri::{IriS, MimeType};
-use shapes_comparator::{CoShaMo, CoShaMoConverter};
+use shapes_comparator::{CoShaMoConverter, ShaCo, Shape};
 use shex_ast::{Schema, ShExParser};
 #[cfg(not(target_family = "wasm"))]
 use std::env;
@@ -38,7 +39,7 @@ pub fn show_schema_comparison<W: io::Write>(
         .map_err(|error| ComparisonError::DataSourceSpec {
             message: format!("Failed to open schema source '{}': {error}", schema1.source_name()),
         })?;
-    let coshamo1 = get_coshamo(
+    let shape_a = get_shape(
         rudof,
         schema1_reader,
         mode1,
@@ -54,7 +55,7 @@ pub fn show_schema_comparison<W: io::Write>(
         .map_err(|error| ComparisonError::DataSourceSpec {
             message: format!("Failed to open schema source '{}': {error}", schema2.source_name()),
         })?;
-    let coshamo2 = get_coshamo(
+    let shape_b = get_shape(
         rudof,
         schema2_reader,
         mode2,
@@ -65,7 +66,7 @@ pub fn show_schema_comparison<W: io::Write>(
         &schema2.source_name(),
     )?;
 
-    let shaco = coshamo1.compare(&coshamo2);
+    let shaco = ShaCo::compare(&shape_a, &shape_b);
 
     match result_format {
         ResultComparisonFormat::Internal => {
@@ -115,29 +116,38 @@ fn init_defaults(
     ))
 }
 
-fn get_coshamo<R: io::Read>(
+fn get_shape<R: io::Read>(
     rudof: &Rudof,
     reader: R,
     mode: &ComparisonMode,
     format: &ComparisonFormat,
     base: IriS,
-    _reader_mode: &DataReaderMode,
+    reader_mode: &DataReaderMode,
     label: Option<&str>,
     source_name: &str,
-) -> Result<CoShaMo> {
+) -> Result<Shape> {
     match mode {
-        ComparisonMode::Shacl => todo!("Not yet implemented comparison between SHACL files"),
+        ComparisonMode::Shacl => {
+            let schema = read_shacl_only(rudof, reader, source_name, (*format).try_into()?, &base, *reader_mode)?;
+            let shape = CoShaMoConverter::new(rudof.config.comparator())
+                .populate_from_shacl(&schema, label)
+                .map_err(|e| ComparisonError::CoShaMoFromShaclError {
+                    source_name: source_name.to_owned(),
+                    error: e.to_string(),
+                })?;
+            Ok(shape)
+        },
         ComparisonMode::ShEx => {
             let shex = read_shex_only(reader, &(*format).into(), base, source_name)?;
-            let mut converter = CoShaMoConverter::new(rudof.config.comparator());
-            let coshamo =
+            let converter = CoShaMoConverter::new(rudof.config.comparator());
+            let shape =
                 converter
                     .populate_from_shex(&shex, label)
                     .map_err(|e| ComparisonError::CoShaMoFromShExError {
                         source_name: source_name.to_owned(),
                         error: e.to_string(),
                     })?;
-            Ok(coshamo)
+            Ok(shape)
         },
         ComparisonMode::Service => todo!("Not yet implemented comparison between SPARQL endpoints"),
         ComparisonMode::Dctap => todo!("Not yet implemented comparison between DCTAP files"),

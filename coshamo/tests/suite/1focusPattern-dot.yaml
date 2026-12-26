@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    pattern: '^http://a.example/s1$'
+    properties:
+      ex:p1: {}

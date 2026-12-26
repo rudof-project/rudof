@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice" ; :manages :carol , :erin , :dave .
+:bob a :Person ; :name 1 ; :manages :carol , :dave .
+:frank a :Person .
+:erin :badge 1 .

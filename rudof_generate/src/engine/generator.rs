@@ -288,7 +288,10 @@ impl ParallelGenerator {
             UnifiedConstraint::Language { tags, .. } if !tags.is_empty() => Some(tags),
             _ => None,
         })?;
-        let tag = &tags[n % tags.len()];
+        let tag = match tags[n % tags.len()].as_str() {
+            "*" => "en",
+            tag => tag,
+        };
         Some(Term::Literal(Literal::new_language_tagged_literal_unchecked(
             format!("text {n}"),
             tag.to_ascii_lowercase(),

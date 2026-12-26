@@ -9,6 +9,10 @@ pyenum! {
         ShEx  => ShEx,
         /// DCTAP profile.
         Dctap => Dctap,
+        /// CoShaMo model, the common model of the other languages.
+        CoShaMo => CoShaMo,
+        /// rdf-config model.
+        RdfConfig => RdfConfig,
     }
 }
 
@@ -25,6 +29,14 @@ pyenum! {
         Html   => Html,
         /// SHACL shapes graph.
         Shacl  => Shacl,
+        /// ShEx shape map, from the targets of a SHACL shapes graph.
+        ShapeMap => ShapeMap,
+        /// CoShaMo model, the common model of the other languages.
+        CoShaMo => CoShaMo,
+        /// DCTAP profile.
+        Dctap => Dctap,
+        /// rdf-config model.
+        RdfConfig => RdfConfig,
     }
 }
 
@@ -41,6 +53,8 @@ pyenum! {
         Turtle => Turtle,
         /// Excel workbook (`.xlsx`).
         Xlsx   => Xlsx,
+        /// YAML - syntax of CoShaMo and rdf-config models.
+        Yaml   => Yaml,
     }
 }
 
@@ -68,5 +82,9 @@ pyenum! {
         Svg      => Svg,
         /// PNG - Portable Network Graphics image.
         Png      => Png,
+        /// YAML - syntax of CoShaMo and rdf-config models.
+        Yaml     => Yaml,
+        /// CSV - comma-separated values, for DCTAP profiles.
+        Csv      => Csv,
     }
 }

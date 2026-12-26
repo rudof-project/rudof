@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://a.example/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { or: [{ values: [1, 2] }, { values: [2, 3] }], card: 2 }
+    expressions:
+      - { eachOf: [{ ex:p1: { values: [1, 2], card: 1..* } }, { ex:p1: { card: 0..* } }] }
+      - { eachOf: [{ ex:p1: { values: [2, 3], card: 1..* } }, { ex:p1: { card: 0..* } }] }

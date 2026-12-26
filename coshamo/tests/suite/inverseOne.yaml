@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    expressions:
+      - { oneOf: [{ ^ex:p1: {} }, { ex:p2: {} }] }

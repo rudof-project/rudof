@@ -1,0 +1,4 @@
+PREFIX : <http://example.org/>
+
+# :note has no constraint, so EXTRA has no effect on it
+:Task CLOSED EXTRA :tag EXTRA :note { :state [ :Open :Done ] ; :tag [ :Urgent ] }

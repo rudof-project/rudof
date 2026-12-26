@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { datatype: rdf:langString, not: { or: [{ languageStem: fr-BE }, { languageStem: fr-CD }, { languageStem: fr-CH }] } }

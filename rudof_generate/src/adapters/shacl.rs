@@ -301,7 +301,12 @@ impl ShaclToUnified {
             },
             ASTComponent::LanguageIn(langs) => {
                 constraints.push(UnifiedConstraint::Language {
-                    tags: langs.iter().map(|l| l.as_str().to_owned()).collect(),
+                    // The other strings match no language
+                    tags: langs
+                        .iter()
+                        .filter(|range| range.is_any() || range.as_lang().is_some())
+                        .map(|range| range.as_str().to_owned())
+                        .collect(),
                     ranges: true,
                 });
                 true

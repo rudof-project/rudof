@@ -1,0 +1,34 @@
+PREFIX : <http://example.org/>
+
+:red :name "Red" .
+:ann :memberOf :red , "Club" ; :leads :red .
+:bob :memberOf :red .
+
+:blue a :Unknown .
+:cat :memberOf :blue ; :leads :blue , :gray .
+:org :hasTeam :blue , :gray , :pink .
+
+:gray :name "Gray" .
+:dan :memberOf :gray .
+
+:pink :size 3 .
+:eve :memberOf :pink ; :leads :pink .
+
+:gold :name "Gold" .
+:fay :memberOf :gold , :red2 .
+:gus :leads :gold .
+
+:lime :name "Lime" .
+
+:teal :name "Teal" .
+:hal :memberOf :teal ; :leads :teal .
+:ivy :memberOf :teal .
+:jon :memberOf :teal .
+
+:dome :hasTeam :navy .
+:kim :memberOf :navy ; :leads :navy .
+
+:b1 :floors 3 ; :hasRoom :r1 , :r2 , :r3 .
+:b2 :floors 2 ; :hasRoom :r3 .
+:tent :hasRoom :r4 .
+[] :hasRoom :r2 , :r5 .

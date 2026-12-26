@@ -1,13 +1,13 @@
-//! ShEx to HTML
+//! CoShaMo to HTML
 //!
 //!
 mod cardinality;
+pub mod coshamo2html;
 mod entry;
 mod html_schema;
 mod html_shape;
 mod name;
 mod node_id;
-pub mod shex2html;
 pub mod shex2html_config;
 pub mod shex2html_error;
 pub mod value;

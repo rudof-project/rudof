@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+shapes:
+  ex:S1:
+    closed: true
+    properties:
+      ex:p1: { shape: ex:List0PlusDot }
+  ex:List0PlusDot:
+    or: [{ values: [rdf:nil] }, { shape: { closed: true, properties: { rdf:first: {}, rdf:rest: { shape: ex:List0PlusDot } } } }]

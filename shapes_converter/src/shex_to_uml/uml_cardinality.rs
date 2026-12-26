@@ -8,8 +8,9 @@ pub enum UmlCardinality {
     Star,
     Plus,
     Optional,
-    Range(i32, i32),
-    Fixed(i32),
+    Range(u32, u32),
+    AtLeast(u32),
+    Fixed(u32),
 }
 
 impl Display for UmlCardinality {
@@ -20,7 +21,22 @@ impl Display for UmlCardinality {
             UmlCardinality::Plus => write!(f, "1..*"),
             UmlCardinality::Optional => write!(f, "0..1"),
             UmlCardinality::Range(min, max) => write!(f, "{min}..{max}"),
+            UmlCardinality::AtLeast(min) => write!(f, "{min}..*"),
             UmlCardinality::Fixed(n) => write!(f, "{n}"),
+        }
+    }
+}
+
+impl From<coshamo::Cardinality> for UmlCardinality {
+    fn from(cardinality: coshamo::Cardinality) -> Self {
+        match (cardinality.min(), cardinality.max()) {
+            (1, Some(1)) => UmlCardinality::OneOne,
+            (0, None) => UmlCardinality::Star,
+            (1, None) => UmlCardinality::Plus,
+            (min, None) => UmlCardinality::AtLeast(min),
+            (0, Some(1)) => UmlCardinality::Optional,
+            (min, Some(max)) if min == max => UmlCardinality::Fixed(max),
+            (min, Some(max)) => UmlCardinality::Range(min, max),
         }
     }
 }

@@ -1,4 +1,4 @@
-use super::Name;
+use super::{Name, UmlEntry};
 
 #[derive(Debug, PartialEq, Clone, Default)]
 pub enum ValueConstraint {
@@ -9,6 +9,10 @@ pub enum ValueConstraint {
     Facet(Vec<Name>),
     Ref(Name),
     Kind(Name),
+    /// An instance of a class.
+    Class(Name),
+    /// A shape inside another constraint.
+    Shape(Vec<UmlEntry>),
     None,
     And {
         values: Vec<ValueConstraint>,

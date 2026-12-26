@@ -358,6 +358,14 @@ impl ConcreteLiteral {
         }
     }
 
+    /// The value of an `xsd:boolean`, where `"1"` is `true` and `"0"` is `false`.
+    pub fn as_bool(&self) -> Option<bool> {
+        match self.clone().into_checked_literal() {
+            Ok(Self::BooleanLiteral(b)) => Some(b),
+            _ => None,
+        }
+    }
+
     /// Compares this literal with another for equality.
     ///
     /// This method performs type-aware comparison, ensuring that literals of
@@ -999,7 +1007,8 @@ impl Default for ConcreteLiteral {
 ///
 /// Comparison rules:
 /// - String literals are compared lexicographically by their lexical form.
-/// - Datatype literals are comparable **only if** they share the same datatype,
+/// - Datatype literals are compared by value if they are valid numbers, booleans or
+///   date-times. Otherwise they are comparable **only if** they share the same datatype,
 ///   and are then compared by lexical form.
 /// - Numeric literals are compared by numeric value.
 /// - Boolean literals follow `true > false`.
@@ -1018,8 +1027,8 @@ impl PartialOrd for ConcreteLiteral {
             (Self::StringLiteral { lexical_form: lf1, .. }, Self::StringLiteral { lexical_form: lf2, .. }) => {
                 Some(lf1.cmp(lf2))
             },
-            // Datatype literals: try numeric comparison for numeric types (cross-type allowed),
-            // fall back to lexical for same-datatype non-numeric, incomparable otherwise
+            // Datatype literals: try the comparison by value (cross-type allowed for numbers),
+            // fall back to lexical for the same datatype, incomparable otherwise
             (
                 Self::DatatypeLiteral {
                     lexical_form: lf1,
@@ -1030,9 +1039,17 @@ impl PartialOrd for ConcreteLiteral {
                     datatype: dt2,
                 },
             ) => match (check_literal_datatype(lf1, dt1), check_literal_datatype(lf2, dt2)) {
-                (Ok(Self::NumericLiteral(n1)), Ok(Self::NumericLiteral(n2))) => n1.partial_cmp(&n2),
+                (Ok(v1), Ok(v2)) if v1.has_value() && v2.has_value() => v1.partial_cmp(&v2),
                 _ if dt1 == dt2 => Some(lf1.cmp(lf2)),
                 _ => None,
+            },
+            // A literal with its lexical form and a value
+            (Self::DatatypeLiteral { lexical_form, datatype }, value) if value.has_value() => {
+                let checked = check_literal_datatype(lexical_form, datatype).ok()?;
+                checked.has_value().then(|| checked.partial_cmp(value)).flatten()
+            },
+            (value, Self::DatatypeLiteral { .. }) if value.has_value() => {
+                other.partial_cmp(self).map(std::cmp::Ordering::reverse)
             },
             // Numeric comparison (may return None for NaN)
             (Self::NumericLiteral(n1), Self::NumericLiteral(n2)) => n1.partial_cmp(n2),
@@ -1042,6 +1059,16 @@ impl PartialOrd for ConcreteLiteral {
             // combinations of differing variants, are considered incomparable
             _ => None,
         }
+    }
+}
+
+impl ConcreteLiteral {
+    /// Whether it is stored as a value, and not as a lexical form.
+    fn has_value(&self) -> bool {
+        matches!(
+            self,
+            Self::NumericLiteral(_) | Self::BooleanLiteral(_) | Self::DatetimeLiteral(_)
+        )
     }
 }
 
@@ -1145,11 +1172,14 @@ impl TryFrom<oxrdf::Literal> for ConcreteLiteral {
 
             (s, Some(dtype), None, None) => {
                 let datatype = IriRef::iri(IriS::new_unchecked(dtype.as_str()));
-                // Valid numbers keep their lexical form, as ShEx and SHACL compare
+                // Valid literals keep their lexical form, as ShEx and SHACL compare
                 // literals as RDF terms ("01"^^xsd:long is not "1"^^xsd:long).
                 // Invalid lexical forms still produce WrongDatatypeLiteral.
                 match check_literal_datatype(&s, &datatype)? {
-                    ConcreteLiteral::NumericLiteral(_) => Ok(ConcreteLiteral::DatatypeLiteral {
+                    ConcreteLiteral::BooleanLiteral(b) if s == b.to_string() => Ok(ConcreteLiteral::BooleanLiteral(b)),
+                    ConcreteLiteral::NumericLiteral(_)
+                    | ConcreteLiteral::BooleanLiteral(_)
+                    | ConcreteLiteral::DatetimeLiteral(_) => Ok(ConcreteLiteral::DatatypeLiteral {
                         lexical_form: s,
                         datatype,
                     }),

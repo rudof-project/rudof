@@ -1,0 +1,4 @@
+PREFIX : <http://example.org/>
+
+# A tag is only used by other nodes
+:Tag CLOSED { ^:tag IRI + }

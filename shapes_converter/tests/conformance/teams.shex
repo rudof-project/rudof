@@ -1,0 +1,18 @@
+PREFIX : <http://example.org/>
+
+# One or two people are members, and one person leads it. A team has a name or a parent
+:Team CLOSED {
+  ^:memberOf @:Person {1,2} ;
+  ^:leads @:Person ;
+  ( :name LITERAL | ^:hasTeam IRI )
+}
+
+:Person EXTRA :memberOf { :memberOf IRI }
+
+# Each room belongs to one building and to at most one other thing
+:Room {
+  ^:hasRoom @:Building ;
+  ^:hasRoom BNODE ?
+}
+
+:Building { :floors LITERAL }

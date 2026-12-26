@@ -27,6 +27,7 @@ jobs:
     env:
       INTERNAL_CRATES: |
         bench-shex
+        coshamo
         dctap
         emacs-rudof
         mie
