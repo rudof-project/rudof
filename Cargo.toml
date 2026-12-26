@@ -285,7 +285,7 @@ colored = "3"
 const_format = "0.2"
 csv = "1.3.1"
 ctrlc = "3.4"
-coshamo = { version = "0.3.50", path = "./coshamo" }
+coshamo = { version = "0.3.50", path = "./coshamo", default-features = false }
 dashmap = "6"
 dctap = { version = "0.3.50", path = "./dctap" }
 dirs = "6"

@@ -198,6 +198,58 @@ Refer to the [Configuration files](#configuration-files) section.
 rudof convert -s book.csv -m dctap -x shex -f csv -c config.toml -r shexc
 ```
 
+rudof converts all the columns of DCTAP:
+
+| DCTAP | ShEx |
+| --- | --- |
+| `shapeID`, `propertyID` | A shape and a triple constraint |
+| `shapeLabel`, `propertyLabel`, `note` | The annotations `rdfs:label` and `rdfs:comment` |
+| `mandatory`, `repeatable` | A cardinality |
+| `valueNodeType`, `valueDataType` | A node constraint |
+| `valueShape` | A reference to a shape |
+| `picklist`, or a `valueConstraint` without a type | A value set |
+| `IRIstem`, `languageTag` | A value set with stems, such as `[ @en~ @es~ ]` |
+| `pattern` | A pattern |
+| `minLength`, `maxLength`, `minInclusive`, `minExclusive`, `maxInclusive`, `maxExclusive` | `MINLENGTH`, `MAXLENGTH` and the other facets |
+
+The column `extendsID` is an extension of rudof. It has the shapes that a shape extends.
+
+A cell can have several datatypes or shapes with spaces between them. The values of a picklist are IRIs if `valueNodeType` is `IRI`, and literals if it is `literal`. In other cases, `ex:a` is an IRI and `red` is a string.
+
+A name such as `<http://example.org/a>` is a full IRI. For example, this is `library.csv`:
+
+```csv
+shapeID,propertyID,mandatory,repeatable,valueNodeType,valueDataType,valueConstraint,valueConstraintType,valueShape,note
+ex:Book,dct:title,TRUE,TRUE,literal,,en|es,languageTag,,One for each language
+ex:Book,dct:creator,TRUE,TRUE,IRI bnode,,,,ex:Author,
+ex:Book,dct:subject,FALSE,TRUE,IRI,,http://id.loc.gov/,IRIstem,,
+ex:Book,ex:state,TRUE,FALSE,literal,,new|used,picklist,,
+ex:Book,ex:pages,FALSE,FALSE,,xsd:integer,1,minInclusive,,
+ex:Book,sdo:isbn,FALSE,FALSE,,xsd:string,^[0-9]{13}$,pattern,,
+ex:Author,foaf:name,TRUE,FALSE,,xsd:string,,,,
+```
+
+```sh
+$ rudof convert -m dctap -s library.csv -f csv -x shex -r shexc -c config.toml
+prefix dct: <http://purl.org/dc/terms/>
+prefix ex: <http://example.org/>
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix sdo: <https://schema.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:Book {
+    dct:title  [
+        @en~ @es~
+    ] + // <http://www.w3.org/2000/01/rdf-schema#comment> "One for each language";
+    dct:creator NONLITERAL AND @ex:Author +;
+    dct:subject  [ <http://id.loc.gov/>~ ] *;
+    ex:state  [ "new" "used" ];
+    ex:pages xsd:integer MININCLUSIVE 1 ?;
+    sdo:isbn xsd:string /^[0-9]{13}$/ ?
+}
+ex:Author { foaf:name xsd:string }
+```
+
 ### From DCTAP to UML
 
 Conversion for DCTap (CSV) to UML-like visualizations is possible.

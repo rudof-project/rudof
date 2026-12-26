@@ -14,7 +14,7 @@ workspace = true
 
 [dependencies]
 chrono = "0.4.42"
-coshamo.workspace = true
+coshamo = { workspace = true, features = ["dctap"] }
 dctap.workspace = true
 either.workspace = true
 rudof_config.workspace = true

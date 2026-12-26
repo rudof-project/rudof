@@ -2,6 +2,8 @@
 
 mod annotations;
 mod counting;
+#[cfg(feature = "dctap")]
+mod dctap;
 mod error;
 mod facet;
 mod model;
@@ -15,7 +17,9 @@ mod value;
 mod yaml;
 
 pub use annotations::Annotations;
-pub use error::{CoShaMoError, ShaclObstacle};
+#[cfg(feature = "dctap")]
+pub use dctap::{Dctap2CoShaMo, coshamo2dctap};
+pub use error::{CoShaMoError, Obstacle};
 pub use facet::{Bound, Facet, Pattern};
 pub use model::{Cardinality, CoShaMo, NodeKind, Property, Shape, ShapeLabel, ValueConstraint};
 pub use options::ConversionOptions;

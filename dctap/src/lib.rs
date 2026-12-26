@@ -5,6 +5,7 @@
 //!
 //! DCTAP (Dublin Core Tabular Application Profiles) is a simple model that can be used to specify data models
 //!
+mod csv_writer;
 pub mod datatype_id;
 pub mod dctap;
 pub mod dctap_format;

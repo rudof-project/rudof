@@ -4,13 +4,17 @@ use thiserror::Error;
 
 #[derive(Clone, Debug, Error)]
 pub enum CoShaMoError {
-    /// A feature of ShEx or SHACL that the model, or the target language, cannot represent yet.
+    /// A feature of ShEx, SHACL or DCTAP that the model, or the target language, cannot represent yet.
     #[error("Not implemented feature: {feature}")]
     NotImplemented { feature: String },
 
     /// The result of [`CoShaMo::shacl_obstacles`](crate::CoShaMo::shacl_obstacles), if there is any.
     #[error("The model has no conversion to SHACL: {}", show(.obstacles))]
-    NotInShacl { obstacles: Vec<ShaclObstacle> },
+    NotInShacl { obstacles: Vec<Obstacle> },
+
+    /// The result of `CoShaMo::dctap_obstacles`, if there is any.
+    #[error("The model has no conversion to DCTAP: {}", show(.obstacles))]
+    NotInDctap { obstacles: Vec<Obstacle> },
 
     #[error("Cannot resolve {name}: {error}")]
     UnresolvedName { name: String, error: String },
@@ -31,22 +35,22 @@ pub enum CoShaMoError {
     ShaclError { error: String },
 }
 
-/// A part of a model that has no conversion to SHACL.
+/// A part of a model that has no conversion to SHACL or to DCTAP.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ShaclObstacle {
+pub struct Obstacle {
     /// The shape that has it.
     pub shape: ShapeLabel,
     /// What it is, and why it has no conversion.
     pub reason: String,
 }
 
-impl Display for ShaclObstacle {
+impl Display for Obstacle {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} has {}", self.shape, self.reason)
     }
 }
 
-fn show(obstacles: &[ShaclObstacle]) -> String {
+fn show(obstacles: &[Obstacle]) -> String {
     let obstacles: Vec<_> = obstacles.iter().map(ToString::to_string).collect();
     obstacles.join("; ")
 }

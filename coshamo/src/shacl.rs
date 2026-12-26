@@ -2,8 +2,8 @@
 
 use crate::counting::{Count, are_repeated_properties, translate};
 use crate::{
-    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Path, Pattern,
-    Property, ShaclObstacle, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
+    Path, Pattern, Property, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -664,19 +664,19 @@ pub fn coshamo2shacl(coshamo: &CoShaMo) -> Result<IRSchema> {
 impl CoShaMo {
     /// The parts of the model that SHACL cannot represent, or that this crate cannot translate. If
     /// the result is empty, [`coshamo2shacl`] can convert the model.
-    pub fn shacl_obstacles(&self) -> Vec<ShaclObstacle> {
+    pub fn shacl_obstacles(&self) -> Vec<Obstacle> {
         let mut obstacles = Vec::new();
         let mut references: BTreeMap<&ShapeLabel, Vec<(ShapeLabel, bool)>> = BTreeMap::new();
         for (label, shape) in self.shapes() {
             let mut check = ShaclCheck::default();
             check.visit(&shape.clone().into(), false);
             let reasons = check.reasons.into_iter();
-            obstacles.extend(reasons.map(|reason| ShaclObstacle {
+            obstacles.extend(reasons.map(|reason| Obstacle {
                 shape: label.clone(),
                 reason,
             }));
             references.insert(label, check.references);
-            obstacles.extend(self.extends_obstacles(shape).map(|reason| ShaclObstacle {
+            obstacles.extend(self.extends_obstacles(shape).map(|reason| Obstacle {
                 shape: label.clone(),
                 reason,
             }));
@@ -692,7 +692,7 @@ impl CoShaMo {
                 *negated && visited.contains(label)
             });
             if let Some((target, _)) = recursive {
-                obstacles.push(ShaclObstacle {
+                obstacles.push(Obstacle {
                     shape: (*label).clone(),
                     reason: format!(
                         "a recursive reference to {target} in a negation or in a sh:qualifiedValueShape with a maximum"

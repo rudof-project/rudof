@@ -16,6 +16,9 @@ pub enum TapError {
     #[error("Unexpected value constraint type: {value}. Line: {}, Record: {}", pos.line(), pos.record())]
     UnexpectedValueConstraintType { value: String, pos: Position },
 
+    #[error("Invalid value constraint: {error}. Line: {}, Record: {}", pos.line(), pos.record())]
+    InvalidValueConstraint { error: String, pos: Position },
+
     #[error("CSV Error: {err}")]
     CSVError {
         #[from]

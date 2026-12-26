@@ -47,6 +47,30 @@ mod run {
         }
     }
 
+    /// Every model that DCTAP can represent is the same after a conversion to CSV and back.
+    #[cfg(feature = "dctap")]
+    fn check_dctap(coshamo: &CoShaMo) -> Result<(), Failed> {
+        if !coshamo.dctap_obstacles().is_empty() {
+            return Ok(());
+        }
+        let config = dctap::TapConfig::default();
+        let mut csv = Vec::new();
+        coshamo::coshamo2dctap(coshamo)?.write_csv(&mut csv, &config)?;
+        let tap = dctap::DCTap::from_reader(&csv[..], &config)?;
+        let converter = coshamo::Dctap2CoShaMo::default().with_prefixmap(coshamo.prefixmap().clone());
+        let mut expected = CoShaMo::new();
+        for (label, shape) in coshamo.shapes() {
+            // A profile has no targets
+            expected.add_shape(label.clone(), shape.clone().with_target_classes([]))?;
+        }
+        check("DCTAP round trip", &converter.convert(&tap)?, &expected)
+    }
+
+    #[cfg(not(feature = "dctap"))]
+    fn check_dctap(_: &CoShaMo) -> Result<(), Failed> {
+        Ok(())
+    }
+
     fn run_entry(entry: &Entry) -> Result<(), Failed> {
         let expected = CoShaMo::from_yaml(&read_file(&entry.coshamo))?;
         check("YAML round trip", &CoShaMo::from_yaml(&expected.to_yaml())?, &expected)?;
@@ -60,6 +84,8 @@ mod run {
         let shexc = ShExFormatter::default().without_colors().format_schema(&shex);
         let shex = ShExParser::parse(&shexc, None, &source).map_err(|e| format!("{e}\n{shexc}"))?;
         check("CoShaMo to ShExC", &ShEx2CoShaMo::default().convert(&shex)?, &expected)?;
+
+        check_dctap(&expected)?;
 
         let obstacles = expected.shacl_obstacles();
         let Some(shacl) = &entry.shacl else {

@@ -2,7 +2,7 @@
 name = "coshamo"
 version.workspace = true
 authors.workspace = true
-description = "Common Shapes Model: a data model that represents ShEx schemas and SHACL shapes graphs"
+description = "Common Shapes Model: a data model that represents ShEx schemas, SHACL shapes graphs and DCTAP profiles"
 documentation = "https://docs.rs/coshamo"
 edition.workspace = true
 license.workspace = true
@@ -12,7 +12,13 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["dctap"]
+# The conversions between CoShaMo and DCTAP.
+dctap = ["dep:dctap"]
+
 [dependencies]
+dctap = { workspace = true, optional = true }
 indexmap.workspace = true
 prefixmap.workspace = true
 rudof_iri.workspace = true
@@ -28,6 +34,10 @@ yaml-rust2.workspace = true
 libtest-mimic.workspace = true
 serde_json.workspace = true
 sparql_service.workspace = true
+
+[[test]]
+name = "dctap"
+required-features = ["dctap"]
 
 [[test]]
 name = "conversions"

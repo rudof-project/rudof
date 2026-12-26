@@ -3,7 +3,7 @@
 [![crates.io](https://img.shields.io/crates/v/coshamo.svg)](https://crates.io/crates/coshamo)
 [![docs.rs](https://img.shields.io/docsrs/coshamo)](https://docs.rs/coshamo)
 
-CoShaMo, the Common Shapes Model, is one data model for ShEx schemas and SHACL shapes graphs. The crate converts ShEx and SHACL to CoShaMo, and CoShaMo to ShEx and SHACL.
+CoShaMo, the Common Shapes Model, is one data model for ShEx schemas, SHACL shapes graphs and [DCTAP](https://www.dublincore.org/specifications/dctap/) profiles. The crate converts each of them to CoShaMo, and CoShaMo to each of them.
 
 This crate is part of [rudof](https://github.com/rudof-project/rudof). It is a prototype, and its API can change.
 
@@ -44,7 +44,8 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | `Shape`, `Path`, `Property`, `TripleExpr`, `ValueConstraint`, `Cardinality` | The parts of a model. |
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
-| `CoShaMo::shacl_obstacles` | What has no conversion to SHACL, and why. |
+| `Dctap2CoShaMo`, `coshamo2dctap` | The conversions from and to DCTAP. They need the feature `dctap`, which is on by default. |
+| `CoShaMo::shacl_obstacles`, `CoShaMo::dctap_obstacles` | What has no conversion to SHACL or to DCTAP, and why. |
 | `Annotations` | The labels, comments and other annotations of a shape or a property. |
 | `ConversionOptions` | The options of the conversions to CoShaMo. |
 
@@ -229,6 +230,64 @@ These are the possible obstacles:
 
 The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
 
+## DCTAP
+
+A DCTAP profile is a table. Each row is a property of a shape, and the columns are these parts of the model:
+
+| Column | CoShaMo |
+| --- | --- |
+| `shapeID`, `shapeLabel` | The label of the shape, and its `label` annotation |
+| `extendsID` | `extends`. This column is an extension of rudof |
+| `propertyID`, `propertyLabel`, `note` | The path, and the annotations `label` and `comment` |
+| `mandatory`, `repeatable` | `card`: `0..1`, `1`, `0..*` or `1..*`. An empty cell is `FALSE`. Without the column, the property is mandatory and not repeatable |
+| `valueNodeType` | `nodeKind` |
+| `valueDataType` | `datatype`. Several datatypes are an `or` |
+| `valueShape` | `shape`. Several shapes are an `or` |
+| `valueConstraint` with the type `picklist`, or without a type | `values` |
+| `valueConstraint` with the type `IRIstem` or `languageTag` | `iriStem` or `languageStem`. Several values are an `or` |
+| `valueConstraint` with the type `pattern`, `minLength`, `maxLength`, `minInclusive`, `minExclusive`, `maxInclusive` or `maxExclusive` | The facet with the same name |
+
+Two rows of a shape with the same property are additive, as in ShEx.
+
+The values of a picklist are IRIs or literals:
+
+- If `valueNodeType` has only `IRI` or `bnode`, they are IRIs.
+- If `valueNodeType` is `literal`, or if there is only a `valueDataType`, they are literals. Their datatype is `valueDataType` or `xsd:string`.
+- In other cases, a value such as `ex:a` or `<http://example.org/a>` is an IRI. A value such as `red` or `12:30` is a string.
+
+A profile has no prefix declarations. `Dctap2CoShaMo::with_prefixmap` and `Dctap2CoShaMo::with_base` give the prefixes and the start of the names without a prefix. `coshamo2dctap` writes names with the prefixes of the model, or full IRIs such as `<http://example.org/a>`.
+
+DCTAP has fewer features than the other languages. `CoShaMo::dctap_obstacles` returns what a profile cannot have:
+
+- Other cardinalities, inverse paths, `closed`, and constraints on the node itself.
+- `class`, `not`, `and`, and `or` between different kinds of constraints.
+- More than one facet, value set or stem in a property.
+- Facets with flags, digits, and bounds that are not numbers.
+- Values with a language, value sets with IRIs and literals, and values that contain `|`.
+- Shapes inside other shapes, and shapes without an IRI.
+- `oneOf`, and groups with a cardinality.
+
+A profile has no target classes and no other annotations. The conversion does not report them, because they do not change which nodes conform to a shape.
+
+```rust
+# #[cfg(feature = "dctap")] {
+use coshamo::{CoShaMo, coshamo2dctap};
+use dctap::TapConfig;
+
+let coshamo = CoShaMo::from_yaml(r#"
+prefixes:
+  ex: http://example.org/
+shapes:
+  ex:Person:
+    properties:
+      ex:knows: { shape: ex:Person, card: 0..* }
+"#).unwrap();
+let mut csv = Vec::new();
+coshamo2dctap(&coshamo).unwrap().write_csv(&mut csv, &TapConfig::default()).unwrap();
+assert!(String::from_utf8(csv).unwrap().contains("ex:Person,,ex:knows,,FALSE,TRUE,,,,,ex:Person,"));
+# }
+```
+
 ## The simplest form
 
 The conversions write each constraint in its simplest form, so that a ShEx schema and a SHACL shapes graph with the same meaning give the same model more often:
@@ -268,7 +327,7 @@ These features are not supported yet:
 
 ## Tests
 
-[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics. If SHACL cannot represent the schema, the test has a part of the reason instead of a shapes graph.
+[`tests/suite`](https://github.com/rudof-project/rudof/tree/master/coshamo/tests/suite) has a manifest and a set of tests. If DCTAP can represent the model of a test, the test also converts it to CSV and back. Each test has a ShEx schema, a CoShaMo model and a SHACL shapes graph with the same semantics. If SHACL cannot represent the schema, the test has a part of the reason instead of a shapes graph.
 
 ## Documentation
 

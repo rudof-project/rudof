@@ -1,10 +1,9 @@
+use coshamo::Dctap2CoShaMo;
 use dctap::TapConfig;
 use prefixmap::PrefixMap;
 use rudof_config::TomlConfig;
 use rudof_iri::IriS;
 use serde::{Deserialize, Serialize};
-
-use super::Tap2ShExError;
 
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -82,53 +81,12 @@ impl Tap2ShExConfig {
 }
 
 impl Tap2ShExConfig {
-    pub fn resolve_iri(&self, str: &str, line: u64) -> Result<IriS, Tap2ShExError> {
-        if let Some((prefix, localname)) = prefix_local_name(str) {
-            match self
-                .prefixmap()
-                .resolve_prefix_local(prefix.as_str(), localname.as_str())
-            {
-                Ok(iri) => Ok(iri),
-                Err(e) => {
-                    if prefix.is_empty() {
-                        match &self.base_iri {
-                            None => Err(Tap2ShExError::IriNoPrefix {
-                                str: str.to_owned(),
-                                line,
-                            }),
-                            Some(base_iri) => base_iri
-                                .extend(localname.as_str())
-                                .map_err(|e| Tap2ShExError::IriSError { err: e }),
-                        }
-                    } else {
-                        // TODO: Match with prefix_cc
-                        Err(Tap2ShExError::ResolvingPrefixError {
-                            err: e,
-                            line,
-                            field: str.to_owned(),
-                        })
-                    }
-                },
-            }
-        } else {
-            let iri = match &self.base_iri {
-                None => Err(Tap2ShExError::IriNoPrefix {
-                    str: str.to_owned(),
-                    line,
-                }),
-                Some(base_iri) => base_iri.extend(str).map_err(|e| Tap2ShExError::IriSError { err: e }),
-            }?;
-            Ok(iri)
-        }
-    }
-}
-
-pub fn prefix_local_name(str: &str) -> Option<(String, String)> {
-    // TODO: Check how to escape special characters
-    if let Some((prefix, localname)) = str.rsplit_once(':') {
-        Some((prefix.to_owned(), localname.to_owned()))
-    } else {
-        None
+    /// The converter from DCTAP to CoShaMo with this configuration.
+    pub fn to_coshamo_converter(&self) -> Dctap2CoShaMo {
+        Dctap2CoShaMo::default()
+            .with_base(self.base_iri.clone())
+            .with_prefixmap(self.prefixmap.clone())
+            .with_value_shape_delimiter(self.dctap.value_shape_delimiter())
     }
 }
 

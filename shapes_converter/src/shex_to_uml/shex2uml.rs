@@ -6,8 +6,8 @@ use prefixmap::error::PrefixMapError;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_viz::{BoxId, DiagramScope, RenderError, VizEngine};
 use shex_ast::{
-    Annotation, NodeKind, ObjectValue, Schema, Shape, ShapeExpr, ShapeExprLabel, ShapeExprWrapper, TripleExpr,
-    ValueSetValue, XsFacet,
+    Annotation, NodeConstraint, NodeKind, ObjectValue, Schema, Shape, ShapeExpr, ShapeExprLabel, ShapeExprWrapper,
+    TripleExpr, ValueSetValue, XsFacet,
 };
 use tracing::trace;
 
@@ -283,6 +283,18 @@ impl ShEx2Uml {
                     current_card,
                     current_node_id
                 );
+                // The arrow to a shape does not show the node kind
+                let shape_exprs = match shape_exprs.iter().find(|se| matches!(se.se, ShapeExpr::Ref(_))) {
+                    Some(reference) if shape_exprs.iter().all(|se| se == reference || is_node_kind(&se.se)) => {
+                        return self.value_expr2value_constraint(
+                            &reference.se,
+                            current_node_id,
+                            current_predicate,
+                            current_card,
+                        );
+                    },
+                    _ => shape_exprs,
+                };
                 // If all shape_exprs are references we can create an And component with the nodes corresponding to the references as values.
                 if let Either::Right(refs) = all_references(shape_exprs) {
                     self.component_for_all_references(
@@ -453,6 +465,15 @@ impl ShEx2Uml {
                 "internalError: ShapeNot with a LabelType Class",
             )),
         }
+    }
+}
+
+fn is_node_kind(shape_expr: &ShapeExpr) -> bool {
+    match shape_expr {
+        ShapeExpr::NodeConstraint(nc) => nc
+            .node_kind()
+            .is_some_and(|nk| *nc == NodeConstraint::new().with_node_kind(nk)),
+        _ => false,
     }
 }
 
@@ -743,6 +764,13 @@ mod tests {
             )
             .unwrap_err();
         assert!(err.to_string().contains(":Unknown"), "{err}");
+    }
+
+    #[test]
+    fn a_reference_with_a_node_kind_is_an_arrow() {
+        let person = "prefix : <http://example.org/> :Person { :knows @:Person }";
+        let with_node_kind = person.replace("@:Person", "NONLITERAL AND @:Person");
+        assert_eq!(converted(&with_node_kind).current_uml, converted(person).current_uml);
     }
 
     #[test]
