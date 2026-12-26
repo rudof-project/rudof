@@ -122,39 +122,6 @@ pub fn assert_same_literal(a: <OxigraphInMemory as Rdf>::Term, e: <OxigraphInMem
     }
 }
 
-/// A stem's `Wildcard` can be written in ShExJ either as the structured
-/// `{"type": "Wildcard"}` (which the builder always emits, as `[a
-/// sx:Wildcard]`) or, in a handful of corpus fixtures, as a bare empty
-/// string. Our AST's `*OrWildcard` deserializers collapse both spellings
-/// into the same `Wildcard` variant, so which one produced it is lost —
-/// same class of unrecoverable data loss as the numeric-literal case
-/// `assert_same_literal` documents. Treat an empty-string literal on one
-/// side and a lone `[a sx:Wildcard]` blank node on the other as equivalent
-/// rather than a mismatch.
-pub fn is_wildcard_vs_empty_string(
-    actual: &OxigraphInMemory,
-    a: &<OxigraphInMemory as Rdf>::Term,
-    expected: &OxigraphInMemory,
-    e: &<OxigraphInMemory as Rdf>::Term,
-) -> bool {
-    fn is_empty_string(t: &<OxigraphInMemory as Rdf>::Term) -> bool {
-        matches!(Object::try_from(t.clone()), Ok(Object::Literal(lit)) if lit.lexical_form().is_empty())
-    }
-    fn is_wildcard_node(graph: &OxigraphInMemory, t: &<OxigraphInMemory as Rdf>::Term) -> bool {
-        let Ok(subj) = <OxigraphInMemory as Rdf>::Subject::try_from(t.clone()) else {
-            return false;
-        };
-        let Ok(triples) = graph.triples_with_subject(&subj) else {
-            return false;
-        };
-        let triples: Vec<_> = triples.collect();
-        triples.len() == 1
-            && triples[0].pred().as_str() == RdfVocab::RDF_TYPE
-            && triples[0].obj().to_string().contains(ShexRVocab::SX_WILDCARD)
-    }
-    (is_empty_string(a) && is_wildcard_node(expected, e)) || (is_empty_string(e) && is_wildcard_node(actual, a))
-}
-
 /// Structurally compares two nodes across two (possibly independently
 /// parsed) graphs: literals compare by lexical form (see [`assert_same_literal`]);
 /// IRIs must be lexically identical; blank nodes are compared by recursing
@@ -172,9 +139,6 @@ pub fn assert_same_node(
     entry: &str,
     visited: &mut std::collections::HashSet<(String, String)>,
 ) {
-    if is_wildcard_vs_empty_string(actual, &a, expected, &e) {
-        return;
-    }
     if a.is_literal() || e.is_literal() {
         assert_same_literal(a, e, entry);
         return;

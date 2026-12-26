@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+:s1 :side :Window , :Back .
+:s2 :side :Front .
+:s3 :side :Middle .
+:s4 :side :Window , :Middle .
+:s5 :side :Window , :Aisle .

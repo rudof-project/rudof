@@ -55,12 +55,33 @@ fn read_shacl_schema(
     base: IriS,
     reader_mode: DataReaderMode,
 ) -> Result<()> {
-    let mut schema_reader = schema
+    let schema_reader = schema
         .open_read(Some(schema_format.mime_type()), "SHACL shapes")
         .map_err(|error| ShaclError::DataSourceSpec {
             message: format!("Failed to open shacl schema source '{}': {error}", schema.source_name()),
         })?;
+    let shapes = read_shacl_only(
+        rudof,
+        schema_reader,
+        &schema.source_name(),
+        schema_format,
+        &base,
+        reader_mode,
+    )?;
+    rudof.shacl_shapes = Some(shapes);
 
+    Ok(())
+}
+
+/// Reads SHACL shapes without loading them into `rudof`.
+pub(crate) fn read_shacl_only<R: Read>(
+    rudof: &Rudof,
+    mut schema_reader: R,
+    source_name: &str,
+    schema_format: ShaclFormat,
+    base: &IriS,
+    reader_mode: DataReaderMode,
+) -> Result<IRSchema> {
     // Only Turtle uses `@prefix` declarations that default prefixes can
     // usefully supplement; see the equivalent check in `load_data`.
     let rdf_graph = if matches!(schema_format, ShaclFormat::Turtle) {
@@ -68,13 +89,13 @@ fn read_shacl_schema(
         schema_reader
             .read_to_string(&mut content)
             .map_err(|error| ShaclError::DataSourceSpec {
-                message: format!("Failed to read shacl schema source '{}': {error}", schema.source_name()),
+                message: format!("Failed to read shacl schema source '{source_name}': {error}"),
             })?;
         let header = default_prefix_header(rudof, &content, PrefixDirective::Turtle);
         let mut prefixed_reader = std::io::Cursor::new(format!("{header}{content}").into_bytes());
         OxigraphInMemory::from_reader(
             &mut prefixed_reader,
-            &schema.source_name(),
+            source_name,
             &schema_format.try_into()?,
             Some(base.as_str()),
             &reader_mode.into(),
@@ -82,40 +103,38 @@ fn read_shacl_schema(
     } else {
         OxigraphInMemory::from_reader(
             &mut schema_reader,
-            &schema.source_name(),
+            source_name,
             &schema_format.try_into()?,
             Some(base.as_str()),
             &reader_mode.into(),
         )
     }
     .map_err(|error| ShaclError::DataSourceSpec {
-        message: format!("Failed to read shacl schema source '{}': {error}", schema.source_name()),
+        message: format!("Failed to read shacl schema source '{source_name}': {error}"),
     })?;
 
     let rdf_data = RdfData::from_graph(rdf_graph).map_err(|error| ShaclError::DataSourceSpec {
-        message: format!("Failed to read shacl schema source '{}': {error}", schema.source_name()),
+        message: format!("Failed to read shacl schema source '{source_name}': {error}"),
     })?;
 
     let shacl_schema = ShaclParser::new(rdf_data)
         .parse()
         .map_err(|error| ShaclError::FailedParsingShaclSchema {
-            source_name: schema.source_name(),
+            source_name: source_name.to_owned(),
             format: schema_format.to_string(),
             error: error.to_string(),
         })?;
 
     let recursion_semantics = rudof.config().execute().shacl().recursion_semantics();
-    rudof.shacl_shapes = Some(
+    Ok(
         IRSchema::compile_with_recursion(&shacl_schema, recursion_semantics).map_err(|e: IRError| {
             ShaclError::FailedParsingShaclSchema {
-                source_name: schema.source_name(),
+                source_name: source_name.to_owned(),
                 format: schema_format.to_string(),
                 error: e.to_string(),
             }
         })?,
-    );
-
-    Ok(())
+    )
 }
 
 fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {

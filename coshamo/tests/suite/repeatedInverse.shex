@@ -1,0 +1,6 @@
+PREFIX ex: <http://a.example/>
+
+ex:S1 {
+  ^ex:p1 IRI {2} ;
+  ^ex:p1 BNODE ?
+}

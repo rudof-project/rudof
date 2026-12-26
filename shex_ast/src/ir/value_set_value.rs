@@ -62,15 +62,20 @@ pub enum StringOrWildcard {
 pub enum LangOrWildcard {
     Lang(Lang),
 
+    /// `@~`: any literal with a language tag
+    AnyLang,
+
     // TODO: Document the need for the type_ field
-    Wildcard { type_: String },
+    Wildcard {
+        type_: String,
+    },
 }
 
 impl Display for LangOrWildcard {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             LangOrWildcard::Lang(lang) => write!(f, "{lang}"),
-            LangOrWildcard::Wildcard { .. } => write!(f, ""),
+            LangOrWildcard::AnyLang | LangOrWildcard::Wildcard { .. } => write!(f, ""),
         }
     }
 }
@@ -183,7 +188,7 @@ impl ValueSetValue {
                 .lang()
                 .map(|lang| match stem {
                     LangOrWildcard::Lang(s) => lang_stem_matches(s.as_str(), lang.as_str()),
-                    LangOrWildcard::Wildcard { .. } => true, // Matches everything for now
+                    LangOrWildcard::AnyLang | LangOrWildcard::Wildcard { .. } => true,
                 })
                 .unwrap_or(false),
             ValueSetValue::LanguageStemRange { stem, exclusions } => {
@@ -194,7 +199,8 @@ impl ValueSetValue {
                         },
                         _ => false,
                     },
-                    LangOrWildcard::Wildcard { .. } => true, // Matches everything for now
+                    LangOrWildcard::AnyLang => object.lang().is_some(),
+                    LangOrWildcard::Wildcard { .. } => true,
                 };
                 if !matches_stem {
                     return false;
@@ -278,6 +284,7 @@ impl ValueSetValue {
             ValueSetValue::LanguageStemRange { stem, exclusions } => {
                 let mut s = match stem {
                     LangOrWildcard::Lang(lang) => lang.to_string(),
+                    LangOrWildcard::AnyLang => "@".to_owned(),
                     LangOrWildcard::Wildcard { .. } => "*".to_owned(),
                 };
                 s.push('~');
@@ -345,6 +352,7 @@ impl Display for ValueSetValue {
             ValueSetValue::LanguageStemRange { stem, exclusions } => {
                 match stem {
                     LangOrWildcard::Lang(lang) => write!(f, "{lang}~"),
+                    LangOrWildcard::AnyLang => write!(f, "@~"),
                     LangOrWildcard::Wildcard { type_ } => write!(f, "*{type_}"),
                 }?;
                 if let Some(exclusions) = exclusions {

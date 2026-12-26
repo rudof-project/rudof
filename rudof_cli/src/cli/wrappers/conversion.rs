@@ -51,5 +51,6 @@ cli_wrapper!(
         Uml,
         Html,
         Shacl,
+        ShapeMap,
     }
 );

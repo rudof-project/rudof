@@ -1,0 +1,4 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:vs1: { nodeKind: IRI, values: [ex:v1, ex:v2, ex:v3] }

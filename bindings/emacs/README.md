@@ -61,6 +61,27 @@ HTML page, `"shexc"`/`"shexj"` for
 ShEx schemas, `"compact"` for ShapeMaps); passing `nil` uses each one's
 own default (see each function's doc comment in `src/validate.rs`).
 
+### Convert schemas and ShapeMaps
+
+`rudof-convert-schema` converts a schema and returns the result as a string.
+Its arguments are the handle, the input, the input mode, the output mode, the
+input format, the output format, a base IRI and a ShapeMap. The modes and the
+formats have the same names as in `rudof convert`. The last four arguments can
+be `nil`.
+
+```emacs-lisp
+;; ShEx to SHACL. The ShapeMap becomes the targets of the shapes.
+(rudof-convert-schema
+ (rudof-new)
+ "PREFIX : <http://example.org/> :Person { :name . }"
+ "shex" "shacl" "shexc" "turtle" nil ":alice@:Person")
+
+;; The targets of SHACL shapes to a ShapeMap
+(rudof-convert-schema (rudof-new) shapes "shacl" "shapemap" "turtle" nil nil nil)
+```
+
+The converted schema stays loaded in the handle, and replaces the previous one.
+
 ### Load order matters
 
 `rudof_lib::Rudof::load_shapemap` itself requires data (and a schema) to

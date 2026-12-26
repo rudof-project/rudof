@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    properties:
+      ex:p1: { not: { or: [{ iriStem: ex:v1 }, { iriStem: ex:v2 }, { iriStem: ex:v3 }] } }

@@ -31,6 +31,7 @@ fn serialize_conversion_to_string(
         None,
         None,
         None,
+        None,
         &mut buffer,
     )
     .unwrap();
@@ -242,6 +243,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         None,
         None,
         None,
+        None,
         &mut buffer,
     )
     .unwrap();
@@ -254,4 +256,344 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
     println!(
         "\n===== test_convert_with_shape_filter =====\n{serialized}\n============================================"
     );
+}
+
+const PREFIXES: &str = "PREFIX : <http://example.org/>\n\
+    PREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n";
+
+fn convert(
+    config: RudofConfig,
+    schema: &str,
+    (input_mode, input_format): (ConversionMode, ConversionFormat),
+    (output_mode, output_format): (ResultConversionMode, ResultConversionFormat),
+) -> crate::Result<String> {
+    let mut buffer = Vec::new();
+    show_schema_conversion(
+        &mut Rudof::new(config),
+        &InputSpec::str(&format!("{PREFIXES}{schema}")),
+        None,
+        None,
+        &input_mode,
+        &output_mode,
+        &input_format,
+        &output_format,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        &mut buffer,
+    )?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
+}
+
+fn shex_to_shacl(schema: &str) -> crate::Result<String> {
+    convert(
+        RudofConfig::default(),
+        schema,
+        (ConversionMode::ShEx, ConversionFormat::ShExC),
+        (ResultConversionMode::Shacl, ResultConversionFormat::Turtle),
+    )
+}
+
+fn shacl_to_shex(config: RudofConfig, shapes: &str) -> crate::Result<String> {
+    let shex = convert(
+        config,
+        shapes,
+        (ConversionMode::Shacl, ConversionFormat::Turtle),
+        (ResultConversionMode::ShEx, ResultConversionFormat::ShExC),
+    )?;
+    // One line without the prefixes
+    let lines = shex.lines().filter(|line| !line.to_lowercase().starts_with("prefix"));
+    let shex = lines.flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ");
+    let shex = shex.replace("<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "a");
+    Ok(shex.replace("EXTRA a{", "EXTRA a {"))
+}
+
+#[test]
+fn test_convert_shex_to_shacl_and_back() {
+    let shacl = shex_to_shacl(":Person CLOSED { :name xsd:string ; :home IRI ? ; :knows @:Person * }").unwrap();
+    assert!(shacl.contains("sh:NodeShape"), "{shacl}");
+    let shapes = shacl.lines().filter(|line| !line.to_lowercase().contains("prefix"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    assert_eq!(
+        shex,
+        ":Person CLOSED { :home IRI ?; :knows @:Person *; :name xsd:string }"
+    );
+}
+
+#[test]
+fn test_convert_value_sets_to_shacl_and_back() {
+    let shacl = shex_to_shacl(":S { :p [ :a \"b\"@en 1 01 true \"1\"^^:d ] }").unwrap();
+    // `convert` declares the other prefixes
+    let shapes = shacl
+        .lines()
+        .filter(|line| !line.to_lowercase().contains("prefix") || line.contains("rdf:"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    for value in [":a", "\"b\"@en", "1", "01", "true", "\"1\"^^:d"] {
+        assert!(
+            shex.split([' ', '[', ']']).any(|token| token == value),
+            "{value}: {shex}"
+        );
+    }
+}
+
+#[test]
+fn test_convert_logical_operators_to_shacl_and_back() {
+    let schema = ":S IRI AND NOT { :q . } AND { :p @:T OR { :r . } } :T BNODE OR xsd:string";
+    let shacl = shex_to_shacl(schema).unwrap();
+    // `convert` declares the other prefixes
+    let shapes = shacl
+        .lines()
+        .filter(|line| !line.to_lowercase().contains("prefix") || line.contains("rdf:"));
+    let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
+    assert!(
+        shex.contains(":S IRI AND NOT { :q . } AND { :p @:T OR { :r . } }"),
+        "{shex}"
+    );
+    assert!(shex.contains(":T xsd:string OR BNODE"), "{shex}");
+}
+
+#[test]
+fn test_convert_shex_to_shacl_reports_unsupported_features() {
+    let error = shex_to_shacl(":S { :p BNODE /x/ }").unwrap_err().to_string();
+    assert!(error.contains("string facets on blank nodes"), "{error}");
+}
+
+#[test]
+fn test_convert_shex_to_shacl_reports_every_group_that_shacl_cannot_represent() {
+    let error = shex_to_shacl(":S { ( :p IRI ; :p LITERAL )* }\n:T { ( :q . ; :r . )+ }\n:U { :p . | :q . }")
+        .unwrap_err()
+        .to_string();
+    for shape in ["S", "T"] {
+        let expected = format!("http://example.org/{shape} has the triple expression");
+        assert!(error.contains(&expected), "{error}");
+    }
+    assert!(!error.contains("http://example.org/U"), "{error}");
+}
+
+#[test]
+fn test_repeated_properties_survive_the_conversion_to_shacl_and_back() {
+    let shapes = shex_to_shacl(":S { :p IRI ; :p LITERAL {1,2} }").unwrap();
+    assert!(shapes.contains("sh:qualifiedValueShape"), "{shapes}");
+    let shex = shacl_to_shex(
+        RudofConfig::default(),
+        ":S a sh:NodeShape ;\n\
+         sh:property [ sh:path :p ; sh:minCount 2 ; sh:maxCount 3 ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:nodeKind sh:Literal ] ) ] ;\n\
+         sh:property [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;\n\
+         sh:property [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:Literal ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 2 ] .",
+    )
+    .unwrap();
+    assert!(shex.contains(":p IRI; :p LITERAL {1,2}"), "{shex}");
+}
+
+#[test]
+fn test_convert_shacl_to_shex_keeps_the_constraints() {
+    let shapes = ":S a sh:NodeShape ; sh:targetNode :s ; sh:closed true ;\n\
+        sh:property [ sh:path :b ; sh:nodeKind sh:IRI ; sh:name \"b\" ] ;\n\
+        sh:property [ sh:path :a ; sh:class :C ; sh:maxCount 1 ] ;\n\
+        sh:property [ sh:path :a ; sh:node :T ; sh:minCount 1 ] .\n\
+        :T a sh:NodeShape .";
+    let shex = shacl_to_shex(RudofConfig::default(), shapes).unwrap();
+    assert!(
+        shex.contains(":S CLOSED { :a EXTRA a { a [ :C ] } AND @:T; :b IRI * }"),
+        "{shex}"
+    );
+}
+
+#[test]
+fn test_convert_shacl_to_shex_keeps_the_facets() {
+    // The example of sh:pattern in the SHACL specification has \d, which the ShExC grammar does not have
+    let shapes = ":S a sh:NodeShape ; sh:property [ sh:path :ssn ; sh:datatype xsd:string ; sh:maxCount 1 ;\n\
+        sh:pattern \"^\\\\d{3}-\\\\d{2}-\\\\d{4}$\" ] ; sh:property [ sh:path :age ; sh:minInclusive 18 ] .";
+    let shex = shacl_to_shex(RudofConfig::default(), shapes).unwrap();
+    assert!(shex.contains(r"xsd:string /^\d{3}-\d{2}-\d{4}$/ ?"), "{shex}");
+    assert!(shex.contains("MININCLUSIVE 18 *"), "{shex}");
+    let shacl = shex_to_shacl(&shex).unwrap();
+    assert!(shacl.contains(r#""^\\d{3}-\\d{2}-\\d{4}$""#), "{shacl}");
+    assert!(shacl.contains("sh:minInclusive 18"), "{shacl}");
+}
+
+#[test]
+fn test_convert_shacl_to_shex_reports_unsupported_features() {
+    for (constraint, name) in [
+        ("sh:equals :p", "sh:equals"),
+        ("sh:or ( [ sh:uniqueLang true ] :T )", "sh:uniqueLang"),
+        ("sh:property [ sh:path :p ; sh:equals :q ]", "sh:equals"),
+        (
+            "sh:property [ sh:path :p ; sh:datatype xsd:string ; sh:uniqueLang true ]",
+            "sh:uniqueLang",
+        ),
+    ] {
+        let shapes = format!(":S a sh:NodeShape ; {constraint} . :T a sh:NodeShape .");
+        let error = shacl_to_shex(RudofConfig::default(), &shapes).unwrap_err().to_string();
+        assert!(error.contains(name), "{error}");
+    }
+}
+
+#[test]
+fn test_convert_shacl_to_shex_with_target_classes() {
+    let config = || {
+        RudofConfig::default()
+            .with_shacl2shex(shapes_converter::Shacl2ShExConfig::default().with_add_target_class(true))
+    };
+    let shapes = ":S a sh:NodeShape ; sh:targetClass :C ; sh:property [ sh:path :p ] .";
+    let shex = shacl_to_shex(config(), shapes).unwrap();
+    assert_eq!(shex, ":S EXTRA a { :p . *; a [ :C ] }");
+
+    let shapes = ":S a sh:NodeShape ; sh:property [ sh:path :p ] .";
+    assert_eq!(shacl_to_shex(config(), shapes).unwrap(), ":S { :p . * }");
+}
+
+const PERSON_SHACL: &str = r#"
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Person a sh:NodeShape ;
+  sh:targetNode :alice ; sh:targetClass :Human ; sh:targetSubjectsOf :name ; sh:targetObjectsOf :knows ;
+  sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ] .
+"#;
+
+/// The nodes that do not conform, in the data `:alice`, `:bob`, `:carol`, `:dave` and `:erin`.
+fn failing_nodes(rudof: &mut Rudof) -> Vec<String> {
+    let results = rudof.shex_validation_results().unwrap();
+    let mut nodes: Vec<String> = results
+        .iter()
+        .filter(|(_, _, status)| !status.is_conformant())
+        .map(|(node, _, _)| node.to_string())
+        .collect();
+    nodes.sort();
+    nodes
+}
+
+const PEOPLE: &str = r#"
+PREFIX : <http://example.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+:Student rdfs:subClassOf :Human .
+:bob a :Student .
+:carol :name "Carol", "Caroline" ; :knows :dave .
+:erin :age 3 .
+"#;
+
+#[test]
+fn test_extract_targets_as_a_shapemap() {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let shapes = InputSpec::str(PERSON_SHACL);
+    let mut convert = |mode: &ResultConversionMode, format: &ResultConversionFormat| {
+        serialize_conversion_to_string(
+            &mut rudof,
+            &shapes,
+            &ConversionMode::Shacl,
+            mode,
+            &ConversionFormat::Turtle,
+            format,
+        )
+    };
+    let schema = convert(&ResultConversionMode::ShEx, &ResultConversionFormat::ShExC);
+    let shapemap = convert(&ResultConversionMode::ShapeMap, &ResultConversionFormat::Default);
+    let json = convert(&ResultConversionMode::ShapeMap, &ResultConversionFormat::Json);
+    assert!(serde_json::from_str::<serde_json::Value>(&json).is_ok(), "{json}");
+    // The names are complete, so the shape map does not depend on the prefixes of the data
+    for part in [
+        "<http://example.org/alice>@<http://example.org/Person>",
+        "FOCUS <http://example.org/name> _",
+        "_ <http://example.org/knows> FOCUS",
+    ] {
+        assert!(shapemap.contains(part), "{part}: {shapemap}");
+    }
+
+    // Another session can read both parts, and they select and reject the same nodes
+    let mut other = Rudof::new(RudofConfig::default());
+    let data = [InputSpec::str(PEOPLE)];
+    other.load_data().with_data(&data).execute().unwrap();
+    other.load_shex_schema(&InputSpec::str(&schema)).execute().unwrap();
+    other.load_shapemap(&InputSpec::str(&shapemap)).execute().unwrap();
+    other.validate_shex().execute().unwrap();
+    let expected = ["alice", "bob", "carol", "dave"].map(|n| format!("http://example.org/{n}"));
+    assert_eq!(failing_nodes(&mut other), expected);
+
+    // The shape map stays in the session
+    rudof.load_data().with_data(&data).execute().unwrap();
+    rudof.validate_shex().execute().unwrap();
+    assert_eq!(failing_nodes(&mut rudof), expected);
+}
+
+fn convert_with_shapemap(schema: &str, output_mode: &ResultConversionMode, shapemap: &str) -> crate::Result<String> {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let mut buffer = Vec::new();
+    rudof
+        .show_schema_conversion(
+            &InputSpec::str(schema),
+            &ConversionMode::ShEx,
+            output_mode,
+            &ConversionFormat::ShExC,
+            &ResultConversionFormat::Turtle,
+            &mut buffer,
+        )
+        .with_shapemap(&InputSpec::str(shapemap))
+        .execute()?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
+}
+
+#[test]
+fn test_convert_a_shapemap_to_targets() {
+    let schema = "PREFIX : <http://example.org/>\nstart = @:Person\n:Person { :name . }";
+    let shapes = convert_with_shapemap(
+        schema,
+        &ResultConversionMode::Shacl,
+        ":alice@:Person, { FOCUS a :Human }@:Person, { FOCUS :name _ }@START, { _ :knows FOCUS }@:Person",
+    )
+    .unwrap();
+    for target in [
+        "sh:targetNode :alice",
+        "sh:targetClass :Human",
+        "sh:targetSubjectsOf :name",
+        "sh:targetObjectsOf :knows",
+    ] {
+        assert!(shapes.contains(target), "{target}: {shapes}");
+    }
+}
+
+#[test]
+fn test_shapemaps_that_cannot_be_targets_are_errors() {
+    let schema = "PREFIX : <http://example.org/>\n:Person { :name . }";
+    for (mode, shapemap, message) in [
+        (ResultConversionMode::Shacl, "{ FOCUS :p :o }@:Person", "node selector"),
+        (ResultConversionMode::Shacl, ":alice@:Other", "http://example.org/Other"),
+        (ResultConversionMode::Shacl, ":alice@", "ShapeMap"),
+        // The other conversions do not use a shape map
+        (ResultConversionMode::ShEx, ":alice@:Person", "shape map"),
+    ] {
+        let error = convert_with_shapemap(schema, &mode, shapemap).unwrap_err().to_string();
+        assert!(error.contains(message), "{shapemap}: {error}");
+    }
+}
+
+#[test]
+fn test_targets_that_cannot_be_a_shapemap_are_errors() {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let shapes = InputSpec::str(
+        "PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+         :S a sh:NodeShape ; sh:targetWhere [ a sh:NodeShape ; sh:nodeKind sh:IRI ] .",
+    );
+    let mut convert = |format: ResultConversionFormat| {
+        rudof
+            .show_schema_conversion(
+                &shapes,
+                &ConversionMode::Shacl,
+                &ResultConversionMode::ShapeMap,
+                &ConversionFormat::Turtle,
+                &format,
+                &mut Vec::new(),
+            )
+            .execute()
+            .unwrap_err()
+            .to_string()
+    };
+    let error = convert(ResultConversionFormat::Default);
+    assert!(error.contains("Cannot convert the target"), "{error}");
+    let error = convert(ResultConversionFormat::Svg);
+    assert!(error.contains("'svg'"), "{error}");
 }

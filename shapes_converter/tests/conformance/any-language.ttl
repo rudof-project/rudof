@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+:l1 :label "a"@en , "b"@es-MX .
+:l2 :q 1 .
+:l3 :label "a" .
+:l4 :label 1 .
+:l5 :label :a .

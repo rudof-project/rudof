@@ -74,6 +74,11 @@ impl IRPropertyShape {
         self.targets = targets;
         self
     }
+
+    pub(crate) fn add_targets(&mut self, targets: Vec<IRTarget>) {
+        self.targets.extend(targets);
+    }
+
     #[must_use]
     pub fn with_property_shapes(mut self, property_shapes: Vec<ShapeLabelIdx>) -> Self {
         self.property_shapes = property_shapes;
@@ -200,6 +205,10 @@ impl IRPropertyShape {
 
     pub fn order(&self) -> Option<&OrderValue> {
         self.order.as_ref()
+    }
+
+    pub fn group(&self) -> Option<&Object> {
+        self.group.as_ref()
     }
 }
 
@@ -341,6 +350,13 @@ impl IRPropertyShape {
         self.targets
             .iter()
             .try_for_each(|target| target.register(&self.id, graph, shapes_map))?;
+
+        self.property_shapes.iter().try_for_each(|idx| {
+            let ps = shapes_map.get(idx).ok_or(IRError::ShapeNotFound(*idx))?;
+            graph
+                .add_triple(id.clone(), ShaclVocab::sh_property(), ps.id().clone())
+                .map_err(IRError::add_triple::<RDF>)
+        })?;
 
         if let Some(severity) = &self.severity {
             graph

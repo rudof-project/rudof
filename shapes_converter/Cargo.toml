@@ -14,6 +14,7 @@ workspace = true
 
 [dependencies]
 chrono = "0.4.42"
+coshamo.workspace = true
 dctap.workspace = true
 either.workspace = true
 rudof_config.workspace = true
@@ -36,3 +37,11 @@ tracing.workspace = true
 
 [dev-dependencies]
 tracing-test.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+libtest-mimic.workspace = true
+serde_json.workspace = true
+
+[[test]]
+name = "conformance"
+harness = false

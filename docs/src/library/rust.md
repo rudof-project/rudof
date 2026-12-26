@@ -81,6 +81,7 @@ All crates are on crates.io, and their API reference is on docs.rs. The README o
 | [`rdf_config`](https://crates.io/crates/rdf_config) | rdf-config documents. |
 | [`mie`](https://crates.io/crates/mie) | MIE documents. |
 | [`shapes_converter`](https://crates.io/crates/shapes_converter) | Conversion between shape languages. |
+| [`coshamo`](https://crates.io/crates/coshamo) | CoShaMo, a common model for ShEx and SHACL. |
 | [`shapes_comparator`](https://crates.io/crates/shapes_comparator) | Comparison of shapes. |
 | [`sparql_service`](https://crates.io/crates/sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_generate`](https://crates.io/crates/rudof_generate) | Synthetic data generation. |

@@ -1,0 +1,8 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S:
+    properties:
+      ex:c: {}
+    expressions:
+      - { ex:a: {}, ex:b: {}, card: 2..5 }

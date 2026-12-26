@@ -1,0 +1,11 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Employee IRI /^http:\/\/example.org\/[a-zA-Z]+$/ {
+  :code LITERAL /^[a-z]{2}-[0-9]+$/i ;
+  :pin xsd:string LENGTH 4 /^[0-9]*$/ ? ;
+  :nick xsd:string MINLENGTH 2 MAXLENGTH 5 * ;
+  :age xsd:integer MININCLUSIVE 18 MAXEXCLUSIVE 67 ;
+  :salary LITERAL MINEXCLUSIVE 1000.5 MAXINCLUSIVE 9E3 ? ;
+  :page IRI /\/$/ AND NOT /^http:/ *
+}

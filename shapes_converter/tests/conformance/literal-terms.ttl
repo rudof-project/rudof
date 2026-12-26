@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:t1 :flag "1"^^xsd:boolean ; :date "2020-01-01T00:00:00.0"^^xsd:dateTime .
+:t2 :flag true ; :date "2020-01-01T00:00:00.0"^^xsd:dateTime .
+:t3 :flag "1"^^xsd:boolean ; :date "2020-01-01T00:00:00"^^xsd:dateTime .

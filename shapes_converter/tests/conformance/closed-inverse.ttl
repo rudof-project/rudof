@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:x :tag :t1 , :t2 , :t3 .
+:t2 :label "red" .
+:t3 :tag :x .

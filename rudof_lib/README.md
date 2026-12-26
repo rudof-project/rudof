@@ -28,7 +28,7 @@ RDF data, ShEx, SHACL and SPARQL are always available. The other subsystems are 
 | --- | --- | --- |
 | `sparql` | yes | SPARQL queries and endpoints. |
 | `comparison` | yes | Schema comparison. |
-| `conversion` | yes | Schema conversion (for example ShEx to UML and SHACL to ShEx), and UML and image output of ShEx schemas. |
+| `conversion` | yes | Schema conversion (for example ShEx to UML, SHACL to ShEx, ShEx to SHACL, and SHACL targets to a ShapeMap), and UML and image output of ShEx schemas. |
 | `dctap` | yes | DCTAP profiles. |
 | `pg-db` | yes | The embedded property graph database (`lbug`, a C++ library). Native targets only. |
 | `pgschema` | yes | PG-Schemas and property graph data. |

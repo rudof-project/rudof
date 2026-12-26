@@ -1,0 +1,822 @@
+{
+  "@context": {
+    "@base": "https://raw.githubusercontent.com/rudof-project/rudof/master/shapes_converter/tests/conformance/manifest",
+    "@vocab": "https://rudof-project.github.io/rudof/conversion/test#",
+    "mf": "http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#",
+    "comment": "http://www.w3.org/2000/01/rdf-schema#comment",
+    "name": "mf:name",
+    "entries": {
+      "@id": "mf:entries",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "schema": {
+      "@type": "@id"
+    },
+    "shapemap": {
+      "@type": "@id"
+    },
+    "data": {
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "comment": "Conversions between ShEx and SHACL that keep the conformance of the data",
+      "entries": [
+        {
+          "@id": "#shex-nodes-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-nodes-valid",
+          "comment": "Nodes that conform to two shapes",
+          "schema": "people.shex",
+          "shapemap": "nodes-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-nodes-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-nodes-invalid",
+          "comment": "Nodes, one for each kind of error, and one that is not in the data",
+          "schema": "people.shex",
+          "shapemap": "nodes-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace",
+            "http://example.org/missing"
+          ]
+        },
+        {
+          "@id": "#shex-literals-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-literals-invalid",
+          "comment": "Literals as focus nodes",
+          "schema": "people.shex",
+          "shapemap": "literals-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "\"23\"^^xsd:integer",
+            "\"text\""
+          ]
+        },
+        {
+          "@id": "#shex-class-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-class-valid",
+          "comment": "The instances of a class",
+          "schema": "people.shex",
+          "shapemap": "class-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-class-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-class-invalid",
+          "comment": "The instances of a class",
+          "schema": "people.shex",
+          "shapemap": "class-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace"
+          ]
+        },
+        {
+          "@id": "#shex-subjects-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-subjects-valid",
+          "comment": "The subjects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "subjects-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-subjects-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-subjects-invalid",
+          "comment": "The subjects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "subjects-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/frank"
+          ]
+        },
+        {
+          "@id": "#shex-objects-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-objects-invalid",
+          "comment": "The objects of a predicate",
+          "schema": "people.shex",
+          "shapemap": "objects-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol"
+          ]
+        },
+        {
+          "@id": "#shex-start-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-start-invalid",
+          "comment": "The start shape",
+          "schema": "people.shex",
+          "shapemap": "start-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/dave"
+          ]
+        },
+        {
+          "@id": "#shex-closed-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-closed-invalid",
+          "comment": "A closed shape",
+          "schema": "people.shex",
+          "shapemap": "closed-invalid.sm",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/frank",
+            "http://example.org/oscar"
+          ]
+        },
+        {
+          "@id": "#shex-empty-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-empty-valid",
+          "comment": "A shape map that selects no nodes",
+          "schema": "people.shex",
+          "shapemap": "empty-valid.sm",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-values-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-values-valid",
+          "comment": "Value sets",
+          "schema": "products.shex",
+          "shapemap": "values-valid.sm",
+          "data": "products.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-values-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-values-invalid",
+          "comment": "Value sets, which compare RDF terms: 1 is not 01",
+          "schema": "products.shex",
+          "shapemap": "values-invalid.sm",
+          "data": "products.ttl",
+          "nonConformant": [
+            "http://example.org/other",
+            "http://example.org/mixed",
+            "http://example.org/lexical",
+            "http://example.org/datatype",
+            "http://example.org/decimal",
+            "http://example.org/language",
+            "http://example.org/missing",
+            "http://example.org/wrongType",
+            "http://example.org/since",
+            "http://example.org/code"
+          ]
+        },
+        {
+          "@id": "#shex-logic-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-logic-valid",
+          "comment": "AND, OR and NOT",
+          "schema": "contacts.shex",
+          "shapemap": "logic-valid.sm",
+          "data": "contacts.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-logic-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-logic-invalid",
+          "comment": "AND, OR and NOT, one node for each kind of error",
+          "schema": "contacts.shex",
+          "shapemap": "logic-invalid.sm",
+          "data": "contacts.ttl",
+          "nonConformant": [
+            "http://example.org/both",
+            "http://example.org/none",
+            "http://example.org/badEmail",
+            "http://example.org/blocked",
+            "http://example.org/badFriend",
+            "http://example.org/two",
+            "http://example.org/badAddress"
+          ]
+        },
+        {
+          "@id": "#shacl-node-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-node-valid",
+          "comment": "sh:targetNode",
+          "schema": "node-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-node-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-node-invalid",
+          "comment": "sh:targetNode with literals and with a node that is not in the data",
+          "schema": "node-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/missing",
+            "\"23\"^^xsd:integer",
+            "\"text\""
+          ]
+        },
+        {
+          "@id": "#shacl-class-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-class-valid",
+          "comment": "sh:targetClass",
+          "schema": "class-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-class-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-class-invalid",
+          "comment": "sh:targetClass",
+          "schema": "class-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/emily",
+            "http://example.org/frank",
+            "http://example.org/grace"
+          ]
+        },
+        {
+          "@id": "#shacl-subclass-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-subclass-invalid",
+          "comment": "sh:targetClass selects the instances of the subclasses",
+          "schema": "subclass-invalid.shacl.ttl",
+          "data": "pets.ttl",
+          "nonConformant": [
+            "http://example.org/toby",
+            "http://example.org/luna"
+          ]
+        },
+        {
+          "@id": "#shacl-implicit-class-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-implicit-class-invalid",
+          "comment": "A shape that is a class",
+          "schema": "implicit-class-invalid.shacl.ttl",
+          "data": "pets.ttl",
+          "nonConformant": [
+            "http://example.org/toby",
+            "http://example.org/luna"
+          ]
+        },
+        {
+          "@id": "#shacl-subjects-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-subjects-invalid",
+          "comment": "sh:targetSubjectsOf",
+          "schema": "subjects-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/frank"
+          ]
+        },
+        {
+          "@id": "#shacl-objects-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-objects-invalid",
+          "comment": "sh:targetObjectsOf",
+          "schema": "objects-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/carol"
+          ]
+        },
+        {
+          "@id": "#shacl-literals-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-literals-invalid",
+          "comment": "sh:targetObjectsOf that selects literals",
+          "schema": "literals-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "\"Alice\"",
+            "\"Robert\"",
+            "\"Carol\"",
+            "\"Caroline\"",
+            "\"23\"^^xsd:integer",
+            "\"Emily\"",
+            "\"Frank\"",
+            "\"Grace\"",
+            "\"Oscar\""
+          ]
+        },
+        {
+          "@id": "#shacl-several-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-several-invalid",
+          "comment": "Several targets in a shape",
+          "schema": "several-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/oviedo",
+            "http://example.org/emily"
+          ]
+        },
+        {
+          "@id": "#shacl-no-targets-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-no-targets-valid",
+          "comment": "Shapes without targets",
+          "schema": "no-targets-valid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-closed-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-closed-invalid",
+          "comment": "sh:closed, ignored properties and several property shapes with the same path",
+          "schema": "closed-invalid.shacl.ttl",
+          "data": "people.ttl",
+          "nonConformant": [
+            "http://example.org/dave",
+            "http://example.org/oscar"
+          ]
+        },
+        {
+          "@id": "#shacl-values-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-values-valid",
+          "comment": "sh:in",
+          "schema": "values-valid.shacl.ttl",
+          "data": "products.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-values-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-values-invalid",
+          "comment": "sh:in, also twice on the same values",
+          "schema": "values-invalid.shacl.ttl",
+          "data": "products.ttl",
+          "nonConformant": [
+            "http://example.org/other",
+            "http://example.org/mixed",
+            "http://example.org/lexical",
+            "http://example.org/datatype",
+            "http://example.org/decimal",
+            "http://example.org/language",
+            "http://example.org/missing",
+            "http://example.org/wrongType",
+            "http://example.org/since",
+            "http://example.org/code"
+          ]
+        },
+        {
+          "@id": "#shacl-logic-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-logic-valid",
+          "comment": "sh:and, sh:or, sh:xone and sh:not",
+          "schema": "logic-valid.shacl.ttl",
+          "data": "contacts.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-logic-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-logic-invalid",
+          "comment": "sh:and, sh:or, sh:xone and sh:not, one node for each kind of error",
+          "schema": "logic-invalid.shacl.ttl",
+          "data": "contacts.ttl",
+          "nonConformant": [
+            "http://example.org/both",
+            "http://example.org/none",
+            "http://example.org/badEmail",
+            "http://example.org/blocked",
+            "http://example.org/badFriend",
+            "http://example.org/two",
+            "http://example.org/badAddress"
+          ]
+        },
+        {
+          "@id": "#shex-facets-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-facets-valid",
+          "comment": "Facets",
+          "schema": "employees.shex",
+          "shapemap": "facets-valid.sm",
+          "data": "employees.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-facets-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-facets-invalid",
+          "comment": "Facets, one node for each kind of error",
+          "schema": "employees.shex",
+          "shapemap": "facets-invalid.sm",
+          "data": "employees.ttl",
+          "nonConformant": [
+            "http://example.org/n1",
+            "http://example.org/badCode",
+            "http://example.org/iriCode",
+            "http://example.org/badPin",
+            "http://example.org/letterPin",
+            "http://example.org/shortNick",
+            "http://example.org/longNick",
+            "http://example.org/young",
+            "http://example.org/old",
+            "http://example.org/lowSalary",
+            "http://example.org/highSalary",
+            "http://example.org/textSalary",
+            "http://example.org/httpPage"
+          ]
+        },
+        {
+          "@id": "#shacl-facets-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-facets-valid",
+          "comment": "Facets",
+          "schema": "facets-valid.shacl.ttl",
+          "data": "employees.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-facets-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-facets-invalid",
+          "comment": "Facets, one node for each kind of error",
+          "schema": "facets-invalid.shacl.ttl",
+          "data": "employees.ttl",
+          "nonConformant": [
+            "http://example.org/n1",
+            "http://example.org/badCode",
+            "http://example.org/iriCode",
+            "http://example.org/badPin",
+            "http://example.org/letterPin",
+            "http://example.org/shortNick",
+            "http://example.org/longNick",
+            "http://example.org/young",
+            "http://example.org/old",
+            "http://example.org/lowSalary",
+            "http://example.org/highSalary",
+            "http://example.org/textSalary",
+            "http://example.org/httpPage"
+          ]
+        },
+        {
+          "@id": "#shex-orders-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-orders-valid",
+          "comment": "Nodes that conform to shapes with repeated properties, choices and groups",
+          "schema": "orders.shex",
+          "shapemap": "orders-valid.sm",
+          "data": "orders.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-orders-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-orders-invalid",
+          "comment": "Nodes with a wrong number of triples for a repeated property, a choice or a group",
+          "schema": "orders.shex",
+          "shapemap": "orders-invalid.sm",
+          "data": "orders.ttl",
+          "nonConformant": [
+            "http://example.org/cup",
+            "http://example.org/hat",
+            "http://example.org/bag",
+            "http://example.org/box",
+            "http://example.org/jar",
+            "http://example.org/cat",
+            "http://example.org/dan",
+            "http://example.org/eve",
+            "http://example.org/fay",
+            "http://example.org/gus",
+            "http://example.org/o3",
+            "http://example.org/o4",
+            "http://example.org/o5"
+          ]
+        },
+        {
+          "@id": "#shacl-qualified-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-qualified-valid",
+          "comment": "Nodes that conform to qualified value shapes",
+          "schema": "qualified-valid.shacl.ttl",
+          "data": "orders.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-qualified-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-qualified-invalid",
+          "comment": "Nodes with a wrong number of values for a qualified value shape",
+          "schema": "qualified-invalid.shacl.ttl",
+          "data": "orders.ttl",
+          "nonConformant": [
+            "http://example.org/cup",
+            "http://example.org/hat",
+            "http://example.org/bag",
+            "http://example.org/jar",
+            "http://example.org/eve",
+            "http://example.org/fay"
+          ]
+        },
+        {
+          "@id": "#shex-events-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-events-valid",
+          "comment": "Nodes that conform to shapes with EXTRA",
+          "schema": "events.shex",
+          "shapemap": "events-valid.sm",
+          "data": "events.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-events-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-events-invalid",
+          "comment": "Nodes with a wrong number of values that match a constraint with EXTRA",
+          "schema": "events.shex",
+          "shapemap": "events-invalid.sm",
+          "data": "events.ttl",
+          "nonConformant": [
+            "http://example.org/e3",
+            "http://example.org/e4",
+            "http://example.org/e5",
+            "http://example.org/m3",
+            "http://example.org/m4",
+            "http://example.org/m5",
+            "http://example.org/m6",
+            "http://example.org/m7",
+            "http://example.org/m8",
+            "http://example.org/eve",
+            "http://example.org/fay"
+          ]
+        },
+        {
+          "@id": "#shex-teams-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-teams-valid",
+          "comment": "Nodes that conform to shapes with inverse triple constraints",
+          "schema": "teams.shex",
+          "shapemap": "teams-valid.sm",
+          "data": "teams.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-teams-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-teams-invalid",
+          "comment": "Nodes with a wrong number of incoming triples",
+          "schema": "teams.shex",
+          "shapemap": "teams-invalid.sm",
+          "data": "teams.ttl",
+          "nonConformant": [
+            "http://example.org/blue",
+            "http://example.org/gray",
+            "http://example.org/pink",
+            "http://example.org/gold",
+            "http://example.org/lime",
+            "http://example.org/teal",
+            "http://example.org/fay",
+            "http://example.org/gus",
+            "http://example.org/r3",
+            "http://example.org/r4",
+            "http://example.org/r5",
+            "http://example.org/missing"
+          ]
+        },
+        {
+          "@id": "#shacl-inverse-valid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-inverse-valid",
+          "comment": "Nodes that conform to inverse paths",
+          "schema": "inverse-valid.shacl.ttl",
+          "data": "teams.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shacl-inverse-invalid",
+          "@type": "ShaclToShEx",
+          "name": "shacl-inverse-invalid",
+          "comment": "Nodes with a wrong number of incoming triples",
+          "schema": "inverse-invalid.shacl.ttl",
+          "data": "teams.ttl",
+          "nonConformant": [
+            "http://example.org/red",
+            "http://example.org/teal",
+            "http://example.org/lime"
+          ]
+        },
+        {
+          "@id": "#shex-labels-valid",
+          "@type": "ShExToShacl",
+          "name": "shex-labels-valid",
+          "comment": "Nodes that conform to value sets with stems",
+          "schema": "labels.shex",
+          "shapemap": "labels-valid.sm",
+          "data": "labels.ttl",
+          "nonConformant": []
+        },
+        {
+          "@id": "#shex-labels-invalid",
+          "@type": "ShExToShacl",
+          "name": "shex-labels-invalid",
+          "comment": "Nodes with a wrong text, language or IRI",
+          "schema": "labels.shex",
+          "shapemap": "labels-invalid.sm",
+          "data": "labels.ttl",
+          "nonConformant": [
+            "http://example.org/c3",
+            "http://example.org/c4",
+            "http://example.org/c5",
+            "http://example.org/c6",
+            "http://example.org/c7",
+            "http://example.org/c8",
+            "http://example.org/c9",
+            "http://example.org/c10",
+            "http://example.org/c11",
+            "http://example.org/c12"
+          ]
+        },
+        {
+          "@id": "#shacl-labels",
+          "@type": "ShaclToShEx",
+          "name": "shacl-labels",
+          "comment": "sh:languageIn, and sh:pattern as a stem",
+          "schema": "labels.shacl.ttl",
+          "data": "labels.ttl",
+          "nonConformant": [
+            "http://example.org/c6",
+            "http://example.org/c7",
+            "http://example.org/c8",
+            "http://example.org/c9",
+            "http://example.org/c10"
+          ]
+        },
+        {
+          "@id": "#shacl-has-value",
+          "@type": "ShaclToShEx",
+          "name": "shacl-has-value",
+          "comment": "Required values of properties, inverse paths and nodes",
+          "schema": "has-value.shacl.ttl",
+          "data": "has-value.ttl",
+          "nonConformant": [
+            "http://example.org/o3",
+            "http://example.org/o4",
+            "http://example.org/o5",
+            "http://example.org/o6",
+            "http://example.org/o7",
+            "http://example.org/other"
+          ]
+        },
+        {
+          "@id": "#shacl-any-language",
+          "@type": "ShaclToShEx",
+          "name": "shacl-any-language",
+          "comment": "The wildcard of sh:languageIn is any language",
+          "schema": "any-language.shacl.ttl",
+          "data": "any-language.ttl",
+          "nonConformant": [
+            "http://example.org/l3",
+            "http://example.org/l4",
+            "http://example.org/l5"
+          ]
+        },
+        {
+          "@id": "#shex-excluded-languages",
+          "@type": "ShExToShacl",
+          "name": "shex-excluded-languages",
+          "comment": "@~ needs a language, and . does not",
+          "schema": "excluded-languages.shex",
+          "shapemap": "excluded-languages.sm",
+          "data": "excluded-languages.ttl",
+          "nonConformant": [
+            "http://example.org/l2",
+            "http://example.org/l3",
+            "http://example.org/l4",
+            "http://example.org/l5",
+            "http://example.org/v2"
+          ]
+        },
+        {
+          "@id": "#shacl-literal-terms",
+          "@type": "ShaclToShEx",
+          "name": "shacl-literal-terms",
+          "comment": "Booleans and dates are compared as RDF terms",
+          "schema": "literal-terms.shacl.ttl",
+          "data": "literal-terms.ttl",
+          "nonConformant": [
+            "http://example.org/t2",
+            "http://example.org/t3"
+          ]
+        },
+        {
+          "@id": "#shacl-deactivated",
+          "@type": "ShaclToShEx",
+          "name": "shacl-deactivated",
+          "comment": "A deactivated shape accepts every node, and a closed shape allows its predicate",
+          "schema": "deactivated.shacl.ttl",
+          "data": "deactivated.ttl",
+          "nonConformant": [
+            "http://example.org/noName",
+            "http://example.org/other"
+          ]
+        },
+        {
+          "@id": "#shacl-property-shapes",
+          "@type": "ShaclToShEx",
+          "name": "shacl-property-shapes",
+          "comment": "Property shapes with targets, inside and outside a node shape",
+          "schema": "property-shapes.shacl.ttl",
+          "data": "property-shapes.ttl",
+          "nonConformant": [
+            "http://example.org/bob",
+            "http://example.org/carol",
+            "http://example.org/dave",
+            "http://example.org/frank"
+          ]
+        },
+        {
+          "@id": "#shex-literal-terms",
+          "@type": "ShExToShacl",
+          "name": "shex-literal-terms",
+          "comment": "Booleans and dates are compared as RDF terms",
+          "schema": "literal-terms.shex",
+          "shapemap": "literal-terms.sm",
+          "data": "literal-terms.ttl",
+          "nonConformant": [
+            "http://example.org/t2",
+            "http://example.org/t3"
+          ]
+        },
+        {
+          "@id": "#shex-closed-inverse",
+          "@type": "ShExToShacl",
+          "name": "shex-closed-inverse",
+          "comment": "A closed shape without outgoing properties allows no outgoing triples",
+          "schema": "closed-inverse.shex",
+          "shapemap": "closed-inverse.sm",
+          "data": "closed-inverse.ttl",
+          "nonConformant": [
+            "http://example.org/t2",
+            "http://example.org/t3"
+          ]
+        },
+        {
+          "@id": "#shex-closed-extra",
+          "@type": "ShExToShacl",
+          "name": "shex-closed-extra",
+          "comment": "In a closed shape, EXTRA needs a constraint on the predicate",
+          "schema": "closed-extra.shex",
+          "shapemap": "closed-extra.sm",
+          "data": "closed-extra.ttl",
+          "nonConformant": [
+            "http://example.org/t3",
+            "http://example.org/t4"
+          ]
+        },
+        {
+          "@id": "#shex-optional-repeated",
+          "@type": "ShExToShacl",
+          "name": "shex-optional-repeated",
+          "comment": "A value must match one of the optional constraints on its predicate",
+          "schema": "optional-repeated.shex",
+          "shapemap": "optional-repeated.sm",
+          "data": "optional-repeated.ttl",
+          "nonConformant": [
+            "http://example.org/s3",
+            "http://example.org/s4",
+            "http://example.org/s5"
+          ]
+        }
+      ]
+    }
+  ]
+}

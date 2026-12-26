@@ -10,11 +10,11 @@ rudof> data examples/user.ttl
 rudof> shex -s examples/user.shex
 1 shape(s) loaded
 rudof> shapemap -m examples/user.sm
-:a@:User
-:b@:User
-:c@:User
-:d@:User
-:e@:User
+:a@:User,
+:b@:User,
+:c@:User,
+:d@:User,
+:e@:User,
 :f@:User
 ```
 

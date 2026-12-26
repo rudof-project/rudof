@@ -427,7 +427,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
             ValueSetValue::LanguageStem { stem } => {
                 let s = match stem {
                     LangOrWildcard::Lang(lang) => lang.as_str().to_owned(),
-                    LangOrWildcard::Wildcard => String::new(),
+                    LangOrWildcard::AnyLang | LangOrWildcard::Wildcard => String::new(),
                 };
                 self.typed_string_node(ShexRVocab::sx_language_stem(), ShexRVocab::sx_stem(), &s)
             },
@@ -531,6 +531,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
         }
         let stem_term = match stem {
             LangOrWildcard::Lang(lang) => Object::str(lang.as_str()).into(),
+            LangOrWildcard::AnyLang => Object::str("").into(),
             LangOrWildcard::Wildcard => self.wildcard_node()?,
         };
         self.add_triple(node.clone(), ShexRVocab::sx_stem(), stem_term)?;

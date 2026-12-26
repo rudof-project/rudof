@@ -1,0 +1,8 @@
+PREFIX ex: <http://a.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+ex:S1 a sh:NodeShape ;
+  sh:property [ sh:path ex:p1 ; sh:minCount 2 ; sh:maxCount 2 ] ;
+  sh:property [ sh:path ex:p1 ; sh:qualifiedValueShape [ sh:datatype xsd:string ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ;
+  sh:property [ sh:path ex:p1 ; sh:qualifiedValueShape [ sh:datatype xsd:integer ] ; sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] .

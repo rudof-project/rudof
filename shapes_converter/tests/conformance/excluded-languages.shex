@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:Label { :label [ @~ - @en~ ] + }
+
+:Any { :value [ . - @en~ @es~ ] * }

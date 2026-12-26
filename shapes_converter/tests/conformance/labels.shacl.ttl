@@ -1,0 +1,12 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Concept a sh:NodeShape ;
+  sh:targetNode :c1 , :c2 , :c5 , :c6 , :c7 , :c8 , :c9 , :c10 ;
+  sh:property [ sh:path :label ; sh:minCount 1 ; sh:languageIn ( "en" "es" ) ] ;
+  # The IRIs that start with http://example.org/c, and any IRI with "top"
+  sh:property [ sh:path :broader ; sh:or (
+    [ sh:nodeKind sh:IRI ; sh:pattern "^http://example\\.org/c" ]
+    [ sh:pattern "top$" ]
+  ) ] ;
+  sh:property [ sh:path :note ; sh:not [ sh:languageIn ( "fr" ) ] ] .

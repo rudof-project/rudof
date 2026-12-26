@@ -1,4 +1,3 @@
-use crate::ObjectValue;
 use crate::shapemap::Pattern;
 use crate::shapemap::SHACLPathRef;
 use crate::shapemap::{Association, NodeSelector, ShapeSelector, query_shape_map::QueryShapeMap};
@@ -6,8 +5,6 @@ use crate::{keyword, pp_label, pp_object_value};
 use colored::*;
 use prefixmap::{IriRef, PrefixMap};
 use pretty::{Arena, DocAllocator, DocBuilder};
-use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang, NumericLiteral};
-use rust_decimal::Decimal;
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
@@ -95,7 +92,6 @@ where
 {
     width: usize,
     keyword_color: Option<Color>,
-    string_color: Option<Color>,
     shapemap: &'a QueryShapeMap,
     doc: &'a Arena<'a, A>,
     marker: PhantomData<A>,
@@ -108,7 +104,6 @@ const DEFAULT_QUALIFY_ALIAS_COLOR: Option<Color> = Some(Color::Blue);
 const DEFAULT_QUALIFY_SEMICOLON_COLOR: Option<Color> = Some(Color::BrightGreen);
 const DEFAULT_QUALIFY_LOCALNAME_COLOR: Option<Color> = Some(Color::Black);
 const DEFAULT_KEYWORD_COLOR: Option<Color> = Some(Color::BrightBlue);
-const DEFAULT_STRING_COLOR: Option<Color> = Some(Color::Red);
 
 impl<'a, A> ShapemapCompactPrinter<'a, A>
 where
@@ -118,7 +113,6 @@ where
         ShapemapCompactPrinter {
             width: DEFAULT_WIDTH,
             keyword_color: DEFAULT_KEYWORD_COLOR,
-            string_color: DEFAULT_STRING_COLOR,
             shapemap,
             doc,
             marker: PhantomData,
@@ -173,7 +167,8 @@ where
         for a in self.shapemap.iter() {
             docs.push(self.pp_association(a))
         }
-        self.doc.intersperse(docs, self.doc.hardline())
+        self.doc
+            .intersperse(docs, self.doc.text(",").append(self.doc.hardline()))
     }
 
     fn pp_association(&self, assoc: &Association) -> DocBuilder<'a, Arena<'a, A>, A> {
@@ -222,120 +217,9 @@ where
 
     pub fn pp_pattern(&self, pat: &Pattern) -> DocBuilder<'a, Arena<'a, A>, A> {
         match pat {
-            Pattern::Node(object_value) => self.pp_object_value(object_value),
+            Pattern::Node(value) => pp_object_value(value, self.doc, &self.nodes_prefixmap),
             Pattern::Wildcard => self.doc.text("_"),
             Pattern::Focus => self.keyword("FOCUS"),
-        }
-    }
-
-    pub fn pp_object_value(&self, ov: &ObjectValue) -> DocBuilder<'a, Arena<'a, A>, A> {
-        match ov {
-            ObjectValue::IriRef(iri_ref) => self.pp_iri_ref(iri_ref, &self.nodes_prefixmap),
-            ObjectValue::Literal(sliteral) => self.pp_literal(sliteral),
-        }
-    }
-
-    fn pp_literal(&self, literal: &ConcreteLiteral) -> DocBuilder<'a, Arena<'a, A>, A> {
-        match literal {
-            // A base direction is dropped: the compact shapemap syntax has no room for one.
-            ConcreteLiteral::StringLiteral { lexical_form, lang, .. } => self.pp_string_literal(lexical_form, lang),
-            ConcreteLiteral::DatatypeLiteral { .. } => todo!(),
-            ConcreteLiteral::WrongDatatypeLiteral { .. } => todo!(),
-            ConcreteLiteral::NumericLiteral(lit) => self.pp_numeric_literal(lit),
-            ConcreteLiteral::BooleanLiteral(_) => todo!(),
-            ConcreteLiteral::DatetimeLiteral(_xsd_date_time) => todo!(),
-        }
-    }
-
-    fn pp_numeric_literal(&self, value: &NumericLiteral) -> DocBuilder<'a, Arena<'a, A>, A> {
-        match value {
-            NumericLiteral::Integer(n) => self.pp_isize(&(*n as isize)),
-            NumericLiteral::Decimal(d) => self.pp_decimal(d),
-            NumericLiteral::Double(d) => self.pp_double(d),
-            NumericLiteral::Long(l) => self.pp_isize(&(*l as isize)),
-            NumericLiteral::Float(f) => self.pp_float(&(*f as f64)),
-            NumericLiteral::Byte(b) => self.pp_byte(b),
-            NumericLiteral::Short(s) => self.pp_short(s),
-            NumericLiteral::NonNegativeInteger(n) => self.pp_non_negative_integer(n),
-            NumericLiteral::UnsignedLong(u) => self.pp_unsigned_long(u),
-            NumericLiteral::UnsignedInt(u) => self.pp_unsigned_int(u),
-            NumericLiteral::UnsignedShort(u) => self.pp_unsigned_short(u),
-            NumericLiteral::UnsignedByte(n) => self.pp_unsigned_byte(n),
-            NumericLiteral::PositiveInteger(n) => self.pp_positive_integer(n),
-            NumericLiteral::NegativeInteger(n) => self.pp_negative_integer(n),
-            NumericLiteral::NonPositiveInteger(n) => self.pp_non_positive_integer(n),
-        }
-    }
-
-    fn pp_isize(&self, value: &isize) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_decimal(&self, value: &Decimal) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_double(&self, value: &f64) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_float(&self, value: &f64) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_byte(&self, value: &i8) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_short(&self, value: &i16) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_non_negative_integer(&self, value: &u128) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_unsigned_long(&self, value: &u64) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_unsigned_int(&self, value: &u32) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_unsigned_short(&self, value: &u16) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_unsigned_byte(&self, value: &u8) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_positive_integer(&self, value: &u128) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_negative_integer(&self, value: &i128) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_non_positive_integer(&self, value: &i128) -> DocBuilder<'a, Arena<'a, A>, A> {
-        self.doc.text(value.to_string())
-    }
-
-    fn pp_string_literal(&self, lexical_form: &str, lang: &Option<Lang>) -> DocBuilder<'a, Arena<'a, A>, A> {
-        match lang {
-            Some(_) => todo!(),
-            None => self.pp_string(lexical_form),
-        }
-    }
-
-    fn pp_string(&self, str: &str) -> DocBuilder<'a, Arena<'a, A>, A> {
-        let s = format!("\"{str}\"");
-        if let Some(color) = self.string_color {
-            self.doc.text(s.as_str().color(color).to_string())
-        } else {
-            self.doc.text(s)
         }
     }
 
@@ -376,4 +260,34 @@ where
 }
 
 #[cfg(test)]
-mod tests {}
+mod tests {
+    use super::*;
+    use crate::ShapeMapParser;
+    use crate::shapemap::NodeSelector;
+
+    #[test]
+    fn shapemaps_can_be_read_again() {
+        for source in [
+            "<http://e.org/a>@<http://e.org/S>,\n<http://e.org/b>@<http://e.org/T>,\n<http://e.org/c>@START",
+            "{ FOCUS <http://e.org/p> _ }@<http://e.org/S>, { _ <http://e.org/p> FOCUS }@<http://e.org/S>",
+            "SPARQL '''SELECT ?x WHERE { ?x ?p \"a\" }'''@<http://e.org/S>, <http://e.org/a>@<http://e.org/S>",
+            "\"a\\n\\\"b\\\\\"@<http://e.org/S>, \"a\"@en@<http://e.org/S>, 1@<http://e.org/S>, true@<http://e.org/S>",
+            "\"2002-10-10T12:00:00Z\"^^<http://www.w3.org/2001/XMLSchema#dateTime>@<http://e.org/S>, 1.5@<http://e.org/S>",
+            "\"a\"^^<http://e.org/dt>@<http://e.org/S>, \"a\"^^<http://www.w3.org/2001/XMLSchema#integer>@<http://e.org/S>",
+            "1.5E0@<http://e.org/S>, \"1\"^^<http://www.w3.org/2001/XMLSchema#byte>@<http://e.org/S>",
+            "{ FOCUS <http://e.org/p> true }@<http://e.org/S>, { FOCUS <http://e.org/p> \"a\"^^<http://e.org/dt> }@<http://e.org/S>",
+        ] {
+            let parse = |s: &str| {
+                ShapeMapParser::parse(s, &None, &None, &None, &None).unwrap_or_else(|e| panic!("{source}\n{s}\n{e}"))
+            };
+            let shapemap = parse(source);
+            let written = ShapemapFormatter::default().without_colors().format_shapemap(&shapemap);
+            let selectors = |s: &QueryShapeMap| -> Vec<(NodeSelector, ShapeSelector)> {
+                s.iter()
+                    .map(|a| (a.node_selector.clone(), a.shape_selector.clone()))
+                    .collect()
+            };
+            assert_eq!(selectors(&parse(&written)), selectors(&shapemap), "{written}");
+        }
+    }
+}

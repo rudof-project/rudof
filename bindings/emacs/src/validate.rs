@@ -1,5 +1,5 @@
 //! Stateful ShEx conformance-checking, exposed to Emacs Lisp as a held,
-//! mutable `Rudof` handle (a `user-ptr`) plus five functions operating on
+//! mutable `Rudof` handle (a `user-ptr`) plus the functions operating on
 //! it -- mirroring `bindings/python/src/pyrudof_lib.rs`'s own `read_data`/
 //! `read_shex`/`read_shapemap`/`validate_shex` shape: parsing happens
 //! entirely inside Rust, and nothing about the loaded schema/data/
@@ -45,7 +45,10 @@
 //! ```
 
 use emacs::{Env, Result, Value, defun};
-use rudof_lib::formats::{DataFormat, InputSpec, ShExFormat, ShapeMapFormat};
+use rudof_lib::formats::{
+    ConversionFormat, ConversionMode, DataFormat, InputSpec, ResultConversionFormat, ResultConversionMode, ShExFormat,
+    ShapeMapFormat,
+};
 use rudof_lib::{Rudof, RudofConfig};
 use std::str::FromStr;
 
@@ -158,6 +161,55 @@ pub fn read_shapemap(
     }
     loading.execute()?;
     Ok(())
+}
+
+/// Convert INPUT, a schema in the language INPUT-MODE, to the language
+/// OUTPUT-MODE, and return the result as a string. The modes are the ones of
+/// `rudof convert`, for example "shex" and "shacl". The output mode
+/// "shapemap" converts the targets of SHACL shapes to a ShapeMap.
+///
+/// INPUT-FORMAT names the format of INPUT, for example "shexc" (the default)
+/// or "turtle". OUTPUT-FORMAT names the format of the result (nil means
+/// "default"). BASE as in `read_data`. SHAPEMAP is an optional ShapeMap in
+/// compact syntax. The conversion from "shex" to "shacl" adds it to the shapes
+/// as targets. For other conversions, it is an error.
+///
+/// The schema and the result replace the ones loaded in RUDOF. Use a new
+/// handle to keep them.
+#[defun]
+pub fn convert_schema(
+    rudof: &mut Rudof,
+    input: String,
+    input_mode: String,
+    output_mode: String,
+    input_format: Option<String>,
+    output_format: Option<String>,
+    base: Option<String>,
+    shapemap: Option<String>,
+) -> Result<String> {
+    let input = InputSpec::str(&input);
+    let shapemap = shapemap.as_deref().map(InputSpec::str);
+    let input_mode = ConversionMode::from_str(&input_mode)?;
+    let output_mode = ResultConversionMode::from_str(&output_mode)?;
+    let input_format = ConversionFormat::from_str(input_format.as_deref().unwrap_or("shexc"))?;
+    let output_format = ResultConversionFormat::from_str(output_format.as_deref().unwrap_or("default"))?;
+    let mut output = Vec::new();
+    let mut conversion = rudof.show_schema_conversion(
+        &input,
+        &input_mode,
+        &output_mode,
+        &input_format,
+        &output_format,
+        &mut output,
+    );
+    if let Some(base) = base.as_deref() {
+        conversion = conversion.with_base(base);
+    }
+    if let Some(shapemap) = &shapemap {
+        conversion = conversion.with_shapemap(shapemap);
+    }
+    conversion.execute()?;
+    Ok(String::from_utf8(output)?)
 }
 
 /// Validate RUDOF's currently loaded data against its currently loaded

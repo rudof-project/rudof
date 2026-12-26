@@ -21,8 +21,6 @@ use rudof_rdf::rdf_core::query::{QueryRDF, QuerySolutions};
 use rudof_rdf::rdf_core::term::Object;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::Term;
-#[cfg(feature = "sparql")]
-use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::fmt::Debug;
 
@@ -84,8 +82,8 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
             for sol in solutions.iter() {
                 // A binding of ?failure = true signals a constraint failure
                 if let Some(failure_term) = sol.find_solution("failure")
-                    && let Ok(Object::Literal(ConcreteLiteral::BooleanLiteral(true))) =
-                        RDF::term_as_object(failure_term)
+                    && let Ok(Object::Literal(failure)) = RDF::term_as_object(failure_term)
+                    && failure.as_bool() == Some(true)
                 {
                     return Err(ValidationError::QueryError(
                         "SPARQL constraint produced a failure".to_owned(),

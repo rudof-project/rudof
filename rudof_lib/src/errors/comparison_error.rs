@@ -47,6 +47,10 @@ pub enum ComparisonError {
     #[error("Error converting ShEx to CoShaMo for source '{source_name}': {error}")]
     CoShaMoFromShExError { error: String, source_name: String },
 
+    /// Errors converting SHACL to CoShaMo for comparison.
+    #[error("Error converting SHACL to CoShaMo for source '{source_name}': {error}")]
+    CoShaMoFromShaclError { error: String, source_name: String },
+
     #[error("Error getting the current directory: {error}")]
     CurrentDirError { error: String },
 }

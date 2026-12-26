@@ -4,7 +4,7 @@ use crate::ir::dg::{DependencyGraph, PosNeg, ShapeRecursionKind};
 use crate::ir::error::IRError;
 use crate::ir::shape::IRShape;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
-use crate::ir::{IRRules, RecursionSemantics};
+use crate::ir::{IRRules, IRTarget, RecursionSemantics};
 use crate::rdf::ShaclParser;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -128,6 +128,19 @@ impl IRSchema {
             });
             (node, shape)
         })
+    }
+
+    /// Adds targets to a shape of the schema.
+    pub fn add_targets(&mut self, shape: &Object, targets: Vec<IRTarget>) -> Result<(), IRError> {
+        let ir_shape = self
+            .labels_idx_map
+            .get(shape)
+            .and_then(|idx| self.shapes.get_mut(idx))
+            .ok_or_else(|| ASTError::from(shape.clone()))?;
+        ir_shape.add_targets(targets);
+        // A target can refer to other shapes
+        self.build_dependency_graph();
+        Ok(())
     }
 
     /// Iterate over all shapes that have at least one target.

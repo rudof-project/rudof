@@ -1,3 +1,4 @@
+use coshamo::CoShaMoError;
 use thiserror::Error;
 
 #[derive(Clone, Debug, Error)]
@@ -21,12 +22,11 @@ pub enum ComparatorError {
         error: String,
     },
 
-    #[error("Not implemented feature: {feature}")]
-    NotImplemented { feature: String },
+    #[error(
+        "Cannot compare the shape {label}: it has properties in a logical operator or in another shape: {constraint}"
+    )]
+    HiddenProperties { label: String, constraint: String },
 
-    #[error("Resolving IriRef {iri_ref} failed: {error}")]
-    ResolveError { iri_ref: String, error: String },
-
-    #[error("No prefix map to dereference IriRef {iri_ref}")]
-    NoPrefixMapDerefrencingIriRef { iri_ref: String },
+    #[error(transparent)]
+    CoShaMo(#[from] CoShaMoError),
 }

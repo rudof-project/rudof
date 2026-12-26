@@ -1124,8 +1124,11 @@ impl Session {
     /// Converts a schema between modes (e.g. `shex` to `uml`, `shacl` to
     /// `shex`, `dctap` to `shex`). Conversions that write to a folder (HTML)
     /// or render images are not available on `wasm`. The `uml` mode with the
-    /// `html` format writes an interactive page, drawn with `viz_engine`.
+    /// `html` format writes an interactive page, drawn with `viz_engine`. The
+    /// `shapemap` mode converts the targets of SHACL shapes to a ShapeMap. From
+    /// `shex` to `shacl`, `shapemap` becomes the targets of the shapes.
     #[cfg(feature = "conversion")]
+    #[expect(clippy::too_many_arguments)]
     pub fn convert_schemas(
         &mut self,
         schema: &str,
@@ -1137,8 +1140,10 @@ impl Session {
         reader_mode: Option<&str>,
         shape: Option<&str>,
         viz_engine: Option<&str>,
+        shapemap: Option<&str>,
     ) -> Result<String> {
         let input = InputSpec::str(schema);
+        let shapemap = shapemap.map(InputSpec::str);
         let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
         let input_mode = required::<ConversionMode>(input_mode, "conversion mode")?;
         let output_mode = required::<ResultConversionMode>(output_mode, "result conversion mode")?;
@@ -1157,6 +1162,9 @@ impl Session {
             }
             if let Some(s) = shape {
                 c = c.with_shape(s);
+            }
+            if let Some(s) = &shapemap {
+                c = c.with_shapemap(s);
             }
             if let Some(e) = &viz_engine {
                 c = c.with_viz_engine(e);

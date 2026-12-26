@@ -1,0 +1,13 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Order a sh:NodeShape ;
+  sh:targetNode :o1 , :o2 , :o3 , :o4 , :o5 , :o6 , :o7 ;
+  sh:property [ sh:path :tag ; sh:hasValue "new"@en-US , :Urgent ] ;
+  # The only value
+  sh:property [ sh:path :state ; sh:hasValue :Open ; sh:maxCount 1 ] ;
+  sh:property [ sh:path [ sh:inversePath :contains ] ; sh:hasValue :shop ] .
+
+:Shop a sh:NodeShape ;
+  sh:targetNode :shop , :other ;
+  sh:hasValue :shop .

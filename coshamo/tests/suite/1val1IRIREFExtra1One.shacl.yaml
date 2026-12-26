@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://a.example/
+shapes:
+  ex:S1:
+    or:
+      - { shape: { properties: { ex:p0: {}, ex:p1: { not: { values: [ex:o1] }, card: 0..* }, ex:p2: { card: 0 } } } }
+      - { shape: { properties: { ex:p0: { card: 0 }, ex:p2: { card: 0..1 } }, expressions: [{ eachOf: [{ ex:p1: { values: [ex:o1] } }, { ex:p1: { not: { values: [ex:o1] }, card: 0..* } }] }] } }

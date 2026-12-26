@@ -1,0 +1,3 @@
+<http://a.example/S1> {
+   <http://a.example/p1> EXTRA a { a [<http://a.example/C1>] } AND @<http://a.example/S1> *
+}

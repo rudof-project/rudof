@@ -30,7 +30,7 @@ rudof is a semantic-less tool for the Semantic Web. It validates and processes k
 - Validation of RDF data with [ShEx](https://shex.io/) and [SHACL](https://www.w3.org/TR/shacl/), on local files or on SPARQL endpoints.
 - Validation of property graphs with [PG-Schema](https://arxiv.org/abs/2211.10962).
 - SPARQL queries on files and on remote endpoints such as Wikidata, and SPARQL service descriptions.
-- Conversion between data modeling languages (SHACL to ShEx, DCTAP to ShEx) and from schemas to UML diagrams, HTML pages and SPARQL queries.
+- Conversion between data modeling languages (between SHACL and ShEx, DCTAP to ShEx) and from schemas to UML diagrams, HTML pages and SPARQL queries.
 - [DCTAP](https://www.dublincore.org/specifications/dctap/) and [rdf-config](https://github.com/dbcls/rdf-config) data models.
 - Comparison of schemas, also across languages, and of RDF graphs.
 - Generation of synthetic data from ShEx, SHACL and PG-Schema schemas.
@@ -103,6 +103,7 @@ The workspace publishes these crates to crates.io. The README of each crate desc
 | [`rdf_config`](./rdf_config) | rdf-config documents. |
 | [`mie`](./mie) | MIE documents. |
 | [`shapes_converter`](./shapes_converter) | Conversion between shape languages, and to UML, HTML and SPARQL. |
+| [`coshamo`](./coshamo) | CoShaMo, a common model for ShEx and SHACL. |
 | [`shapes_comparator`](./shapes_comparator) | Comparison of shapes. |
 | [`sparql_service`](./sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_generate`](./rudof_generate) | Synthetic data generation. |

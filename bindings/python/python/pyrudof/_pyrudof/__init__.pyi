@@ -842,9 +842,12 @@ class Rudof:
             ComparisonError: If a mode or format name is not recognized, or the comparison fails.
             InputError: If either schema cannot be resolved.
         """
-    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
+    def convert_schemas(self, schema: builtins.str | os.PathLike[str], input_mode: ConversionMode, output_mode: ResultConversionMode, input_format: ConversionFormat, output_format: ResultConversionFormat, base: typing.Optional[builtins.str] = None, reader_mode: typing.Optional[ReaderMode] = None, shape: typing.Optional[builtins.str] = None, templates_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, output_folder: typing.Optional[builtins.str | os.PathLike | pathlib.Path] = None, viz_engine: typing.Optional[VizEngine] = None, shapemap: typing.Optional[builtins.str | os.PathLike[str]] = None) -> builtins.str:
         r"""
         Converts a schema from one language to another.
+        
+        ``ResultConversionMode.ShapeMap`` converts the targets of a SHACL shapes graph to a ShEx
+        ShapeMap. The ShapeMap also stays loaded, so you can validate data with it.
         
         Args:
             schema (str | os.PathLike): Schema to convert — inline, file path or URL.
@@ -860,6 +863,9 @@ class Rudof:
             viz_engine (VizEngine, optional): The engine that draws the UML diagram of the ``Svg``,
                 ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
                 ``VizEngine.D3`` for ``Html``.
+            shapemap (str | os.PathLike, optional): ShapeMap in compact syntax — inline, file path or
+                URL. The conversion from ShEx to SHACL adds it to the shapes as targets. For other
+                conversions, it is an error.
         
         Returns:
             str: The converted schema.
@@ -3129,6 +3135,10 @@ class ResultConversionMode(enum.Enum):
     Shacl = ...
     r"""
     SHACL shapes graph.
+    """
+    ShapeMap = ...
+    r"""
+    ShEx shape map, from the targets of a SHACL shapes graph.
     """
 
     def __new__(cls) -> ResultConversionMode: ...

@@ -1,0 +1,26 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:e1 :time "2024-01-01"^^xsd:date .
+:e2 :time "2024-01-01"^^xsd:date , 9 , "morning" , :noon .
+:e3 :time 9 , "morning" .
+:e4 :time "2024-01-01"^^xsd:date , "2024-01-02"^^xsd:date .
+:e5 :time "2024-01-01"^^xsd:date , 9 , 10 .
+
+:m1 a :Meeting , :Event ; :place :room1 , :city ; :chair :ann .
+:m2 a :Meeting ; :online true ; :chair :ann , :bob , :eve .
+:m3 a :Event ; :place :room1 ; :chair :ann .
+:m4 a :Meeting ; :place :room1 , :room2 ; :chair :ann .
+:m5 a :Meeting ; :place :room1 ; :online true ; :chair :ann .
+:m6 a :Meeting ; :place :city ; :chair :ann .
+:m7 a :Meeting ; :place :room1 ; :chair :eve .
+:m8 a :Meeting ; :place :room1 ; :chair :ann ; :time 9 .
+:m9 a :Meeting ; :online true ; :place :city ; :chair :ann .
+
+:ann :contact :c1 .
+:bob :contact :c1 , :c2 , "555" .
+:eve :contact :c2 .
+:fay :contact :c1 , :c3 .
+:c1 :main true .
+:c2 :main false .
+:c3 :main true .

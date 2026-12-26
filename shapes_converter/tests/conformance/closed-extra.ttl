@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+
+:t1 :state :Open ; :tag :Urgent .
+:t2 :state :Open ; :tag :Urgent , :Home .
+:t3 :state :Open ; :tag :Urgent ; :note "Call first" .
+:t4 :state :Open ; :tag :Home .

@@ -1,0 +1,13 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Contact IRI
+  AND (@:FullName AND NOT @:NameParts OR @:NameParts AND NOT @:FullName)
+  AND NOT { :blocked [ true ] }
+  AND {
+    :address { :street . ; :city IRI } ? ;
+    :email IRI OR xsd:string * ;
+    :knows @:Contact OR { a [ :Organization ] ; :label . } *
+  }
+:FullName { :fullName xsd:string }
+:NameParts { :firstName xsd:string ; :lastName xsd:string }

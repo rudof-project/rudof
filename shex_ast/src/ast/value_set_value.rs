@@ -356,7 +356,7 @@ impl Stem {
         match self {
             Stem::Str(s) => {
                 if s.is_empty() {
-                    return Ok(LangOrWildcard::Wildcard);
+                    return Ok(LangOrWildcard::AnyLang);
                 }
                 let lang = Lang::new(s.as_str()).map_err(|_e| StemError::NoLang { str: s.clone() })?;
                 Ok(LangOrWildcard::Lang(lang))
@@ -683,7 +683,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                             })?;
                             if stem.is_empty() {
                                 return Ok(ValueSetValue::LanguageStem {
-                                    stem: LangOrWildcard::wildcard(),
+                                    stem: LangOrWildcard::AnyLang,
                                 });
                             }
                             let lang = Lang::new(&stem).map_err(|e| {

@@ -1,0 +1,38 @@
+[package]
+name = "coshamo"
+version.workspace = true
+authors.workspace = true
+description = "Common Shapes Model: a data model that represents ShEx schemas and SHACL shapes graphs"
+documentation = "https://docs.rs/coshamo"
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+indexmap.workspace = true
+prefixmap.workspace = true
+rudof_iri.workspace = true
+rudof_rdf.workspace = true
+serde.workspace = true
+shacl.workspace = true
+shex_ast.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+yaml-rust2.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+libtest-mimic.workspace = true
+serde_json.workspace = true
+sparql_service.workspace = true
+
+[[test]]
+name = "conversions"
+harness = false
+
+[[test]]
+name = "semantics"
+harness = false

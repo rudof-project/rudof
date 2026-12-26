@@ -15,7 +15,7 @@ With rudof you can:
 - Inspect RDF data and the neighborhood of its nodes.
 - Validate RDF data with ShEx or SHACL, and property graphs with PG-Schema.
 - Run SPARQL queries on files or on SPARQL endpoints.
-- Convert between data modeling languages (for example SHACL to ShEx, or DCTAP to ShEx), and create UML diagrams and HTML pages from schemas.
+- Convert between data modeling languages (for example between SHACL and ShEx, or DCTAP to ShEx), and create UML diagrams and HTML pages from schemas.
 - Compare schemas, also across languages.
 - Generate synthetic data from a schema.
 

@@ -1,0 +1,21 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# The nodes of the targets are the subjects of the path
+:Name a sh:PropertyShape ;
+  sh:path :name ;
+  sh:targetClass :Person ;
+  sh:minCount 1 ;
+  sh:datatype xsd:string .
+
+# This property shape has its own targets, and it is also in a node shape
+:Boss a sh:PropertyShape ;
+  sh:path [ sh:inversePath :manages ] ;
+  sh:targetNode :carol ;
+  sh:targetSubjectsOf :badge ;
+  sh:maxCount 1 .
+
+:Employee a sh:NodeShape ;
+  sh:targetNode :dave ;
+  sh:property :Boss .

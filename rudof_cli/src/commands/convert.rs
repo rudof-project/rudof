@@ -64,6 +64,10 @@ impl Command for ConvertCommand {
             conversion = conversion.with_output_folder(output_folder);
         }
 
+        if let Some(shapemap) = &self.args.shapemap {
+            conversion = conversion.with_shapemap(shapemap);
+        }
+
         conversion.execute()?;
 
         Ok(())

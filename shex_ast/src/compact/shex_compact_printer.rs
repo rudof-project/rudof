@@ -784,10 +784,7 @@ where
             Some(flags) => flags.clone(),
             None => "".to_owned(),
         };
-        // '/' terminates the ShExC regexp literal, so any literal '/' in the
-        // pattern (already unescaped by the parser, since it has no other
-        // meaning in the regex itself) must be re-escaped when printed back.
-        let escaped = pattern.str.replace('/', "\\/");
+        let escaped = escape_pattern(&pattern.str);
         let str = format!("/{escaped}/{flags}");
         self.doc.text(str)
     }
@@ -833,7 +830,8 @@ where
     fn pp_lang_stem(&self, stem: &LangOrWildcard) -> DocBuilder<'a, Arena<'a, A>, A> {
         match stem {
             LangOrWildcard::Lang(lang) => self.doc.text(format!("@{lang}~")),
-            LangOrWildcard::Wildcard => self.doc.text("@~"),
+            LangOrWildcard::AnyLang => self.doc.text("@~"),
+            LangOrWildcard::Wildcard => self.doc.text("."),
         }
     }
 
@@ -1178,9 +1176,33 @@ where
     }
 }
 
+/// Escapes the characters that the ShExC grammar does not allow in a pattern. The parser removes the
+/// escape of '/', because it has no meaning in the regex itself.
+fn escape_pattern(regex: &str) -> String {
+    let mut escaped = String::new();
+    let mut chars = regex.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('/') => escaped.push_str("\\/"),
+                next => {
+                    escaped.push(c);
+                    escaped.extend(next);
+                },
+            },
+            '/' => escaped.push_str("\\/"),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            c => escaped.push(c),
+        }
+    }
+    escaped
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ShExParser;
     use prefixmap::PrefixMap;
     use rudof_iri::IriS;
     use rudof_iri::iri;
@@ -1197,6 +1219,51 @@ mod tests {
             "prefix : <http://example.org/>\nprefix schema: <https://schema.org/>\n"
         );
     }
+    #[test]
+    fn a_group_keeps_the_cardinality_of_its_only_expression() {
+        let source = IriS::new_unchecked("http://example.org/s");
+        for (group, printed) in [
+            ("(:p . {2})*", "(:p . {2,2}) *"),
+            ("((:p . ; :q .){2,3})?", "((:p .; :q .) {2,3}) ?"),
+            ("(:p . )*", ":p . *"),
+        ] {
+            let shexc = format!("PREFIX : <http://example.org/>\n:S {{ {group} }}");
+            let schema = ShExParser::parse(&shexc, None, &source).unwrap();
+            let formatted = ShExFormatter::default().without_colors().format_schema(&schema);
+            assert!(formatted.contains(printed), "{group}: {formatted}");
+            assert_eq!(
+                ShExParser::parse(&formatted, None, &source).unwrap(),
+                schema,
+                "{formatted}"
+            );
+        }
+    }
+
+    #[test]
+    fn patterns_roundtrip() {
+        for pattern in ["a/b", r"a\/b", r"\\/", r"^\d+\s\p{L}$", "a\nb\r", r"\\d", "\""] {
+            let shape = ShapeExpr::node_constraint(NodeConstraint::new().with_pattern(pattern));
+            let mut schema = Schema::default();
+            schema.add_shape(
+                ShapeExprLabel::iri(IriS::new_unchecked("http://example.org/S")),
+                shape,
+                false,
+            );
+            let shexc = ShExFormatter::default().without_colors().format_schema(&schema);
+            let source = IriS::new_unchecked("http://example.org/");
+            let again = ShExParser::parse(&shexc, None, &source).unwrap_or_else(|e| panic!("{shexc}: {e}"));
+            let ShapeExpr::NodeConstraint(nc) = &again.shapes().unwrap()[0].shape_expr else {
+                panic!("{shexc}");
+            };
+            let expected = match pattern {
+                r"a\/b" => "a/b",
+                "a\nb\r" => r"a\nb\r",
+                other => other,
+            };
+            assert_eq!(nc.xs_facet(), Some(vec![XsFacet::pattern(expected)]), "{shexc}");
+        }
+    }
+
     #[test]
     fn numeric_literals_are_printed_bare_and_roundtrip() {
         use crate::compact::ShExParser;
@@ -1218,5 +1285,30 @@ mod tests {
         assert!(printed.contains(r#"" 1"^^"#), "{printed}");
         let reparsed = ShExParser::parse(&printed, None, &iri!("http://default/")).unwrap();
         assert_eq!(schema, reparsed);
+    }
+
+    /// `@~` needs a language tag, and `.` does not.
+    #[test]
+    fn language_ranges_without_a_language_roundtrip() {
+        let base = iri!("http://example.org/");
+        for (range, printed, stem) in [
+            ("[ @~ ]", "[ @~ ]", "\"stem\":\"\""),
+            ("[ @~ - @en ]", "[ @~ -@en ]", "\"stem\":\"\""),
+            ("[ . - @en~ ]", "[ . -@en~ ]", "\"stem\":{\"type\":\"Wildcard\"}"),
+        ] {
+            let schema =
+                ShExParser::parse(&format!("<http://e.org/S> {{ <http://e.org/p> {range} }}"), None, &base).unwrap();
+            let shexc = ShExFormatter::default().without_colors().format_schema(&schema);
+            assert!(shexc.contains(printed), "{range}: {shexc}");
+            assert_eq!(ShExParser::parse(&shexc, None, &base).unwrap(), schema, "{shexc}");
+
+            let json = serde_json::to_string(&schema).unwrap();
+            assert!(json.contains(stem), "{range}: {json}");
+            assert_eq!(
+                serde_json::from_str::<Schema>(&json).unwrap().shapes(),
+                schema.shapes(),
+                "{json}"
+            );
+        }
     }
 }

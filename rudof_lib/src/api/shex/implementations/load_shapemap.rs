@@ -7,6 +7,7 @@ use crate::{
     types::Data,
     utils::get_base_iri,
 };
+use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::Rdf;
 use shex_ast::{ShapeMapParser, shapemap::QueryShapeMap};
@@ -25,7 +26,13 @@ pub fn load_shapemap(
 
     match shapemap_format {
         ShapeMapFormat::Compact => {
-            let shapemap = read_shapemap_compact(shapemap, data, shex_validator, base_nodes, base_shapes)?;
+            let shapemap = read_shapemap_compact(
+                shapemap,
+                data.unwrap_rdf_mut().prefixmap().unwrap_or_default(),
+                shex_validator.shapes_prefixmap(),
+                base_nodes,
+                base_shapes,
+            )?;
             rudof.shapemap = Some(shapemap);
         },
         _ => {
@@ -59,10 +66,10 @@ fn validate_loaded_data_and_schema(rudof: &mut Rudof) -> Result<(&mut Data, &ShE
     Ok((data, shex_validator))
 }
 
-fn read_shapemap_compact(
+pub(crate) fn read_shapemap_compact(
     shapemap: &InputSpec,
-    data: &mut Data,
-    shex_validator: &ShExValidator,
+    nodes_prefixmap: PrefixMap,
+    shapes_prefixmap: PrefixMap,
     base_nodes: IriS,
     base_shapes: IriS,
 ) -> Result<QueryShapeMap> {
@@ -84,9 +91,9 @@ fn read_shapemap_compact(
 
     let shapemap = ShapeMapParser::parse(
         shapemap_string.as_str(),
-        &Some(data.unwrap_rdf_mut().prefixmap().unwrap_or_default()),
+        &Some(nodes_prefixmap),
         &Some(base_nodes),
-        &Some(shex_validator.shapes_prefixmap()),
+        &Some(shapes_prefixmap),
         &Some(base_shapes),
     )
     .map_err(|e| ShExError::FailedParsingShapeMap {

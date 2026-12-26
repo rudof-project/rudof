@@ -1,0 +1,24 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# One string and one integer. The lists of codes overlap
+:Product {
+  :label xsd:string ;
+  :label xsd:integer ;
+  :code [ "a" "b" ] ;
+  :code [ "b" "c" ]
+}
+
+# A name, or a given name and a family name
+:Customer CLOSED {
+  ( :name xsd:string | :givenName xsd:string + ; :familyName xsd:string ) ;
+  :contact IRI {1,2} ;
+  :contact LITERAL ?
+}
+
+# Two or three pairs of dates, or none
+:Order {
+  ( ( :start xsd:date ; :end xsd:date ){2,3} )? ;
+  :customer @:Customer ;
+  :customer IRI *
+}

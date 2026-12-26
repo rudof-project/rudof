@@ -1,0 +1,7 @@
+PREFIX ex: <http://a.example/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+ex:S1 a sh:NodeShape ;
+  sh:property [ sh:path [ sh:inversePath ex:p1 ] ; sh:or ( [ sh:nodeKind sh:IRI ] [ sh:nodeKind sh:BlankNode ] ) ; sh:minCount 2 ; sh:maxCount 3 ] ;
+  sh:property [ sh:path [ sh:inversePath ex:p1 ] ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 2 ; sh:qualifiedMaxCount 2 ] ;
+  sh:property [ sh:path [ sh:inversePath ex:p1 ] ; sh:qualifiedValueShape [ sh:nodeKind sh:BlankNode ] ; sh:qualifiedMaxCount 1 ] .
