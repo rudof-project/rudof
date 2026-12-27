@@ -49,6 +49,7 @@ jobs:
         rudof_rdf
         rudof_rdf_sink
         rudof_rdfa
+        rudof_rl
         rudof_typing
         rudof_viz
         rudof_wasm

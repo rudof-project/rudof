@@ -49,6 +49,9 @@ Releases are cut by maintainers with release rights (see
 4. **Check the downstream workflows.** Publishing the release triggers `publish.yml` (crates.io),
    `npm.yml` (the `@rudof/rudof` package) and `artifacts.yml` (binaries). All three must succeed
    before the release is announced.
+   If `publish.yml` fails after it published some crates, fix the problem on `master` and run it
+   from the Actions tab without `dry-run`. It publishes only the crates that crates.io does not
+   have. With `dry-run`, it finds errors in the manifests before a release.
 5. **Close the milestone.** Publishing the release already closed its issues and dropped their
    `status/pending-release`; closing the milestone records that the version is done.
 6. **Create the next milestone** for the version that follows.

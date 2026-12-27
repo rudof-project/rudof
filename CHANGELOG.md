@@ -63,6 +63,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`, `sparql_service`: the new `query_select_prebound` method of `QueryRDF` runs a SELECT query with variables pre-bound to terms, blank nodes included. In-memory graphs support it. It returns `None` for SPARQL endpoints and for `RdfData` with endpoints ([#891](https://github.com/rudof-project/rudof/issues/891)).
 - Releases have a binary for Linux on aarch64, `rudof_X.Y.Z_aarch64_linux_gnu`, next to the x86_64 one.
 ### Fixed
+- `rudof_cli`, `rudof_mcp`: crates.io gets the new versions of these crates again. The last ones were 0.3.42, because `rudof_mcp` had a dependency without a version ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: the creation time in the HTML pages shows the month. Before, the text was `2026-&m-26` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: UML diagrams show both numbers of a cardinality such as `{2,5}`, and accept `{2}` and `{2,}`. Inverse properties have the prefix `^`. The classes of a diagram and the shapes of the HTML pages are always in the same order. The HTML pages of shapes without a prefix have a correct file name ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof convert`: `-r plantuml` does not panic ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
