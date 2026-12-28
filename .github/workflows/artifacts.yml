@@ -186,6 +186,26 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - name: Remove the MySys64 libraries and utilities
         run: Remove-Item -LiteralPath "C:\msys64\" -Force -Recurse
+      # The script of `lbug` that downloads the prebuilt LadybugDB library needs
+      # `unzip`, which some runner images do not have. Then `lbug` compiles the C++
+      # sources, and this fails with the Visual Studio of the image. The script also
+      # downloads the latest LadybugDB. This step uses the version of Cargo.lock.
+      - name: Download the prebuilt LadybugDB library
+        run: |
+          $lock = Get-Content Cargo.lock -Raw
+          if ($lock -notmatch 'name = "lbug"\r?\nversion = "([^"]+)"') { throw "lbug is not in Cargo.lock" }
+          $url = "https://github.com/LadybugDB/ladybug/releases/download/v$($Matches[1])/liblbug-static-windows-x86_64.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "lbug.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "lbug"
+          Invoke-WebRequest $url -OutFile $zip -MaximumRetryCount 5 -RetryIntervalSec 10
+          Expand-Archive $zip $dir
+          Remove-Item $zip
+          foreach ($name in "lbug.lib", "lbug.h", "lbug.hpp") {
+              if (-not (Test-Path (Join-Path $dir $name))) { throw "$name is not in $url" }
+          }
+
+          echo "LBUG_LIBRARY_DIR=$dir" >> $env:GITHUB_ENV
+          echo "LBUG_INCLUDE_DIR=$dir" >> $env:GITHUB_ENV
       - name: Build the release version of `rudof` for the x86 architecture
         run: cargo build --release
       - name: Upload the generated Artifact for it to be stored in its corresponding release (x86)

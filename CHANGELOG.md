@@ -22,6 +22,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_viz`: new shapes for operators and for boxes without a title, connectors without an arrow, and texts with colors. A color can be a number such as `#E97132`. `read_plantuml` reads the class diagrams that rudof writes ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Fixed
+- The release has the Windows binary again. Its build uses the prebuilt LadybugDB library ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 ### Changed
 - `coshamo`: `sh:order` is not an unsupported feature in the conversion from SHACL to CoShaMo. The sets of the model, such as the ones of `ValueConstraint::Or` and `Shape::expressions`, are an `OrderedSet`. `Shape::members` returns the properties and the triple expressions together, in their order ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
