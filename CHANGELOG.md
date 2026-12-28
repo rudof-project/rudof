@@ -11,7 +11,13 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
-
+### Added
+- `coshamo`: the CoShaMo model has the start shape of a ShEx schema. It is the key `start` in the YAML syntax, and `CoShaMo::start` returns it. The conversions from ShEx and to ShEx keep it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Changed
+- `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: `CoShaMo2Sparql` uses the start shape of the model if the caller gives no shape ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Removed
+- `coshamo`: `ShEx2CoShaMo::add_start`. Use `CoShaMo::start` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 
 ## 0.3.52
 ### Added

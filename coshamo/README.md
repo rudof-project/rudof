@@ -52,7 +52,7 @@ assert_eq!(again.shapes(), coshamo.shapes());
 
 ## The YAML syntax
 
-The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has these keys:
+The document has the keys `prefixes`, `shapes` and [`start`](#the-start-shape). A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has these keys:
 
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
@@ -192,6 +192,20 @@ ex:Person:
 If the constraint has no maximum, the other values are `ex:p . *`, which has the same meaning. The conversion to ShEx finds these expressions and writes `EXTRA`.
 
 `EXTRA ex:p` has no effect if the shape has no constraint on `ex:p`. A closed shape rejects these triples, and an open shape accepts them.
+
+### The start shape
+
+The optional key `start` is the `start` of a ShEx schema. A ShEx validator uses it if a shape map does not say which shape a node must have. It is the label of a shape, or a mapping with the keys of a shape without a label:
+
+```yaml
+prefixes: { ex: http://example.org/ }
+start: ex:Person
+shapes:
+  ex:Person:
+    properties: { ex:name: {} }
+```
+
+SHACL, DCTAP and rdf-config have no start shape. The conversions to them ignore a label. A start shape without a label is an obstacle, because its constraints are not in another shape.
 
 ### Triple expressions in SHACL
 
@@ -438,7 +452,7 @@ The model does not cover all of ShEx and SHACL yet. By default, a conversion ret
 
 `ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or semantic actions. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
 
-`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
+`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
 
 `ConversionOptions::with_outline` also skips the value constraints that the model cannot represent, such as `EXTERNAL`. Use it for a diagram or a query, not for validation.
 
@@ -455,7 +469,7 @@ SHACL has no `TOTALDIGITS` and `FRACTIONDIGITS`, and ShEx has no bounds that are
 These features are not supported yet:
 
 - `sh:equals` and `sh:disjoint` about the node itself.
-- Other targets, `start`, imports, `ABSTRACT`, messages and semantic actions.
+- Other targets, imports, `ABSTRACT`, messages and semantic actions.
 
 ## Tests
 

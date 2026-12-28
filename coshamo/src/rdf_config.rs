@@ -450,7 +450,7 @@ impl<'a> Writer<'a> {
             subjects,
             objects: HashSet::new(),
             subject: String::new(),
-            obstacles: Vec::new(),
+            obstacles: coshamo.start_obstacle().into_iter().collect(),
         }
     }
 

@@ -12,12 +12,8 @@ impl CoShaMo2Sparql {
         CoShaMo2Sparql { config: config.clone() }
     }
 
-    /// Converts the shape with a label, or the first shape of the model.
+    /// Converts the shape with a label, or else the start shape, or else the first shape.
     pub fn convert(&self, coshamo: &CoShaMo, shape: Option<&ShapeLabel>) -> Result<SelectQuery, ShEx2SparqlError> {
-        let label = match shape {
-            Some(label) => label,
-            None => coshamo.shapes().keys().next().ok_or(ShEx2SparqlError::NoShapes)?,
-        };
         let mut builder = QueryBuilder {
             this: Var::new(self.config.this_variable_name()),
             coshamo,
@@ -25,7 +21,14 @@ impl CoShaMo2Sparql {
             variables: VarBuilder::new(),
             patterns: Vec::new(),
         };
-        builder.add_shape(label)?;
+        match (shape, coshamo.start()) {
+            (Some(label), _) => builder.add_shape(label)?,
+            (None, Some(start)) => builder.add_constraint(start)?,
+            (None, None) => {
+                let first = coshamo.shapes().keys().next();
+                builder.add_shape(first.ok_or(ShEx2SparqlError::NoShapes)?)?;
+            },
+        }
         Ok(SelectQuery::new()
             .with_prefixmap(Some(coshamo.prefixmap().clone()))
             .with_patterns(builder.patterns))
@@ -51,7 +54,11 @@ impl<'a> QueryBuilder<'a> {
             self.add_shape(label)?;
         }
         self.add_properties(shape);
-        for constraint in shape.constraint().conjuncts() {
+        self.add_constraint(shape.constraint())
+    }
+
+    fn add_constraint(&mut self, constraint: &'a ValueConstraint) -> Result<(), ShEx2SparqlError> {
+        for constraint in constraint.conjuncts() {
             match constraint {
                 ValueConstraint::Ref(label) => self.add_shape(label)?,
                 ValueConstraint::Shape(shape) => self.add_properties(shape),
@@ -99,10 +106,9 @@ mod tests {
         let schema = parse(&format!("prefix : <http://example.org/>\n{shex_str}"));
         let options = ConversionOptions::new().with_outline(true);
         let converter = ShEx2CoShaMo::new(options);
-        let mut coshamo = converter.convert(&schema).map_err(|e| e.to_string())?;
-        let start = converter.add_start(&schema, &mut coshamo).map_err(|e| e.to_string())?;
+        let coshamo = converter.convert(&schema).map_err(|e| e.to_string())?;
         let iri = |local| ShapeLabel::Iri(IriS::new_unchecked(&format!("http://example.org/{local}")));
-        let shape = shape.map(iri).or(start);
+        let shape = shape.map(iri);
         let query = CoShaMo2Sparql::new(&ShEx2SparqlConfig::default()).convert(&coshamo, shape.as_ref());
         let query = query.map_err(|e| e.to_string())?.to_string();
         SparqlParser::new().parse_query(&query).map_err(|e| e.to_string())?;

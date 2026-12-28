@@ -712,7 +712,7 @@ impl CoShaMo {
     /// The parts of the model that SHACL cannot represent, or that this crate cannot translate. If
     /// the result is empty, [`coshamo2shacl`] can convert the model.
     pub fn shacl_obstacles(&self) -> Vec<Obstacle> {
-        let mut obstacles = Vec::new();
+        let mut obstacles: Vec<_> = self.start_obstacle().into_iter().collect();
         let mut references: BTreeMap<&ShapeLabel, Vec<(ShapeLabel, bool)>> = BTreeMap::new();
         for (label, shape) in self.shapes() {
             let mut check = ShaclCheck::default();

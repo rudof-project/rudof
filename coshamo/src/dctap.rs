@@ -411,7 +411,7 @@ impl<'a> TapWriter<'a> {
     fn new(coshamo: &'a CoShaMo) -> Self {
         TapWriter {
             prefixmap: coshamo.prefixmap(),
-            obstacles: Vec::new(),
+            obstacles: coshamo.start_obstacle().into_iter().collect(),
         }
     }
 

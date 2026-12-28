@@ -1,4 +1,4 @@
-use crate::{Annotations, CoShaMoError, Facet, Path, SetConstraint, Stem, TripleExpr, Value};
+use crate::{Annotations, CoShaMoError, Facet, Obstacle, Path, SetConstraint, Stem, TripleExpr, Value};
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -15,6 +15,7 @@ use std::str::FromStr;
 pub struct CoShaMo {
     prefixmap: PrefixMap,
     shapes: IndexMap<ShapeLabel, Shape>,
+    start: Option<ValueConstraint>,
 }
 
 impl CoShaMo {
@@ -52,6 +53,30 @@ impl CoShaMo {
         self.shapes.get(label)
     }
 
+    /// Sets what a node must satisfy if nobody says which shape it must have. It is usually a
+    /// reference to a shape.
+    #[must_use]
+    pub fn with_start(mut self, start: Option<ValueConstraint>) -> Self {
+        self.start = start;
+        self
+    }
+
+    /// The `start` of ShEx. The other languages do not have it.
+    pub fn start(&self) -> Option<&ValueConstraint> {
+        self.start.as_ref()
+    }
+
+    /// The languages without a start shape can only ignore a reference to a shape.
+    pub(crate) fn start_obstacle(&self) -> Option<Obstacle> {
+        let is_inline = self
+            .start()
+            .is_some_and(|start| !matches!(start, ValueConstraint::Ref(_)));
+        is_inline.then(|| Obstacle {
+            shape: ShapeLabel::start(),
+            reason: "a start shape without a label".to_owned(),
+        })
+    }
+
     /// The labels of the shapes that others extend.
     pub(crate) fn extended_shapes(&self) -> BTreeSet<&ShapeLabel> {
         fn visit<'a>(constraint: &'a ValueConstraint, labels: &mut BTreeSet<&'a ShapeLabel>) {
@@ -76,6 +101,7 @@ impl CoShaMo {
         }
         let mut labels = BTreeSet::new();
         self.shapes.values().for_each(|shape| visit_shape(shape, &mut labels));
+        self.start.iter().for_each(|start| visit(start, &mut labels));
         labels
     }
 }
@@ -662,6 +688,13 @@ impl FromStr for NodeKind {
 pub enum ShapeLabel {
     Iri(IriS),
     BNode(String),
+}
+
+impl ShapeLabel {
+    /// The name of the start shape in the messages, if it has no label.
+    pub(crate) fn start() -> Self {
+        ShapeLabel::BNode("start".to_owned())
+    }
 }
 
 impl Display for ShapeLabel {

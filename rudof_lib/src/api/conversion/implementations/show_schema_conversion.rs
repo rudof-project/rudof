@@ -400,20 +400,14 @@ impl Conversion<'_> {
         let shape = self.shape.map(ShapeMapParser::parse_iri_ref).transpose();
         let shape = shape.map_err(|e| self.failed(e))?;
         let shape = shape.map(|shape| coshamo.prefixmap().resolve_iriref(shape)).transpose();
-        let mut shape = shape.map_err(|e| self.failed(e))?.map(ShapeLabel::Iri);
-        let mut coshamo = coshamo.clone();
-        let mut base = None;
-        if self.input_mode == ConversionMode::ShEx {
-            // The model has neither the start shape nor the base IRI of the schema
-            let schema = self.shex()?;
-            base = schema.base();
-            if shape.is_none() {
-                let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
-                shape = converter.add_start(schema, &mut coshamo).map_err(|e| self.failed(e))?;
-            }
-        }
+        let shape = shape.map_err(|e| self.failed(e))?.map(ShapeLabel::Iri);
+        // The model does not have the base IRI of the schema
+        let base = match self.input_mode {
+            ConversionMode::ShEx => self.shex()?.base(),
+            _ => None,
+        };
         let query = CoShaMo2Sparql::new(self.rudof.config.shex2sparql())
-            .convert(&coshamo, shape.as_ref())
+            .convert(coshamo, shape.as_ref())
             .map_err(|e| self.failed(e))?;
         write!(writer, "{}", query.with_base(base)).map_err(|e| self.failed(e))
     }

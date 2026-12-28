@@ -40,7 +40,7 @@ impl CoShaMo {
             )));
         };
         let root = mapping(doc, "the document")?;
-        check_keys(root, &["prefixes", "shapes"], "the document")?;
+        check_keys(root, &["prefixes", "start", "shapes"], "the document")?;
 
         let mut prefixmap = PrefixMap::new();
         for (alias, iri) in entries(root, "prefixes")? {
@@ -53,7 +53,11 @@ impl CoShaMo {
             let shape = read_shape(shape, label, &prefixmap)?;
             coshamo.add_shape(resolve_label(label, &prefixmap)?, shape)?;
         }
-        Ok(coshamo.with_prefixmap(prefixmap))
+        let start = root.get(&Yaml::String("start".to_owned())).map(|start| match start {
+            Yaml::Hash(_) => read_shape(start, "start", &prefixmap).map(ValueConstraint::from),
+            _ => resolve_label(string(start, "start")?, &prefixmap).map(ValueConstraint::Ref),
+        });
+        Ok(coshamo.with_start(start.transpose()?).with_prefixmap(prefixmap))
     }
 
     /// Writes the model in the YAML syntax.
@@ -71,11 +75,17 @@ impl CoShaMo {
                 writeln!(out, "  {}: {}", scalar(alias), scalar(iri.as_str()))?;
             }
         }
+        // Only prefixes are used: the YAML syntax has no base IRI
+        let names = self.prefixmap().clone().without_rich_qualifying().with_base(None);
+        match self.start() {
+            None => {},
+            Some(ValueConstraint::Ref(label)) => writeln!(out, "start: {}", write_label(label, &names))?,
+            Some(ValueConstraint::Shape(shape)) => writeln!(out, "start: {}", write_nested_shape(shape, &names))?,
+            Some(start) => writeln!(out, "start: {}", flow_mapping(&constraint_fields(start, &names)))?,
+        }
         if self.shapes().is_empty() {
             return writeln!(out, "shapes: {{}}");
         }
-        // Only prefixes are used: the YAML syntax has no base IRI
-        let names = self.prefixmap().clone().without_rich_qualifying().with_base(None);
         writeln!(out, "shapes:")?;
         for (shape_label, shape) in self.shapes() {
             if *shape == Shape::default() && shape.annotations().is_empty() {

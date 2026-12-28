@@ -37,11 +37,6 @@ impl ShEx2CoShaMo {
     pub fn convert(&self, schema: &Schema) -> Result<CoShaMo> {
         let options = &self.options;
         options.unsupported_if(schema.imports().is_some(), "ShEx IMPORT")?;
-        match schema.start() {
-            None => {},
-            Some(ShapeExpr::Ref(_)) => options.unsupported_info_if(true, "ShEx start")?,
-            Some(_) => options.unsupported("ShEx start with a nested shape")?,
-        }
         options.unsupported_if(schema.start_actions().is_some(), "ShEx start actions")?;
 
         let prefixmap = schema.prefixmap().unwrap_or_default();
@@ -55,6 +50,8 @@ impl ShEx2CoShaMo {
                 self.convert_shape(&decl.shape_expr, &prefixmap)?,
             )?;
         }
+        let start = schema.start().map(|start| self.convert_shape_expr(&start, &prefixmap));
+        let coshamo = coshamo.with_start(start.transpose()?);
         let extended = coshamo.extended_shapes();
         for decl in &shapes {
             if extended.contains(&convert_label(decl.id(), &prefixmap)?) {
@@ -83,21 +80,6 @@ impl ShEx2CoShaMo {
             others.count() > 1,
             "ShEx EXTENDS of a shape with other shapes about the same node",
         )
-    }
-
-    /// The label of the start shape of `schema`, if any. The model has no start shape. If the start
-    /// shape has no label, this function adds it to `coshamo` with the label `_:start`.
-    pub fn add_start(&self, schema: &Schema, coshamo: &mut CoShaMo) -> Result<Option<ShapeLabel>> {
-        let prefixmap = schema.prefixmap().unwrap_or_default();
-        match schema.start() {
-            None => Ok(None),
-            Some(ShapeExpr::Ref(label)) => Ok(Some(convert_label(&label, &prefixmap)?)),
-            Some(start) => {
-                let label = ShapeLabel::BNode("start".to_owned());
-                coshamo.add_shape(label.clone(), self.convert_shape(&start, &prefixmap)?)?;
-                Ok(Some(label))
-            },
-        }
     }
 
     /// Converts one shape. `prefixmap` resolves its prefixed names.
@@ -668,7 +650,8 @@ impl CoShaMo2ShEx {
             return Err(CoShaMoError::NotInShEx { obstacles });
         }
         let prefixmap = coshamo.prefixmap().clone().without_rich_qualifying();
-        let mut schema = Schema::default().with_prefixmap(Some(prefixmap));
+        let start = coshamo.start().map(to_shape_expr).transpose()?;
+        let mut schema = Schema::default().with_prefixmap(Some(prefixmap)).with_start(start);
         let extended = coshamo.extended_shapes();
         for (label, shape) in coshamo.shapes() {
             // `EXTENDS` ignores the `EXTRA` of the extended shape
@@ -787,10 +770,17 @@ impl CoShaMo {
                 visit(property.value(), reasons);
             }
         }
-        let shapes = self.shapes().iter().flat_map(|(label, shape)| {
+        let start = self
+            .start()
+            .map(|start| (ShapeLabel::start(), Shape::from(start.clone())));
+        let shapes = self
+            .shapes()
+            .iter()
+            .map(|(label, shape)| (label.clone(), shape.clone()));
+        let shapes = shapes.chain(start).flat_map(|(label, shape)| {
             let mut reasons = BTreeSet::new();
-            visit_shape(shape, &mut reasons);
-            reasons.into_iter().map(|reason| Obstacle {
+            visit_shape(&shape, &mut reasons);
+            reasons.into_iter().map(move |reason| Obstacle {
                 shape: label.clone(),
                 reason,
             })
@@ -1095,10 +1085,8 @@ mod tests {
     }
 
     /// Each schema has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 6] = [
-        ("start = @:S\n:S { :p . }", "start"),
+    const SKIPPABLE: [(&str, &str); 4] = [
         ("ABSTRACT :S { :p . }", "ABSTRACT"),
-        ("start = { :q . }\n:S { :p . }", "start with a nested shape"),
         (":S { :p . ; ( :q . | :r . ) // :a 1 }", "annotations"),
         (":S { :p . %:act{ x %} }", "semantic actions"),
         (":S { :p . } %:act{ x %}", "semantic actions"),
@@ -1137,20 +1125,38 @@ mod tests {
     }
 
     #[test]
-    fn the_start_shape_has_a_label() {
-        let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
-        for (start, expected, shapes) in [
-            ("", None, 1),
-            ("start = @:S", Some("http://example.org/S"), 1),
-            ("start = { :q . }", Some("_:start"), 2),
+    fn the_start_shape_is_a_constraint() {
+        for (start, expected) in [
+            ("", None),
+            ("start = @:S", Some("@http://example.org/S")),
+            (
+                "start = @:S AND NOT @:T",
+                Some("@http://example.org/S AND NOT @http://example.org/T"),
+            ),
+            ("start = { :q . }", Some("{ http://example.org/q _ 1 }")),
         ] {
-            let source = format!("PREFIX : <http://example.org/>\n{start}\n:S {{ :p . }}");
-            let schema = ShExParser::parse(&source, None, &IriS::new_unchecked("http://example.org/")).unwrap();
-            let mut coshamo = converter.convert(&schema).unwrap();
-            let label = converter.add_start(&schema, &mut coshamo).unwrap();
-            assert_eq!(label.map(|label| label.to_string()).as_deref(), expected);
-            assert_eq!(coshamo.shapes().len(), shapes, "{start}");
+            let coshamo = convert(
+                ConversionOptions::new(),
+                &format!("{start}\n:S {{ :p . }} :T {{ :q . }}"),
+            )
+            .unwrap();
+            assert_eq!(coshamo.start().map(ToString::to_string).as_deref(), expected);
+            assert_eq!(coshamo.shapes().len(), 2, "{start}");
+            let written = coshamo2shex(&coshamo).unwrap();
+            assert_eq!(
+                ShEx2CoShaMo::default().convert(&written).unwrap().start(),
+                coshamo.start()
+            );
         }
+    }
+
+    #[test]
+    fn an_obstacle_can_be_in_the_start_shape() {
+        let source = "{ start: { properties: { <http://e.org/p>/<http://e.org/q>: {} } }, shapes: {} }";
+        let error = coshamo2shex(&CoShaMo::from_yaml(source).unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("_:start has the property path"), "{error}");
     }
 
     #[test]
@@ -1208,7 +1214,7 @@ shapes:
     fn conformance_only_skips_what_does_not_change_the_conformance() {
         let options = ConversionOptions::new().with_conformance_only(true);
         for (shex, feature) in SKIPPABLE {
-            let skipped = matches!(feature, "start" | "annotations");
+            let skipped = feature == "annotations";
             assert_eq!(convert(options, shex).is_ok(), skipped, "{shex}");
         }
     }
