@@ -1,6 +1,7 @@
-use crate::{Cardinality, Path, Property, ValueConstraint};
+use crate::{Cardinality, OrderedSet, Path, Property, ValueConstraint};
 use rudof_iri::IriS;
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Formatter};
 
@@ -10,7 +11,9 @@ use std::fmt::{Display, Formatter};
 /// `:p xsd:string ; :p xsd:integer` needs one string and one integer. In contrast, the constraints
 /// of a [`Shape`](crate::Shape) are conjunctive, as in SHACL: each one is about all the triples with
 /// its paths.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+///
+/// The order of the members of a group is kept, but it is not part of the equality.
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TripleExpr {
     /// Some triples with a path. The cardinality of the property is their number.
     Property(Path, Property),
@@ -20,11 +23,50 @@ pub enum TripleExpr {
     OneOf(Vec<TripleExpr>, Cardinality),
 }
 
+impl Ord for TripleExpr {
+    fn cmp(&self, other: &Self) -> Ordering {
+        type Group<'a> = (&'a Vec<TripleExpr>, &'a Cardinality);
+        fn compare(a: Group, b: Group) -> Ordering {
+            let sorted = |members: &'_ [TripleExpr]| {
+                let mut positions: Vec<_> = (0..members.len()).collect();
+                positions.sort_by(|i, j| members[*i].cmp(&members[*j]));
+                positions
+            };
+            let (first, second) = (sorted(a.0), sorted(b.0));
+            let members = first.iter().map(|i| &a.0[*i]).cmp(second.iter().map(|i| &b.0[*i]));
+            members.then_with(|| a.1.cmp(b.1))
+        }
+        match (self, other) {
+            (TripleExpr::Property(path1, property1), TripleExpr::Property(path2, property2)) => {
+                (path1, property1).cmp(&(path2, property2))
+            },
+            (TripleExpr::EachOf(m1, c1), TripleExpr::EachOf(m2, c2))
+            | (TripleExpr::OneOf(m1, c1), TripleExpr::OneOf(m2, c2)) => compare((m1, c1), (m2, c2)),
+            (TripleExpr::Property(..), _) | (TripleExpr::EachOf(..), TripleExpr::OneOf(..)) => Ordering::Less,
+            _ => Ordering::Greater,
+        }
+    }
+}
+
+impl PartialOrd for TripleExpr {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for TripleExpr {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for TripleExpr {}
+
 impl TripleExpr {
     /// The group `(e1 ; e2 ; ...){cardinality}` in its simplest form.
     pub fn each_of(expressions: impl IntoIterator<Item = TripleExpr>, cardinality: Cardinality) -> Self {
-        let mut properties: BTreeMap<(Path, ValueConstraint), Property> = BTreeMap::new();
-        let mut groups = Vec::new();
+        let mut positions: BTreeMap<(Path, ValueConstraint), usize> = BTreeMap::new();
+        let mut result: Vec<TripleExpr> = Vec::new();
         for expression in expressions {
             let members = match expression {
                 TripleExpr::EachOf(members, Cardinality::ONE) => members,
@@ -33,25 +75,22 @@ impl TripleExpr {
             for member in members {
                 match member {
                     TripleExpr::Property(path, property) => {
-                        properties
-                            .entry((path, property.value().clone()))
-                            .and_modify(|previous| {
-                                let total = previous.cardinality().plus(property.cardinality());
-                                *previous = previous.clone().and(property.clone()).with_cardinality(total);
-                            })
-                            .or_insert(property);
+                        let position = *positions
+                            .entry((path.clone(), property.value().clone()))
+                            .or_insert(result.len());
+                        if let Some(TripleExpr::Property(_, previous)) = result.get_mut(position) {
+                            let total = previous.cardinality().plus(property.cardinality());
+                            *previous = previous.clone().and(property).with_cardinality(total);
+                        } else {
+                            result.push(TripleExpr::Property(path, property));
+                        }
                     },
-                    group => groups.push(group),
+                    group => result.push(group),
                 }
             }
         }
-        let mut members: Vec<_> = properties
-            .into_iter()
-            .map(|((path, _), property)| TripleExpr::Property(path, property))
-            .chain(groups)
-            .collect();
+        let mut members = result;
         simplify_others(&mut members);
-        members.sort();
         if members.len() == 1 {
             members.remove(0).repeat(cardinality)
         } else {
@@ -61,7 +100,7 @@ impl TripleExpr {
 
     /// The group `(e1 | e2 | ...){cardinality}` in its simplest form.
     pub fn one_of(expressions: impl IntoIterator<Item = TripleExpr>, cardinality: Cardinality) -> Self {
-        let mut members = BTreeSet::new();
+        let mut members = OrderedSet::new();
         for expression in expressions {
             match expression {
                 TripleExpr::OneOf(expressions, Cardinality::ONE) => members.extend(expressions),
@@ -85,7 +124,7 @@ impl TripleExpr {
     /// Accepts the triples with the path that match no property of the expression, as `EXTRA`
     /// does in ShEx.
     #[must_use]
-    pub(crate) fn with_extra(self, path: Path) -> Self {
+    pub fn with_extra(self, path: Path) -> Self {
         let others = others(&self.values_of(&path));
         // In ShEx, a value cannot be extra if it could match a constraint
         if others == ValueConstraint::Any.negate() {
@@ -97,7 +136,7 @@ impl TripleExpr {
 
     /// The opposite of [`Self::with_extra`]: the expression without its extra triples, and their
     /// predicates. ShEx has no `EXTRA` for inverse paths.
-    pub(crate) fn split_extra(&self) -> (Self, BTreeSet<IriS>) {
+    pub fn split_extra(&self) -> (Self, BTreeSet<IriS>) {
         let TripleExpr::EachOf(members, Cardinality::ONE) = self else {
             return (self.clone(), BTreeSet::new());
         };
@@ -187,10 +226,11 @@ impl TripleExpr {
             TripleExpr::EachOf(members, Cardinality::ONE) => members,
             other => vec![other],
         };
-        let mut parts: Vec<(BTreeSet<Path>, Vec<TripleExpr>)> = Vec::new();
-        for member in members {
+        // The members have their positions
+        let mut parts: Vec<(BTreeSet<Path>, Vec<(usize, TripleExpr)>)> = Vec::new();
+        for (position, member) in members.into_iter().enumerate() {
             let mut paths = member.paths();
-            let mut group = vec![member];
+            let mut group = vec![(position, member)];
             let (related, others): (Vec<_>, Vec<_>) =
                 parts.into_iter().partition(|(other, _)| !other.is_disjoint(&paths));
             for (other, members) in related {
@@ -200,8 +240,15 @@ impl TripleExpr {
             parts = others;
             parts.push((paths, group));
         }
+        let mut parts: Vec<_> = parts.into_iter().map(|(_, group)| group).collect();
+        parts
+            .iter_mut()
+            .for_each(|group| group.sort_by_key(|(position, _)| *position));
+        parts.sort_by_key(|group| group.first().map(|(position, _)| *position));
         let parts = parts.into_iter();
-        parts.map(|(_, group)| Self::each_of(group, Cardinality::ONE)).collect()
+        parts
+            .map(|group| Self::each_of(group.into_iter().map(|(_, member)| member), Cardinality::ONE))
+            .collect()
     }
 
     /// The properties inside the expression.

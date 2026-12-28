@@ -771,6 +771,22 @@ prefix xsd: <http://www.w3.org/2001/XMLSchema#>
         );
     }
 
+    #[cfg(feature = "conversion")]
+    #[test]
+    fn uml_to_shex() {
+        let mut rudof = Session::new(None);
+        let mut convert = |schema: &str, modes: (&str, &str), formats: (&str, &str)| {
+            rudof
+                .convert_schemas(
+                    schema, modes.0, modes.1, formats.0, formats.1, None, None, None, None, None,
+                )
+                .unwrap()
+        };
+        let uml = convert(SHEX_SCHEMA, ("shex", "uml"), ("shexc", "plantuml"));
+        let expected = convert(SHEX_SCHEMA, ("shex", "coshamo"), ("shexc", "yaml"));
+        assert_eq!(convert(&uml, ("uml", "coshamo"), ("plantuml", "yaml")), expected);
+    }
+
     #[test]
     fn service_description() {
         let service = r#"

@@ -1,0 +1,16 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+label "start" as start
+storage "OR" as or
+class "ex:S" as S
+class "_:t" as t {
+ex:p .
+}
+start --> or
+or -- S
+or -- t
+@enduml

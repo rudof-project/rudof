@@ -1,0 +1,36 @@
+prefixes:
+  "": http://example.org/
+  foaf: http://xmlns.com/foaf/0.1/
+  xsd: http://www.w3.org/2001/XMLSchema#
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+start: ":Person"
+shapes:
+  ":Person":
+    properties:
+      foaf:name: { datatype: xsd:string }
+      foaf:knows: { shape: ":Person", card: 0..* }
+      :worksFor: { shape: ":Company", card: 0..1 }
+    order: [rdf:type, foaf:name, foaf:knows, :worksFor]
+    expressions:
+      - eachOf:
+          - { rdf:type: { values: [foaf:Person] } }
+          - { rdf:type: { not: { values: [foaf:Person] }, card: 0..* } }
+  ":Company":
+    closed: true
+    properties:
+      :name: { datatype: xsd:string }
+      :id: { or: [{ datatype: xsd:string }, { datatype: xsd:integer }] }
+      :employee: { shape: ":Employee", card: 1..* }
+  ":Employee":
+    and:
+      - { shape: ":Person" }
+      - { shape: { properties: { ":salary": { datatype: xsd:decimal } } } }
+      - { shape: { properties: { ":ssn": {} } } }
+  ":Contact":
+    or: [{ shape: ":Person" }, { shape: ":Company" }]
+  ":NotEmployee":
+    not: { shape: ":Employee" }
+  ":User":
+    extends: ":Person"
+    properties:
+      :code: { nodeKind: IRI }

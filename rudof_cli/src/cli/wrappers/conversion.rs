@@ -13,6 +13,7 @@ cli_wrapper!(
         Turtle,
         Xlsx,
         Yaml,
+        PlantUML,
     }
 );
 
@@ -26,6 +27,7 @@ cli_wrapper!(
         CoShaMo,
         #[value(name = "rdf-config")]
         RdfConfig,
+        Uml,
     }
 );
 

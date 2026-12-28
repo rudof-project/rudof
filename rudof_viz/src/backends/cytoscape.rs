@@ -83,7 +83,7 @@ impl DiagramRenderer for CytoscapeBackend {
 // where Graphviz put them. Cytoscape.js keeps the bends relative to the boxes.
 const SCRIPT: &str = r##"function nodeText(n) {
   if (isGroup(n)) { return ""; }
-  return [n.label].concat(n.compartments.map(c => c.text)).join("\n");
+  return (n.shape === "untitled" ? [] : [n.label]).concat(n.compartments.map(c => c.text)).join("\n");
 }
 function cytoscapeLineStyle(lineStyle) {
   return lineStyle === "dashed" || lineStyle === "dotted" ? lineStyle : "solid";
@@ -152,7 +152,7 @@ const freeStyle = {
   }
   const elements = nodes.map(n => {
     const data = {
-      id: n.id, text: nodeText(n), href: n.href, fill: n.fill, stroke: n.stroke, strokeWidth: n.strokeWidth,
+      id: n.id, text: nodeText(n), href: n.href, fill: n.fill, stroke: n.stroke, textColor: n.textColor, strokeWidth: n.strokeWidth,
       borderStyle: cytoscapeLineStyle(n.lineStyle), width: n.width, height: n.height,
       home: placed && !isGroup(n) ? start.get(n.id) : null
     };
@@ -198,11 +198,14 @@ const freeStyle = {
           "font-family": "Helvetica, Arial, sans-serif",
           "font-size": FONT_SIZE,
           "line-height": LINE_HEIGHT / FONT_SIZE,
-          "color": "black"
+          "color": "data(textColor)"
         }
       },
-      { selector: "node.class", style: { "shape": "rectangle", "text-justification": "left" } },
-      { selector: "node.cloud", style: { "shape": "ellipse" } },
+      { selector: "node.class, node.untitled", style: { "shape": "rectangle", "text-justification": "left" } },
+      { selector: "node.cloud, node.ellipse", style: { "shape": "ellipse" } },
+      { selector: "node.hexagon", style: { "shape": "hexagon" } },
+      { selector: "node.barrel", style: { "shape": "barrel" } },
+      { selector: "node.text", style: { "background-opacity": 0, "border-width": 0 } },
       // Triple boxes are behind the edges, and the edges are behind the other boxes.
       { selector: "node, edge", style: { "z-index-compare": "manual", "z-index": 3 } },
       { selector: "edge", style: { "z-index": 2 } },
@@ -229,6 +232,7 @@ const freeStyle = {
           "text-background-padding": 2
         }, freeStyle)
       },
+      { selector: "edge.line", style: { "target-arrow-shape": "none" } },
       { selector: "edge.generalization", style: { "target-arrow-fill": "hollow" } },
       { selector: "edge:loop", style: { "curve-style": "bezier", "control-point-step-size": "data(loopSize)", "loop-direction": "-45deg", "loop-sweep": "-60deg" } }
     ],

@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    closed: true
+    expressions:
+      - eachOf: [{ ex:p: { values: [ex:a] } }, { ex:p: { not: { values: [ex:a] }, card: 0..* } }]
+      - eachOf: [{ ex:q: { shape: ex:T } }, { ex:q: { not: { shape: ex:T }, card: 0..* } }]
+  ex:T: {}

@@ -242,6 +242,7 @@ Each `*_style` above (except the arrow ones) is a table with these keys:
 
 Valid color names (snake_case): `white`, `black`, `cyan`, `gray`, `red`, `green`, `blue`,
 `yellow`, `light_blue`, `light_green`, `light_coral`, `light_gray`.
+A color can also be a number, such as `#E97132`: two hexadecimal digits for each of red, green and blue.
 
 #### Arrow-style fields
 
@@ -400,7 +401,50 @@ Source: [`shapes_converter/src/shex_to_uml/shex2uml_config.rs`](https://github.c
 | `shadowing` | boolean | `true` | Use shadows for the shapes in the diagram. Only the PlantUML engine uses it. Graphviz ignores it. |
 | `line_type` | `"orthogonal"` \| `"polyline"` \| `"default"` | `"default"` | Connector line style. |
 | `direction` | `"left_to_right"` \| `"top_to_bottom"` | `"top_to_bottom"` | Diagram layout direction. |
+| `collapse_expressions` | boolean | `true` | Write a small expression without shapes, such as `xsd:string OR xsd:integer`, as text in the box. With `false`, every operator is a node. |
+| `max_collapsed_operands` | integer | `4` | The maximum number of operands in an expression that is text. |
+| `keyword_color` | color name | `#1F5F9F` | The color of `start` and of the keywords in the boxes, such as `CLOSED`, `EXTRA` and `OR`. |
+| `and`, `or`, `not`, `group` | tables | see [the nodes of the operators](#shex2umland-shex2umlor-shex2umlnot-and-shex2umlgroup) | The shapes and the colors of the operators. |
 | `class_skin` | table | see [`[shex2uml.class_skin]`](#shex2umlclass_skin) | Border/background/arrow colors for class boxes. Read by both visualization engines (see `--viz-engine` in [convert](../cli_usage/convert.md#choosing-a-visualization-engine)), so `svg`/`png` output looks the same regardless of which one generated it. |
+
+### `[shex2uml.and]`, `[shex2uml.or]`, `[shex2uml.not]` and `[shex2uml.group]`
+
+These tables have the look of the nodes `AND`, `OR` and `NOT`. The table `group` is for the groups of properties, `EACH OF` and `ONE OF`. All the keys are optional.
+
+| Key | Type | Description |
+|---|---|---|
+| `shape` | `"hexagon"` \| `"barrel"` \| `"ellipse"` \| `"rounded_rectangle"` \| `"rectangle"` | The shape of the node. Graphviz has no barrel, and draws a high box with round corners. |
+| `background_color` | color name | Fill color. |
+| `line_color` | color name | Outline color. |
+| `text_color` | color name | Color of the text. |
+
+The defaults are:
+
+```toml
+[shex2uml.and]
+shape = "hexagon"
+background_color = "#156082"
+line_color = "#042433"
+text_color = "white"
+
+[shex2uml.or]
+shape = "barrel"
+background_color = "#E97132"
+line_color = "#7F350F"
+text_color = "white"
+
+[shex2uml.not]
+shape = "rounded_rectangle"
+background_color = "#C00000"
+line_color = "#600000"
+text_color = "white"
+
+[shex2uml.group]
+shape = "ellipse"
+background_color = "#595959"
+line_color = "black"
+text_color = "white"
+```
 
 ### `[shex2uml.class_skin]`
 

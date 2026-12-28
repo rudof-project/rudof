@@ -12,6 +12,8 @@ These are the languages:
 | [CoShaMo](#coshamo) | `coshamo` | `coshamo` | `yaml` |
 | [rdf-config](#rdf-config) | `rdf-config` | `rdf-config` | `yaml` |
 
+A [UML diagram](#from-uml) can also be the input, with `-m uml`. Its input format is `plantuml`.
+
 Each language converts to all the others. Each language also converts to these outputs:
 
 | Output | `-x` | From |
@@ -29,10 +31,10 @@ The main options are:
 
 | Option | Description |
 | --- | --- |
-| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap`, `coshamo` or `rdf-config`. |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap`, `coshamo`, `rdf-config` or `uml`. |
 | `-x`, `--export-mode` | The output: `shex`, `shacl`, `dctap`, `coshamo`, `rdf-config`, `shapemap`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
-| `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv` or `yaml`. The default depends on the input language. |
+| `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv`, `yaml` or `plantuml`. The default depends on the input language. |
 | `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `csv`, `yaml`, `plantuml`, `svg` or `png`. |
 | `-o`, `--output-file` | The output file. The default is the terminal. |
 | `-t`, `--target-folder` | The output folder, for HTML and rdf-config. |
@@ -435,6 +437,7 @@ The converter supports a subset of SHACL:
 | `sh:and`, `sh:or`, `sh:not` | `AND`, `OR`, `NOT` |
 | `sh:xone` | A combination of `AND`, `OR` and `NOT` |
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
+| `sh:order` | The order of the triple constraints |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
 rudof reports an error for any other constraint and for [property paths](#shacl-features-that-shex-does-not-have). `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
@@ -524,8 +527,9 @@ $ rudof convert -m shacl -x shex -s examples/shacl/xone_shacl.ttl -f turtle -r s
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix ex: <http://example.org/>
-ex:XoneConstraintExampleShape NOT { ex:firstName . +; ex:lastName . + } AND {
-            ex:fullName . +
+ex:XoneConstraintExampleShape { ex:fullName . + } AND NOT {
+            ex:firstName . +;
+            ex:lastName . +
         } OR NOT { ex:fullName . + } AND { ex:firstName . +; ex:lastName . + }
 ```
 
@@ -742,7 +746,7 @@ The error of the conversion has all the reasons:
 
 ```sh
 $ rudof convert -m shex -s triangle.shex -x rdf-config
-Error: Conversion error: Conversion error from 'shex' to 'rdf-config' with input format 'shexc' and output format 'default': The model has no conversion to rdf-config: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the constraint [ "blue" "red" ], in http://example.org/color. An example value is not a constraint
+Error: Conversion error: Conversion error from 'shex' to 'rdf-config' with input format 'shexc' and output format 'default': The model has no conversion to rdf-config: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the constraint [ "red" "blue" ], in http://example.org/color. An example value is not a constraint
 ```
 
 The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-config) lists what rdf-config cannot represent.
@@ -768,26 +772,30 @@ $ rudof convert -m shex -s people.shex -x shacl -r turtle
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Person a sh:NodeShape ;
-	sh:property _:b0 , _:b1 .
-:Company a sh:NodeShape ;
-	sh:property _:b2 ;
-	sh:closed true .
-_:b0 a sh:PropertyShape ;
-	sh:datatype xsd:string ;
-	sh:path :name ;
-	sh:maxCount 1 ;
-	sh:minCount 1 .
-_:b2 a sh:PropertyShape ;
+:Person sh:property _:b0 , _:b1 ;
+	a sh:NodeShape .
+:Company sh:property _:b2 ;
+	sh:closed true ;
+	a sh:NodeShape .
+_:b0 sh:path :worksFor ;
+	sh:order 1 ;
+	sh:node :Company ;
+	a sh:PropertyShape .
+_:b2 sh:minCount 1 ;
 	sh:path :code ;
 	sh:maxCount 1 ;
-	sh:minCount 1 .
-_:b1 a sh:PropertyShape ;
-	sh:path :worksFor ;
-	sh:node :Company .
+	a sh:PropertyShape .
+_:b1 sh:minCount 1 ;
+	sh:path :name ;
+	sh:order 0 ;
+	sh:maxCount 1 ;
+	sh:datatype xsd:string ;
+	a sh:PropertyShape .
 ```
 
 The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It also supports `EXTRA`, repeated predicates, `|` and groups, as the next section explains. It reports an error for any other constraint. SHACL has nothing like `TOTALDIGITS` and `FRACTIONDIGITS`, so they are errors too.
+
+The triples of a shapes graph have no order, so `sh:order` keeps the order of the properties in the ShEx schema. A shape with one predicate does not need it. The [conversion from SHACL](#from-shacl-to-shex) reads `sh:order`.
 
 `EXTENDS` becomes `sh:node`. The labels and the comments of shapes and properties become `sh:name` and `sh:description`. For example, this is `labels.shex`:
 
@@ -892,26 +900,28 @@ $ rudof convert -m shex -x shacl -r turtle -s concept.shex
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Concept a sh:NodeShape ;
-	sh:property _:b0 , _:b1 .
+:Concept sh:property _:b0 , _:b1 ;
+	a sh:NodeShape .
 _:b2 rdf:first :c0 ;
 	rdf:rest rdf:nil .
 _:b3 rdf:first "es" ;
 	rdf:rest rdf:nil .
 _:b4 rdf:first "en" ;
 	rdf:rest _:b3 .
-_:b0 sh:not _:b5 ;
-	sh:maxCount 1 ;
-	sh:pattern "^http://example\\.org/c" ;
+_:b0 sh:order 0 ;
+	sh:minCount 1 ;
+	sh:languageIn _:b4 ;
 	a sh:PropertyShape ;
-	sh:nodeKind sh:IRI ;
-	sh:path :broader .
+	sh:path :label .
 _:b5 sh:in _:b2 ;
 	a sh:NodeShape .
-_:b1 sh:languageIn _:b4 ;
+_:b1 sh:order 1 ;
+	sh:pattern "^http://example\\.org/c" ;
+	sh:maxCount 1 ;
+	sh:not _:b5 ;
+	sh:nodeKind sh:IRI ;
 	a sh:PropertyShape ;
-	sh:minCount 1 ;
-	sh:path :label .
+	sh:path :broader .
 ```
 
 In ShEx, `@en` is exactly this language, and `@en~` also accepts variants such as `en-US`. SHACL only has the second one, because `sh:languageIn ( "en" )` accepts the variants too. rudof reports an error for `@en`. Use `@en~` if the variants are valid:
@@ -992,7 +1002,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 ```sh
 $ rudof convert -m shex -x shacl -r turtle -s calendar.shex
-Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/end http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/start http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
+Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/start http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/end http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
 ```
 
 rudof also reports an error in these cases:
@@ -1046,20 +1056,22 @@ $ rudof convert -m shex -x shacl -r turtle -s team.shex
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Team sh:property _:b0 , _:b1 ;
-	a sh:NodeShape ;
-	sh:closed true .
+:Team a sh:NodeShape ;
+	sh:closed true ;
+	sh:property _:b0 , _:b1 .
 _:b2 sh:inversePath :memberOf .
-_:b0 sh:minCount 1 ;
+_:b0 sh:maxCount 1 ;
+	sh:path :name ;
+	a sh:PropertyShape ;
+	sh:order 0 ;
 	sh:nodeKind sh:Literal ;
+	sh:minCount 1 .
+_:b1 sh:maxCount 2 ;
+	sh:path _:b2 ;
 	a sh:PropertyShape ;
-	sh:maxCount 1 ;
-	sh:path :name .
-_:b1 sh:minCount 1 ;
+	sh:order 1 ;
 	sh:nodeKind sh:IRI ;
-	a sh:PropertyShape ;
-	sh:maxCount 2 ;
-	sh:path _:b2 .
+	sh:minCount 1 .
 ```
 
 All the incoming triples with the predicate must match a constraint, as in the ShEx validator of rudof. In both languages, `CLOSED` and `sh:closed` only apply to the outgoing triples. `EXTRA` has no effect on inverse constraints.
@@ -1089,20 +1101,78 @@ rudof convert -s simple.shex -m shex -x uml -r html -o simple.html
 
 The default library is D3. Add `--viz-engine cytoscape` or `--viz-engine jointjs` to use another one. See [Interactive diagrams](#interactive-diagrams).
 
-The diagram is similar to a UML class diagram:
+The diagram is similar to a UML class diagram. For example, this is the schema `company.shex`:
+
+```shex
+prefix : <http://example.org/>
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+start = @:Person
+
+:Person EXTRA rdf:type {
+  rdf:type [ foaf:Person ] ;
+  foaf:name xsd:string ;
+  foaf:knows @:Person * ;
+  :worksFor @:Company ?
+}
+
+:Company CLOSED {
+  :name xsd:string ;
+  :id xsd:string OR xsd:integer ;
+  :employee @:Employee +
+}
+
+:Employee @:Person AND { :salary xsd:decimal } AND { :ssn . }
+
+:Contact @:Person OR @:Company
+
+:NotEmployee NOT @:Employee
+
+:User EXTENDS @:Person {
+  :code IRI
+}
+```
+
+This command draws the diagram:
+
+```sh
+rudof convert -s company.shex -m shex -x uml -r svg --viz-engine graphviz -o company.svg
+```
+
+![The diagram of the schema](../assets/img/uml_company.svg)
 
 | Schema | Diagram |
 | --- | --- |
-| A shape | A class. A shape without a label has the name of its property, such as `ex:Person/ex:address` |
-| A property | An attribute with the constraint on its values and its cardinality |
-| A property whose values have another shape | An arrow to the class of the shape |
-| `AND`, `OR` or `NOT` of shapes in a property | A box with the operator, and arrows to the shapes |
-| `EXTENDS`, or `AND` with a reference to a shape | A generalization |
-| A constraint about the node itself | The first line of the class |
-| A property in a choice or in a group | An attribute with the lowest and the highest number of values |
+| A shape | A class. A shape without a label is a box without a title. |
+| `CLOSED`, `EXTRA` and the target classes | The first lines of the class |
+| A property | A line with the property, the constraint on its values and its cardinality |
+| A property whose values have another shape | An arrow to the box of the shape |
+| `AND`, `OR` or `NOT` | A node with a line to each operand |
+| A small expression without shapes, such as `xsd:string OR xsd:integer` | Text in the box |
+| `EXTENDS` | A generalization: an arrow with a triangle |
+| A constraint about the node itself | A line of the class |
+| A small choice or group of properties | A line such as `( :code . \| :id xsd:integer )` |
+| Another choice or group of properties | A node `ONE OF` or `EACH OF` with a line to each member |
 | An inverse property | A name with the prefix `^` |
 | A SHACL property path | A name such as `:venue/:country` |
-| `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | A part of the constraint, such as `lessThan=:end` |
+| `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | Text after the cardinality, such as `lessThan=:end` |
+| The start shape | The text `start` with an arrow to the shape |
+| A reference to a shape that the schema does not have | A class with a dashed border |
+
+An expression with more than four operands is not small. It has nodes. The [`[shex2uml]`](../references/config.md#shex2uml--shex--umlplantuml-conversion) table of the configuration file changes this limit. With `collapse_expressions = false`, every operator is a node.
+
+The same table has the shapes and the colors of the operators. For example, this file changes the node of `OR` and the color of the keywords:
+
+```toml
+[shex2uml]
+keyword_color = "green"
+
+[shex2uml.or]
+shape = "ellipse"
+background_color = "#6A3D9A"
+```
 
 To see the text of the diagram, use `-r plantuml`. For example, this is the CoShaMo model `team.yaml`:
 
@@ -1128,40 +1198,50 @@ shapes:
 ```sh
 $ rudof convert -m coshamo -s team.yaml -x uml -r plantuml
 @startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
 hide empty members
 top to bottom direction
 hide circles
+skinparam hyperlinkColor black
+skinparam hyperlinkUnderline false
 skinparam shadowing true
 skinparam class {
  BorderColor Black
  BackgroundColor LightBlue
  ArrowColor Black
 }
-class "ex:Agent" as 1 <<(S,#FF7700)>> [[http://example.org/Agent ex:Agent]] {
-[[http://example.org/name ex:name]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] AND minLength=1
---
+<style>
+.untitled {
+BackGroundColor LightBlue
+LineColor Black
 }
-class "ex:Person" as 2 <<(S,#FF7700)>> [[http://example.org/Person ex:Person]] {
-[[http://example.org/email ex:email]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] 1-3
---
+.or {
+BackGroundColor #E97132
+LineColor #7F350F
+FontColor White
 }
-class "ex:Team" as 3 <<(S,#FF7700)>> [[http://example.org/Team ex:Team]] {
-[[http://example.org/code ex:code]] : . ?
---
-[[http://example.org/id ex:id]] : [[http://www.w3.org/2001/XMLSchema#integer xsd:integer]] ?
---
+</style>
+hide stereotype
+class "ex:Agent" as 1 [[http://example.org/Agent ex:Agent]] {
+[[http://example.org/name ex:name]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]] <color:#1F5F9F>AND</color> minLength=1
 }
-class "OR" as 4 {
+class "ex:Person" as 2 [[http://example.org/Person ex:Person]] {
+[[http://example.org/email ex:email]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]] 1-3
 }
-class "ex:Person/ex:address" as 5 <<(S,#FF7700)>> {
-[[http://example.org/street ex:street]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]]
---
+storage "OR" <<or>> as 4
+rectangle 5 <<untitled>> [
+[[http://example.org/street ex:street]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]]
+]
+class "ex:Team" as 3 [[http://example.org/Team ex:Team]] {
+{field} ( [[http://example.org/code ex:code]] . | [[http://example.org/id ex:id]] [[http://www.w3.org/2001/XMLSchema#integer xsd:integer]] )
 }
-4 --> " " 2 : member
-4 --> " " 3 : member
-2 --> "*" 4 : [[http://example.org/member ex:member]]
-2 --> " " 5 : [[http://example.org/address ex:address]]
 2 -|> 1
+4 -- 2
+4 -- 3
+2 --> "*" 4 : [[http://example.org/member ex:member]]
+2 --> 5 : [[http://example.org/address ex:address]]
 @enduml
 ```
 
@@ -1181,6 +1261,66 @@ Thus, it takes a set of [default templates](https://github.com/rudof-project/rud
 which define the appearance of the resulting HTML. However, it is possible to use customized templates based on the
 [minininja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
 
+## From UML
+
+rudof can read the PlantUML text of its UML diagrams. Thus you can change a diagram and then convert it to a schema. You can also write a diagram by hand. For example, this is `library.puml`:
+
+```text
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide circles
+
+label start
+class "ex:Book" as book {
+CLOSED
+ex:title xsd:string
+ex:pages xsd:integer ?
+}
+class "ex:Person" as person {
+ex:name xsd:string
+}
+class "ex:Company" as company {
+ex:name xsd:string
+}
+storage "OR" as or
+
+start --> book
+book --> "+" or : ex:author
+or -- person
+or -- company
+@enduml
+```
+
+This command converts it to ShEx:
+
+```sh
+$ rudof convert -m uml -s library.puml -x shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+start = @ex:Book
+ex:Book CLOSED {
+    ex:title xsd:string;
+    ex:pages xsd:integer ?;
+    ex:author @ex:Company OR @ex:Person +
+}
+ex:Person { ex:name xsd:string }
+ex:Company { ex:name xsd:string }
+```
+
+The table of [From ShEx to UML](#from-shex-to-uml) also applies to this direction. These rules are important in a diagram that you write by hand:
+
+- Each prefix needs a comment such as `' prefix ex: <http://example.org/>`.
+- PlantUML does not accept `:` in a name, so write each title in quotes with a short name: `class "ex:Book" as book`.
+- The text of a box, not its shape, selects the operator: `AND`, `OR`, `NOT`, `ONE OF` or `EACH OF`.
+- Use `--` between an operator and its operands, `-->` for a property, and `-|>` for `EXTENDS`.
+- The colors and the positions have no effect on the schema.
+
+The schema has the same constraints as the schema of the diagram, but it can have another order. In a shape, the lines of the box are before the links, because a diagram does not show the order between them. The diagrams do not have annotations, so the result does not have them.
+
+rudof reads only the parts of PlantUML that it writes. Other lines give an error, for example `actor User`. rudof does not read a schema from `svg`, `png` or `html` files.
+
 ## Options
 
 ```text
@@ -1190,9 +1330,9 @@ Arguments for the `convert` command
 Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
 
 Options:
-  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo, rdf-config]
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo, rdf-config, uml]
   -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
-  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config] [possible values: csv, shexc, shexj, turtle, xlsx, yaml]
+  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config, plantuml for uml] [possible values: csv, shexc, shexj, turtle, xlsx, yaml, plantuml]
   -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
   -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png, yaml, csv]
       --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]

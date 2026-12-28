@@ -155,6 +155,19 @@ expected_output = [
 ]
 
 [[example]]
+key = "convert_uml"
+source_file = "shex/convert_uml.py"
+title = "Convert UML Diagrams"
+description = "Convert a ShEx schema to a UML diagram in PlantUML, and the diagram to ShEx"
+category = "shex"
+files = {}
+expected_output = [
+    'hexagon "AND"',
+    "start = @:Employee",
+    ":Employee @:Person AND { :salary xsd:decimal }",
+]
+
+[[example]]
 key = "convert_targets"
 source_file = "shex/convert_targets.py"
 title = "Convert SHACL Targets and ShapeMaps"

@@ -153,9 +153,11 @@ svg.call(zoom).on("dblclick.zoom", null);
     const dx = px - n.x, dy = py - n.y;
     if (dx === 0 && dy === 0) { return { x: n.x, y: n.y }; }
     let t;
-    if (n.shape === "cloud" || (isGroup(n) && n.outline === "cloud")) {
+    if (n.shape === "cloud" || n.shape === "ellipse" || n.shape === "barrel" || (isGroup(n) && n.outline === "cloud")) {
       const a = n.width / 2, b = n.height / 2;
       t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
+    } else if (n.shape === "hexagon") {
+      t = Math.min((n.width / 2) / (Math.abs(dx) + Math.abs(dy) * SIDE / n.height), (n.height / 2) / Math.abs(dy));
     } else {
       t = Math.min((n.width / 2) / Math.abs(dx), (n.height / 2) / Math.abs(dy));
     }
@@ -231,43 +233,57 @@ svg.call(zoom).on("dblclick.zoom", null);
   const nodeLayer = root.append("g").attr("class", "nodes");
   const edge = edgeLayer.selectAll("g").data(links).join("g").attr("class", "edge");
   edge.append("path").attr("fill", "none").attr("stroke", d => d.color).attr("stroke-width", d => lineWidth(d.lineStyle))
-    .attr("stroke-dasharray", d => dashArray(d.lineStyle)).attr("marker-end", d => marker(d));
+    .attr("stroke-dasharray", d => dashArray(d.lineStyle)).attr("marker-end", d => d.kind === "line" ? null : marker(d));
   edge.filter(d => d.label).append("text").attr("class", "edge-label").attr("text-anchor", "middle")
     .attr("dominant-baseline", "central").attr("fill", d => d.textColor).text(d => d.label)
     .on("dblclick", (event, d) => openLink(d.href));
   edge.filter(d => d.decoration).append("text").attr("class", "edge-decoration").attr("text-anchor", "middle")
     .attr("dominant-baseline", "central").attr("fill", d => d.textColor).text(d => d.decoration);
 
-  function addText(parent, text, href) {
-    const target = href ? parent.append("a").attr("href", href).attr("target", "_blank") : parent;
-    return target.append("text").text(text);
+  function addText(parent, c) {
+    const target = c.href ? parent.append("a").attr("href", c.href).attr("target", "_blank") : parent;
+    const text = target.append("text").attr("xml:space", "preserve");
+    if (!c.spans) { return text.text(c.text); }
+    c.spans.forEach(s => text.append("tspan").text(s.text).attr("fill", s.color));
+    return text;
   }
   const node = nodeLayer.selectAll("g").data(nodes).join("g").attr("class", "node")
     .on("dblclick", (event, d) => openLink(d.href));
   node.append("title").text(d => d.href || d.label);
   node.each(function (d) {
     const g = d3.select(this);
-    const shape = d.shape === "cloud"
+    if (d.shape === "text") {
+      g.append("rect").attr("x", -d.width / 2).attr("y", -d.height / 2).attr("width", d.width).attr("height", d.height)
+        .attr("fill", "transparent");
+      g.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").attr("fill", d.textColor).text(d.label);
+      return;
+    }
+    const shape = d.shape === "hexagon" || d.shape === "barrel"
+      ? g.append("path").attr("d", outlinePath(d.shape, d.width, d.height, 0, 0))
+      : d.shape === "cloud" || d.shape === "ellipse"
       ? g.append("ellipse").attr("rx", d.width / 2).attr("ry", d.height / 2)
       : g.append("rect").attr("x", -d.width / 2).attr("y", -d.height / 2).attr("width", d.width).attr("height", d.height)
-        .attr("rx", d.shape === "class" ? 0 : 4);
+        .attr("rx", isClass(d) ? 0 : d.shape === "rounded" ? 10 : 4);
     shape.attr("fill", d.fill).attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth)
       .attr("stroke-dasharray", dashArray(d.lineStyle));
-    if (d.shape !== "class") {
-      g.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").text(d.label);
+    if (!isClass(d)) {
+      g.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").attr("fill", d.textColor).text(d.label);
       return;
     }
     const top = -d.height / 2 + PADDING;
-    g.append("text").attr("text-anchor", "middle").attr("y", top + LINE_HEIGHT / 2)
-      .attr("dominant-baseline", "central").attr("font-weight", "bold").text(d.label);
-    if (d.compartments.length > 0) {
-      const line = top + LINE_HEIGHT + PADDING / 2;
+    const title = d.shape === "class";
+    const bodyTop = top + (title ? LINE_HEIGHT + PADDING : 0);
+    if (title) { g.append("text").attr("text-anchor", "middle").attr("y", top + LINE_HEIGHT / 2)
+      .attr("dominant-baseline", "central").attr("font-weight", "bold").text(d.label); }
+    function separator(line) {
       g.append("line").attr("x1", -d.width / 2).attr("x2", d.width / 2).attr("y1", line).attr("y2", line)
         .attr("stroke", d.stroke).attr("stroke-width", d.strokeWidth);
     }
+    if (title && d.compartments.length > 0) { separator(top + LINE_HEIGHT + PADDING / 2); }
     d.compartments.forEach((c, i) => {
-      addText(g, c.text, c.href).attr("x", -d.width / 2 + PADDING)
-        .attr("y", top + LINE_HEIGHT + PADDING + LINE_HEIGHT * i + LINE_HEIGHT / 2).attr("dominant-baseline", "central");
+      if (c.separator) { separator(bodyTop + LINE_HEIGHT * i); }
+      addText(g, c).attr("x", -d.width / 2 + PADDING)
+        .attr("y", bodyTop + LINE_HEIGHT * i + LINE_HEIGHT / 2).attr("dominant-baseline", "central");
     });
   });
 

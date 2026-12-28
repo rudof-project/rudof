@@ -114,26 +114,57 @@ function makeElement(n, position) {
     });
   }
   const common = { position: { x: position.x - size.width / 2, y: position.y - size.height / 2 }, size: size, href: n.href };
-  if (n.shape === "class") {
-    const header = LINE_HEIGHT + 2 * PADDING;
+  if (isClass(n)) {
+    const header = n.shape === "class" ? LINE_HEIGHT + 2 * PADDING : 0;
+    const bodyTop = header + (header > 0 ? PADDING / 2 : PADDING);
+    // The colors of the parts of the text, and the lines between the compartments
+    const annotations = [];
+    let offset = 0;
+    n.compartments.forEach(c => {
+      let start = offset;
+      (c.spans || []).forEach(s => {
+        if (s.color) { annotations.push({ start: start, end: start + s.text.length, attrs: { fill: s.color } }); }
+        start += s.text.length;
+      });
+      offset += c.text.length + 1;
+    });
+    const separators = n.compartments.map((c, i) => c.separator ? `M0,${bodyTop + LINE_HEIGHT * i - 3}H${size.width}` : "").join("");
     return new joint.shapes.standard.HeaderedRectangle(Object.assign(common, {
+      markup: [
+        { tagName: "rect", selector: "body" }, { tagName: "rect", selector: "header" },
+        { tagName: "path", selector: "separators" },
+        { tagName: "text", selector: "headerText" }, { tagName: "text", selector: "bodyText" }
+      ],
       attrs: {
         root: { title: n.href || n.label },
         body: box,
-        header: Object.assign({ height: header }, box),
-        headerText: textAttrs(n.label, { fontWeight: "bold", y: header / 2 }),
+        header: Object.assign({ height: header }, box, header > 0 ? {} : { stroke: "none" }),
+        separators: { d: separators || "M0,0", stroke: n.stroke, strokeWidth: n.strokeWidth, fill: "none" },
+        headerText: textAttrs(header > 0 ? n.label : "", { fontWeight: "bold", y: header / 2 }),
         bodyText: textAttrs(n.compartments.map(c => c.text).join("\n"), {
-          x: PADDING, y: header + PADDING / 2, textAnchor: "start", textVerticalAnchor: "top", lineHeight: LINE_HEIGHT
+          annotations: annotations, x: PADDING, y: bodyTop, textAnchor: "start", textVerticalAnchor: "top", lineHeight: LINE_HEIGHT
         })
       }
     }));
   }
-  const Shape = n.shape === "cloud" ? joint.shapes.standard.Ellipse : joint.shapes.standard.Rectangle;
+  if (n.shape === "hexagon" || n.shape === "barrel") {
+    return new joint.shapes.standard.Path(Object.assign(common, {
+      attrs: {
+        root: { title: n.label },
+        body: Object.assign({ d: outlinePath(n.shape, size.width, size.height, size.width / 2, size.height / 2) }, box),
+        label: textAttrs(n.label, { fill: n.textColor })
+      }
+    }));
+  }
+  if (n.shape === "text") { Object.assign(box, { fill: "transparent", stroke: "none" }); }
+  const round = n.shape === "cloud" || n.shape === "ellipse";
+  const radius = n.shape === "rounded" ? 10 : 4;
+  const Shape = round ? joint.shapes.standard.Ellipse : joint.shapes.standard.Rectangle;
   return new Shape(Object.assign(common, {
     attrs: {
       root: { title: n.href || n.label },
-      body: Object.assign(n.shape === "cloud" ? {} : { rx: 4, ry: 4 }, box),
-      label: textAttrs(n.label)
+      body: Object.assign(round ? {} : { rx: radius, ry: radius }, box),
+      label: textAttrs(n.label, { fill: n.textColor })
     }
   }));
 }
@@ -202,7 +233,7 @@ const linkCells = links.map(e => {
         strokeDasharray: dashArray(e.lineStyle) || "none",
         targetMarker: {
           type: "path",
-          d: "M 10 -5 0 0 10 5 z",
+          d: e.kind === "line" ? "M 0 0" : "M 10 -5 0 0 10 5 z",
           fill: e.kind === "generalization" ? "white" : e.color,
           stroke: e.color
         }

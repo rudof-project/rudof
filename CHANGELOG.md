@@ -11,7 +11,29 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
-
+### Added
+- `coshamo`: the CoShaMo model has the start shape of a ShEx schema. It is the key `start` in the YAML syntax, and `CoShaMo::start` returns it. The conversions from ShEx and to ShEx keep it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `coshamo`, `shapes_converter`: the conversions keep the order of the properties, the values and the operands of `OR` and `AND`. Before, a property in `EXTRA`, a repeated predicate or a choice was after the other properties, and the values and the operands were in alphabetical order. The diagrams, the HTML pages, ShEx, DCTAP and rdf-config have the order of the source. The YAML syntax has the new key `order` for the shapes that need it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `coshamo`: the conversion from ShEx to SHACL writes `sh:order` in the property shapes of a shape with several predicates. The conversion from SHACL sorts the property shapes by `sh:order` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shacl`: `OrderValue::to_decimal` returns the number of a `sh:order` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: `AND`, `OR` and `NOT` are nodes in the UML diagrams, with a line to each operand. A small expression without shapes, such as `xsd:string OR xsd:integer`, is text in the box. `CLOSED`, `EXTRA`, the target classes and the start shape are also in the diagrams. The groups of properties that are not small are nodes `EACH OF` and `ONE OF` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: the new keys `collapse_expressions`, `max_collapsed_operands` and `keyword_color` of `[shex2uml]` change the text of the boxes. The new tables `and`, `or`, `not` and `group` change the shapes and the colors of the operators ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: `Uml2CoShaMo` converts a UML diagram to a CoShaMo model. A new test suite has pairs of models and diagrams ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `rudof_viz`: new shapes for operators and for boxes without a title, connectors without an arrow, and texts with colors. A color can be a number such as `#E97132`. `read_plantuml` reads the class diagrams that rudof writes ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Fixed
+- The release has the Windows binary again. Its build uses the prebuilt LadybugDB library ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Changed
+- `coshamo`: `sh:order` is not an unsupported feature in the conversion from SHACL to CoShaMo. The sets of the model, such as the ones of `ValueConstraint::Or` and `Shape::expressions`, are an `OrderedSet`. `Shape::members` returns the properties and the triple expressions together, in their order ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: `CoShaMo2Sparql` uses the start shape of the model if the caller gives no shape ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: in the UML diagrams, only `EXTENDS` is a generalization. `:Employee @:Person AND { ... }` has a node `AND`. In the HTML pages, `:Person` is a constraint of `:Employee`, not a parent ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: the lines of the UML diagrams are similar to ShEx, for example `:name xsd:string ?`. The node kinds are in uppercase ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `rudof_viz`: `Color::name` returns a `Cow<str>` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+### Removed
+- `coshamo`: `ShEx2CoShaMo::add_start`. Use `CoShaMo::start` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `shapes_converter`: the types `Uml`, `UmlClass`, `UmlComponent` and the other types of that model. `CoShaMo2Uml::diagram` returns a `rudof_viz::Diagram` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 
 ## 0.3.52
 ### Added

@@ -41,3 +41,7 @@ serde_json.workspace = true
 [[test]]
 name = "conformance"
 harness = false
+
+[[test]]
+name = "uml"
+harness = false

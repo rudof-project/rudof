@@ -5,7 +5,7 @@ use crate::facet::exact_length;
 use crate::stem::{literals_with_text, text_of_literals};
 use crate::{
     Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
-    Path, Pattern, Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
+    OrderedSet, Path, Pattern, Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -37,11 +37,6 @@ impl ShEx2CoShaMo {
     pub fn convert(&self, schema: &Schema) -> Result<CoShaMo> {
         let options = &self.options;
         options.unsupported_if(schema.imports().is_some(), "ShEx IMPORT")?;
-        match schema.start() {
-            None => {},
-            Some(ShapeExpr::Ref(_)) => options.unsupported_info_if(true, "ShEx start")?,
-            Some(_) => options.unsupported("ShEx start with a nested shape")?,
-        }
         options.unsupported_if(schema.start_actions().is_some(), "ShEx start actions")?;
 
         let prefixmap = schema.prefixmap().unwrap_or_default();
@@ -55,6 +50,8 @@ impl ShEx2CoShaMo {
                 self.convert_shape(&decl.shape_expr, &prefixmap)?,
             )?;
         }
+        let start = schema.start().map(|start| self.convert_shape_expr(&start, &prefixmap));
+        let coshamo = coshamo.with_start(start.transpose()?);
         let extended = coshamo.extended_shapes();
         for decl in &shapes {
             if extended.contains(&convert_label(decl.id(), &prefixmap)?) {
@@ -83,21 +80,6 @@ impl ShEx2CoShaMo {
             others.count() > 1,
             "ShEx EXTENDS of a shape with other shapes about the same node",
         )
-    }
-
-    /// The label of the start shape of `schema`, if any. The model has no start shape. If the start
-    /// shape has no label, this function adds it to `coshamo` with the label `_:start`.
-    pub fn add_start(&self, schema: &Schema, coshamo: &mut CoShaMo) -> Result<Option<ShapeLabel>> {
-        let prefixmap = schema.prefixmap().unwrap_or_default();
-        match schema.start() {
-            None => Ok(None),
-            Some(ShapeExpr::Ref(label)) => Ok(Some(convert_label(&label, &prefixmap)?)),
-            Some(start) => {
-                let label = ShapeLabel::BNode("start".to_owned());
-                coshamo.add_shape(label.clone(), self.convert_shape(&start, &prefixmap)?)?;
-                Ok(Some(label))
-            },
-        }
     }
 
     /// Converts one shape. `prefixmap` resolves its prefixed names.
@@ -217,7 +199,7 @@ impl ShEx2CoShaMo {
         };
         match shape_expr {
             ShapeExpr::Ref(label) => Ok(ValueConstraint::Ref(convert_label(label, prefixmap)?)),
-            ShapeExpr::ShapeAnd { shape_exprs } => Ok(ValueConstraint::and(convert_all(shape_exprs)?)),
+            ShapeExpr::ShapeAnd { shape_exprs } => Ok(ValueConstraint::and_as_written(convert_all(shape_exprs)?)),
             ShapeExpr::ShapeOr { shape_exprs } => Ok(ValueConstraint::or(convert_all(shape_exprs)?)),
             ShapeExpr::ShapeNot { shape_expr } => Ok(self.convert_shape_expr(&shape_expr.se, prefixmap)?.negate()),
             ShapeExpr::Shape(shape) => match convert_class(shape, prefixmap)? {
@@ -375,15 +357,18 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
     let iri_stem = |iri: &IriRef| Ok::<_, CoShaMoError>(ValueConstraint::from(Stem::Iri(resolve(iri, prefixmap)?)));
     let literal_stem = |stem: &str| ValueConstraint::from(Stem::Literal(stem.to_owned()));
     let language_stem = |lang: &Lang| ValueConstraint::from(Stem::Language(lang.clone()));
-    let mut values = BTreeSet::new();
+    let mut values = OrderedSet::new();
+    let mut values_position = None;
     let mut others = Vec::new();
     for value in value_set {
         others.push(match value {
             ValueSetValue::ObjectValue(ObjectValue::IriRef(iri)) => {
+                values_position.get_or_insert(others.len());
                 values.insert(Value::Iri(resolve(iri, prefixmap)?));
                 continue;
             },
             ValueSetValue::ObjectValue(ObjectValue::Literal(literal)) => {
+                values_position.get_or_insert(others.len());
                 values.insert(Value::Literal(Literal::from_concrete(literal, prefixmap)?));
                 continue;
             },
@@ -393,7 +378,7 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
                     IriRefOrWildcard::IriRef(iri) => iri_stem(iri)?,
                     IriRefOrWildcard::Wildcard => ValueConstraint::Any,
                 };
-                let (mut iris, mut excluded) = (BTreeSet::new(), Vec::new());
+                let (mut iris, mut excluded) = (OrderedSet::new(), Vec::new());
                 for exclusion in exclusions.iter().flatten() {
                     match exclusion {
                         IriExclusion::Iri(iri) => _ = iris.insert(Value::Iri(resolve(iri, prefixmap)?)),
@@ -427,7 +412,7 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
             },
         });
     }
-    others.push(ValueConstraint::Values(values));
+    others.insert(values_position.unwrap_or_default(), ValueConstraint::Values(values));
     Ok(ValueConstraint::or(others))
 }
 
@@ -668,7 +653,8 @@ impl CoShaMo2ShEx {
             return Err(CoShaMoError::NotInShEx { obstacles });
         }
         let prefixmap = coshamo.prefixmap().clone().without_rich_qualifying();
-        let mut schema = Schema::default().with_prefixmap(Some(prefixmap));
+        let start = coshamo.start().map(to_shape_expr).transpose()?;
+        let mut schema = Schema::default().with_prefixmap(Some(prefixmap)).with_start(start);
         let extended = coshamo.extended_shapes();
         for (label, shape) in coshamo.shapes() {
             // `EXTENDS` ignores the `EXTRA` of the extended shape
@@ -679,17 +665,16 @@ impl CoShaMo2ShEx {
     }
 
     fn convert_shape(&self, shape: &Shape, use_extra: bool) -> Result<ShapeExpr> {
-        let mut constraints = shape
-            .properties()
-            .iter()
-            .map(|(path, property)| to_triple_constraint(path, property))
-            .collect::<Result<Vec<_>>>()?;
+        let mut constraints = Vec::new();
         // In one shape, two expressions on the same path would match different triples
         let mut paths: BTreeSet<Path> = shape.properties().keys().cloned().collect();
         let mut others = Vec::new();
         let mut extra = BTreeSet::new();
-        for expression in shape.expressions() {
-            if expression.paths().is_disjoint(&paths) {
+        let members = shape.members();
+        for expression in &members {
+            if let TripleExpr::Property(path, property) = expression {
+                constraints.push(to_triple_constraint(path, property)?);
+            } else if expression.paths().is_disjoint(&paths) {
                 paths.extend(expression.paths());
                 let (expression, others) = if use_extra {
                     expression.split_extra()
@@ -745,7 +730,7 @@ impl CoShaMo2ShEx {
         );
         let mut exprs = to_shape_exprs(&shape.constraint().conjuncts())?;
         if !is_any || exprs.is_empty() {
-            exprs.push(triples);
+            exprs.insert(shape.position().min(exprs.len()), triples);
         }
         for other in others {
             let (expression, extra) = other.split_extra();
@@ -787,10 +772,17 @@ impl CoShaMo {
                 visit(property.value(), reasons);
             }
         }
-        let shapes = self.shapes().iter().flat_map(|(label, shape)| {
+        let start = self
+            .start()
+            .map(|start| (ShapeLabel::start(), Shape::from(start.clone())));
+        let shapes = self
+            .shapes()
+            .iter()
+            .map(|(label, shape)| (label.clone(), shape.clone()));
+        let shapes = shapes.chain(start).flat_map(|(label, shape)| {
             let mut reasons = BTreeSet::new();
-            visit_shape(shape, &mut reasons);
-            reasons.into_iter().map(|reason| Obstacle {
+            visit_shape(&shape, &mut reasons);
+            reasons.into_iter().map(move |reason| Obstacle {
                 shape: label.clone(),
                 reason,
             })
@@ -800,7 +792,7 @@ impl CoShaMo {
 }
 
 /// `a [ :C1 :C2 ]`. A node can have several of the classes.
-fn type_constraint(classes: &BTreeSet<IriS>) -> shex_ast::TripleExpr {
+fn type_constraint(classes: &OrderedSet<IriS>) -> shex_ast::TripleExpr {
     let values = classes
         .iter()
         .map(|class| ValueSetValue::iri(IriRef::iri(class.clone())))
@@ -919,7 +911,7 @@ fn to_shape_expr(value: &ValueConstraint) -> Result<ShapeExpr> {
     if let Some(values) = to_value_set(value) {
         return Ok(ShapeExpr::node_constraint(NodeConstraint::new().with_values(values)));
     }
-    let convert_all = |constraints: &BTreeSet<ValueConstraint>| {
+    let convert_all = |constraints: &OrderedSet<ValueConstraint>| {
         let exprs = constraints.iter().map(to_shape_expr);
         exprs.collect::<Result<Vec<_>>>()
     };
@@ -933,7 +925,7 @@ fn to_shape_expr(value: &ValueConstraint) -> Result<ShapeExpr> {
         ValueConstraint::Class(class) => ShapeExpr::shape(shex_ast::Shape::new(
             None,
             Some(vec![IriRef::iri(IriS::rdf_type())]),
-            Some(type_constraint(&BTreeSet::from([class.clone()]))),
+            Some(type_constraint(&OrderedSet::from([class.clone()]))),
         )),
         ValueConstraint::Ref(label) => ShapeExpr::shape_ref(label.into()),
         ValueConstraint::Facet(_)
@@ -1095,10 +1087,8 @@ mod tests {
     }
 
     /// Each schema has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 6] = [
-        ("start = @:S\n:S { :p . }", "start"),
+    const SKIPPABLE: [(&str, &str); 4] = [
         ("ABSTRACT :S { :p . }", "ABSTRACT"),
-        ("start = { :q . }\n:S { :p . }", "start with a nested shape"),
         (":S { :p . ; ( :q . | :r . ) // :a 1 }", "annotations"),
         (":S { :p . %:act{ x %} }", "semantic actions"),
         (":S { :p . } %:act{ x %}", "semantic actions"),
@@ -1137,20 +1127,66 @@ mod tests {
     }
 
     #[test]
-    fn the_start_shape_has_a_label() {
-        let converter = ShEx2CoShaMo::new(ConversionOptions::new().with_outline(true));
-        for (start, expected, shapes) in [
-            ("", None, 1),
-            ("start = @:S", Some("http://example.org/S"), 1),
-            ("start = { :q . }", Some("_:start"), 2),
+    fn the_start_shape_is_a_constraint() {
+        for (start, expected) in [
+            ("", None),
+            ("start = @:S", Some("@http://example.org/S")),
+            (
+                "start = @:S AND NOT @:T",
+                Some("@http://example.org/S AND NOT @http://example.org/T"),
+            ),
+            ("start = { :q . }", Some("{ http://example.org/q _ 1 }")),
         ] {
-            let source = format!("PREFIX : <http://example.org/>\n{start}\n:S {{ :p . }}");
-            let schema = ShExParser::parse(&source, None, &IriS::new_unchecked("http://example.org/")).unwrap();
-            let mut coshamo = converter.convert(&schema).unwrap();
-            let label = converter.add_start(&schema, &mut coshamo).unwrap();
-            assert_eq!(label.map(|label| label.to_string()).as_deref(), expected);
-            assert_eq!(coshamo.shapes().len(), shapes, "{start}");
+            let coshamo = convert(
+                ConversionOptions::new(),
+                &format!("{start}\n:S {{ :p . }} :T {{ :q . }}"),
+            )
+            .unwrap();
+            assert_eq!(coshamo.start().map(ToString::to_string).as_deref(), expected);
+            assert_eq!(coshamo.shapes().len(), 2, "{start}");
+            let written = coshamo2shex(&coshamo).unwrap();
+            assert_eq!(
+                ShEx2CoShaMo::default().convert(&written).unwrap().start(),
+                coshamo.start()
+            );
         }
+    }
+
+    #[test]
+    fn the_model_remembers_the_shapes_of_a_conjunction() {
+        let parts = |shex: &str| {
+            let coshamo = convert(ConversionOptions::new(), &format!("{shex} :T {{ }}")).unwrap();
+            let yaml = CoShaMo::from_yaml(&coshamo.to_yaml()).unwrap();
+            assert_eq!(coshamo.shapes(), yaml.shapes(), "{shex}");
+            coshamo.shapes()[0].conjuncts().len()
+        };
+        for (shex, expected) in [
+            (":S { :p . ; :q . }", 1),
+            (":S @:T AND { :p . ; :q . }", 1),
+            (":S @:T AND { :p . } AND { :q . }", 2),
+            (":S { :p . } AND { :p IRI } AND { :q . }", 3),
+            (":S { :p . } AND { :p . }", 1),
+            // Without EXTENDS or CLOSED, the shapes join in one
+            (":S EXTENDS @:T { :p . } AND { :q . }", 1),
+        ] {
+            assert_eq!(parts(shex), expected, "{shex}");
+        }
+        let source = "{ shapes: { <http://e.org/S>: { and: \
+            [{ shape: { properties: { <http://e.org/p>: {} } } }, { shape: { properties: { <http://e.org/q>: {} } } }] } } }";
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        assert_eq!(coshamo.shapes()[0].conjuncts().len(), 2);
+        let mut shape = coshamo.shapes()[0].clone();
+        shape.add_property(IriS::new_unchecked("http://e.org/r"), Property::default());
+        assert_eq!(shape.conjuncts().len(), 1);
+    }
+
+    #[test]
+    fn an_obstacle_can_be_in_the_start_shape() {
+        let source = "{ start: { properties: { <http://e.org/p>/<http://e.org/q>: {} } }, shapes: {} }";
+        let error = coshamo2shex(&CoShaMo::from_yaml(source).unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("_:start has the property path"), "{error}");
     }
 
     #[test]
@@ -1208,7 +1244,7 @@ shapes:
     fn conformance_only_skips_what_does_not_change_the_conformance() {
         let options = ConversionOptions::new().with_conformance_only(true);
         for (shex, feature) in SKIPPABLE {
-            let skipped = matches!(feature, "start" | "annotations");
+            let skipped = feature == "annotations";
             assert_eq!(convert(options, shex).is_ok(), skipped, "{shex}");
         }
     }

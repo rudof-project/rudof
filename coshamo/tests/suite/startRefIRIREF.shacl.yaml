@@ -1,0 +1,4 @@
+shapes:
+  <http://a.example/S1>:
+    properties:
+      <http://a.example/p1>: {}

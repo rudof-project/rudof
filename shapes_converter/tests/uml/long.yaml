@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    properties:
+      ex:p: { or: [{ iriStem: ex:a }, { iriStem: ex:b }, { iriStem: ex:c }, { iriStem: ex:d }, { nodeKind: BNode }] }

@@ -1,0 +1,15 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S {
+^ex:q .
+ex:venue/ex:country IRI
+ex:start xsd:date lessThan=ex:end
+ex:title . * uniqueLang equals=ex:x equals=ex:y subsetOf=ex:a/ex:b
+}
+S --> S : ^ex:p
+S --> "*" S : (ex:a|^ex:b)* disjoint=ex:c
+@enduml

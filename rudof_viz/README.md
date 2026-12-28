@@ -77,12 +77,13 @@ The crate has no dependency on other rudof crates. It uses `serde`, `serde_json`
 Model details:
 
 - `Diagram` holds boxes, connectors, a `StyleSheet` and optional presentation hints (`direction`, `line_type`, `hide_empty_members`, `hide_circles`, `shadowing`, `class_skin`). A backend ignores a hint that it cannot show. For example, Graphviz ignores `shadowing`.
-- `DiagramBox` is one node. It has an id, a `Shape` (`Rectangle`, `Cloud`, `Class` or `Triple`) and a title. Optional fields are an `href`, a stereotype and, for `Class` boxes, a list of attribute lines.
+- `DiagramBox` is one node. It has an id, a `Shape` and a title. Optional fields are an `href`, a stereotype and, for `Class` and `Untitled` boxes, a list of compartments. `DiagramBox::with_sections` also draws a line between the compartments in the interactive pages.
+- `Untitled` is a class without a title. `Hexagon`, `Barrel`, `Ellipse` and `RoundedRectangle` are for operators, such as `AND`. `Text` has no border.
 - A `Triple` box is an RDF triple term drawn as one compound box. `DiagramBox::triple` creates it from `TripleParts`: the ids of the subject and object boxes, the predicate label, an optional predicate `href`, and a `TripleOutline` (`Rectangle` or `Cloud`). The subject and object boxes can be triple boxes too. A box can be part of several triple boxes, and it is still one box. Backends that can only nest boxes call `Diagram::nesting`. The `Nesting` gives the triple box that holds each box, and tells which triple boxes are flat. A flat triple box does not hold its parts, because another triple box holds one of them already. `Diagram::top_level_boxes` gives the boxes that no triple box holds.
 - A `StyleRule` can set a `LineStyle` for the outline of the boxes with its stereotype, for example `Dashed`.
-- `Connector` is one edge. It has a source, a target and a `ConnectorKind` (`Association` or `Generalization`). Optional fields are a label, an `ArrowStyle` and a target decoration, for example the ShEx cardinality `0..*`.
+- `Connector` is one edge. It has a source, a target and a `ConnectorKind` (`Association`, `Generalization` or `Line`, which has no arrow). Optional fields are a label, an `ArrowStyle` and a target decoration, for example the ShEx cardinality `0..*`.
 - `ClassSkin` holds the default colors of `Class` boxes. Both backends read it, so a UML diagram looks the same with either engine.
-- `DiagramScope` is `All` or `Neighs(title)`. `Diagram::scoped` limits a diagram to one box and its direct neighbors. The `-l`/`--shape-label` option of `rudof shex` and `rudof convert` uses it.
+- `DiagramScope` is `All` or `Neighs(title)`. `Diagram::scoped` limits a diagram to one box and its direct neighbors. The operators and the `Untitled` boxes are a part of the connector, so the result also has the boxes at their other side. The `-l`/`--shape-label` option of `rudof shex` and `rudof convert` uses it.
 
 Backend details:
 
@@ -110,6 +111,16 @@ The shared script `backends::web` runs steps 1 to 3, so the three pages place th
 An edge keeps its Graphviz route while both of its boxes stay where Graphviz put them. When the user drags a box, its edges use the simple shapes of the force layout. With `edges = "orthogonal"`, the labels are Graphviz `xlabel`s, because orthogonal routing ignores normal edge labels. If Graphviz cannot load, the page uses the force layout and adds a note to the help line.
 
 Graphviz runs in the browser, not in Rust, for three reasons. The page knows the real size of the texts. The output works without a `dot` command. And `rudof_wasm` can use it.
+
+### Colors and special characters in a text
+
+A text can have a part in another color: `<color:#1F5F9F>CLOSED</color>`. `colored` writes it. Cytoscape.js draws only one color for each box, so its page ignores the colors.
+
+`escape_markup` writes the characters of a text that are markup as `<U+005B>`. `plain_text` gives the text without markup, and `text_with_urls` gives each link as `<url>`.
+
+### Read a diagram
+
+`read_plantuml` reads the PlantUML source of a class diagram and returns a `Diagram`. It reads the subset of PlantUML that `PlantUmlBackend` writes, without the styles and without the triple boxes. The comments of the source are in `Diagram::comments`.
 
 ### Hyperlinks
 

@@ -49,6 +49,10 @@ pub enum ConversionError {
     #[error("Cannot convert format '{format}' to CoShaMo. Supported formats for CoShaMo: 'yaml'")]
     UnsupportedConversionToCoShaMo { format: String },
 
+    /// The format cannot be read as a UML diagram.
+    #[error("Cannot read a UML diagram in the format '{format}'. Supported formats for UML: 'plantuml'")]
+    UnsupportedConversionToUml { format: String },
+
     /// The result conversion format cannot be used for CoShaMo conversion.
     #[error("Cannot use output format '{format}' for CoShaMo conversion. Supported formats: 'default', 'yaml'")]
     UnsupportedResultConversionFormatToCoShaMo { format: String },

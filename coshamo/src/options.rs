@@ -34,7 +34,7 @@ impl ConversionOptions {
     }
 
     /// Skips the features that the model cannot represent and that do not change which nodes conform
-    /// to a shape: `start`, annotations, messages, severities and the targets that are not classes.
+    /// to a shape: annotations, messages, severities and the targets that are not classes.
     /// By default, they are errors.
     #[must_use]
     pub fn with_conformance_only(mut self, conformance_only: bool) -> Self {

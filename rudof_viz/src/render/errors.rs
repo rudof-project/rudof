@@ -53,6 +53,10 @@ pub enum RenderError {
     #[error("The {engine} engine cannot write interactive HTML pages. Use the d3, cytoscape or jointjs engine")]
     NotInteractive { engine: String },
 
+    /// The PlantUML source is not one of the diagrams that rudof can read.
+    #[error("Cannot read line {line} of the PlantUML diagram: {text}")]
+    InvalidPlantUml { line: usize, text: String },
+
     /// A generic rendering error, for backend-specific failures with no dedicated variant.
     #[error("Rendering error: {error}")]
     Other { error: String },

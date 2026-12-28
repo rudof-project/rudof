@@ -1,6 +1,6 @@
 use super::{HtmlSchema, HtmlShape, Name, ShEx2HtmlConfig, ShEx2HtmlError, ShapeTemplateEntry, ValueConstraint};
 use crate::CoShaMo2Uml;
-use crate::shex_to_uml::{constraint_to_text, constraint2uml, property2uml};
+use crate::shex_to_uml::Texts;
 use coshamo::{Annotations, CoShaMo, Property, Shape, ShapeLabel};
 use minijinja::{Environment, Template, path_loader};
 use prefixmap::PrefixMap;
@@ -82,21 +82,17 @@ impl CoShaMo2Html {
         self.add_label(&mut name, shape.annotations());
         let mut html_shape = HtmlShape::new(name, parent.clone());
 
-        // `:Employee @:Person AND { ... }` is also an extension
-        let mut others = Vec::new();
-        let mut parents: Vec<_> = shape.extends().iter().collect();
-        for constraint in shape.constraint().conjuncts() {
-            match constraint {
-                coshamo::ValueConstraint::Ref(label) => parents.push(label),
-                other => others.push(other.clone()),
-            }
-        }
-        for label in parents {
+        for label in shape.extends() {
             let name = self.referenced_shape(label, parent)?;
             html_shape.add_extends(&name);
         }
-        if !others.is_empty() {
-            html_shape.set_constraint(&self.text(&coshamo::ValueConstraint::and(others)));
+        for constraint in shape.constraint().conjuncts() {
+            if let coshamo::ValueConstraint::Ref(label) = constraint {
+                self.referenced_shape(label, parent)?;
+            }
+        }
+        if !shape.constraint().is_any() {
+            html_shape.set_constraint(&self.text(shape.constraint()));
         }
         for (path, property) in shape.property_ranges() {
             let text = path.to_sparql(&|iri| self.prefixmap.qualify(iri));
@@ -122,8 +118,10 @@ impl CoShaMo2Html {
         }
         let value = coshamo::ValueConstraint::and(constraints.into_iter().cloned());
         if !property.set_constraints().is_empty() {
-            let text = constraint_to_text(&property2uml(property, &self.prefixmap), &|name| name.name());
-            return Ok(ValueConstraint::Text(text));
+            let texts = Texts::plain(&self.prefixmap);
+            let set_constraints = property.set_constraints().iter().map(|c| texts.set_constraint(c));
+            let text = std::iter::once(texts.constraint(&value)).chain(set_constraints);
+            return Ok(ValueConstraint::Text(text.collect::<Vec<_>>().join(" ")));
         }
         Ok(match &value {
             coshamo::ValueConstraint::Any => ValueConstraint::Any,
@@ -134,7 +132,7 @@ impl CoShaMo2Html {
     }
 
     fn text(&self, constraint: &coshamo::ValueConstraint) -> String {
-        constraint_to_text(&constraint2uml(constraint, &self.prefixmap), &|name| name.name())
+        Texts::plain(&self.prefixmap).constraint(constraint)
     }
 
     /// The page of a shape that other shapes use, although the model may not have the shape.
@@ -288,6 +286,7 @@ shapes:
       ex:gender: { values: [ex:Male, ex:Female], card: 2..* }
       ^ex:owns: { nodeKind: IRI, shape: ex:Thing }
       ex:address/ex:city: { nodeKind: IRI, uniqueLang: true, disjoint: ex:birthPlace }
+  ex:Employee: { shape: ex:Person }
   <http://other.org/a/b>:
     extends: ex:Person
     properties: { ex:code: { card: 2 } }
@@ -321,12 +320,12 @@ shapes:
         }
         let person = read("ex_Person.html");
         for expected in [
-            "<p>iri</p>",
+            "<p>IRI</p>",
             "xsd:string</a>",
             "Its name",
             "From 1 to 3",
             "@<a href=\"ex_Person.html\">ex:Person</a>",
-            "[ ex:Female ex:Male ]",
+            "[ ex:Male ex:Female ]",
             "2 or more",
             "^ex:owns",
             "ex:address&#x2f;ex:city",
@@ -336,6 +335,10 @@ shapes:
         ] {
             assert!(person.contains(expected), "{expected}: {person}");
         }
+        // The conjunction with a shape does not extend it
+        let employee = read("ex_Employee.html");
+        assert!(employee.contains("<p>@ex:Person</p>"), "{employee}");
+        assert!(!employee.contains("ex_Person.html"), "{employee}");
         let other = read("_http___other.org_a_b_.html");
         for expected in ["Exactly 2", "<a href=\"ex_Person.html\">ex:Person</a>"] {
             assert!(other.contains(expected), "{expected}: {other}");

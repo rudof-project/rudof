@@ -1,8 +1,8 @@
 //! Conversions between CoShaMo and rdf-config.
 
 use crate::{
-    Annotations, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Literal, NodeKind, Obstacle, Path, Property,
-    Shape, ShapeLabel, TripleExpr, Value, ValueConstraint,
+    Annotations, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Literal, NodeKind, Obstacle, OrderedSet, Path,
+    Property, Shape, ShapeLabel, TripleExpr, Value, ValueConstraint,
 };
 use prefixmap::PrefixMap;
 use rdf_config::{Model, Object, ObjectValue, Predicate, RdfConfigModel, Scalar, Subject};
@@ -128,7 +128,7 @@ struct Reader<'a> {
 
 impl Reader<'_> {
     /// The shape of a subject, and the classes of its `rdf:type`.
-    fn convert_subject(&self, subject: &Subject) -> Result<(Shape, BTreeSet<IriS>)> {
+    fn convert_subject(&self, subject: &Subject) -> Result<(Shape, OrderedSet<IriS>)> {
         let mut annotations = Annotations::default();
         let mut shape = Shape::new();
         for example in &subject.examples {
@@ -142,7 +142,7 @@ impl Reader<'_> {
         Ok((shape.with_annotations(annotations), classes))
     }
 
-    fn add_predicates(&self, shape: &mut Shape, predicates: &[Predicate]) -> Result<BTreeSet<IriS>> {
+    fn add_predicates(&self, shape: &mut Shape, predicates: &[Predicate]) -> Result<OrderedSet<IriS>> {
         let mut members = Vec::new();
         let mut paths = Vec::new();
         let is_type = |predicate: &&Predicate| {
@@ -151,7 +151,7 @@ impl Reader<'_> {
         };
         let types: Vec<_> = predicates.iter().filter(is_type).collect();
         let type_property = self.convert_types(&types)?;
-        let mut classes = BTreeSet::new();
+        let mut classes = OrderedSet::new();
         for predicate in predicates {
             let (path, property) = if is_type(&predicate) {
                 let path = Path::from(IriS::new_unchecked(RdfVocab::RDF_TYPE));
@@ -194,8 +194,8 @@ impl Reader<'_> {
 
     /// The classes of a subject, which can be in several `a` predicates. It is `None` if there is
     /// something without a class.
-    fn convert_types(&self, predicates: &[&Predicate]) -> Result<Option<(Property, BTreeSet<IriS>)>> {
-        let mut classes = BTreeSet::new();
+    fn convert_types(&self, predicates: &[&Predicate]) -> Result<Option<(Property, OrderedSet<IriS>)>> {
+        let mut classes = OrderedSet::new();
         let mut annotations = Annotations::default();
         for object in predicates.iter().flat_map(|predicate| &predicate.objects) {
             let ObjectValue::Examples(examples) = &object.value else {
@@ -450,7 +450,7 @@ impl<'a> Writer<'a> {
             subjects,
             objects: HashSet::new(),
             subject: String::new(),
-            obstacles: Vec::new(),
+            obstacles: coshamo.start_obstacle().into_iter().collect(),
         }
     }
 
@@ -493,11 +493,19 @@ impl<'a> Writer<'a> {
         if !shape.extends().is_empty() {
             reasons.insert("EXTENDS".to_owned());
         }
-        let mut properties: Vec<_> = shape.properties().iter().collect();
-        for expression in shape.expressions() {
-            let TripleExpr::EachOf(members, Cardinality::ONE) = expression else {
-                reasons.insert(format!("alternatives or a group with a cardinality: {expression}"));
-                continue;
+        let shape_members = shape.members();
+        let mut properties = Vec::new();
+        for member in &shape_members {
+            let members = match member {
+                TripleExpr::Property(path, property) => {
+                    properties.push((path, property));
+                    continue;
+                },
+                TripleExpr::EachOf(members, Cardinality::ONE) => members,
+                group => {
+                    reasons.insert(format!("alternatives or a group with a cardinality: {group}"));
+                    continue;
+                },
             };
             for member in members {
                 match member {
@@ -550,7 +558,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn convert_types(&self, property: &Property, targets: &BTreeSet<IriS>) -> Obstructed<Predicate> {
+    fn convert_types(&self, property: &Property, targets: &OrderedSet<IriS>) -> Obstructed<Predicate> {
         let other = || {
             format!(
                 "a constraint on rdf:type that is not a list of classes: {}",

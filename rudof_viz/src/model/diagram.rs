@@ -39,6 +39,24 @@ pub enum Shape {
     /// An RDF triple term drawn as one compound box: the subject box, an arrow labeled with the
     /// predicate, and the object box. The parts are described by [`TripleParts`].
     Triple,
+    /// A [`Shape::Class`] box without a title.
+    Untitled,
+    /// A box with an angle at each side.
+    Hexagon,
+    /// A box with curved sides.
+    Barrel,
+    Ellipse,
+    /// A box with round corners.
+    RoundedRectangle,
+    /// A text without a border.
+    Text,
+}
+
+impl Shape {
+    /// Whether the box has compartments.
+    pub fn is_class(self) -> bool {
+        matches!(self, Shape::Class | Shape::Untitled)
+    }
 }
 
 /// The outline of a [`Shape::Triple`] box. Backends that cannot draw a cloud around other boxes
@@ -117,6 +135,8 @@ pub enum ConnectorKind {
     Association,
     /// A generalization/inheritance arrow (e.g. ShEx `EXTENDS`).
     Generalization,
+    /// A line without an arrow, for example from a logical operator to its operands.
+    Line,
 }
 
 /// The layout direction of a diagram, when the backend supports one.
@@ -170,6 +190,8 @@ pub struct DiagramBox {
     stereotype: Option<String>,
     /// Pre-formatted attribute lines shown inside a [`Shape::Class`] box; ignored otherwise.
     compartments: Vec<String>,
+    /// Whether the interactive engines draw a line between the compartments, as the others do.
+    separators: bool,
     /// The parts of a [`Shape::Triple`] box; `None` for every other shape.
     triple: Option<TripleParts>,
 }
@@ -183,6 +205,7 @@ impl DiagramBox {
             href: None,
             stereotype: None,
             compartments: Vec::new(),
+            separators: false,
             triple: None,
         }
     }
@@ -211,6 +234,19 @@ impl DiagramBox {
     pub fn with_compartments(mut self, compartments: Vec<String>) -> Self {
         self.compartments = compartments;
         self
+    }
+
+    /// Sets one compartment for each section with lines, and a line between them in every engine.
+    #[must_use]
+    pub fn with_sections(mut self, sections: impl IntoIterator<Item = Vec<String>>) -> Self {
+        let sections = sections.into_iter().filter(|lines| !lines.is_empty());
+        self.compartments = sections.map(|lines| lines.join("\n")).collect();
+        self.separators = true;
+        self
+    }
+
+    pub fn separators(&self) -> bool {
+        self.separators
     }
 
     pub fn id(&self) -> BoxId {
@@ -355,6 +391,8 @@ pub struct Diagram {
     hide_circles: bool,
     shadowing: Option<bool>,
     class_skin: Option<ClassSkin>,
+    plain_links: bool,
+    comments: Vec<String>,
 }
 
 impl Diagram {
@@ -410,6 +448,28 @@ impl Diagram {
     pub fn with_class_skin(mut self, skin: ClassSkin) -> Self {
         self.class_skin = Some(skin);
         self
+    }
+
+    /// Draws the links with the color of the other texts, so that the colors of the texts stand out.
+    /// Only PlantUML draws the links in another color.
+    #[must_use]
+    pub fn with_plain_links(mut self, plain: bool) -> Self {
+        self.plain_links = plain;
+        self
+    }
+
+    pub fn plain_links(&self) -> bool {
+        self.plain_links
+    }
+
+    /// Adds a comment to the source of the diagram. Only PlantUML writes it, and
+    /// [`read_plantuml`](crate::read_plantuml) reads it.
+    pub fn add_comment(&mut self, comment: impl Into<String>) {
+        self.comments.push(comment.into());
+    }
+
+    pub fn comments(&self) -> &[String] {
+        &self.comments
     }
 
     pub fn boxes(&self) -> impl Iterator<Item = &DiagramBox> {
@@ -513,20 +573,39 @@ impl Diagram {
 
     /// Restricts this diagram to the box identified by `target_id`, its direct neighbours (as
     /// connector source/target), and the connectors between them.
+    ///
+    /// The nodes without a name of their own, such as a logical operator, are a part of the
+    /// connector: the result also has the boxes at the other side of them.
     #[must_use]
     pub fn scoped_by_id(&self, target_id: BoxId) -> Diagram {
-        let neigh_connectors: Vec<Connector> = self
-            .connectors
-            .iter()
-            .filter(|c| c.source() == target_id || c.target() == target_id)
-            .cloned()
-            .collect();
+        let is_part = |id| {
+            let shape = self.get_box(id).map(DiagramBox::shape);
+            shape.is_some_and(|shape| {
+                matches!(
+                    shape,
+                    Shape::Untitled | Shape::Hexagon | Shape::Barrel | Shape::Ellipse | Shape::RoundedRectangle
+                )
+            })
+        };
         let mut keep: std::collections::HashSet<BoxId> = std::collections::HashSet::new();
+        let mut kept_connectors = std::collections::BTreeSet::new();
         keep.insert(target_id);
-        for c in &neigh_connectors {
-            keep.insert(c.source());
-            keep.insert(c.target());
+        let mut reached = vec![target_id];
+        while let Some(id) = reached.pop() {
+            let ends = self.connectors.iter().enumerate();
+            for (i, c) in ends.filter(|(_, c)| c.source() == id || c.target() == id) {
+                kept_connectors.insert(i);
+                for end in [c.source(), c.target()] {
+                    if keep.insert(end) && is_part(end) {
+                        reached.push(end);
+                    }
+                }
+            }
         }
+        let connectors = kept_connectors
+            .into_iter()
+            .filter_map(|i| self.connectors.get(i).cloned());
+        let neigh_connectors: Vec<Connector> = connectors.collect();
         // A triple box needs the boxes inside it, at any depth.
         let mut pending: Vec<BoxId> = keep.iter().copied().collect();
         while let Some(id) = pending.pop() {
@@ -557,6 +636,8 @@ impl Diagram {
             hide_circles: self.hide_circles,
             shadowing: self.shadowing,
             class_skin: self.class_skin,
+            plain_links: self.plain_links,
+            comments: self.comments.clone(),
         }
     }
 }

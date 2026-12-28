@@ -1,0 +1,6 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S: { targetClass: [ex:C, ex:D], closed: true, properties: { ex:p: {} } }
+  ex:T: { targetClass: ex:C, not: { shape: ex:S } }

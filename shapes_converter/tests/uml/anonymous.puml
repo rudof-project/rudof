@@ -1,0 +1,14 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S
+rectangle address [
+ex:street xsd:string
+]
+class "ex:City" as City
+S --> "*" address : ex:address
+address --> City : ex:city
+@enduml

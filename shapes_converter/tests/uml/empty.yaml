@@ -1,0 +1,4 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes: { ex:S: {} }

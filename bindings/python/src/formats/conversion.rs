@@ -13,6 +13,8 @@ pyenum! {
         CoShaMo => CoShaMo,
         /// rdf-config model.
         RdfConfig => RdfConfig,
+        /// UML diagram that rudof wrote.
+        Uml => Uml,
     }
 }
 
@@ -55,6 +57,8 @@ pyenum! {
         Xlsx   => Xlsx,
         /// YAML - syntax of CoShaMo and rdf-config models.
         Yaml   => Yaml,
+        /// PlantUML - text of a UML diagram.
+        PlantUML => PlantUML,
     }
 }
 

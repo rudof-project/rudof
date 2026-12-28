@@ -52,12 +52,13 @@ assert_eq!(again.shapes(), coshamo.shapes());
 
 ## The YAML syntax
 
-The document has two keys, `prefixes` and `shapes`. A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has these keys:
+The document has the keys `prefixes`, `shapes` and [`start`](#the-start-shape). A name is `prefix:local`, `<iri>` or, for shapes, `_:id`. Each shape has these keys:
 
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
 | `properties` | A mapping from paths to constraints | Triple constraints | `sh:property` |
 | `expressions` | A list of triple expressions | Several triple constraints on a predicate, `\|` and groups | `sh:qualifiedValueShape`, `sh:hasValue`, `sh:or` |
+| `order` | A list of paths. See [The order](#the-order) | The order of the triple constraints | `sh:order` |
 | `closed` | `true` or `false` | `CLOSED` | `sh:closed` |
 | `targetClass` | A class or a list of classes | Only with `CoShaMo2ShEx::with_target_class_constraints` | `sh:targetClass` |
 | `extends` | The label of a shape or a list of labels | `EXTENDS @ex:Person` | `sh:node`, if the shapes have different predicates |
@@ -128,7 +129,29 @@ ex:Employee:
     ex:age: { datatype: xsd:integer, minInclusive: 18, maxExclusive: 67 }
 ```
 
-Values are RDF terms, so `1` and `01` are different. The order of the values is not kept. The order of the properties is kept, but it has no meaning.
+Values are RDF terms, so `1` and `01` are different.
+
+### The order
+
+The model keeps the order of the source for the properties, the values and the operands of `OR` and `AND`. The conversions write this order. It has no meaning, so two models with a different order are equal.
+
+`properties` is before `expressions` in the YAML syntax. If the source has another order, the key `order` has the paths:
+
+```yaml
+ex:Person:
+  properties:
+    ex:name: { datatype: xsd:string }
+  order: [ex:tag, ex:name]
+  expressions:
+    - eachOf: [{ ex:tag: { values: [ex:a] } }, { ex:tag: { values: [ex:b] } }]
+```
+
+The triples of a shapes graph have no order. If a shape has several paths, the conversion to SHACL gives a `sh:order` to each property shape. The conversion from SHACL sorts the property shapes by their `sh:order`. Without `sh:order`, it sorts them by their path, and the model has no order.
+
+The order has two limits:
+
+- A constraint has each key one time, so `@ex:A AND IRI AND @ex:B` is `shape: [ex:A, ex:B], nodeKind: IRI` in the YAML syntax.
+- The nodes of a shapes graph do not say if a node constraint is before the properties. A conversion from SHACL puts it first.
 
 ## Annotations
 
@@ -192,6 +215,20 @@ ex:Person:
 If the constraint has no maximum, the other values are `ex:p . *`, which has the same meaning. The conversion to ShEx finds these expressions and writes `EXTRA`.
 
 `EXTRA ex:p` has no effect if the shape has no constraint on `ex:p`. A closed shape rejects these triples, and an open shape accepts them.
+
+### The start shape
+
+The optional key `start` is the `start` of a ShEx schema. A ShEx validator uses it if a shape map does not say which shape a node must have. It is the label of a shape, or a mapping with the keys of a shape without a label:
+
+```yaml
+prefixes: { ex: http://example.org/ }
+start: ex:Person
+shapes:
+  ex:Person:
+    properties: { ex:name: {} }
+```
+
+SHACL, DCTAP and rdf-config have no start shape. The conversions to them ignore a label. A start shape without a label is an obstacle, because its constraints are not in another shape.
 
 ### Triple expressions in SHACL
 
@@ -275,7 +312,7 @@ Use parentheses for groups, such as `(ex:p|ex:q)*`. In YAML, a path with `|` nee
 
 `closed` does not allow the predicates of a property path, as in SHACL. Add them to `properties`, for example as `ex:p: { card: 0..* }`.
 
-The model writes a path in its simplest form. For example, `^(ex:p/ex:q)` is `^ex:q/^ex:p`, and the alternatives have no order.
+The model writes a path in its simplest form. For example, `^(ex:p/ex:q)` is `^ex:q/^ex:p`. Two paths with the same alternatives in a different order are equal.
 
 ### Constraints on all the values
 
@@ -423,7 +460,7 @@ The conversions write each constraint in its simplest form, so that a ShEx schem
 
 - A triple expression without repeated predicates or groups becomes `properties`, because its constraints do not share triples. `( ex:p . | ex:q . )*` becomes `ex:p . * ; ex:q . *`.
 - `{ ex:p . } AND { ex:q . }` is one shape with two properties, because open shapes can be merged. Closed shapes are not merged.
-- Double negations disappear, and nested `AND` and `OR` are flat. The order of the operands is not kept.
+- Double negations disappear, and nested `AND` and `OR` are flat.
 - `LENGTH 5` is a minimum and a maximum length. Of two lengths or two numeric bounds of the same kind, only the strictest one stays.
 - The bounds of the facets do not keep the datatype of a number, so `5`, `5.0` and `5E0` are the same bound.
 - `sh:nodeKind sh:IRI` with a `sh:pattern` such as `"^http://example\\.org/a"` is an `iriStem`. The dot needs the backslash.
@@ -438,7 +475,7 @@ The model does not cover all of ShEx and SHACL yet. By default, a conversion ret
 
 `ConversionOptions::with_lossy` skips the features that do not hide a property or its value constraint, such as `CLOSED` or semantic actions. [`shapes_comparator`](https://crates.io/crates/shapes_comparator) uses this option.
 
-`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as `start`, targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
+`ConversionOptions::with_conformance_only` skips only the features that do not change which nodes conform to a shape, such as targets and messages. [`shapes_converter`](https://crates.io/crates/shapes_converter) uses this option.
 
 `ConversionOptions::with_outline` also skips the value constraints that the model cannot represent, such as `EXTERNAL`. Use it for a diagram or a query, not for validation.
 
@@ -455,7 +492,7 @@ SHACL has no `TOTALDIGITS` and `FRACTIONDIGITS`, and ShEx has no bounds that are
 These features are not supported yet:
 
 - `sh:equals` and `sh:disjoint` about the node itself.
-- Other targets, `start`, imports, `ABSTRACT`, messages and semantic actions.
+- Other targets, imports, `ABSTRACT`, messages and semantic actions.
 
 ## Tests
 

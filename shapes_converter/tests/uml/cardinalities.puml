@@ -1,0 +1,17 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S {
+ex:one .
+ex:optional . ?
+ex:any . *
+ex:some . +
+ex:two . {2}
+ex:none . {0}
+ex:range . 2-5
+ex:atLeast . 2-*
+}
+@enduml

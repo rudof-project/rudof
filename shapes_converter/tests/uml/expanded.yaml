@@ -1,0 +1,11 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    nodeKind: IRI
+    properties:
+      ex:or: { or: [{ datatype: xsd:string }, { nodeKind: IRI }], card: 1..* }
+      ex:not: { not: { values: [ex:a] } }
+      ex:facets: { datatype: xsd:string, minLength: 1 }
+  ex:T: { nodeKind: IRI }

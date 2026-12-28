@@ -157,6 +157,25 @@
           "shacl": "1nonliteral.ttl"
         },
         {
+          "@id": "#startRefIRIREF",
+          "@type": "ConversionTest",
+          "name": "startRefIRIREF",
+          "comment": "The start shape is one of the shapes. SHACL does not have it",
+          "shex": "startRefIRIREF.shex",
+          "coshamo": "startRefIRIREF.yaml",
+          "shacl": "startRefIRIREF.ttl",
+          "coshamoFromShacl": "startRefIRIREF.shacl.yaml"
+        },
+        {
+          "@id": "#startInline",
+          "@type": "ConversionTest",
+          "name": "startInline",
+          "comment": "The start shape has no label",
+          "shex": "startInline.shex",
+          "coshamo": "startInline.yaml",
+          "obstacle": "a start shape without a label"
+        },
+        {
           "@id": "#1dotRef1",
           "@type": "ConversionTest",
           "name": "1dotRef1",

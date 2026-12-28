@@ -35,7 +35,7 @@ mod run {
     }
 
     fn check(step: &str, actual: &CoShaMo, expected: &CoShaMo) -> Result<(), Failed> {
-        if actual.shapes() == expected.shapes() {
+        if actual.shapes() == expected.shapes() && actual.start() == expected.start() {
             Ok(())
         } else {
             Err(format!(
@@ -93,7 +93,8 @@ mod run {
             .shapes()
             .values()
             .any(|shape| !shape.target_classes().is_empty());
-        if has_targets || !coshamo.shapes().keys().eq(again.shapes().keys()) {
+        // Only ShEx has a start shape
+        if has_targets || coshamo.start().is_some() || !coshamo.shapes().keys().eq(again.shapes().keys()) {
             return Ok(());
         }
         let mut found = CoShaMo::new();

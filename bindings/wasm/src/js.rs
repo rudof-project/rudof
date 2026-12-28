@@ -1029,7 +1029,8 @@ impl JsRudof {
     /// the format `yaml`. The mode `rdf-config` also has the format `yaml`, and
     /// its prefixes are a second YAML document. Conversions that write to a folder (HTML)
     /// or render images are not available on wasm. The `uml` mode with the
-    /// `html` format writes an interactive page, drawn with `vizEngine`. The
+    /// `html` format writes an interactive page, drawn with `vizEngine`. The input mode
+    /// `uml`, with the format `plantuml`, reads a diagram that rudof wrote. The
     /// `shapemap` mode converts the targets of SHACL shapes to a ShapeMap. From
     /// `shex` to `shacl`, `shapemap` becomes the targets of the shapes.
     #[cfg(feature = "conversion")]

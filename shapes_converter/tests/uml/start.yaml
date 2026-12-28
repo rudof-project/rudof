@@ -1,0 +1,7 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+start: { or: [{ shape: ex:S }, { shape: _:t }] }
+shapes:
+  ex:S: {}
+  _:t: { properties: { ex:p: {} } }

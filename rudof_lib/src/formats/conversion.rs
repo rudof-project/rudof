@@ -21,6 +21,8 @@ pub enum ConversionMode {
     CoShaMo,
     /// Convert from rdf-config, with the files `model.yaml` and `prefix.yaml`
     RdfConfig,
+    /// Convert from a UML diagram that rudof wrote
+    Uml,
 }
 
 /// Input formats for conversion supported by Rudof.
@@ -40,6 +42,8 @@ pub enum ConversionFormat {
     Xlsx,
     /// YAML - syntax of CoShaMo and rdf-config models
     Yaml,
+    /// PlantUML - text of a UML diagram
+    PlantUML,
 }
 
 /// Conversion output modes supported by Rudof.
@@ -110,6 +114,7 @@ impl ConversionMode {
             ConversionMode::Shacl => ConversionFormat::Turtle,
             ConversionMode::Dctap => ConversionFormat::Csv,
             ConversionMode::CoShaMo | ConversionMode::RdfConfig => ConversionFormat::Yaml,
+            ConversionMode::Uml => ConversionFormat::PlantUML,
         }
     }
 }
@@ -122,6 +127,7 @@ impl Display for ConversionMode {
             ConversionMode::Dctap => write!(dest, "dctap"),
             ConversionMode::CoShaMo => write!(dest, "coshamo"),
             ConversionMode::RdfConfig => write!(dest, "rdf-config"),
+            ConversionMode::Uml => write!(dest, "uml"),
         }
     }
 }
@@ -136,6 +142,7 @@ impl FromStr for ConversionMode {
             "dctap" => Ok(ConversionMode::Dctap),
             "coshamo" => Ok(ConversionMode::CoShaMo),
             "rdf-config" | "rdfconfig" => Ok(ConversionMode::RdfConfig),
+            "uml" => Ok(ConversionMode::Uml),
             other => Err(ConversionError::UnsupportedConversionMode { mode: other.to_owned() }),
         }
     }
@@ -198,6 +205,7 @@ impl FromStr for ConversionFormat {
             "shexj" => Ok(ConversionFormat::ShExJ),
             "turtle" => Ok(ConversionFormat::Turtle),
             "yaml" => Ok(ConversionFormat::Yaml),
+            "plantuml" => Ok(ConversionFormat::PlantUML),
             other => Err(ConversionError::UnsupportedConversionFormat {
                 format: other.to_owned(),
             }),
@@ -214,6 +222,7 @@ impl Display for ConversionFormat {
             ConversionFormat::ShExJ => write!(dest, "shexj"),
             ConversionFormat::Turtle => write!(dest, "turtle"),
             ConversionFormat::Yaml => write!(dest, "yaml"),
+            ConversionFormat::PlantUML => write!(dest, "plantuml"),
         }
     }
 }

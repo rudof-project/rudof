@@ -8,6 +8,7 @@ mod error;
 mod facet;
 mod model;
 mod options;
+mod ordered_set;
 mod path;
 #[cfg(feature = "rdf-config")]
 mod rdf_config;
@@ -26,6 +27,7 @@ pub use error::{CoShaMoError, Obstacle};
 pub use facet::{Bound, Facet, Pattern};
 pub use model::{Cardinality, CoShaMo, NodeKind, Property, Shape, ShapeLabel, ValueConstraint};
 pub use options::ConversionOptions;
+pub use ordered_set::OrderedSet;
 pub use path::{Path, PathError};
 #[cfg(feature = "rdf-config")]
 pub use rdf_config::{RdfConfig2CoShaMo, coshamo2rdf_config};

@@ -71,9 +71,11 @@ impl ShaCo {
             }
         }
         let (expressions1, expressions2) = (shape1.expressions(), shape2.expressions());
-        shaco.equal_expressions = expressions1 & expressions2;
-        shaco.expressions1 = expressions1 - expressions2;
-        shaco.expressions2 = expressions2 - expressions1;
+        let (common, only1): (BTreeSet<_>, BTreeSet<_>) =
+            expressions1.iter().cloned().partition(|e| expressions2.contains(e));
+        shaco.expressions1 = only1;
+        shaco.expressions2 = expressions2.iter().filter(|e| !common.contains(e)).cloned().collect();
+        shaco.equal_expressions = common;
         shaco
     }
 
