@@ -10,8 +10,10 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Changed
 ### Removed
 -->
-
 ## [Unreleased]
+
+
+## 0.3.52
 ### Added
 - `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `rdf-config` is a new input and output mode, with the format `yaml`. The conversion reads the prefixes from the file `prefix.yaml` in the folder of the model. With an output folder (`-t`), it writes the files `model.yaml` and `prefix.yaml` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: `RdfConfig2CoShaMo` converts rdf-config models to CoShaMo, and `coshamo2rdf_config` converts CoShaMo to rdf-config. `CoShaMo::rdf_config_obstacles` lists the parts of a model that rdf-config cannot represent. The new feature `rdf-config` contains these conversions, and it is on by default ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
