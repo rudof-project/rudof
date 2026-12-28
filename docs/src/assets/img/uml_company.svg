@@ -20,8 +20,8 @@
 <text text-anchor="start" x="195.5" y="-338" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#1f5f9f">EXTRA</text>
 <text text-anchor="start" x="228.5" y="-338" font-family="Helvetica,sans-Serif" font-size="10.00"> rdf:type</text>
 <polygon fill="none" stroke="Black" points="192.5,-303 192.5,-331 307.5,-331 307.5,-303 192.5,-303"/>
-<text text-anchor="start" x="195.5" y="-320" font-family="Helvetica,sans-Serif" font-size="10.00">foaf:name xsd:string</text>
-<text text-anchor="start" x="195.5" y="-309" font-family="Helvetica,sans-Serif" font-size="10.00">rdf:type [ foaf:Person ]</text>
+<text text-anchor="start" x="195.5" y="-320" font-family="Helvetica,sans-Serif" font-size="10.00">rdf:type [ foaf:Person ]</text>
+<text text-anchor="start" x="195.5" y="-309" font-family="Helvetica,sans-Serif" font-size="10.00">foaf:name xsd:string</text>
 <polygon fill="none" stroke="Black" points="191,-302 191,-366 308,-366 308,-302 191,-302"/>
 </a>
 </g>
@@ -54,9 +54,9 @@
 <text text-anchor="start" x="92.5" y="-227" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#1f5f9f">CLOSED</text>
 <polygon fill="none" stroke="Black" points="89.5,-195 89.5,-221 235.5,-221 235.5,-195 89.5,-195"/>
 <text text-anchor="start" x="92.5" y="-211" font-family="Helvetica,sans-Serif" font-size="10.00">:name xsd:string</text>
-<text text-anchor="start" x="92.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00">:id xsd:integer </text>
-<text text-anchor="start" x="165.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#1f5f9f">OR</text>
-<text text-anchor="start" x="180.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00"> xsd:string</text>
+<text text-anchor="start" x="92.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00">:id xsd:string </text>
+<text text-anchor="start" x="159.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#1f5f9f">OR</text>
+<text text-anchor="start" x="174.5" y="-201" font-family="Helvetica,sans-Serif" font-size="10.00"> xsd:integer</text>
 <polygon fill="none" stroke="Black" points="88.5,-194 88.5,-256 236.5,-256 236.5,-194 88.5,-194"/>
 </a>
 </g>
@@ -171,12 +171,12 @@
 <path fill="none" stroke="Black" d="M173.5,-482.87C173.5,-473.58 173.5,-458.45 173.5,-446.07"/>
 </g>
 <!-- 10&#45;&gt;1 -->
-<g id="edge9" class="edge">
+<g id="edge8" class="edge">
 <title>10&#45;&gt;1</title>
 <path fill="none" stroke="Black" d="M191.13,-402.97C200.51,-392.05 212.25,-378.38 222.73,-366.17"/>
 </g>
 <!-- 10&#45;&gt;2 -->
-<g id="edge8" class="edge">
+<g id="edge9" class="edge">
 <title>10&#45;&gt;2</title>
 <path fill="none" stroke="Black" d="M172.34,-402.74C170.39,-367.68 166.43,-296.61 164.18,-256.09"/>
 </g>

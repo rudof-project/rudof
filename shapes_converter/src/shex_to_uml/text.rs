@@ -124,13 +124,11 @@ impl<'a> Texts<'a> {
 
     /// A shape without a label inside a text.
     fn shape(&self, shape: &Shape) -> String {
-        let properties = shape.properties().iter();
-        let properties = properties.map(|(path, property)| self.property(path, property, None));
-        let expressions = shape
-            .expressions()
-            .iter()
-            .map(|e| self.triple_expr(&e.split_extra().0, &|_| None));
-        let expressions: Vec<_> = properties.chain(expressions).collect();
+        let members = shape.members().into_iter().map(|member| match &member {
+            TripleExpr::Property(path, property) => self.property(path, property, None),
+            group => self.triple_expr(&group.split_extra().0, &|_| None),
+        });
+        let expressions: Vec<_> = members.collect();
         let closed = if shape.closed() {
             format!("{} ", self.keyword("CLOSED"))
         } else {

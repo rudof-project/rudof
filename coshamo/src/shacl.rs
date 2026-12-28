@@ -3,7 +3,7 @@
 use crate::counting::{Count, are_repeated_properties, translate};
 use crate::{
     Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
-    Path, Pattern, Property, SetConstraint, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
+    OrderedSet, Path, Pattern, Property, SetConstraint, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -12,7 +12,9 @@ use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfsVocab};
 use shacl::ast::{ASTComponent, ASTNodeShape, ASTPropertyShape, ASTSchema, ASTShape};
-use shacl::ir::{IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, ShapeLabelIdx};
+use shacl::ir::{
+    IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, OrderValue, ShapeLabelIdx,
+};
 use shacl::types::{LanguageRange, MessageMap, Severity, Target};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::discriminant;
@@ -111,11 +113,11 @@ impl Shacl2CoShaMo {
     }
 
     fn convert_targets(&self, targets: &[IRTarget]) -> Result<Vec<IriS>> {
-        let mut classes = Vec::new();
+        let mut classes = BTreeSet::new();
         for target in targets {
             match target {
                 Target::Class(Object::Iri(class)) | Target::ImplicitClass(Object::Iri(class)) => {
-                    classes.push(class.clone());
+                    classes.insert(class.clone());
                 },
                 Target::Node(_) | Target::SubjectsOf(_) | Target::ObjectsOf(_) | Target::Where(_) => {
                     self.options
@@ -124,7 +126,7 @@ impl Shacl2CoShaMo {
                 _ => self.options.unsupported("malformed SHACL targets")?,
             }
         }
-        Ok(classes)
+        Ok(classes.into_iter().collect())
     }
 
     /// Converts the values of `sh:property` and `sh:closed` of a node shape or a property shape.
@@ -159,6 +161,8 @@ impl Shacl2CoShaMo {
         let any = || Property::new(ValueConstraint::Any, Cardinality::ANY);
         let mut properties: BTreeMap<Path, Property> = BTreeMap::new();
         let mut qualified: BTreeMap<Path, Vec<Property>> = BTreeMap::new();
+        let mut converted = Vec::new();
+        let mut has_order = false;
         for ps in property_shapes {
             if is_deactivated(ps.deactivated())? {
                 // A closed shape allows its predicate
@@ -170,7 +174,15 @@ impl Shacl2CoShaMo {
                 }
                 continue;
             }
-            let (path, property, counts) = self.convert_property_shape(ps, schema, inlined)?;
+            has_order |= ps.order().is_some();
+            let order = ps.order().map(OrderValue::to_decimal).unwrap_or_default();
+            converted.push((order, self.convert_property_shape(ps, schema, inlined)?));
+        }
+        // Without sh:order, the shapes graph has no order
+        converted.sort_by_cached_key(|(_, (path, ..))| path.to_string());
+        converted.sort();
+        let order: Vec<_> = converted.iter().map(|(_, (path, ..))| path.clone()).collect();
+        for (_, (path, property, counts)) in converted {
             if !counts.is_empty() {
                 qualified.entry(path.clone()).or_default().extend(counts);
             }
@@ -184,7 +196,8 @@ impl Shacl2CoShaMo {
         if closed {
             for component in components {
                 if let IRComponent::Closed(closed) = component {
-                    for predicate in closed.ignored_properties() {
+                    let ignored: BTreeSet<_> = closed.ignored_properties().iter().collect();
+                    for predicate in ignored {
                         properties.entry(predicate.clone().into()).or_insert_with(any);
                     }
                 }
@@ -232,7 +245,12 @@ impl Shacl2CoShaMo {
         for (path, property) in properties {
             shape.add_property(path, property);
         }
-        Ok(shape.into())
+        if has_order {
+            shape.sort_properties(&order);
+            Ok(shape.into())
+        } else {
+            Ok(shape.without_order().into())
+        }
     }
 
     /// The path, the property, and the constraints that only some of the values satisfy, with
@@ -252,7 +270,6 @@ impl Shacl2CoShaMo {
         options.unsupported_if(shape.reifier_info().is_some(), "sh:reifierShape")?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
-        options.unsupported_info_if(shape.order().is_some(), "sh:order")?;
         options.unsupported_info_if(shape.group().is_some(), "sh:group")?;
 
         // Without sh:minCount and sh:maxCount, any number of values is valid
@@ -390,6 +407,8 @@ impl Shacl2CoShaMo {
                 },
             });
         }
+        // The components of a shape have no order
+        constraints.sort();
         Ok((find_stem(constraints), others))
     }
 
@@ -671,7 +690,7 @@ fn bound(literal: &ConcreteLiteral) -> Result<Bound> {
     Ok(Bound::new(Literal::from_concrete(literal, &PrefixMap::new())?))
 }
 
-fn convert_values(values: &[Object]) -> Result<BTreeSet<Value>> {
+fn convert_values(values: &[Object]) -> Result<OrderedSet<Value>> {
     values
         .iter()
         .map(|value| match value {
@@ -928,20 +947,28 @@ impl ShapesBuilder<'_> {
         let mut components = self.convert_constraint(constraint, host)?;
         let mut property_shapes = Vec::new();
         if let Some(host) = host {
-            for (path, property) in host.properties() {
-                property_shapes.push(self.add_property_shape(path, property)?);
-            }
             let mut paths: BTreeSet<Path> = host.properties().keys().cloned().collect();
-            for expression in host.expressions() {
-                let alternatives = translate(expression).map_err(CoShaMoError::not_implemented)?;
+            for expression in &host.members() {
+                if let TripleExpr::Property(path, property) = expression {
+                    property_shapes.push(self.add_property_shape(path, property)?);
+                    continue;
+                }
+                let positions = expression.properties();
+                let position = |count: &Count| positions.iter().position(|(path, _)| *path == count.path());
+                let mut alternatives = translate(expression).map_err(CoShaMoError::not_implemented)?;
+                for counts in &mut alternatives {
+                    counts.sort_by_key(position);
+                }
+                alternatives.sort_by_cached_key(|counts| counts.iter().map(position).collect::<Vec<_>>());
                 if let [counts] = alternatives.as_slice() {
                     paths.extend(counts.iter().map(|c| c.path().clone()));
                     property_shapes.extend(self.add_counts(counts, expression)?);
                 } else {
                     let shapes = alternatives.iter().map(|counts| {
                         let id = self.new_id("shape");
-                        let shape =
-                            ASTNodeShape::new(id.clone()).with_property_shapes(self.add_counts(counts, expression)?);
+                        let property_shapes = self.add_counts(counts, expression)?;
+                        self.add_order(host, &property_shapes);
+                        let shape = ASTNodeShape::new(id.clone()).with_property_shapes(property_shapes);
                         self.shapes.insert(id.clone(), ASTShape::node_shape(shape));
                         Ok(id)
                     });
@@ -960,6 +987,7 @@ impl ShapesBuilder<'_> {
                     ignored_properties: HashSet::new(),
                 });
             }
+            self.add_order(host, &property_shapes);
         }
         if let Some(host) = host {
             // `shacl_obstacles` checks that the triples of both shapes are different
@@ -974,6 +1002,18 @@ impl ShapesBuilder<'_> {
             .with_description(to_messages(labelled.annotations(), &RdfsVocab::rdfs_comment()));
         self.shapes.insert(id, ASTShape::node_shape(node_shape));
         Ok(())
+    }
+
+    /// The triples of a shapes graph have no order, so `sh:order` has the one of the shape.
+    fn add_order(&mut self, host: &Shape, property_shapes: &[Object]) {
+        if host.order().len() < 2 || property_shapes.len() < 2 {
+            return;
+        }
+        for (order, id) in (0..).zip(property_shapes) {
+            if let Some(ASTShape::PropertyShape(ps)) = self.shapes.get_mut(id) {
+                **ps = (**ps).clone().with_order(Some(OrderValue::Integer(order)));
+            }
+        }
     }
 
     /// The id of a node shape with the constraint, for example to use it in a list of `sh:or`.
@@ -1257,7 +1297,7 @@ mod tests {
     }
 
     /// Each shapes graph has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 8] = [
+    const SKIPPABLE: [(&str, &str); 7] = [
         (
             ":S a sh:NodeShape ; sh:targetNode :n ; sh:property [ sh:path :p ] .",
             "targets that are not classes",
@@ -1281,10 +1321,6 @@ mod tests {
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ] ; sh:node [ sh:description \"d\" ] .",
             "sh:description",
-        ),
-        (
-            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:order 1 ] .",
-            "sh:order",
         ),
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:group :g ] .",
@@ -1345,7 +1381,6 @@ mod tests {
                     | "sh:message"
                     | "sh:name"
                     | "sh:description"
-                    | "sh:order"
                     | "sh:group"
             );
             assert_eq!(convert(options, shapes).is_ok(), skipped, "{shapes}");
@@ -1369,7 +1404,7 @@ mod tests {
     fn property_paths() {
         for (path, expected) in [
             ("( :p :q )", ":p/:q"),
-            ("[ sh:alternativePath ( :q :p ) ]", ":p|:q"),
+            ("[ sh:alternativePath ( :q :p ) ]", ":q|:p"),
             ("[ sh:zeroOrMorePath :p ]", ":p*"),
             ("[ sh:oneOrMorePath :p ]", ":p+"),
             ("[ sh:zeroOrOnePath :p ]", ":p?"),
@@ -1385,7 +1420,7 @@ mod tests {
         // The paths have no order inside an alternative
         let shapes = ":S a sh:NodeShape ; sh:property [ sh:path [ sh:alternativePath ( :p :q ) ] ; sh:maxCount 1 ] ,
             [ sh:path [ sh:alternativePath ( :q :p ) ] ; sh:minCount 1 ] .";
-        assert_yaml(shapes, ":p|:q: {}");
+        assert_yaml(shapes, ":q|:p: {}");
         assert_yaml(
             ":S a sh:NodeShape ; sh:property [ sh:path ( :p :q ) ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ;
                 sh:qualifiedMinCount 1 ] .",

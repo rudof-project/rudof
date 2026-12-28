@@ -10,6 +10,7 @@ shapes:
       foaf:name: { datatype: xsd:string }
       foaf:knows: { shape: ":Person", card: 0..* }
       :worksFor: { shape: ":Company", card: 0..1 }
+    order: [rdf:type, foaf:name, foaf:knows, :worksFor]
     expressions:
       - eachOf:
           - { rdf:type: { values: [foaf:Person] } }

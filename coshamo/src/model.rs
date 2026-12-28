@@ -1,4 +1,4 @@
-use crate::{Annotations, CoShaMoError, Facet, Obstacle, Path, SetConstraint, Stem, TripleExpr, Value};
+use crate::{Annotations, CoShaMoError, Facet, Obstacle, OrderedSet, Path, SetConstraint, Stem, TripleExpr, Value};
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -109,26 +109,33 @@ impl CoShaMo {
 /// The constraints on a focus node. By default, a shape is open: it says nothing about other
 /// predicates.
 ///
-/// The annotations are not part of the equality, because they are not constraints.
+/// The annotations and the order of the properties are not part of the equality, because they are
+/// not constraints.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Shape {
     properties: IndexMap<Path, Property>,
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    expressions: BTreeSet<TripleExpr>,
+    #[serde(skip_serializing_if = "OrderedSet::is_empty")]
+    expressions: OrderedSet<TripleExpr>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     closed: bool,
     #[serde(skip_serializing_if = "ValueConstraint::is_any")]
     constraint: ValueConstraint,
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    target_classes: BTreeSet<IriS>,
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    extends: BTreeSet<ShapeLabel>,
+    #[serde(skip_serializing_if = "OrderedSet::is_empty")]
+    target_classes: OrderedSet<IriS>,
+    #[serde(skip_serializing_if = "OrderedSet::is_empty")]
+    extends: OrderedSet<ShapeLabel>,
     #[serde(skip_serializing_if = "Annotations::is_empty")]
     annotations: Annotations,
     /// See [`Self::conjuncts`]. Empty if the shape does not join others.
     #[serde(skip)]
     joined: Vec<Shape>,
+    /// See [`Self::order`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    order: Vec<Path>,
+    /// See [`Self::position`].
+    #[serde(skip)]
+    position: Option<usize>,
 }
 
 impl Shape {
@@ -139,7 +146,57 @@ impl Shape {
     /// Adds the constraints on a path, and returns the ones that they replace, if any.
     pub fn add_property(&mut self, path: impl Into<Path>, property: Property) -> Option<Property> {
         self.joined.clear();
-        self.properties.insert(path.into(), property)
+        let path = path.into();
+        self.add_to_order([path.clone()]);
+        self.properties.insert(path, property)
+    }
+
+    /// The paths in the order of the source. It is empty if the source has no order, as a SHACL
+    /// shape without `sh:order`.
+    pub fn order(&self) -> &[Path] {
+        &self.order
+    }
+
+    /// How many conjuncts of [`Self::constraint`] are before the properties. By default, all.
+    pub(crate) fn position(&self) -> usize {
+        let count = self.constraint.conjuncts().len();
+        self.position.map_or(count, |position| position.min(count))
+    }
+
+    pub(crate) fn with_position(mut self, position: usize) -> Self {
+        self.position = Some(position);
+        self
+    }
+
+    /// Forgets the order.
+    #[must_use]
+    pub fn without_order(mut self) -> Self {
+        self.order.clear();
+        self
+    }
+
+    /// The properties and the triple expressions together, in their [order](Self::order). The
+    /// properties are [`TripleExpr::Property`].
+    pub fn members(&self) -> Vec<TripleExpr> {
+        let properties = self.properties.iter();
+        let mut members: Vec<_> = properties
+            .map(|(path, property)| TripleExpr::Property(path.clone(), property.clone()))
+            .chain(self.expressions.iter().cloned())
+            .collect();
+        let position = |path: &Path| self.order.iter().position(|p| p == path);
+        members.sort_by_cached_key(|member| {
+            let positions = member.properties().into_iter().filter_map(|(path, _)| position(path));
+            positions.min().unwrap_or(self.order.len())
+        });
+        members
+    }
+
+    fn add_to_order(&mut self, paths: impl IntoIterator<Item = Path>) {
+        for path in paths {
+            if !self.order.contains(&path) {
+                self.order.push(path);
+            }
+        }
     }
 
     /// The open shapes that this one joins, as the source wrote them. For example, there are two in
@@ -167,6 +224,7 @@ impl Shape {
     /// [`Self::properties`].
     pub fn add_triple_expr(&mut self, expression: TripleExpr) {
         self.joined.clear();
+        self.add_to_order(expression.properties().into_iter().map(|(path, _)| path.clone()));
         for part in expression.independent_parts() {
             match part {
                 TripleExpr::Property(path, property) => self.and_property(path, property),
@@ -178,7 +236,7 @@ impl Shape {
 
     /// The triple expressions that are not the constraint of one predicate. A node must have the
     /// triples of each of them.
-    pub fn expressions(&self) -> &BTreeSet<TripleExpr> {
+    pub fn expressions(&self) -> &OrderedSet<TripleExpr> {
         &self.expressions
     }
 
@@ -186,9 +244,12 @@ impl Shape {
     /// the lowest and the highest number of values that it can have. A path can be in several
     /// properties. The list does not have the values that the shape only accepts as extra ones.
     pub fn property_ranges(&self) -> Vec<(Path, Property)> {
-        let mut properties: Vec<_> = self.properties.iter().map(|(p, c)| (p.clone(), c.clone())).collect();
-        let expressions = self.expressions.iter();
-        expressions.for_each(|e| e.collect_ranges(Cardinality::ONE, &mut properties));
+        let mut properties = Vec::new();
+        let members = self.members().into_iter();
+        members.for_each(|member| match member {
+            TripleExpr::Property(path, property) => properties.push((path, property)),
+            group => group.collect_ranges(Cardinality::ONE, &mut properties),
+        });
         properties
     }
 
@@ -233,7 +294,7 @@ impl Shape {
 
     /// The classes whose instances are validated with this shape. They do not change which nodes
     /// conform to it.
-    pub fn target_classes(&self) -> &BTreeSet<IriS> {
+    pub fn target_classes(&self) -> &OrderedSet<IriS> {
         &self.target_classes
     }
 
@@ -245,7 +306,7 @@ impl Shape {
 
     /// The shapes that this one extends, as `EXTENDS` in ShEx. A triple of the focus node matches
     /// this shape or one of these, but not several.
-    pub fn extends(&self) -> &BTreeSet<ShapeLabel> {
+    pub fn extends(&self) -> &OrderedSet<ShapeLabel> {
         &self.extends
     }
 
@@ -264,9 +325,12 @@ impl Shape {
         !self.closed && self.extends.is_empty()
     }
 
-    /// Writes the properties in the order of `paths`, and then the others.
+    /// Changes the [order](Self::order): first `paths`, and then the others.
     pub fn sort_properties(&mut self, paths: &[Path]) {
-        let position = |path: &Path| paths.iter().position(|p| p == path).unwrap_or(paths.len());
+        let previous = std::mem::take(&mut self.order);
+        self.add_to_order(paths.iter().cloned().chain(previous));
+        let order = &self.order;
+        let position = |path: &Path| order.iter().position(|p| p == path).unwrap_or(order.len());
         self.properties.sort_by_cached_key(|path, _| position(path));
     }
 }
@@ -314,6 +378,8 @@ impl From<Shape> for ValueConstraint {
             constraint,
             extends,
             joined,
+            order,
+            position,
             ..
         } = shape;
         let host = Shape {
@@ -322,9 +388,15 @@ impl From<Shape> for ValueConstraint {
             closed,
             extends,
             joined,
+            order,
             ..Shape::default()
         };
-        ValueConstraint::and([ValueConstraint::Shape(Box::new(host)), constraint])
+        let mut conjuncts: Vec<_> = constraint.conjuncts().into_iter().cloned().collect();
+        conjuncts.insert(
+            position.unwrap_or(conjuncts.len()).min(conjuncts.len()),
+            ValueConstraint::Shape(Box::new(host)),
+        );
+        ValueConstraint::and(conjuncts)
     }
 }
 
@@ -336,14 +408,20 @@ impl From<ValueConstraint> for Shape {
             _ => None,
         });
         // A closed shape cannot be merged with the others
-        let Some(host) = shapes.max_by_key(|s| (s.closed, !s.extends.is_empty())).cloned() else {
+        // The result does not depend on the order of the conjuncts
+        let Some(host) = shapes.max_by_key(|s| (s.closed, !s.extends.is_empty(), *s)).cloned() else {
             return Shape::new().with_constraint(constraint);
         };
         let host = ValueConstraint::Shape(host);
+        let position = constraint.conjuncts().into_iter().position(|c| *c == host);
         let rest = constraint.conjuncts().into_iter().filter(|c| **c != host).cloned();
         let rest = ValueConstraint::and(rest);
         match host {
-            ValueConstraint::Shape(host) => host.with_constraint(rest),
+            ValueConstraint::Shape(host) => {
+                let mut host = host.with_constraint(rest);
+                host.position = position;
+                host
+            },
             _ => Shape::new().with_constraint(rest),
         }
     }
@@ -470,15 +548,15 @@ pub enum ValueConstraint {
     Class(IriS),
     Ref(ShapeLabel),
     /// One of the values. No value satisfies an empty set.
-    Values(BTreeSet<Value>),
+    Values(OrderedSet<Value>),
     Stem(Stem),
     /// A string in exactly this language: `en` does not include `en-US`. SHACL does not have it.
     Language(Lang),
     Facet(Facet),
     /// All the constraints. [`ValueConstraint::and`] builds it.
-    And(BTreeSet<ValueConstraint>),
+    And(OrderedSet<ValueConstraint>),
     /// At least one of the constraints. [`ValueConstraint::or`] builds it.
-    Or(BTreeSet<ValueConstraint>),
+    Or(OrderedSet<ValueConstraint>),
     /// [`ValueConstraint::negate`] builds it.
     Not(Box<ValueConstraint>),
     /// A shape without a label. `ValueConstraint::from` builds it from a [`Shape`].
@@ -489,30 +567,39 @@ impl ValueConstraint {
     /// The conjunction of some constraints, in its simplest form.
     pub fn and(constraints: impl IntoIterator<Item = ValueConstraint>) -> Self {
         let constraints: Vec<_> = constraints.into_iter().collect();
-        let mut conjuncts = BTreeSet::new();
-        let mut common_values: Option<BTreeSet<Value>> = None;
+        // The constraints with the position of their first operand
+        let mut conjuncts: BTreeMap<ValueConstraint, usize> = BTreeMap::new();
+        let (mut values_position, mut facets_position, mut shape_position) = (None, None, None);
+        let mut common_values: Option<OrderedSet<Value>> = None;
         let mut facets: BTreeSet<Facet> = BTreeSet::new();
         let mut open_shape = Shape::new();
         let mut joined = Vec::new();
-        for conjunct in constraints.iter().flat_map(Self::conjuncts) {
+        for (position, conjunct) in constraints.iter().flat_map(Self::conjuncts).enumerate() {
             match conjunct {
                 // A node conforms to several open shapes if it conforms to all their properties
                 ValueConstraint::Shape(shape) if shape.can_be_merged() => {
                     if **shape != Shape::new() {
                         joined.push(shape);
+                        shape_position.get_or_insert(position);
                     }
+                    open_shape.add_to_order(shape.order.iter().cloned());
                     for (predicate, property) in &shape.properties {
                         open_shape.and_property(predicate.clone(), property.clone());
                     }
                     open_shape.expressions.extend(shape.expressions.iter().cloned());
                 },
                 ValueConstraint::Values(values) => {
+                    values_position.get_or_insert(position);
                     common_values = Some(match common_values {
-                        Some(common) => &common & values,
+                        Some(mut common) => {
+                            common.retain(|value| values.contains(value));
+                            common
+                        },
                         None => values.clone(),
                     });
                 },
                 ValueConstraint::Facet(facet) => {
+                    facets_position.get_or_insert(position);
                     let mut strictest = facet.clone();
                     facets.retain(|facet| match facet.and(&strictest) {
                         Some(facet) => {
@@ -523,7 +610,7 @@ impl ValueConstraint {
                     });
                     facets.insert(strictest);
                 },
-                other => _ = conjuncts.insert(other.clone()),
+                other => _ = conjuncts.entry(other.clone()).or_insert(position),
             }
         }
         if facets.iter().any(Facet::is_string_facet) {
@@ -532,18 +619,25 @@ impl ValueConstraint {
                 NodeKind::BNode,
             ))));
         }
-        conjuncts.extend(facets.into_iter().map(ValueConstraint::Facet));
-        conjuncts.extend(common_values.map(ValueConstraint::Values));
+        let positions = std::iter::repeat(facets_position.unwrap_or_default());
+        conjuncts.extend(facets.into_iter().map(ValueConstraint::Facet).zip(positions));
+        conjuncts.extend(common_values.map(ValueConstraint::Values).zip(values_position));
         if let [shape] = joined.as_slice() {
             open_shape.joined.clone_from(&shape.joined);
         }
         if open_shape != Shape::new() {
-            conjuncts.insert(ValueConstraint::Shape(Box::new(open_shape)));
+            conjuncts.insert(
+                ValueConstraint::Shape(Box::new(open_shape)),
+                shape_position.unwrap_or_default(),
+            );
         }
+        let mut conjuncts: Vec<_> = conjuncts.into_iter().collect();
+        conjuncts.sort_by_key(|(_, position)| *position);
+        let mut conjuncts = conjuncts.into_iter().map(|(conjunct, _)| conjunct);
         if conjuncts.len() > 1 {
-            ValueConstraint::And(conjuncts)
+            ValueConstraint::And(conjuncts.collect())
         } else {
-            conjuncts.pop_first().unwrap_or_default()
+            conjuncts.next().unwrap_or_default()
         }
     }
 
@@ -582,7 +676,7 @@ impl ValueConstraint {
 
     /// The disjunction of some constraints, in its simplest form.
     pub fn or(constraints: impl IntoIterator<Item = ValueConstraint>) -> Self {
-        let mut disjuncts = BTreeSet::new();
+        let mut disjuncts = OrderedSet::new();
         for constraint in constraints {
             match constraint {
                 ValueConstraint::Any => return ValueConstraint::Any,
@@ -603,7 +697,7 @@ impl ValueConstraint {
         } else if disjuncts.len() > 1 {
             ValueConstraint::Or(disjuncts)
         } else {
-            disjuncts.pop_first().unwrap_or_else(Self::none)
+            disjuncts.into_iter().next().unwrap_or_else(Self::none)
         }
     }
 
@@ -620,7 +714,7 @@ impl ValueConstraint {
 
     /// The constraint that no value satisfies.
     fn none() -> Self {
-        ValueConstraint::Values(BTreeSet::new())
+        ValueConstraint::Values(OrderedSet::new())
     }
 
     /// True if every value satisfies the constraint.
@@ -677,10 +771,7 @@ impl Display for ValueConstraint {
                 for label in &shape.extends {
                     write!(f, "EXTENDS @{label} ")?;
                 }
-                let properties = shape.properties.iter();
-                let properties = properties.map(|(p, property)| format!("{p} {property}"));
-                let expressions = shape.expressions.iter().map(ToString::to_string);
-                let properties = properties.chain(expressions);
+                let properties = shape.members().into_iter().map(|member| member.to_string());
                 write!(f, "{{ {} }}", properties.collect::<Vec<_>>().join(" ; "))?;
                 if shape.constraint.is_any() {
                     Ok(())
@@ -948,7 +1039,7 @@ mod tests {
         let shape = ValueConstraint::Ref(ShapeLabel::BNode("s".to_owned()));
         let both = ValueConstraint::and([shape.clone(), iri.clone()]);
         assert_eq!(both, ValueConstraint::and([iri.clone(), shape.clone()]));
-        assert_eq!(both.to_string(), "nodekind(IRI) AND @_:s");
+        assert_eq!(both.to_string(), "@_:s AND nodekind(IRI)");
         assert_eq!(both, ValueConstraint::and([both.clone(), iri.clone()]));
         assert_eq!(iri, ValueConstraint::and([iri.clone(), ValueConstraint::Any]));
         assert_eq!(ValueConstraint::and([]), ValueConstraint::Any);
@@ -963,7 +1054,7 @@ mod tests {
         let iri = ValueConstraint::NodeKind(NodeKind::Iri);
         let both = ValueConstraint::and([values(&["c", "a", "b"]), iri.clone(), values(&["b", "d", "c"])]);
         assert_eq!(both, ValueConstraint::and([values(&["b", "c"]), iri]));
-        assert_eq!(both.to_string(), "nodekind(IRI) AND [ \"b\" \"c\" ]");
+        assert_eq!(both.to_string(), "[ \"c\" \"b\" ] AND nodekind(IRI)");
         assert_eq!(ValueConstraint::and([values(&["a"]), values(&["b"])]), values(&[]));
     }
 
@@ -987,7 +1078,7 @@ mod tests {
         let literal = ValueConstraint::NodeKind(NodeKind::Literal);
         let reference = ValueConstraint::Ref(ShapeLabel::BNode("s".to_owned()));
         let either = ValueConstraint::or([literal.clone(), iri.clone()]);
-        assert_eq!(either.to_string(), "nodekind(IRI) OR nodekind(Literal)");
+        assert_eq!(either.to_string(), "nodekind(Literal) OR nodekind(IRI)");
         assert_eq!(either, ValueConstraint::or([either.clone(), iri.clone()]));
         assert_eq!(iri, ValueConstraint::or([iri.clone(), iri.clone()]));
         assert_eq!(
@@ -1010,7 +1101,7 @@ mod tests {
         assert_eq!(either.clone().negate().negate(), either);
         assert_eq!(
             ValueConstraint::and([either.clone().negate(), either, reference]).to_string(),
-            "@_:s AND (nodekind(IRI) OR nodekind(Literal)) AND NOT (nodekind(IRI) OR nodekind(Literal))"
+            "NOT (nodekind(Literal) OR nodekind(IRI)) AND (nodekind(Literal) OR nodekind(IRI)) AND @_:s"
         );
     }
 
@@ -1030,7 +1121,7 @@ mod tests {
         assert_eq!(Shape::from(ValueConstraint::from(both.clone())), both);
         assert_eq!(
             ValueConstraint::from(both).to_string(),
-            "CLOSED { http://e.org/p _ 1 } AND { http://e.org/q _ 1 }"
+            "{ http://e.org/q _ 1 } AND CLOSED { http://e.org/p _ 1 }"
         );
     }
 

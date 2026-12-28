@@ -76,7 +76,7 @@ mod tests {
             ("'\"123\"^^<http://example.org/type>'", ":type"),
             ("[]", "nodekind(BNode)"),
             ("Other", "@:Other"),
-            ("[Other, Another]", "@:Another OR @:Other"),
+            ("[Other, Another]", "@:Other OR @:Another"),
             ("[1, 2, text]", "xsd:integer OR xsd:string"),
         ] {
             let found = property(&format!("  - ex:p:\n    - p: {example}")).unwrap();
@@ -306,8 +306,8 @@ mod tests {
     - ex:homePage*:
         - home_page: <http://example.org/example>
     - ex:worksFor+:
-        - works_for: text
         - company: Company
+        - works_for: text
     - ex:height:
         - height: '"text"^^ex:metres'
 - Company:

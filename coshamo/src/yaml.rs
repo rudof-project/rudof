@@ -106,7 +106,8 @@ impl CoShaMo {
             if shape.closed() {
                 writeln!(out, "    closed: true")?;
             }
-            for field in constraint_fields(shape.constraint(), &names) {
+            let (before, after) = split_constraint(shape, &names);
+            for field in before {
                 writeln!(out, "    {field}")?;
             }
             if !shape.properties().is_empty() {
@@ -115,11 +116,17 @@ impl CoShaMo {
                     writeln!(out, "      {}", write_property(path, property, &names))?;
                 }
             }
+            if let Some(order) = write_order(shape, &names) {
+                writeln!(out, "    {order}")?;
+            }
             if !shape.expressions().is_empty() {
                 writeln!(out, "    expressions:")?;
                 for expression in shape.expressions() {
                     writeln!(out, "      - {}", write_triple_expr(expression, &names))?;
                 }
+            }
+            for field in after {
+                writeln!(out, "    {field}")?;
             }
         }
         Ok(())
@@ -131,6 +138,37 @@ fn write_label(label: &ShapeLabel, names: &PrefixMap) -> String {
         ShapeLabel::Iri(iri) => scalar(&names.qualify(iri)),
         ShapeLabel::BNode(id) => scalar(&format!("_:{id}")),
     }
+}
+
+/// The fields of the constraint before and after the properties. They are all before if the same key
+/// is in both parts.
+fn split_constraint(shape: &Shape, names: &PrefixMap) -> (Vec<String>, Vec<String>) {
+    let conjuncts: Vec<_> = shape.constraint().conjuncts().into_iter().cloned().collect();
+    let (before, after) = conjuncts.split_at(shape.position().min(conjuncts.len()));
+    let fields = |part: &[ValueConstraint]| constraint_fields(&ValueConstraint::and(part.to_vec()), names);
+    let (before, after) = (fields(before), fields(after));
+    let key = |field: &String| field.split(':').next().map(str::to_owned);
+    if before.iter().any(|b| after.iter().any(|a| key(a) == key(b))) {
+        return (constraint_fields(shape.constraint(), names), Vec::new());
+    }
+    (before, after)
+}
+
+/// The paths of the members, if the order is not first the properties and then the expressions.
+fn write_order(shape: &Shape, names: &PrefixMap) -> Option<String> {
+    let members = shape.members();
+    let is_property = |member: &TripleExpr| matches!(member, TripleExpr::Property(..));
+    if members.iter().skip_while(|m| is_property(m)).all(|m| !is_property(m)) {
+        return None;
+    }
+    let mut paths: Vec<String> = Vec::new();
+    for (path, _) in members.iter().flat_map(TripleExpr::properties) {
+        let path = write_path(path, names);
+        if !paths.contains(&path) {
+            paths.push(path);
+        }
+    }
+    Some(format!("order: [{}]", paths.join(", ")))
 }
 
 fn write_extends(shape: &Shape, names: &PrefixMap) -> String {
@@ -281,10 +319,12 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
     let mapping = |constraint| flow_mapping(&constraint_fields(constraint, names));
     let list = |items: Vec<String>| format!("[{}]", items.join(", "));
     let mut fields: Vec<(&str, Vec<String>)> = Vec::new();
-    let mut disjunctions = Vec::new();
-    let length = exact_length(&constraint.conjuncts());
+    let conjuncts = constraint.conjuncts();
+    let length = exact_length(&conjuncts);
+    // A mapping cannot have the key `or` twice
+    let has_one_or = conjuncts.iter().filter(|c| matches!(c, ValueConstraint::Or(_))).count() == 1;
     fields.extend(length.map(|n| ("length", vec![n.to_string()])));
-    for conjunct in constraint.conjuncts() {
+    for conjunct in conjuncts {
         let (key, value) = match conjunct {
             ValueConstraint::Values(values) => {
                 let values = values.iter().map(|value| match value {
@@ -306,8 +346,12 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
             ValueConstraint::Facet(facet) => write_facet(facet, names),
             ValueConstraint::Not(constraint) => ("not", mapping(constraint)),
             ValueConstraint::Or(constraints) => {
-                disjunctions.push(list(constraints.iter().map(mapping).collect()));
-                continue;
+                let or = list(constraints.iter().map(mapping).collect());
+                if has_one_or {
+                    ("or", or)
+                } else {
+                    ("and", format!("{{ or: {or} }}"))
+                }
             },
             ValueConstraint::Any | ValueConstraint::And(_) => continue,
         };
@@ -315,13 +359,6 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
             Some((_, values)) => values.push(value),
             None => fields.push((key, vec![value])),
         }
-    }
-    // A mapping cannot have the key `or` twice
-    if disjunctions.len() > 1 {
-        let disjunctions = disjunctions.iter().map(|or| format!("{{ or: {or} }}"));
-        fields.push(("and", vec![list(disjunctions.collect())]));
-    } else {
-        fields.extend(disjunctions.pop().map(|or| ("or", vec![or])));
     }
     let fields = fields.into_iter();
     fields
@@ -381,6 +418,7 @@ fn write_nested_shape(shape: &Shape, names: &PrefixMap) -> String {
             .collect();
         fields.push(format!("properties: {}", flow_mapping(&properties)));
     }
+    fields.extend(write_order(shape, names));
     if !shape.expressions().is_empty() {
         let expressions = shape.expressions().iter().map(|e| write_triple_expr(e, names));
         let expressions: Vec<_> = expressions.collect();
@@ -442,14 +480,28 @@ fn read_shape(yaml: &Yaml, label: &str, prefixmap: &PrefixMap) -> Result<Shape> 
             shape.add_triple_expr(read_triple_expr(expression, label, prefixmap)?);
         }
     }
-    let other_keys = ["targetClass", "closed", "extends", "properties", "expressions"];
+    if let Some(order) = fields.get(&Yaml::String("order".to_owned())) {
+        let paths = strings(order, "order")?.into_iter();
+        let paths = paths.map(|path| resolve_path(path, prefixmap));
+        shape.sort_properties(&paths.collect::<Result<Vec<_>>>()?);
+    }
+    let other_keys = ["targetClass", "closed", "extends", "properties", "expressions", "order"];
     let other_keys = [other_keys.as_slice(), ANNOTATION_KEYS.as_slice()].concat();
     let constraint = read_constraint(fields, &other_keys, label, prefixmap)?;
     if constraint.is_any() {
         return Ok(shape.with_annotations(annotations));
     }
+    let is_member = |(key, _): &(&Yaml, &Yaml)| !matches!(key.as_str(), Some("properties" | "expressions"));
+    let before: Hash = fields
+        .iter()
+        .take_while(is_member)
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    let position = read_constraint(&before, &other_keys, label, prefixmap)?
+        .conjuncts()
+        .len();
     let target_classes = shape.target_classes().clone();
-    let shape = ValueConstraint::from(shape.with_constraint(constraint));
+    let shape = ValueConstraint::from(shape.with_constraint(constraint).with_position(position));
     Ok(Shape::from(shape)
         .with_target_classes(target_classes)
         .with_annotations(annotations))

@@ -6,8 +6,8 @@ hide empty members
 hide circles
 class "ex:T" as T
 class "ex:S" as S {
-ex:p IRI {2}
 ex:p xsd:string
+ex:p IRI {2}
 ex:q xsd:string
 }
 S --> T : ex:q

@@ -437,6 +437,7 @@ The converter supports a subset of SHACL:
 | `sh:and`, `sh:or`, `sh:not` | `AND`, `OR`, `NOT` |
 | `sh:xone` | A combination of `AND`, `OR` and `NOT` |
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
+| `sh:order` | The order of the triple constraints |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
 rudof reports an error for any other constraint and for [property paths](#shacl-features-that-shex-does-not-have). `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
@@ -526,8 +527,9 @@ $ rudof convert -m shacl -x shex -s examples/shacl/xone_shacl.ttl -f turtle -r s
 prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix ex: <http://example.org/>
-ex:XoneConstraintExampleShape NOT { ex:firstName . +; ex:lastName . + } AND {
-            ex:fullName . +
+ex:XoneConstraintExampleShape { ex:fullName . + } AND NOT {
+            ex:firstName . +;
+            ex:lastName . +
         } OR NOT { ex:fullName . + } AND { ex:firstName . +; ex:lastName . + }
 ```
 
@@ -744,7 +746,7 @@ The error of the conversion has all the reasons:
 
 ```sh
 $ rudof convert -m shex -s triangle.shex -x rdf-config
-Error: Conversion error: Conversion error from 'shex' to 'rdf-config' with input format 'shexc' and output format 'default': The model has no conversion to rdf-config: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the constraint [ "blue" "red" ], in http://example.org/color. An example value is not a constraint
+Error: Conversion error: Conversion error from 'shex' to 'rdf-config' with input format 'shexc' and output format 'default': The model has no conversion to rdf-config: http://example.org/Triangle has CLOSED; http://example.org/Triangle has the constraint [ "red" "blue" ], in http://example.org/color. An example value is not a constraint
 ```
 
 The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-config) lists what rdf-config cannot represent.
@@ -770,26 +772,30 @@ $ rudof convert -m shex -s people.shex -x shacl -r turtle
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Person a sh:NodeShape ;
-	sh:property _:b0 , _:b1 .
-:Company a sh:NodeShape ;
-	sh:property _:b2 ;
-	sh:closed true .
-_:b0 a sh:PropertyShape ;
-	sh:datatype xsd:string ;
-	sh:path :name ;
-	sh:maxCount 1 ;
-	sh:minCount 1 .
-_:b2 a sh:PropertyShape ;
+:Person sh:property _:b0 , _:b1 ;
+	a sh:NodeShape .
+:Company sh:property _:b2 ;
+	sh:closed true ;
+	a sh:NodeShape .
+_:b0 sh:path :worksFor ;
+	sh:order 1 ;
+	sh:node :Company ;
+	a sh:PropertyShape .
+_:b2 sh:minCount 1 ;
 	sh:path :code ;
 	sh:maxCount 1 ;
-	sh:minCount 1 .
-_:b1 a sh:PropertyShape ;
-	sh:path :worksFor ;
-	sh:node :Company .
+	a sh:PropertyShape .
+_:b1 sh:minCount 1 ;
+	sh:path :name ;
+	sh:order 0 ;
+	sh:maxCount 1 ;
+	sh:datatype xsd:string ;
+	a sh:PropertyShape .
 ```
 
 The converter supports the features in the table of [From SHACL to ShEx](#from-shacl-to-shex). It also supports `EXTRA`, repeated predicates, `|` and groups, as the next section explains. It reports an error for any other constraint. SHACL has nothing like `TOTALDIGITS` and `FRACTIONDIGITS`, so they are errors too.
+
+The triples of a shapes graph have no order, so `sh:order` keeps the order of the properties in the ShEx schema. A shape with one predicate does not need it. The [conversion from SHACL](#from-shacl-to-shex) reads `sh:order`.
 
 `EXTENDS` becomes `sh:node`. The labels and the comments of shapes and properties become `sh:name` and `sh:description`. For example, this is `labels.shex`:
 
@@ -894,26 +900,28 @@ $ rudof convert -m shex -x shacl -r turtle -s concept.shex
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Concept a sh:NodeShape ;
-	sh:property _:b0 , _:b1 .
+:Concept sh:property _:b0 , _:b1 ;
+	a sh:NodeShape .
 _:b2 rdf:first :c0 ;
 	rdf:rest rdf:nil .
 _:b3 rdf:first "es" ;
 	rdf:rest rdf:nil .
 _:b4 rdf:first "en" ;
 	rdf:rest _:b3 .
-_:b0 sh:not _:b5 ;
-	sh:maxCount 1 ;
-	sh:pattern "^http://example\\.org/c" ;
+_:b0 sh:order 0 ;
+	sh:minCount 1 ;
+	sh:languageIn _:b4 ;
 	a sh:PropertyShape ;
-	sh:nodeKind sh:IRI ;
-	sh:path :broader .
+	sh:path :label .
 _:b5 sh:in _:b2 ;
 	a sh:NodeShape .
-_:b1 sh:languageIn _:b4 ;
+_:b1 sh:order 1 ;
+	sh:pattern "^http://example\\.org/c" ;
+	sh:maxCount 1 ;
+	sh:not _:b5 ;
+	sh:nodeKind sh:IRI ;
 	a sh:PropertyShape ;
-	sh:minCount 1 ;
-	sh:path :label .
+	sh:path :broader .
 ```
 
 In ShEx, `@en` is exactly this language, and `@en~` also accepts variants such as `en-US`. SHACL only has the second one, because `sh:languageIn ( "en" )` accepts the variants too. rudof reports an error for `@en`. Use `@en~` if the variants are valid:
@@ -994,7 +1002,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 ```sh
 $ rudof convert -m shex -x shacl -r turtle -s calendar.shex
-Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/end http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/start http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
+Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Calendar has the triple expression (http://example.org/start http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/end http://www.w3.org/2001/XMLSchema#date 1) 0..*, because the numbers of values of its properties depend on each other; http://example.org/Price has the facet TOTALDIGITS 5
 ```
 
 rudof also reports an error in these cases:
@@ -1048,20 +1056,22 @@ $ rudof convert -m shex -x shacl -r turtle -s team.shex
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix : <http://example.org/> .
-:Team sh:property _:b0 , _:b1 ;
-	a sh:NodeShape ;
-	sh:closed true .
+:Team a sh:NodeShape ;
+	sh:closed true ;
+	sh:property _:b0 , _:b1 .
 _:b2 sh:inversePath :memberOf .
-_:b0 sh:minCount 1 ;
+_:b0 sh:maxCount 1 ;
+	sh:path :name ;
+	a sh:PropertyShape ;
+	sh:order 0 ;
 	sh:nodeKind sh:Literal ;
+	sh:minCount 1 .
+_:b1 sh:maxCount 2 ;
+	sh:path _:b2 ;
 	a sh:PropertyShape ;
-	sh:maxCount 1 ;
-	sh:path :name .
-_:b1 sh:minCount 1 ;
+	sh:order 1 ;
 	sh:nodeKind sh:IRI ;
-	a sh:PropertyShape ;
-	sh:maxCount 2 ;
-	sh:path _:b2 .
+	sh:minCount 1 .
 ```
 
 All the incoming triples with the predicate must match a constraint, as in the ShEx validator of rudof. In both languages, `CLOSED` and `sh:closed` only apply to the outgoing triples. `EXTRA` has no effect on inverse constraints.
@@ -1307,7 +1317,7 @@ The table of [From ShEx to UML](#from-shex-to-uml) also applies to this directio
 - Use `--` between an operator and its operands, `-->` for a property, and `-|>` for `EXTENDS`.
 - The colors and the positions have no effect on the schema.
 
-The schema has the same constraints as the schema of the diagram, but it can have another order. The diagrams do not have annotations, so the result does not have them.
+The schema has the same constraints as the schema of the diagram, but it can have another order. In a shape, the lines of the box are before the links, because a diagram does not show the order between them. The diagrams do not have annotations, so the result does not have them.
 
 rudof reads only the parts of PlantUML that it writes. Other lines give an error, for example `actor User`. rudof does not read a schema from `svg`, `png` or `html` files.
 

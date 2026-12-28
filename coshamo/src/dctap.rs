@@ -2,7 +2,7 @@
 
 use crate::{
     Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
-    Path, Pattern, Property, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
+    OrderedSet, Path, Pattern, Property, Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
 };
 use dctap::{BasicNodeType, DCTap, DatatypeId, NodeType, Number, PropertyId, ShapeId, TapShape, TapStatement};
 use prefixmap::PrefixMap;
@@ -256,7 +256,7 @@ impl Dctap2CoShaMo {
         let only_iris = !node_types.is_empty() && !node_types.contains(&NodeKind::Literal);
         let string = [IriS::new_unchecked(XsdVocab::XSD_STRING)];
         let datatypes = if datatypes.is_empty() { &string } else { datatypes };
-        let mut converted = BTreeSet::new();
+        let mut converted = OrderedSet::new();
         for value in values {
             let text = match value {
                 dctap::Value::Iri(iri) => {
@@ -452,11 +452,19 @@ impl<'a> TapWriter<'a> {
             reasons.push(format!("a constraint on the focus node: {}", shape.constraint()));
         }
 
-        let mut rows: Vec<_> = shape.properties().iter().collect();
-        for expression in shape.expressions() {
-            let TripleExpr::EachOf(members, Cardinality::ONE) = expression else {
-                reasons.push(format!("alternatives or a group with a cardinality: {expression}"));
-                continue;
+        let shape_members = shape.members();
+        let mut rows = Vec::new();
+        for member in &shape_members {
+            let members = match member {
+                TripleExpr::Property(path, property) => {
+                    rows.push((path, property));
+                    continue;
+                },
+                TripleExpr::EachOf(members, Cardinality::ONE) => members,
+                group => {
+                    reasons.push(format!("alternatives or a group with a cardinality: {group}"));
+                    continue;
+                },
             };
             for member in members {
                 match member {
@@ -558,7 +566,7 @@ impl<'a> TapWriter<'a> {
         Ok(())
     }
 
-    fn convert_values(&self, values: &BTreeSet<Value>, statement: &mut TapStatement) -> Obstructed<()> {
+    fn convert_values(&self, values: &OrderedSet<Value>, statement: &mut TapStatement) -> Obstructed<()> {
         let mut texts = Vec::new();
         let mut datatypes = BTreeSet::new();
         for value in values {

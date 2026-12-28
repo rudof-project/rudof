@@ -7,6 +7,6 @@ shapes:
     properties:
       ex:or: { or: [{ datatype: xsd:string }, { nodeKind: IRI }] }
       ex:not: { not: { values: [ex:a] } }
-      ex:nested: { nodeKind: IRI, not: { iriStem: ex:a }, or: [{ iriStem: "ex:" }, { length: 9 }], card: 0..1 }
+      ex:nested: { nodeKind: IRI, or: [{ iriStem: "ex:" }, { length: 9 }], not: { iriStem: ex:a }, card: 0..1 }
       ex:notOr: { not: { or: [{ nodeKind: IRI }, { nodeKind: BNode }] } }
-  ex:T: { or: [{ nodeKind: IRI }, { datatype: xsd:string }] }
+  ex:T: { or: [{ datatype: xsd:string }, { nodeKind: IRI }] }

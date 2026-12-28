@@ -325,7 +325,7 @@ shapes:
             "Its name",
             "From 1 to 3",
             "@<a href=\"ex_Person.html\">ex:Person</a>",
-            "[ ex:Female ex:Male ]",
+            "[ ex:Male ex:Female ]",
             "2 or more",
             "^ex:owns",
             "ex:address&#x2f;ex:city",

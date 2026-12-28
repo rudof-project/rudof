@@ -1,7 +1,7 @@
+use crate::OrderedSet;
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
 
@@ -23,7 +23,7 @@ pub enum Path {
     /// `p/q`: one path after another. [`Path::sequence`] builds it.
     Sequence(Vec<Path>),
     /// `p|q`: the values of any of the paths. [`Path::alternative`] builds it.
-    Alternative(BTreeSet<Path>),
+    Alternative(OrderedSet<Path>),
     /// `p*`. [`Path::zero_or_more`] builds it.
     ZeroOrMore(Box<Path>),
     /// `p+`. [`Path::one_or_more`] builds it.
@@ -51,16 +51,16 @@ impl Path {
 
     /// `p|q|...` in its simplest form. It needs at least one path.
     pub fn alternative(paths: impl IntoIterator<Item = Path>) -> Self {
-        let mut members = BTreeSet::new();
+        let mut members = OrderedSet::new();
         for path in paths {
             match path {
                 Path::Alternative(paths) => members.extend(paths),
                 other => _ = members.insert(other),
             }
         }
-        match members.pop_first() {
-            Some(path) if members.is_empty() => path,
-            first => Path::Alternative(first.into_iter().chain(members).collect()),
+        match members.first() {
+            Some(path) if members.len() == 1 => path.clone(),
+            _ => Path::Alternative(members),
         }
     }
 
@@ -328,7 +328,7 @@ mod tests {
             ("^p", "^p"),
             ("^ ^p", "p"),
             ("p / (q / r)", "p/q/r"),
-            ("q|p|(p|r)", "p|q|r"),
+            ("q|p|(p|r)", "q|p|r"),
             ("p|p", "p"),
             ("(p|q)/r", "(p|q)/r"),
             ("p|q/r", "p|q/r"),

@@ -5,7 +5,7 @@ use crate::facet::exact_length;
 use crate::stem::{literals_with_text, text_of_literals};
 use crate::{
     Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Facet, Literal, NodeKind, Obstacle,
-    Path, Pattern, Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
+    OrderedSet, Path, Pattern, Property, Shape, ShapeLabel, Stem, Value, ValueConstraint,
 };
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -357,15 +357,18 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
     let iri_stem = |iri: &IriRef| Ok::<_, CoShaMoError>(ValueConstraint::from(Stem::Iri(resolve(iri, prefixmap)?)));
     let literal_stem = |stem: &str| ValueConstraint::from(Stem::Literal(stem.to_owned()));
     let language_stem = |lang: &Lang| ValueConstraint::from(Stem::Language(lang.clone()));
-    let mut values = BTreeSet::new();
+    let mut values = OrderedSet::new();
+    let mut values_position = None;
     let mut others = Vec::new();
     for value in value_set {
         others.push(match value {
             ValueSetValue::ObjectValue(ObjectValue::IriRef(iri)) => {
+                values_position.get_or_insert(others.len());
                 values.insert(Value::Iri(resolve(iri, prefixmap)?));
                 continue;
             },
             ValueSetValue::ObjectValue(ObjectValue::Literal(literal)) => {
+                values_position.get_or_insert(others.len());
                 values.insert(Value::Literal(Literal::from_concrete(literal, prefixmap)?));
                 continue;
             },
@@ -375,7 +378,7 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
                     IriRefOrWildcard::IriRef(iri) => iri_stem(iri)?,
                     IriRefOrWildcard::Wildcard => ValueConstraint::Any,
                 };
-                let (mut iris, mut excluded) = (BTreeSet::new(), Vec::new());
+                let (mut iris, mut excluded) = (OrderedSet::new(), Vec::new());
                 for exclusion in exclusions.iter().flatten() {
                     match exclusion {
                         IriExclusion::Iri(iri) => _ = iris.insert(Value::Iri(resolve(iri, prefixmap)?)),
@@ -409,7 +412,7 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
             },
         });
     }
-    others.push(ValueConstraint::Values(values));
+    others.insert(values_position.unwrap_or_default(), ValueConstraint::Values(values));
     Ok(ValueConstraint::or(others))
 }
 
@@ -662,17 +665,16 @@ impl CoShaMo2ShEx {
     }
 
     fn convert_shape(&self, shape: &Shape, use_extra: bool) -> Result<ShapeExpr> {
-        let mut constraints = shape
-            .properties()
-            .iter()
-            .map(|(path, property)| to_triple_constraint(path, property))
-            .collect::<Result<Vec<_>>>()?;
+        let mut constraints = Vec::new();
         // In one shape, two expressions on the same path would match different triples
         let mut paths: BTreeSet<Path> = shape.properties().keys().cloned().collect();
         let mut others = Vec::new();
         let mut extra = BTreeSet::new();
-        for expression in shape.expressions() {
-            if expression.paths().is_disjoint(&paths) {
+        let members = shape.members();
+        for expression in &members {
+            if let TripleExpr::Property(path, property) = expression {
+                constraints.push(to_triple_constraint(path, property)?);
+            } else if expression.paths().is_disjoint(&paths) {
                 paths.extend(expression.paths());
                 let (expression, others) = if use_extra {
                     expression.split_extra()
@@ -728,7 +730,7 @@ impl CoShaMo2ShEx {
         );
         let mut exprs = to_shape_exprs(&shape.constraint().conjuncts())?;
         if !is_any || exprs.is_empty() {
-            exprs.push(triples);
+            exprs.insert(shape.position().min(exprs.len()), triples);
         }
         for other in others {
             let (expression, extra) = other.split_extra();
@@ -790,7 +792,7 @@ impl CoShaMo {
 }
 
 /// `a [ :C1 :C2 ]`. A node can have several of the classes.
-fn type_constraint(classes: &BTreeSet<IriS>) -> shex_ast::TripleExpr {
+fn type_constraint(classes: &OrderedSet<IriS>) -> shex_ast::TripleExpr {
     let values = classes
         .iter()
         .map(|class| ValueSetValue::iri(IriRef::iri(class.clone())))
@@ -909,7 +911,7 @@ fn to_shape_expr(value: &ValueConstraint) -> Result<ShapeExpr> {
     if let Some(values) = to_value_set(value) {
         return Ok(ShapeExpr::node_constraint(NodeConstraint::new().with_values(values)));
     }
-    let convert_all = |constraints: &BTreeSet<ValueConstraint>| {
+    let convert_all = |constraints: &OrderedSet<ValueConstraint>| {
         let exprs = constraints.iter().map(to_shape_expr);
         exprs.collect::<Result<Vec<_>>>()
     };
@@ -923,7 +925,7 @@ fn to_shape_expr(value: &ValueConstraint) -> Result<ShapeExpr> {
         ValueConstraint::Class(class) => ShapeExpr::shape(shex_ast::Shape::new(
             None,
             Some(vec![IriRef::iri(IriS::rdf_type())]),
-            Some(type_constraint(&BTreeSet::from([class.clone()]))),
+            Some(type_constraint(&OrderedSet::from([class.clone()]))),
         )),
         ValueConstraint::Ref(label) => ShapeExpr::shape_ref(label.into()),
         ValueConstraint::Facet(_)

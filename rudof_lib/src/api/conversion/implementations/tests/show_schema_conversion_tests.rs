@@ -320,7 +320,7 @@ fn test_convert_shex_to_shacl_and_back() {
     let shex = shacl_to_shex(RudofConfig::default(), &shapes.collect::<Vec<_>>().join("\n")).unwrap();
     assert_eq!(
         shex,
-        ":Person CLOSED { :home IRI ?; :knows @:Person *; :name xsd:string }"
+        ":Person CLOSED { :name xsd:string; :home IRI ?; :knows @:Person * }"
     );
 }
 
@@ -353,7 +353,7 @@ fn test_convert_logical_operators_to_shacl_and_back() {
         shex.contains(":S IRI AND NOT { :q . } AND { :p @:T OR { :r . } }"),
         "{shex}"
     );
-    assert!(shex.contains(":T xsd:string OR BNODE"), "{shex}");
+    assert!(shex.contains(":T BNODE OR xsd:string"), "{shex}");
 }
 
 #[test]

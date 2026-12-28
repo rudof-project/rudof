@@ -54,14 +54,12 @@ mod run {
         if is_target && b.shape() == Shape::Class || !visited.insert(id) {
             return title;
         }
-        // The order of the lines is not part of the comparison
         let sections = b.compartments().iter().map(|section| {
-            let mut lines: Vec<_> = section.lines().map(|line| sorted_words(&plain_text(line))).collect();
-            lines.sort();
+            let lines: Vec<_> = section.lines().map(|line| words(&plain_text(line))).collect();
             lines.join("; ")
         });
         let sections: Vec<_> = sections.collect();
-        let mut links: Vec<_> = diagram
+        let links: Vec<_> = diagram
             .connectors()
             .filter(|c| c.source() == id)
             .map(|c| {
@@ -70,13 +68,12 @@ mod run {
                     ConnectorKind::Generalization => "-|>",
                     ConnectorKind::Line => "--",
                 };
-                let label = sorted_words(&plain_text(c.label().unwrap_or_default()));
+                let label = words(&plain_text(c.label().unwrap_or_default()));
                 let decoration = c.target_decoration().unwrap_or_default().trim().to_owned();
                 let target = describe(diagram, c.target(), true, visited);
                 format!("{arrow}{decoration} {label} ({target})")
             })
             .collect();
-        links.sort();
         let kind = match b.shape() {
             Shape::Class => b.stereotype().filter(|s| *s == "undefined").unwrap_or("class"),
             Shape::Untitled => "untitled",
@@ -85,13 +82,12 @@ mod run {
         format!("{kind} '{title}' [{}] {}", sections.join(" / "), links.join(", "))
     }
 
-    /// The order of the values and of the operands is not part of the comparison either.
-    fn sorted_words(text: &str) -> String {
-        let mut words: Vec<_> = text
+    /// The parentheses are not part of the comparison.
+    fn words(text: &str) -> String {
+        let words: Vec<_> = text
             .split_whitespace()
             .map(|word| word.trim_matches(['(', ')']))
             .collect();
-        words.sort_unstable();
         words.join(" ")
     }
 
@@ -118,11 +114,12 @@ mod run {
             let schema = ShExParser::parse(&shex, None, &IriS::new_unchecked("http://example.org/"))?;
             // The same options as `rudof convert`
             let options = ConversionOptions::new().with_outline(true);
-            check(
-                "ShEx to CoShaMo",
-                &ShEx2CoShaMo::new(options).convert(&schema)?,
-                &expected,
-            )?;
+            let coshamo = ShEx2CoShaMo::new(options).convert(&schema)?;
+            check("ShEx to CoShaMo", &coshamo, &expected)?;
+            // The equality of the models does not include the order
+            if coshamo.to_yaml() != expected.to_yaml() {
+                return Err(format!("The order in ShEx to CoShaMo\n{}", coshamo.to_yaml()).into());
+            }
         }
 
         let diagram = read_plantuml(&uml)?;

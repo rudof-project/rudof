@@ -1,6 +1,8 @@
 use super::text::{Texts, cardinality};
 use super::{ShEx2UmlConfig, ShEx2UmlError};
-use coshamo::{Annotations, Cardinality, CoShaMo, Path, Property, Shape, ShapeLabel, TripleExpr, ValueConstraint};
+use coshamo::{
+    Annotations, Cardinality, CoShaMo, OrderedSet, Path, Property, Shape, ShapeLabel, TripleExpr, ValueConstraint,
+};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_viz::{
@@ -46,7 +48,7 @@ pub struct CoShaMo2Uml {
 struct Body {
     closed: bool,
     extra: BTreeSet<IriS>,
-    extends: BTreeSet<ShapeLabel>,
+    extends: OrderedSet<ShapeLabel>,
     expressions: Vec<TripleExpr>,
 }
 
@@ -476,12 +478,13 @@ fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
             extends: shape.extends().clone(),
             ..Body::default()
         };
-        let properties = shape.properties().iter();
-        let properties = properties.map(|(path, property)| TripleExpr::Property(path.clone(), property.clone()));
-        body.expressions.extend(properties);
         let mut paths: BTreeSet<Path> = shape.properties().keys().cloned().collect();
         let mut others = Vec::new();
-        for expression in shape.expressions() {
+        for expression in shape.members() {
+            if let TripleExpr::Property(..) = expression {
+                body.expressions.push(expression);
+                continue;
+            }
             let is_new = expression.paths().is_disjoint(&paths);
             let (rest, extra) = expression.split_extra();
             let expressions = match rest {
