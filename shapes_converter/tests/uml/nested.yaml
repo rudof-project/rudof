@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:A: {}
+  ex:B: {}
+  ex:S:
+    or:
+      - { shape: ex:A, not: { shape: ex:B } }
+      - { not: { shape: { closed: true, properties: { ex:p: {} } } } }

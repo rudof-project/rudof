@@ -2,7 +2,7 @@
 //! JointJS). Each page embeds the same JSON view of the [`Diagram`], so the backends differ only
 //! in the JavaScript that draws it.
 
-use crate::backends::links::strip_links;
+use crate::backends::markup::{spans, strip_links};
 use crate::config::{EdgeShape, Layout, VizConfig};
 use crate::model::{
     BoxId, ClassSkin, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
@@ -82,8 +82,8 @@ pub(crate) struct WebDiagram {
 pub(crate) struct WebNode {
     pub id: String,
     pub label: String,
-    /// `"rectangle"`, `"cloud"`, `"class"` or `"triple"`. A triple node is a group around its
-    /// `members`.
+    /// The name of the shape, such as `"rectangle"` or `"class"`. A `"triple"` node is a group
+    /// around its `members`.
     pub shape: &'static str,
     /// The subject and the object of a triple node. A node can be a member of several groups.
     pub members: Option<[String; 2]>,
@@ -94,17 +94,49 @@ pub(crate) struct WebNode {
     pub outline: Option<&'static str>,
     pub href: Option<String>,
     pub compartments: Vec<WebText>,
-    pub fill: &'static str,
-    pub stroke: &'static str,
+    pub fill: String,
+    pub stroke: String,
+    pub text_color: String,
     pub stroke_width: u32,
     /// The style of the outline: `"normal"`, `"bold"`, `"dashed"` or `"dotted"`.
     pub line_style: &'static str,
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct WebText {
     pub text: String,
     pub href: Option<String>,
+    /// The parts of the text, if some of them have a color.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spans: Vec<WebSpan>,
+    /// Whether there is a line between the previous text and this one.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub separator: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct WebSpan {
+    pub text: String,
+    pub color: Option<String>,
+}
+
+impl WebText {
+    fn new(line: &str, separator: bool) -> Self {
+        let (spans, href) = spans(line);
+        let text = spans.iter().map(|span| span.text.as_str()).collect();
+        let is_colored = spans.iter().any(|span| span.color.is_some());
+        let spans = spans.into_iter().filter(|_| is_colored).map(|span| WebSpan {
+            text: span.text,
+            color: span.color.map(|color| color.to_lowercase()),
+        });
+        WebText {
+            text,
+            href,
+            spans: spans.collect(),
+            separator,
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -113,14 +145,14 @@ pub(crate) struct WebEdge {
     pub id: String,
     pub source: String,
     pub target: String,
-    /// `"association"` or `"generalization"`.
+    /// `"association"`, `"generalization"` or `"line"`.
     pub kind: &'static str,
     pub label: Option<String>,
     pub href: Option<String>,
     /// A short text near the target end, for example a cardinality.
     pub decoration: Option<String>,
-    pub color: &'static str,
-    pub text_color: &'static str,
+    pub color: String,
+    pub text_color: String,
     /// `"normal"`, `"bold"`, `"dashed"` or `"dotted"`.
     pub line_style: &'static str,
 }
@@ -161,6 +193,7 @@ impl WebDiagram {
                     kind: match c.kind() {
                         ConnectorKind::Association => "association",
                         ConnectorKind::Generalization => "generalization",
+                        ConnectorKind::Line => "line",
                     },
                     label,
                     href: c.href().map(str::to_owned).or(label_href),
@@ -184,8 +217,8 @@ impl WebDiagram {
                     label: Some(text).filter(|t| !t.trim().is_empty()),
                     href: parts.predicate_href().map(str::to_owned).or(text_href),
                     decoration: None,
-                    color: arrow_color,
-                    text_color: arrow_color,
+                    color: arrow_color.clone(),
+                    text_color: arrow_color.clone(),
                     line_style: "normal",
                 });
             }
@@ -279,15 +312,15 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
     let compartments = b
         .compartments()
         .iter()
-        .flat_map(|compartment| compartment.split('\n'))
-        .map(|line| {
-            let (text, href) = strip_links(line);
-            WebText { text, href }
+        .enumerate()
+        .flat_map(|(i, compartment)| {
+            let lines = compartment.split('\n').enumerate();
+            lines.map(move |(j, line)| WebText::new(line, b.separators() && i > 0 && j == 0))
         })
         .collect();
     let (fill, stroke, stroke_width) = match b.shape() {
         // The rule of its stereotype, then the class skin of the diagram
-        Shape::Class => {
+        Shape::Class | Shape::Untitled => {
             let skin = skin.unwrap_or_default();
             (
                 rule.and_then(|r| r.background_color()).unwrap_or(skin.background_color),
@@ -295,7 +328,7 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
                 1,
             )
         },
-        Shape::Rectangle | Shape::Cloud | Shape::Triple => (
+        _ => (
             rule.and_then(|r| r.background_color()).unwrap_or(Color::White),
             rule.and_then(|r| r.line_color()).unwrap_or(Color::Black),
             // Style sheets use PlantUML thicknesses, which are too wide for a web page.
@@ -310,6 +343,12 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
             Shape::Cloud => "cloud",
             Shape::Class => "class",
             Shape::Triple => "triple",
+            Shape::Untitled => "untitled",
+            Shape::Hexagon => "hexagon",
+            Shape::Barrel => "barrel",
+            Shape::Ellipse => "ellipse",
+            Shape::RoundedRectangle => "rounded",
+            Shape::Text => "text",
         },
         members: b
             .triple_parts()
@@ -323,6 +362,7 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
         compartments,
         fill: css_color(fill),
         stroke: css_color(stroke),
+        text_color: css_color(rule.and_then(|r| r.text_color()).unwrap_or(Color::Black)),
         stroke_width,
         line_style: line_style_name(rule.and_then(|r| r.line_style()).unwrap_or_default()),
     }
@@ -330,21 +370,8 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
 
 /// The CSS name of `color`. CSS color names are case insensitive, so this is the lowercase
 /// version of [`Color::name`].
-fn css_color(color: Color) -> &'static str {
-    match color {
-        Color::White => "white",
-        Color::Black => "black",
-        Color::Cyan => "cyan",
-        Color::Gray => "gray",
-        Color::Red => "red",
-        Color::Green => "green",
-        Color::Blue => "blue",
-        Color::Yellow => "yellow",
-        Color::LightBlue => "lightblue",
-        Color::LightGreen => "lightgreen",
-        Color::LightCoral => "lightcoral",
-        Color::LightGray => "lightgray",
-    }
+fn css_color(color: Color) -> String {
+    color.name().to_lowercase()
 }
 
 /// The parts of the page that change from one backend to another.
@@ -437,6 +464,19 @@ function textWidth(text, font) {
 }
 // The space between the border of a triple box and the boxes inside it.
 const GROUP_PADDING = 16;
+// The width of the two sides of a hexagon or of a barrel.
+const SIDE = 24;
+// A box with compartments, with or without a title.
+function isClass(node) {
+  return node.shape === "class" || node.shape === "untitled";
+}
+// The outline of a hexagon or of a barrel as an SVG path, with its center at (x, y).
+function outlinePath(shape, width, height, x, y) {
+  const l = x - width / 2, r = x + width / 2, t = y - height / 2, b = y + height / 2, k = SIDE / 2;
+  return shape === "hexagon"
+    ? `M${l + k},${t}H${r - k}L${r},${y}L${r - k},${b}H${l + k}L${l},${y}Z`
+    : `M${l + k},${t}H${r - k}Q${r},${t} ${r},${y}Q${r},${b} ${r - k},${b}H${l + k}Q${l},${b} ${l},${y}Q${l},${t} ${l + k},${t}Z`;
+}
 function isGroup(node) {
   return node.shape === "triple";
 }
@@ -445,16 +485,19 @@ function nodeSize(node) {
   if (isGroup(node)) {
     return { width: 0, height: 0 };
   }
-  if (node.shape === "class") {
-    const widths = [textWidth(node.label, BOLD_FONT)].concat(node.compartments.map(c => textWidth(c.text)));
+  if (isClass(node)) {
+    const title = node.shape === "class";
+    const widths = (title ? [textWidth(node.label, BOLD_FONT)] : []).concat(node.compartments.map(c => textWidth(c.text)));
     return {
-      width: Math.max(80, Math.max(...widths) + 2 * PADDING),
-      height: LINE_HEIGHT * (1 + node.compartments.length) + 2 * PADDING + (node.compartments.length > 0 ? PADDING : 0)
+      width: Math.max(title ? 80 : 40, Math.max(0, ...widths) + 2 * PADDING),
+      height: LINE_HEIGHT * Math.max(1, (title ? 1 : 0) + node.compartments.length) + 2 * PADDING
+        + (title && node.compartments.length > 0 ? PADDING : 0)
     };
   }
-  const width = Math.max(40, textWidth(node.label) + 2 * PADDING);
+  const side = node.shape === "hexagon" || node.shape === "barrel" ? SIDE : 0;
+  const width = Math.max(40, textWidth(node.label) + 2 * PADDING + side);
   const height = LINE_HEIGHT + 2 * PADDING;
-  return node.shape === "cloud" ? { width: width * 1.3, height: height * 1.4 } : { width: width, height: height };
+  return node.shape === "cloud" || node.shape === "ellipse" ? { width: width * 1.3, height: height * 1.4 } : { width: width, height: height };
 }
 // The groups of the diagram. A triple box is a group around its members, its subject and its
 // object. A box can be a member of several groups, and a group can be a member of another group.
@@ -609,6 +652,8 @@ function note(text) {
   if (help) { help.textContent += " " + text; }
 }
 
+// The nodes that are not boxes for Graphviz, so that the edges end at their border.
+const GRAPHVIZ_SHAPES = { cloud: ", shape=ellipse", ellipse: ", shape=ellipse", barrel: ", shape=ellipse", hexagon: ", shape=hexagon" };
 // Asks Graphviz to place `nodes`, which already have their `width` and `height`, and to route
 // `links`. Returns the center of each node and the route of each link, by id.
 async function graphvizLayout(nodes, links) {
@@ -634,7 +679,7 @@ async function graphvizLayout(nodes, links) {
   if (info.groups.length > 0) { dot.push("graph [compound=true];"); }
   function writeNode(n) {
     if (!isGroup(n)) {
-      dot.push(`${quote(n.id)} [width=${inches(n.width)}, height=${inches(n.height)}${n.shape === "cloud" ? ", shape=ellipse" : ""}];`);
+      dot.push(`${quote(n.id)} [width=${inches(n.width)}, height=${inches(n.height)}${GRAPHVIZ_SHAPES[n.shape] || ""}];`);
       return;
     }
     if (!info.isCluster(n.id)) { return; }
@@ -658,6 +703,7 @@ async function graphvizLayout(nodes, links) {
   const unrouted = new Set();
   links.forEach(l => {
     const attrs = ["id=" + quote(l.id)];
+    if (l.kind === "line") { attrs.push("arrowhead=none"); }
     if (l.label) { attrs.push(labelAttr + "=" + quote(l.label)); }
     if (l.decoration) { attrs.push("headlabel=" + quote(l.decoration)); }
     const source = end(l.source), target = end(l.target);

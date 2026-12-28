@@ -1,0 +1,51 @@
+@startuml
+' prefix : <http://example.org/>
+' prefix foaf: <http://xmlns.com/foaf/0.1/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+' prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+allowmixing
+hide empty members
+hide circles
+label "start" as start
+class ":Person" as Person {
+EXTRA rdf:type
+--
+rdf:type [ foaf:Person ]
+foaf:name xsd:string
+}
+class ":Company" as Company {
+CLOSED
+--
+:name xsd:string
+:id xsd:string OR xsd:integer
+}
+class ":Employee" as Employee
+hexagon "AND" as and
+rectangle salary [
+:salary xsd:decimal
+]
+rectangle ssn [
+:ssn .
+]
+class ":Contact" as Contact
+storage "OR" as or
+class ":NotEmployee" as NotEmployee
+rectangle "NOT" as not
+class ":User" as User {
+:code IRI
+}
+start --> Person
+Person --> "*" Person : foaf:knows
+Person --> "?" Company : :worksFor
+Company --> "+" Employee : :employee
+Employee -- and
+and -- Person
+and -- salary
+and -- ssn
+Contact -- or
+or -- Person
+or -- Company
+NotEmployee -- not
+not -- Employee
+User -|> Person
+@enduml

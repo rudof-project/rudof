@@ -126,6 +126,9 @@ pub struct Shape {
     extends: BTreeSet<ShapeLabel>,
     #[serde(skip_serializing_if = "Annotations::is_empty")]
     annotations: Annotations,
+    /// See [`Self::conjuncts`]. Empty if the shape does not join others.
+    #[serde(skip)]
+    joined: Vec<Shape>,
 }
 
 impl Shape {
@@ -135,7 +138,21 @@ impl Shape {
 
     /// Adds the constraints on a path, and returns the ones that they replace, if any.
     pub fn add_property(&mut self, path: impl Into<Path>, property: Property) -> Option<Property> {
+        self.joined.clear();
         self.properties.insert(path.into(), property)
+    }
+
+    /// The open shapes that this one joins, as the source wrote them. For example, there are two in
+    /// `{ :p . } AND { :q . }`. It is the shape itself if it does not join others.
+    ///
+    /// They are only for a diagram. They are not part of the equality, and `to_yaml` does not write
+    /// them.
+    pub fn conjuncts(&self) -> Vec<&Shape> {
+        if self.joined.is_empty() {
+            vec![self]
+        } else {
+            self.joined.iter().collect()
+        }
     }
 
     /// The properties by path. The order is kept, but it is not part of the equality.
@@ -149,6 +166,7 @@ impl Shape {
     /// The parts of the expression that are one constraint on a predicate go to
     /// [`Self::properties`].
     pub fn add_triple_expr(&mut self, expression: TripleExpr) {
+        self.joined.clear();
         for part in expression.independent_parts() {
             match part {
                 TripleExpr::Property(path, property) => self.and_property(path, property),
@@ -185,6 +203,7 @@ impl Shape {
     #[must_use]
     pub fn with_closed(mut self, closed: bool) -> Self {
         self.closed = closed;
+        self.joined.clear();
         self
     }
 
@@ -246,7 +265,7 @@ impl Shape {
     }
 
     /// Writes the properties in the order of `paths`, and then the others.
-    pub(crate) fn sort_properties(&mut self, paths: &[Path]) {
+    pub fn sort_properties(&mut self, paths: &[Path]) {
         let position = |path: &Path| paths.iter().position(|p| p == path).unwrap_or(paths.len());
         self.properties.sort_by_cached_key(|path, _| position(path));
     }
@@ -294,6 +313,7 @@ impl From<Shape> for ValueConstraint {
             closed,
             constraint,
             extends,
+            joined,
             ..
         } = shape;
         let host = Shape {
@@ -301,6 +321,7 @@ impl From<Shape> for ValueConstraint {
             expressions,
             closed,
             extends,
+            joined,
             ..Shape::default()
         };
         ValueConstraint::and([ValueConstraint::Shape(Box::new(host)), constraint])
@@ -472,10 +493,14 @@ impl ValueConstraint {
         let mut common_values: Option<BTreeSet<Value>> = None;
         let mut facets: BTreeSet<Facet> = BTreeSet::new();
         let mut open_shape = Shape::new();
+        let mut joined = Vec::new();
         for conjunct in constraints.iter().flat_map(Self::conjuncts) {
             match conjunct {
                 // A node conforms to several open shapes if it conforms to all their properties
                 ValueConstraint::Shape(shape) if shape.can_be_merged() => {
+                    if **shape != Shape::new() {
+                        joined.push(shape);
+                    }
                     for (predicate, property) in &shape.properties {
                         open_shape.and_property(predicate.clone(), property.clone());
                     }
@@ -509,6 +534,9 @@ impl ValueConstraint {
         }
         conjuncts.extend(facets.into_iter().map(ValueConstraint::Facet));
         conjuncts.extend(common_values.map(ValueConstraint::Values));
+        if let [shape] = joined.as_slice() {
+            open_shape.joined.clone_from(&shape.joined);
+        }
         if open_shape != Shape::new() {
             conjuncts.insert(ValueConstraint::Shape(Box::new(open_shape)));
         }
@@ -516,6 +544,39 @@ impl ValueConstraint {
             ValueConstraint::And(conjuncts)
         } else {
             conjuncts.pop_first().unwrap_or_default()
+        }
+    }
+
+    /// Same as [`Self::and`], but the result remembers its open shapes. See [`Shape::conjuncts`].
+    pub fn and_as_written(constraints: impl IntoIterator<Item = ValueConstraint>) -> Self {
+        let constraints: Vec<_> = constraints.into_iter().collect();
+        let mut joined: Vec<Shape> = Vec::new();
+        for conjunct in constraints.iter().flat_map(Self::conjuncts) {
+            match conjunct {
+                ValueConstraint::Shape(shape) if shape.can_be_merged() => {
+                    for shape in shape.conjuncts() {
+                        if !joined.contains(shape) {
+                            joined.push(shape.clone());
+                        }
+                    }
+                },
+                _ => {},
+            }
+        }
+        let result = Self::and(constraints);
+        if joined.len() < 2 {
+            return result;
+        }
+        let remember = |constraint: ValueConstraint| match constraint {
+            ValueConstraint::Shape(mut shape) if shape.can_be_merged() => {
+                shape.joined.clone_from(&joined);
+                ValueConstraint::Shape(shape)
+            },
+            other => other,
+        };
+        match result {
+            ValueConstraint::And(constraints) => ValueConstraint::And(constraints.into_iter().map(remember).collect()),
+            other => remember(other),
         }
     }
 

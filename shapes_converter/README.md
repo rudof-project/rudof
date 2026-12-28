@@ -23,7 +23,7 @@ All the conversions of schemas have two steps. First, convert the schema to a Co
 | SHACL | `coshamo::Shacl2CoShaMo` | `coshamo::coshamo2shacl` | |
 | DCTAP | `Tap2ShExConfig::to_coshamo_converter` | `coshamo::coshamo2dctap` | `Tap2ShExConfig` |
 | SPARQL | | `CoShaMo2Sparql` | `ShEx2SparqlConfig` |
-| UML (PlantUML or Graphviz) | | `CoShaMo2Uml` | `ShEx2UmlConfig` |
+| UML (PlantUML, Graphviz or HTML) | `Uml2CoShaMo`, from PlantUML | `CoShaMo2Uml` | `ShEx2UmlConfig` |
 | HTML pages | | `CoShaMo2Html` | `ShEx2HtmlConfig` |
 
 For example, this function makes a diagram of a ShEx schema. `with_outline` skips the constraints that the model does not have:
@@ -44,6 +44,20 @@ fn diagram(schema: &Schema) -> Result<String, Box<dyn std::error::Error>> {
     Ok(String::from_utf8(plantuml)?)
 }
 ```
+
+`Uml2CoShaMo` is the opposite conversion. This function reads the PlantUML source that the previous one writes:
+
+```rust
+use coshamo::CoShaMo;
+use rudof_viz::read_plantuml;
+use shapes_converter::Uml2CoShaMo;
+
+fn model(plantuml: &str) -> Result<CoShaMo, Box<dyn std::error::Error>> {
+    Ok(Uml2CoShaMo::new().convert(&read_plantuml(plantuml)?)?)
+}
+```
+
+The model is the same, but the diagram does not have its annotations.
 
 For a conversion between ShEx and SHACL, use `with_conformance_only`. It skips only what does not change which nodes conform to a shape.
 
@@ -87,6 +101,7 @@ See the [API reference](https://docs.rs/shapes_converter) for all public types a
 
 - The README of [`coshamo`](https://crates.io/crates/coshamo) lists the features that the model supports.
 - `tests/conformance` has a manifest of tests with schemas, shape maps and data. Each test checks that the same nodes fail before and after a conversion. `cargo test -p shapes_converter --test conformance` also runs the ShEx test suite and the Core tests of the SHACL test suite. These tests compare the results with the declared ones. rudof skips the ShEx tests that it cannot convert. The test file lists the SHACL tests that rudof cannot convert.
+- `tests/uml` has a manifest with pairs of CoShaMo models and UML diagrams in PlantUML. `cargo test -p shapes_converter --test uml` converts each one to the other. The comparison ignores the order and the names of the boxes. It also draws and reads back every model of the test suite of `coshamo`, with and without `collapse_expressions`. To add a test, write a `.yaml` file and a `.puml` file, and add an entry to `manifest.jsonld`.
 - UML diagrams use the [`rudof_viz`](https://crates.io/crates/rudof_viz) diagram model, so they render with PlantUML or Graphviz.
 - HTML pages use [MiniJinja](https://crates.io/crates/minijinja) templates. You can replace the default templates with your own templates folder.
 

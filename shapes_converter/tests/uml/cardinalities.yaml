@@ -1,0 +1,14 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    properties:
+      ex:one: {}
+      ex:optional: { card: 0..1 }
+      ex:any: { card: 0..* }
+      ex:some: { card: 1..* }
+      ex:two: { card: 2 }
+      ex:none: { card: 0 }
+      ex:range: { card: 2..5 }
+      ex:atLeast: { card: 2..* }

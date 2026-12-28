@@ -1,0 +1,37 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S
+hexagon "AND" as and
+rectangle iri [
+IRI
+]
+rectangle body [
+ex:facets xsd:string AND minLength=1
+]
+storage "OR" as or
+rectangle string [
+xsd:string
+]
+rectangle iri2 [
+IRI
+]
+rectangle "NOT" as not
+rectangle a [
+[ ex:a ]
+]
+class "ex:T" as T {
+IRI
+}
+S -- and
+and -- iri
+and -- body
+body --> "+" or : ex:or
+or -- string
+or -- iri2
+body --> not : ex:not
+not -- a
+@enduml

@@ -199,7 +199,7 @@ impl ShEx2CoShaMo {
         };
         match shape_expr {
             ShapeExpr::Ref(label) => Ok(ValueConstraint::Ref(convert_label(label, prefixmap)?)),
-            ShapeExpr::ShapeAnd { shape_exprs } => Ok(ValueConstraint::and(convert_all(shape_exprs)?)),
+            ShapeExpr::ShapeAnd { shape_exprs } => Ok(ValueConstraint::and_as_written(convert_all(shape_exprs)?)),
             ShapeExpr::ShapeOr { shape_exprs } => Ok(ValueConstraint::or(convert_all(shape_exprs)?)),
             ShapeExpr::ShapeNot { shape_expr } => Ok(self.convert_shape_expr(&shape_expr.se, prefixmap)?.negate()),
             ShapeExpr::Shape(shape) => match convert_class(shape, prefixmap)? {
@@ -1148,6 +1148,34 @@ mod tests {
                 coshamo.start()
             );
         }
+    }
+
+    #[test]
+    fn the_model_remembers_the_shapes_of_a_conjunction() {
+        let parts = |shex: &str| {
+            let coshamo = convert(ConversionOptions::new(), &format!("{shex} :T {{ }}")).unwrap();
+            let yaml = CoShaMo::from_yaml(&coshamo.to_yaml()).unwrap();
+            assert_eq!(coshamo.shapes(), yaml.shapes(), "{shex}");
+            coshamo.shapes()[0].conjuncts().len()
+        };
+        for (shex, expected) in [
+            (":S { :p . ; :q . }", 1),
+            (":S @:T AND { :p . ; :q . }", 1),
+            (":S @:T AND { :p . } AND { :q . }", 2),
+            (":S { :p . } AND { :p IRI } AND { :q . }", 3),
+            (":S { :p . } AND { :p . }", 1),
+            // Without EXTENDS or CLOSED, the shapes join in one
+            (":S EXTENDS @:T { :p . } AND { :q . }", 1),
+        ] {
+            assert_eq!(parts(shex), expected, "{shex}");
+        }
+        let source = "{ shapes: { <http://e.org/S>: { and: \
+            [{ shape: { properties: { <http://e.org/p>: {} } } }, { shape: { properties: { <http://e.org/q>: {} } } }] } } }";
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        assert_eq!(coshamo.shapes()[0].conjuncts().len(), 2);
+        let mut shape = coshamo.shapes()[0].clone();
+        shape.add_property(IriS::new_unchecked("http://e.org/r"), Property::default());
+        assert_eq!(shape.conjuncts().len(), 1);
     }
 
     #[test]

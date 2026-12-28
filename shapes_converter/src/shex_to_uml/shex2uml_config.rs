@@ -2,12 +2,66 @@ use rudof_config::TomlConfig;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::vocabs::RdfsVocab;
 use rudof_viz::{ClassSkin, Color, Direction, LineType};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use shex_validation::ShExConfig;
 use std::{
     env,
     path::{Path, PathBuf},
 };
+
+/// The shape of the node of an operator such as `AND`.
+#[derive(PartialEq, Eq, Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OperatorShape {
+    Hexagon,
+    /// A box with curved sides.
+    Barrel,
+    Ellipse,
+    RoundedRectangle,
+    Rectangle,
+}
+
+impl From<OperatorShape> for rudof_viz::Shape {
+    fn from(shape: OperatorShape) -> Self {
+        match shape {
+            OperatorShape::Hexagon => rudof_viz::Shape::Hexagon,
+            OperatorShape::Barrel => rudof_viz::Shape::Barrel,
+            OperatorShape::Ellipse => rudof_viz::Shape::Ellipse,
+            OperatorShape::RoundedRectangle => rudof_viz::Shape::RoundedRectangle,
+            OperatorShape::Rectangle => rudof_viz::Shape::Rectangle,
+        }
+    }
+}
+
+/// The look of the node of an operator.
+#[derive(PartialEq, Eq, Debug, Clone, Copy, Serialize)]
+pub struct OperatorStyle {
+    pub shape: OperatorShape,
+    pub background_color: Color,
+    pub line_color: Color,
+    pub text_color: Color,
+}
+
+impl OperatorStyle {
+    /// Reads the values of a table. The others come from `self`.
+    fn read<'de, D: Deserializer<'de>>(self, deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Partial {
+            shape: Option<OperatorShape>,
+            background_color: Option<Color>,
+            line_color: Option<Color>,
+            text_color: Option<Color>,
+        }
+        let partial = Partial::deserialize(deserializer)?;
+        Ok(OperatorStyle {
+            shape: partial.shape.unwrap_or(self.shape),
+            background_color: partial.background_color.unwrap_or(self.background_color),
+            line_color: partial.line_color.unwrap_or(self.line_color),
+            text_color: partial.text_color.unwrap_or(self.text_color),
+        })
+    }
+}
 
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -35,6 +89,35 @@ pub struct ShEx2UmlConfig {
     #[serde(rename = "direction")]
     pub(crate) direction: Direction,
 
+    /// Whether a small expression without shapes, such as `xsd:string OR xsd:integer`, is text
+    /// inside a box. Otherwise, each operator is a node.
+    #[serde(rename = "collapse_expressions")]
+    pub(crate) collapse_expressions: bool,
+
+    /// The maximum number of operands of an expression that is text.
+    #[serde(rename = "max_collapsed_operands")]
+    pub(crate) max_collapsed_operands: usize,
+
+    /// The color of the keywords, such as `CLOSED`.
+    #[serde(rename = "keyword_color")]
+    pub(crate) keyword_color: Color,
+
+    /// The node of `AND`.
+    #[serde(rename = "and", deserialize_with = "read_and_style")]
+    pub(crate) and_style: OperatorStyle,
+
+    /// The node of `OR`.
+    #[serde(rename = "or", deserialize_with = "read_or_style")]
+    pub(crate) or_style: OperatorStyle,
+
+    /// The node of `NOT`.
+    #[serde(rename = "not", deserialize_with = "read_not_style")]
+    pub(crate) not_style: OperatorStyle,
+
+    /// The nodes of the groups of properties: `EACH OF` and `ONE OF`.
+    #[serde(rename = "group", deserialize_with = "read_group_style")]
+    pub(crate) group_style: OperatorStyle,
+
     /// The border/background/arrow colors for class boxes, shared by every visualization engine
     /// (PlantUML, GraphViz, ...) so they render class diagrams with a similar look.
     #[serde(rename = "class_skin")]
@@ -54,6 +137,13 @@ impl ShEx2UmlConfig {
             shadowing: Self::default_shadowing(),
             line_type: Self::default_line_type(),
             direction: Self::default_direction(),
+            collapse_expressions: Self::default_collapse_expressions(),
+            max_collapsed_operands: Self::default_max_collapsed_operands(),
+            keyword_color: Self::default_keyword_color(),
+            and_style: Self::default_and_style(),
+            or_style: Self::default_or_style(),
+            not_style: Self::default_not_style(),
+            group_style: Self::default_group_style(),
             class_skin: Self::default_class_skin(),
             shex: Self::default_shex(),
         }
@@ -96,6 +186,48 @@ impl ShEx2UmlConfig {
     }
 
     #[must_use]
+    pub fn with_collapse_expressions(mut self, flag: bool) -> Self {
+        self.collapse_expressions = flag;
+        self
+    }
+
+    #[must_use]
+    pub fn with_max_collapsed_operands(mut self, max: usize) -> Self {
+        self.max_collapsed_operands = max;
+        self
+    }
+
+    #[must_use]
+    pub fn with_keyword_color(mut self, color: Color) -> Self {
+        self.keyword_color = color;
+        self
+    }
+
+    #[must_use]
+    pub fn with_and_style(mut self, style: OperatorStyle) -> Self {
+        self.and_style = style;
+        self
+    }
+
+    #[must_use]
+    pub fn with_or_style(mut self, style: OperatorStyle) -> Self {
+        self.or_style = style;
+        self
+    }
+
+    #[must_use]
+    pub fn with_not_style(mut self, style: OperatorStyle) -> Self {
+        self.not_style = style;
+        self
+    }
+
+    #[must_use]
+    pub fn with_group_style(mut self, style: OperatorStyle) -> Self {
+        self.group_style = style;
+        self
+    }
+
+    #[must_use]
     pub fn with_class_skin(mut self, class_skin: ClassSkin) -> Self {
         self.class_skin = class_skin;
         self
@@ -127,6 +259,24 @@ impl ShEx2UmlConfig {
     pub fn direction(&self) -> &Direction {
         &self.direction
     }
+    pub fn collapse_expressions(&self) -> bool {
+        self.collapse_expressions
+    }
+    pub fn max_collapsed_operands(&self) -> usize {
+        self.max_collapsed_operands
+    }
+    pub fn keyword_color(&self) -> Color {
+        self.keyword_color
+    }
+    /// The style of the node with a title.
+    pub(crate) fn operator_style(&self, title: &str) -> OperatorStyle {
+        match title {
+            super::coshamo2uml::AND => self.and_style,
+            super::coshamo2uml::OR => self.or_style,
+            super::coshamo2uml::NOT => self.not_style,
+            _ => self.group_style,
+        }
+    }
     pub fn class_skin(&self) -> &ClassSkin {
         &self.class_skin
     }
@@ -144,10 +294,50 @@ impl ShEx2UmlConfig {
     #[inline] fn default_shadowing() -> bool { true }
     #[inline] fn default_line_type() -> LineType { LineType::default() }
     #[inline] fn default_direction() -> Direction { Direction::default() }
+    #[inline] fn default_collapse_expressions() -> bool { true }
+    #[inline] fn default_max_collapsed_operands() -> usize { 4 }
+    #[inline] fn default_keyword_color() -> Color { Color::Rgb(0x1F, 0x5F, 0x9F) }
+    #[inline] fn default_and_style() -> OperatorStyle {
+        operator_style(OperatorShape::Hexagon, Color::Rgb(0x15, 0x60, 0x82), Color::Rgb(0x04, 0x24, 0x33))
+    }
+    #[inline] fn default_or_style() -> OperatorStyle {
+        operator_style(OperatorShape::Barrel, Color::Rgb(0xE9, 0x71, 0x32), Color::Rgb(0x7F, 0x35, 0x0F))
+    }
+    #[inline] fn default_not_style() -> OperatorStyle {
+        operator_style(OperatorShape::RoundedRectangle, Color::Rgb(0xC0, 0, 0), Color::Rgb(0x60, 0, 0))
+    }
+    #[inline] fn default_group_style() -> OperatorStyle {
+        operator_style(OperatorShape::Ellipse, Color::Rgb(0x59, 0x59, 0x59), Color::Black)
+    }
     #[inline] fn default_class_skin() -> ClassSkin {
         ClassSkin { border_color: Color::Black, background_color: Color::LightBlue, arrow_color: Color::Black }
     }
     #[inline] fn default_shex() -> ShExConfig { ShExConfig::default() }
+}
+
+fn operator_style(shape: OperatorShape, background_color: Color, line_color: Color) -> OperatorStyle {
+    OperatorStyle {
+        shape,
+        background_color,
+        line_color,
+        text_color: Color::White,
+    }
+}
+
+fn read_and_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
+    ShEx2UmlConfig::default_and_style().read(deserializer)
+}
+
+fn read_or_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
+    ShEx2UmlConfig::default_or_style().read(deserializer)
+}
+
+fn read_not_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
+    ShEx2UmlConfig::default_not_style().read(deserializer)
+}
+
+fn read_group_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
+    ShEx2UmlConfig::default_group_style().read(deserializer)
 }
 
 impl Default for ShEx2UmlConfig {
@@ -167,8 +357,9 @@ fn discover_puml_path(path: Option<PathBuf>) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::ShEx2UmlConfig;
+    use super::{OperatorShape, OperatorStyle, ShEx2UmlConfig};
     use rudof_config::TomlConfig;
+    use rudof_viz::Color;
 
     #[test]
     fn defaults() {
@@ -195,6 +386,37 @@ mod tests {
         };
         let c = ShEx2UmlConfig::default().with_class_skin(custom);
         assert_eq!(c.class_skin(), &custom);
+    }
+
+    #[test]
+    fn the_style_of_an_operator_is_customizable() {
+        let toml = "
+            collapse_expressions = false
+            keyword_color = \"red\"
+            [and]
+            shape = \"ellipse\"
+            background_color = \"#102030\"
+        ";
+        let config = ShEx2UmlConfig::from_toml_str(toml).unwrap();
+        let default = ShEx2UmlConfig::default();
+        assert!(default.collapse_expressions() && !config.collapse_expressions());
+        assert_eq!(config.keyword_color(), Color::Red);
+        let expected = OperatorStyle {
+            shape: OperatorShape::Ellipse,
+            background_color: Color::Rgb(0x10, 0x20, 0x30),
+            ..default.operator_style("AND")
+        };
+        assert_eq!(config.operator_style("AND"), expected);
+        assert_eq!(config.operator_style("OR"), default.operator_style("OR"));
+        let again = ShEx2UmlConfig::from_toml_str(&config.to_toml_string().unwrap()).unwrap();
+        assert_eq!(again, config);
+        for wrong in [
+            "[or]\nshape = \"star\"",
+            "[or]\ncolor = \"red\"",
+            "keyword_color = \"orange\"",
+        ] {
+            assert!(ShEx2UmlConfig::from_toml_str(wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]

@@ -1,0 +1,30 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S
+storage "OR" as or
+rectangle a [
+[ ex:a~ ]
+]
+rectangle b [
+[ ex:b~ ]
+]
+rectangle c [
+[ ex:c~ ]
+]
+rectangle d [
+[ ex:d~ ]
+]
+rectangle bnode [
+BNODE
+]
+S --> or : ex:p
+or -- a
+or -- b
+or -- c
+or -- d
+or -- bnode
+@enduml

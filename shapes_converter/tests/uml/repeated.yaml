@@ -1,0 +1,13 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:T: {}
+  ex:S:
+    expressions:
+      - eachOf: [{ ex:p: { datatype: xsd:string } }, { ex:p: { nodeKind: IRI, card: 2 } }]
+      - eachOf: [{ ex:q: { shape: ex:T } }, { ex:q: { datatype: xsd:string } }]
+  ex:Both:
+    properties: { ex:p: { nodeKind: IRI, card: 1..* } }
+    expressions:
+      - eachOf: [{ ex:p: { values: [ex:a] } }, { ex:p: { card: 0..* } }]

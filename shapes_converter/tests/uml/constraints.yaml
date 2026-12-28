@@ -1,0 +1,25 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    properties:
+      ex:bnode: { nodeKind: BNode }
+      ex:literal: { nodeKind: Literal }
+      ex:nonLiteral: { nodeKind: NonLiteral }
+      ex:notIri: { nodeKind: BNodeOrLiteral }
+      ex:notBnode: { nodeKind: IRIOrLiteral }
+      ex:class: { class: ex:C }
+      ex:values: { values: [ex:a, <http://other.org/b>, '"text"', '"hi"@en', '"1"^^ex:d', 5, 1.5, true] }
+      ex:nothing: { values: [] }
+      ex:iriStem: { iriStem: ex:a }
+      ex:literalStem: { literalStem: a b }
+      ex:language: { language: en }
+      ex:languageStem: { languageStem: en }
+      ex:length: { datatype: xsd:string, length: 5 }
+      ex:lengths: { minLength: 1, maxLength: 5 }
+      ex:pattern: { pattern: 'a/b [[c]]' }
+      ex:flags: { pattern: { regex: OR, flags: i } }
+      ex:bounds: { datatype: xsd:integer, minInclusive: 1, maxExclusive: 9 }
+      ex:dates: { minExclusive: '"2020-01-01"^^xsd:date', maxInclusive: '"2030-01-01"^^xsd:date' }
+      ex:digits: { totalDigits: 5, fractionDigits: 2 }

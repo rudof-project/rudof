@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    properties:
+      ex:address:
+        shape: { properties: { ex:street: { datatype: xsd:string }, ex:city: { shape: ex:City } } }
+        card: 0..*
+  ex:City: {}

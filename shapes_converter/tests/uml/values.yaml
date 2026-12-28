@@ -1,0 +1,13 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:A: {}
+  ex:B: {}
+  ex:S:
+    properties:
+      ex:or: { or: [{ shape: ex:A }, { shape: ex:B }], card: 1..* }
+      ex:and: { and: [{ shape: ex:A }, { shape: ex:B }] }
+      ex:not: { not: { shape: ex:A }, card: 0..1 }
+      ex:mixed: { or: [{ datatype: xsd:string }, { shape: ex:A }] }
+      ex:kind: { nodeKind: IRI, shape: ex:B }

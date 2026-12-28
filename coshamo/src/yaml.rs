@@ -654,7 +654,7 @@ fn read_constraint(fields: &Hash, other_keys: &[&str], name: &str, prefixmap: &P
             "maxInclusive" => values.extend(read_bounds(value, "maxInclusive", Facet::MaxInclusive)?),
             "maxExclusive" => values.extend(read_bounds(value, "maxExclusive", Facet::MaxExclusive)?),
             "or" => values.push(ValueConstraint::or(read_items(value, "or")?)),
-            "and" => values.extend(read_items(value, "and")?),
+            "and" => values.push(ValueConstraint::and_as_written(read_items(value, "and")?)),
             "not" => {
                 for item in one_or_more(value) {
                     values.push(read_item(item, "not")?.negate());
@@ -711,6 +711,27 @@ fn read_value(yaml: &Yaml, prefixmap: &PrefixMap) -> Result<Value> {
     let datatype = Literal::bare_datatype(&bare)
         .ok_or_else(|| CoShaMoError::invalid_document(format!("{bare} is not a number of Turtle")))?;
     Ok(Value::Literal(Literal::new(bare, datatype)))
+}
+
+impl Path {
+    /// Reads a path with the syntax of SPARQL, such as `ex:p`, `^ex:p` or `ex:p/<http://e.org/q>*`.
+    pub fn parse(source: &str, prefixmap: &PrefixMap) -> Result<Self> {
+        resolve_path(source, prefixmap)
+    }
+}
+
+impl Value {
+    /// Reads `ex:v`, `<iri>`, or a literal as in Turtle.
+    pub fn parse(source: &str, prefixmap: &PrefixMap) -> Result<Self> {
+        if source.starts_with('"') {
+            let literal = Literal::from_turtle(source, |iri| resolve_iri(iri, prefixmap))?;
+            return Ok(Value::Literal(literal));
+        }
+        match Literal::bare_datatype(source) {
+            Some(datatype) => Ok(Value::Literal(Literal::new(source, datatype))),
+            None => Ok(Value::Iri(resolve_iri(source, prefixmap)?)),
+        }
+    }
 }
 
 fn write_literal(literal: &Literal, names: &PrefixMap) -> String {
@@ -898,6 +919,33 @@ shapes: { ex:S: { properties: { <http://e.org/a/b>: {}, '<http://e.org/c>|<http:
         assert!(
             error.contains("uniqueLang is in a triple expression of ex:S"),
             "{error}"
+        );
+    }
+
+    #[test]
+    fn values_have_the_syntax_of_turtle() {
+        let mut names = PrefixMap::new();
+        names.add_prefix("ex", iri("http://e.org/"));
+        for text in [
+            "ex:a",
+            "<http://o.org/a>",
+            "5",
+            "5.0",
+            "true",
+            "\"5\"",
+            "\"a\\n\"@en",
+            "\"1\"^^ex:d",
+        ] {
+            let written = match Value::parse(text, &names).unwrap() {
+                Value::Iri(iri) => names.qualify(&iri),
+                Value::Literal(literal) => literal.to_turtle(|iri| names.qualify(iri)),
+            };
+            assert_eq!(written, text);
+        }
+        assert!(Value::parse("5a", &names).is_err());
+        assert_eq!(
+            Path::parse("^ex:p", &names).unwrap(),
+            Path::from(iri("http://e.org/p")).inverse()
         );
     }
 

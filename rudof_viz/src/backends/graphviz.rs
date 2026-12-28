@@ -1,8 +1,8 @@
 //! Renders a [`Diagram`] to [Graphviz](https://graphviz.org) DOT syntax, and (off `wasm`) to an
 //! image by shelling out to the `dot` command.
 
-use crate::backends::links::strip_links;
-use crate::config::{EdgeShape, VizConfig};
+use crate::backends::markup::{spans, strip_links};
+use crate::config::{EdgeShape, Layout, VizConfig};
 use crate::model::{
     BoxId, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
 };
@@ -106,6 +106,8 @@ impl DiagramRenderer for GraphVizBackend {
             nesting: diagram.nesting(),
             // In a left to right layout, `dot` already puts the subject and the object side by side.
             side_by_side: direction != Some(Direction::LeftToRight),
+            // With small boxes, the orthogonal edges of `twopi` crash more often in Graphviz 2.43.
+            tight: !(orthogonal && self.config.layout == Layout::Radial),
         };
         for b in diagram.top_level_boxes(&ctx.nesting) {
             write_box(writer, &ctx, b, "  ")?;
@@ -138,6 +140,20 @@ struct Context<'a> {
     diagram: &'a Diagram,
     nesting: Nesting,
     side_by_side: bool,
+    /// The tables have no space around them, so the edges touch the boxes.
+    tight: bool,
+}
+
+/// The spans of a text as the content of a cell.
+fn html_text(text: &str) -> String {
+    let spans = spans(text).0.into_iter().map(|span| {
+        let text = escape_html(&span.text).replace('\n', "<BR/>");
+        match span.color {
+            Some(color) => format!("<FONT COLOR=\"{}\">{text}</FONT>", escape_html(&color)),
+            None => text,
+        }
+    });
+    spans.collect()
 }
 
 fn style_rule_for<'a>(b: &DiagramBox, sheet: &'a StyleSheet) -> Option<&'a StyleRule> {
@@ -151,53 +167,62 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
     let class_skin = diagram.class_skin();
     let id = escape_dot(&b.id().to_string());
     match b.shape() {
-        Shape::Class => {
+        Shape::Class | Shape::Untitled => {
             // The rule of its stereotype, then the class skin of the diagram
             let rule = style_rule_for(b, style_sheet);
             let border_color = rule
                 .and_then(StyleRule::line_color)
                 .map(|c| c.name())
                 .or(class_skin.map(|s| s.border_color.name()))
-                .unwrap_or("black");
+                .unwrap_or("black".into());
             let background_color = rule
                 .and_then(StyleRule::background_color)
                 .map(|c| c.name())
                 .or(class_skin.map(|s| s.background_color.name()))
-                .unwrap_or("white");
+                .unwrap_or("white".into());
             let href_attr = b
                 .href()
                 .map(|h| format!(" HREF=\"{}\"", escape_html(h)))
                 .unwrap_or_default();
-            let (title, _) = strip_links(b.title());
             let mut label = format!(
                 "<TABLE BORDER=\"1\" CELLBORDER=\"1\" CELLSPACING=\"0\" COLOR=\"{border_color}\" BGCOLOR=\"{background_color}\"{href_attr}>"
             );
-            label.push_str(&format!("<TR><TD><B>{}</B></TD></TR>", escape_html(&title)));
+            if b.shape() == Shape::Class {
+                label.push_str(&format!("<TR><TD><B>{}</B></TD></TR>", html_text(b.title())));
+            } else if b.compartments().is_empty() {
+                label.push_str("<TR><TD> </TD></TR>");
+            }
             for line in b.compartments() {
-                let (text, _) = strip_links(line);
                 // A compartment of several lines is one cell, with its lines aligned to the left
-                let text = escape_html(&text);
-                if text.contains('\n') {
-                    let text = text.replace('\n', "<BR/>");
+                let text = html_text(line);
+                if line.contains('\n') {
                     label.push_str(&format!("<TR><TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">{text}</TD></TR>"));
                 } else {
                     label.push_str(&format!("<TR><TD ALIGN=\"LEFT\">{text}</TD></TR>"));
                 }
             }
             label.push_str("</TABLE>");
-            writeln!(writer, "{indent}\"{id}\" [shape=plaintext, label=<{label}>];")?;
+            let size = if ctx.tight { "margin=0, width=0, height=0, " } else { "" };
+            writeln!(writer, "{indent}\"{id}\" [shape=plaintext, {size}label=<{label}>];")?;
         },
-        Shape::Rectangle | Shape::Cloud => {
+        Shape::Rectangle
+        | Shape::Cloud
+        | Shape::Hexagon
+        | Shape::Barrel
+        | Shape::Ellipse
+        | Shape::RoundedRectangle
+        | Shape::Text => {
             let (text, text_href) = strip_links(b.title());
             // `shape=cloud` isn't a portable choice: it's absent from the classic Graphviz shape
             // catalog (as of at least 2.43, `dot` silently falls back to a plain box and prints a
             // warning), so `Shape::Cloud` uses `ellipse` instead — the closest native, warning-free
             // shape to PlantUML's literal cloud bubble, and still visually distinct from the flat
             // `box` used for `Shape::Rectangle`.
-            let shape_keyword = if matches!(b.shape(), Shape::Cloud) {
-                "ellipse"
-            } else {
-                "box"
+            let shape_keyword = match b.shape() {
+                Shape::Cloud | Shape::Ellipse => "ellipse",
+                Shape::Hexagon => "hexagon",
+                Shape::Text => "plaintext",
+                _ => "box",
             };
             let href = b.href().or(text_href.as_deref());
             write_node(
@@ -301,16 +326,28 @@ fn write_node<W: Write>(
 ) -> Result<(), RenderError> {
     let id = escape_dot(&b.id().to_string());
     let mut styles = vec!["filled"];
+    match b.shape() {
+        Shape::Text => styles = vec!["solid"],
+        Shape::RoundedRectangle | Shape::Barrel => styles.insert(0, "rounded"),
+        _ => {},
+    }
     styles.extend(rule.and_then(|r| r.line_style()).and_then(line_style_to_dot));
     let mut attrs = vec![
         format!("shape={shape_keyword}"),
         format!("style=\"{}\"", styles.join(",")),
         format!("label=\"{}\"", escape_dot(text)),
     ];
+    // Graphviz has no barrel. A higher box with round corners looks similar
+    if b.shape() == Shape::Barrel {
+        attrs.push("width=0.6, height=0.6".to_owned());
+    }
     if let Some(href) = href {
         attrs.push(format!("URL=\"{}\"", escape_dot(href)));
     }
     if let Some(rule) = rule {
+        if let Some(text_color) = rule.text_color() {
+            attrs.push(format!("fontcolor=\"{}\"", text_color.name()));
+        }
         if let Some(bg) = rule.background_color() {
             attrs.push(format!("fillcolor=\"{}\"", bg.name()));
         }
@@ -392,7 +429,10 @@ fn write_connector<W: Write>(
         ConnectorKind::Generalization => {
             attrs.push("arrowhead=empty".to_owned());
         },
-        ConnectorKind::Association => {
+        ConnectorKind::Association | ConnectorKind::Line => {
+            if c.kind() == ConnectorKind::Line {
+                attrs.push("arrowhead=none".to_owned());
+            }
             let (text, text_href) = strip_links(c.label().unwrap_or(""));
             if !text.is_empty() {
                 let name = if external_labels { "xlabel" } else { "label" };
@@ -468,7 +508,6 @@ impl ExternalToolRenderer for GraphVizBackend {
 mod tests {
     use super::*;
     use crate::backends::fixtures::{nested_triple_diagram, shared_subject_diagram};
-    use crate::config::{EdgeShape, Layout, VizConfig};
     use crate::model::{BoxId, ClassSkin, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 

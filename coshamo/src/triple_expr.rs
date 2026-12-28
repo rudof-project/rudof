@@ -85,7 +85,7 @@ impl TripleExpr {
     /// Accepts the triples with the path that match no property of the expression, as `EXTRA`
     /// does in ShEx.
     #[must_use]
-    pub(crate) fn with_extra(self, path: Path) -> Self {
+    pub fn with_extra(self, path: Path) -> Self {
         let others = others(&self.values_of(&path));
         // In ShEx, a value cannot be extra if it could match a constraint
         if others == ValueConstraint::Any.negate() {
@@ -97,7 +97,7 @@ impl TripleExpr {
 
     /// The opposite of [`Self::with_extra`]: the expression without its extra triples, and their
     /// predicates. ShEx has no `EXTRA` for inverse paths.
-    pub(crate) fn split_extra(&self) -> (Self, BTreeSet<IriS>) {
+    pub fn split_extra(&self) -> (Self, BTreeSet<IriS>) {
         let TripleExpr::EachOf(members, Cardinality::ONE) = self else {
             return (self.clone(), BTreeSet::new());
         };

@@ -1089,20 +1089,78 @@ rudof convert -s simple.shex -m shex -x uml -r html -o simple.html
 
 The default library is D3. Add `--viz-engine cytoscape` or `--viz-engine jointjs` to use another one. See [Interactive diagrams](#interactive-diagrams).
 
-The diagram is similar to a UML class diagram:
+The diagram is similar to a UML class diagram. For example, this is the schema `company.shex`:
+
+```shex
+prefix : <http://example.org/>
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+start = @:Person
+
+:Person EXTRA rdf:type {
+  rdf:type [ foaf:Person ] ;
+  foaf:name xsd:string ;
+  foaf:knows @:Person * ;
+  :worksFor @:Company ?
+}
+
+:Company CLOSED {
+  :name xsd:string ;
+  :id xsd:string OR xsd:integer ;
+  :employee @:Employee +
+}
+
+:Employee @:Person AND { :salary xsd:decimal } AND { :ssn . }
+
+:Contact @:Person OR @:Company
+
+:NotEmployee NOT @:Employee
+
+:User EXTENDS @:Person {
+  :code IRI
+}
+```
+
+This command draws the diagram:
+
+```sh
+rudof convert -s company.shex -m shex -x uml -r svg --viz-engine graphviz -o company.svg
+```
+
+![The diagram of the schema](../assets/img/uml_company.svg)
 
 | Schema | Diagram |
 | --- | --- |
-| A shape | A class. A shape without a label has the name of its property, such as `ex:Person/ex:address` |
-| A property | An attribute with the constraint on its values and its cardinality |
-| A property whose values have another shape | An arrow to the class of the shape |
-| `AND`, `OR` or `NOT` of shapes in a property | A box with the operator, and arrows to the shapes |
-| `EXTENDS`, or `AND` with a reference to a shape | A generalization |
-| A constraint about the node itself | The first line of the class |
-| A property in a choice or in a group | An attribute with the lowest and the highest number of values |
+| A shape | A class. A shape without a label is a box without a title. |
+| `CLOSED`, `EXTRA` and the target classes | The first lines of the class |
+| A property | A line with the property, the constraint on its values and its cardinality |
+| A property whose values have another shape | An arrow to the box of the shape |
+| `AND`, `OR` or `NOT` | A node with a line to each operand |
+| A small expression without shapes, such as `xsd:string OR xsd:integer` | Text in the box |
+| `EXTENDS` | A generalization: an arrow with a triangle |
+| A constraint about the node itself | A line of the class |
+| A small choice or group of properties | A line such as `( :code . \| :id xsd:integer )` |
+| Another choice or group of properties | A node `ONE OF` or `EACH OF` with a line to each member |
 | An inverse property | A name with the prefix `^` |
 | A SHACL property path | A name such as `:venue/:country` |
-| `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | A part of the constraint, such as `lessThan=:end` |
+| `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | Text after the cardinality, such as `lessThan=:end` |
+| The start shape | The text `start` with an arrow to the shape |
+| A reference to a shape that the schema does not have | A class with a dashed border |
+
+An expression with more than four operands is not small. It has nodes. The [`[shex2uml]`](../references/config.md#shex2uml--shex--umlplantuml-conversion) table of the configuration file changes this limit. With `collapse_expressions = false`, every operator is a node.
+
+The same table has the shapes and the colors of the operators. For example, this file changes the node of `OR` and the color of the keywords:
+
+```toml
+[shex2uml]
+keyword_color = "green"
+
+[shex2uml.or]
+shape = "ellipse"
+background_color = "#6A3D9A"
+```
 
 To see the text of the diagram, use `-r plantuml`. For example, this is the CoShaMo model `team.yaml`:
 
@@ -1128,40 +1186,50 @@ shapes:
 ```sh
 $ rudof convert -m coshamo -s team.yaml -x uml -r plantuml
 @startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
 hide empty members
 top to bottom direction
 hide circles
+skinparam hyperlinkColor black
+skinparam hyperlinkUnderline false
 skinparam shadowing true
 skinparam class {
  BorderColor Black
  BackgroundColor LightBlue
  ArrowColor Black
 }
-class "ex:Agent" as 1 <<(S,#FF7700)>> [[http://example.org/Agent ex:Agent]] {
-[[http://example.org/name ex:name]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] AND minLength=1
---
+<style>
+.untitled {
+BackGroundColor LightBlue
+LineColor Black
 }
-class "ex:Person" as 2 <<(S,#FF7700)>> [[http://example.org/Person ex:Person]] {
-[[http://example.org/email ex:email]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]] 1-3
---
+.or {
+BackGroundColor #E97132
+LineColor #7F350F
+FontColor White
 }
-class "ex:Team" as 3 <<(S,#FF7700)>> [[http://example.org/Team ex:Team]] {
-[[http://example.org/code ex:code]] : . ?
---
-[[http://example.org/id ex:id]] : [[http://www.w3.org/2001/XMLSchema#integer xsd:integer]] ?
---
+</style>
+hide stereotype
+class "ex:Agent" as 1 [[http://example.org/Agent ex:Agent]] {
+[[http://example.org/name ex:name]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]] <color:#1F5F9F>AND</color> minLength=1
 }
-class "OR" as 4 {
+class "ex:Person" as 2 [[http://example.org/Person ex:Person]] {
+[[http://example.org/email ex:email]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]] 1-3
 }
-class "ex:Person/ex:address" as 5 <<(S,#FF7700)>> {
-[[http://example.org/street ex:street]] : [[http://www.w3.org/2001/XMLSchema#string xsd:string]]
---
+storage "OR" <<or>> as 4
+rectangle 5 <<untitled>> [
+[[http://example.org/street ex:street]] [[http://www.w3.org/2001/XMLSchema#string xsd:string]]
+]
+class "ex:Team" as 3 [[http://example.org/Team ex:Team]] {
+{field} ( [[http://example.org/code ex:code]] . | [[http://example.org/id ex:id]] [[http://www.w3.org/2001/XMLSchema#integer xsd:integer]] )
 }
-4 --> " " 2 : member
-4 --> " " 3 : member
-2 --> "*" 4 : [[http://example.org/member ex:member]]
-2 --> " " 5 : [[http://example.org/address ex:address]]
 2 -|> 1
+4 -- 2
+4 -- 3
+2 --> "*" 4 : [[http://example.org/member ex:member]]
+2 --> 5 : [[http://example.org/address ex:address]]
 @enduml
 ```
 

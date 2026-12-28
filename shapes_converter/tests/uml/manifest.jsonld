@@ -1,0 +1,187 @@
+{
+  "@context": {
+    "@base": "https://raw.githubusercontent.com/rudof-project/rudof/master/shapes_converter/tests/uml/manifest",
+    "@vocab": "https://rudof-project.github.io/rudof/uml/test#",
+    "mf": "http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "comment": "rdfs:comment",
+    "name": "mf:name",
+    "entries": {
+      "@id": "mf:entries",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "coshamo": {
+      "@type": "@id"
+    },
+    "uml": {
+      "@type": "@id"
+    },
+    "shex": {
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "comment": "Pairs of CoShaMo models and UML diagrams in PlantUML",
+      "entries": [
+        {
+          "@id": "#people",
+          "@type": "DiagramTest",
+          "name": "people",
+          "comment": "A schema with start, EXTRA, CLOSED, AND, OR, NOT and EXTENDS",
+          "coshamo": "people.yaml",
+          "uml": "people.puml",
+          "shex": "people.shex"
+        },
+        {
+          "@id": "#empty",
+          "@type": "DiagramTest",
+          "name": "empty",
+          "comment": "A shape without constraints",
+          "coshamo": "empty.yaml",
+          "uml": "empty.puml"
+        },
+        {
+          "@id": "#cardinalities",
+          "@type": "DiagramTest",
+          "name": "cardinalities",
+          "comment": "The cardinality follows the constraint",
+          "coshamo": "cardinalities.yaml",
+          "uml": "cardinalities.puml"
+        },
+        {
+          "@id": "#constraints",
+          "@type": "DiagramTest",
+          "name": "constraints",
+          "comment": "The constraints that are text",
+          "coshamo": "constraints.yaml",
+          "uml": "constraints.puml"
+        },
+        {
+          "@id": "#collapsed",
+          "@type": "DiagramTest",
+          "name": "collapsed",
+          "comment": "The small expressions are text",
+          "coshamo": "collapsed.yaml",
+          "uml": "collapsed.puml"
+        },
+        {
+          "@id": "#expanded",
+          "@type": "DiagramTest",
+          "name": "expanded",
+          "comment": "With the option collapse_expressions = false, every operator is a node",
+          "coshamo": "expanded.yaml",
+          "uml": "expanded.puml",
+          "collapse": false
+        },
+        {
+          "@id": "#long",
+          "@type": "DiagramTest",
+          "name": "long",
+          "comment": "An expression with more operands than the limit is a node",
+          "coshamo": "long.yaml",
+          "uml": "long.puml"
+        },
+        {
+          "@id": "#nested",
+          "@type": "DiagramTest",
+          "name": "nested",
+          "comment": "Operators inside other operators",
+          "coshamo": "nested.yaml",
+          "uml": "nested.puml"
+        },
+        {
+          "@id": "#values",
+          "@type": "DiagramTest",
+          "name": "values",
+          "comment": "The values of a property can have an operator",
+          "coshamo": "values.yaml",
+          "uml": "values.puml"
+        },
+        {
+          "@id": "#anonymous",
+          "@type": "DiagramTest",
+          "name": "anonymous",
+          "comment": "The shape of a value has no label",
+          "coshamo": "anonymous.yaml",
+          "uml": "anonymous.puml"
+        },
+        {
+          "@id": "#extends",
+          "@type": "DiagramTest",
+          "name": "extends",
+          "comment": "EXTENDS has a triangle, but AND does not",
+          "coshamo": "extends.yaml",
+          "uml": "extends.puml"
+        },
+        {
+          "@id": "#extra",
+          "@type": "DiagramTest",
+          "name": "extra",
+          "comment": "EXTRA with a value and with a shape",
+          "coshamo": "extra.yaml",
+          "uml": "extra.puml"
+        },
+        {
+          "@id": "#repeated",
+          "@type": "DiagramTest",
+          "name": "repeated",
+          "comment": "A predicate with several constraints",
+          "coshamo": "repeated.yaml",
+          "uml": "repeated.puml"
+        },
+        {
+          "@id": "#groups",
+          "@type": "DiagramTest",
+          "name": "groups",
+          "comment": "The small groups of triples are text",
+          "coshamo": "groups.yaml",
+          "uml": "groups.puml"
+        },
+        {
+          "@id": "#group-nodes",
+          "@type": "DiagramTest",
+          "name": "group-nodes",
+          "comment": "A group with arrows is a node",
+          "coshamo": "group-nodes.yaml",
+          "uml": "group-nodes.puml"
+        },
+        {
+          "@id": "#paths",
+          "@type": "DiagramTest",
+          "name": "paths",
+          "comment": "Inverse paths, property paths and constraints on all the values",
+          "coshamo": "paths.yaml",
+          "uml": "paths.puml"
+        },
+        {
+          "@id": "#targets",
+          "@type": "DiagramTest",
+          "name": "targets",
+          "comment": "The target classes are in the box",
+          "coshamo": "targets.yaml",
+          "uml": "targets.puml"
+        },
+        {
+          "@id": "#undefined",
+          "@type": "DiagramTest",
+          "name": "undefined",
+          "comment": "A shape that the model does not define",
+          "coshamo": "undefined.yaml",
+          "uml": "undefined.puml"
+        },
+        {
+          "@id": "#start",
+          "@type": "DiagramTest",
+          "name": "start",
+          "comment": "The start shape can be an expression",
+          "coshamo": "start.yaml",
+          "uml": "start.puml"
+        }
+      ]
+    }
+  ]
+}

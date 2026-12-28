@@ -1,0 +1,9 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:A: { properties: { ex:p: {} } }
+  ex:B: { properties: { ex:q: {} } }
+  ex:S: { extends: [ex:A, ex:B], closed: true, properties: { ex:r: {} } }
+  ex:T: { shape: ex:B, extends: ex:A, properties: { ex:r: {} } }
+  ex:U: { shape: ex:A }

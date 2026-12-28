@@ -1,0 +1,19 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S {
+TARGET CLASS ex:C ex:D
+CLOSED
+--
+ex:p .
+}
+class "ex:T" as T {
+TARGET CLASS ex:C
+}
+rectangle "NOT" as not
+T -- not
+not -- S
+@enduml

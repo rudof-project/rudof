@@ -1,0 +1,28 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S {
+ex:bnode BNODE
+ex:literal LITERAL
+ex:nonLiteral NONLITERAL
+ex:notIri BNodeOrLiteral
+ex:notBnode IRIOrLiteral
+ex:class a ex:C
+ex:values [ ex:a <http://other.org/b> "text" "hi"@en "1"^^ex:d 5 1.5 true ]
+ex:nothing [ ]
+ex:iriStem [ ex:a~ ]
+ex:literalStem [ "a b"~ ]
+ex:language [ @en ]
+ex:languageStem [ @en~ ]
+ex:length xsd:string AND length=5
+ex:lengths minLength=1 maxLength=5
+ex:pattern pattern=/a\/b [[c]]/
+ex:flags pattern=/OR/i
+ex:bounds xsd:integer AND minInclusive=1 maxExclusive=9
+ex:dates minExclusive="2020-01-01"^^xsd:date maxInclusive="2030-01-01"^^xsd:date
+ex:digits totalDigits=5 fractionDigits=2
+}
+@enduml

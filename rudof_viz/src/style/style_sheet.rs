@@ -10,6 +10,7 @@ pub struct StyleRule {
     line_color: Option<Color>,
     round_corner: Option<u32>,
     line_style: Option<LineStyle>,
+    text_color: Option<Color>,
 }
 
 impl StyleRule {
@@ -21,6 +22,7 @@ impl StyleRule {
             line_color: None,
             round_corner: None,
             line_style: None,
+            text_color: None,
         }
     }
 
@@ -55,6 +57,12 @@ impl StyleRule {
         self
     }
 
+    #[must_use]
+    pub fn with_text_color(mut self, color: Color) -> Self {
+        self.text_color = Some(color);
+        self
+    }
+
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -77,6 +85,10 @@ impl StyleRule {
 
     pub fn line_style(&self) -> Option<LineStyle> {
         self.line_style
+    }
+
+    pub fn text_color(&self) -> Option<Color> {
+        self.text_color
     }
 }
 

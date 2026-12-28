@@ -79,6 +79,13 @@ impl DiagramRenderer for PlantUmlBackend {
 }
 
 fn write_preamble<W: Write>(writer: &mut W, diagram: &Diagram, config: &VizConfig) -> Result<(), RenderError> {
+    for comment in diagram.comments() {
+        writeln!(writer, "' {}", comment.replace('\n', " "))?;
+    }
+    // Without it, a class diagram has only classes
+    if diagram.boxes().any(|b| b.shape().is_class()) && diagram.boxes().any(|b| b.shape() != Shape::Class) {
+        writeln!(writer, "allowmixing")?;
+    }
     if diagram.hide_empty_members() {
         writeln!(writer, "hide empty members")?;
     }
@@ -107,6 +114,10 @@ fn write_preamble<W: Write>(writer: &mut W, diagram: &Diagram, config: &VizConfi
     if diagram.hide_circles() {
         writeln!(writer, "hide circles")?;
     }
+    if diagram.plain_links() {
+        writeln!(writer, "skinparam hyperlinkColor black")?;
+        writeln!(writer, "skinparam hyperlinkUnderline false")?;
+    }
     if let Some(shadowing) = diagram.shadowing() {
         writeln!(writer, "skinparam shadowing {shadowing}")?;
     }
@@ -125,11 +136,23 @@ fn write_preamble<W: Write>(writer: &mut W, diagram: &Diagram, config: &VizConfi
     Ok(())
 }
 
+/// The stereotype of the boxes without a title. PlantUML has no classes without a title, so they
+/// are rectangles with the colors of a class.
+const UNTITLED: &str = "untitled";
+
 fn write_style_sheet<W: Write>(writer: &mut W, diagram: &Diagram) -> Result<(), RenderError> {
-    if diagram.style_sheet().is_empty() {
+    let has_untitled = diagram.boxes().any(|b| b.shape() == Shape::Untitled);
+    if diagram.style_sheet().is_empty() && !has_untitled {
         return Ok(());
     }
     writeln!(writer, "<style>")?;
+    if has_untitled {
+        let skin = diagram.class_skin().unwrap_or_default();
+        let rule = StyleRule::new(UNTITLED)
+            .with_background_color(skin.background_color)
+            .with_line_color(skin.border_color);
+        write_style_rule(writer, &rule)?;
+    }
     for rule in diagram.style_sheet().rules() {
         write_style_rule(writer, rule)?;
     }
@@ -159,6 +182,9 @@ fn write_style_rule<W: Write>(writer: &mut W, rule: &StyleRule) -> Result<(), Re
         Some(LineStyle::Dotted) => writeln!(writer, "LineStyle 1-3")?,
         Some(LineStyle::Normal | LineStyle::Bold) | None => {},
     }
+    if let Some(c) = rule.text_color() {
+        writeln!(writer, "FontColor {}", c.name())?;
+    }
     if let Some(r) = rule.round_corner() {
         writeln!(writer, "RoundCorner {r}")?;
     }
@@ -182,9 +208,13 @@ fn write_box<W: Write>(
 ) -> Result<(), RenderError> {
     let stereotype = b.stereotype().map(|s| format!(" <<{s}>>")).unwrap_or_default();
     let keyword = match b.shape() {
-        Shape::Rectangle => "rectangle",
         Shape::Cloud => "cloud",
         Shape::Class => "class",
+        Shape::Rectangle | Shape::Untitled | Shape::RoundedRectangle => "rectangle",
+        Shape::Hexagon => "hexagon",
+        Shape::Barrel => "storage",
+        Shape::Ellipse => "usecase",
+        Shape::Text => "label",
         Shape::Triple => match b.triple_parts().map(TripleParts::outline).unwrap_or_default() {
             TripleOutline::Rectangle => "rectangle",
             TripleOutline::Cloud => "cloud",
@@ -223,13 +253,38 @@ fn write_box<W: Write>(
         Shape::Class => {
             let href = b.href().map(|h| format!(" [[{h} {}]]", b.title())).unwrap_or_default();
             writeln!(writer, "{keyword} \"{}\" as {}{stereotype}{href} {{", b.title(), b.id())?;
-            for line in b.compartments() {
-                writeln!(writer, "{line}")?;
-                writeln!(writer, "--")?;
+            for (i, compartment) in b.compartments().iter().enumerate() {
+                if !b.separators() {
+                    writeln!(writer, "{compartment}")?;
+                    writeln!(writer, "--")?;
+                    continue;
+                }
+                if i > 0 {
+                    writeln!(writer, "--")?;
+                }
+                for line in compartment.lines() {
+                    // PlantUML takes a line with parentheses as a method, and moves it
+                    let kind = if line.contains('(') { "{field} " } else { "" };
+                    writeln!(writer, "{kind}{line}")?;
+                }
             }
             writeln!(writer, "}}")?;
         },
-        Shape::Rectangle | Shape::Cloud => {
+        Shape::Untitled => {
+            writeln!(writer, "{keyword} {} <<{UNTITLED}>> [", b.id())?;
+            // PlantUML does not accept an empty box
+            let empty = b.compartments().is_empty().then_some(" ");
+            let compartments = b.compartments().iter().map(String::as_str).chain(empty);
+            writeln!(writer, "{}", compartments.collect::<Vec<_>>().join("\n----\n"))?;
+            writeln!(writer, "]")?;
+        },
+        Shape::Rectangle
+        | Shape::Cloud
+        | Shape::Hexagon
+        | Shape::Barrel
+        | Shape::Ellipse
+        | Shape::RoundedRectangle
+        | Shape::Text => {
             let display = match b.href() {
                 Some(href) => format!("[[{href} {}]]", b.title()),
                 None => b.title().to_owned(),
@@ -245,24 +300,25 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector) -> Result<(), Render
         ConnectorKind::Generalization => {
             writeln!(writer, "{} -|> {}", c.source(), c.target())?;
         },
-        ConnectorKind::Association => {
+        ConnectorKind::Association | ConnectorKind::Line => {
+            let arrow = if c.kind() == ConnectorKind::Line { "--" } else { "-->" };
             let label = c
                 .label()
                 .filter(|label| !label.is_empty())
                 .map(|label| format!(" : {label}"))
                 .unwrap_or_default();
             if let Some(decoration) = c.target_decoration() {
-                writeln!(writer, "{} --> \"{decoration}\" {}{label}", c.source(), c.target())?;
+                writeln!(writer, "{} {arrow} \"{decoration}\" {}{label}", c.source(), c.target())?;
             } else if let Some(style) = c.style() {
                 writeln!(
                     writer,
-                    "{}-->{} {}{label}",
+                    "{}{arrow}{} {}{label}",
                     c.source(),
                     c.target(),
                     arrow_style_plantuml(style)
                 )?;
             } else {
-                writeln!(writer, "{} --> {}{label}", c.source(), c.target())?;
+                writeln!(writer, "{} {arrow} {}{label}", c.source(), c.target())?;
             }
         },
     }

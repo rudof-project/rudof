@@ -1,34 +1,84 @@
-use super::{
-    Name, NodeId, ShEx2UmlConfig, ShEx2UmlError, Uml, UmlCardinality, UmlClass, UmlComponent, UmlEntry, UmlLabel,
-    UmlLabelType, ValueConstraint,
-};
-use coshamo::{Annotations, CoShaMo, Facet, NodeKind, Path, Property, Shape, ShapeLabel, Stem, Value};
+use super::text::{Texts, cardinality};
+use super::{ShEx2UmlConfig, ShEx2UmlError};
+use coshamo::{Annotations, Cardinality, CoShaMo, Path, Property, Shape, ShapeLabel, TripleExpr, ValueConstraint};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
-use rudof_viz::{BoxId, DiagramScope, RenderError, VizEngine};
-use std::collections::BTreeSet;
+use rudof_viz::{
+    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, LineStyle, RenderError, StyleRule, StyleSheet,
+    VizEngine, escape_markup,
+};
+use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
+
+/// The titles of the boxes that are not shapes.
+pub(crate) const AND: &str = "AND";
+pub(crate) const OR: &str = "OR";
+pub(crate) const NOT: &str = "NOT";
+pub(crate) const EACH_OF: &str = "EACH OF";
+pub(crate) const ONE_OF: &str = "ONE OF";
+pub(crate) const START: &str = "start";
+/// The first words of some lines of a class.
+pub(crate) const CLOSED: &str = "CLOSED";
+pub(crate) const EXTRA: &str = "EXTRA";
+pub(crate) const TARGET_CLASS: &str = "TARGET CLASS";
+/// The stereotype of a shape that other shapes use, but that the model does not have.
+pub(crate) const UNDEFINED: &str = "undefined";
 
 /// Converts CoShaMo models to diagrams similar to UML class diagrams.
 ///
-/// A shape is a class. A property is an attribute, or an arrow if its values have another shape.
+/// A shape is a class. A property is a line of the class, or an arrow if its values have another
+/// shape. `AND`, `OR` and `NOT` are nodes with a line to each operand, but a small expression
+/// without shapes is text. See [`ShEx2UmlConfig`]. [`Uml2CoShaMo`](crate::Uml2CoShaMo) is the
+/// opposite conversion.
 pub struct CoShaMo2Uml {
     config: ShEx2UmlConfig,
-    uml: Uml,
+    diagram: Diagram,
     prefixmap: PrefixMap,
+    boxes: usize,
+    classes: HashMap<ShapeLabel, BoxId>,
+    /// The boxes by the name of their shape.
+    names: HashMap<String, BoxId>,
+    styles: BTreeSet<&'static str>,
+}
+
+/// The triples of a box: a shape without its constraint, or some triple expressions.
+#[derive(Default)]
+struct Body {
+    closed: bool,
+    extra: BTreeSet<IriS>,
+    extends: BTreeSet<ShapeLabel>,
+    expressions: Vec<TripleExpr>,
+}
+
+impl Body {
+    fn is_empty(&self) -> bool {
+        !self.closed && self.extra.is_empty() && self.extends.is_empty() && self.expressions.is_empty()
+    }
 }
 
 impl CoShaMo2Uml {
     pub fn new(config: &ShEx2UmlConfig) -> Self {
         CoShaMo2Uml {
             config: config.clone(),
-            uml: Uml::new(),
+            diagram: Diagram::new()
+                .with_hide_empty_members(true)
+                .with_hide_circles(true)
+                .with_plain_links(true)
+                .with_direction(*config.direction())
+                .with_line_type(*config.line_type())
+                .with_shadowing(config.shadowing())
+                .with_class_skin(*config.class_skin()),
             prefixmap: PrefixMap::new(),
+            boxes: 0,
+            classes: HashMap::new(),
+            names: HashMap::new(),
+            styles: BTreeSet::new(),
         }
     }
 
-    pub fn uml(&self) -> &Uml {
-        &self.uml
+    /// The diagram of the converted models.
+    pub fn diagram(&self) -> Diagram {
+        self.diagram.clone().with_style_sheet(self.style_sheet())
     }
 
     /// Renders this UML diagram as PlantUML text, with the settings of `viz_config`.
@@ -84,321 +134,419 @@ impl CoShaMo2Uml {
         Ok(())
     }
 
-    fn scoped_diagram(&self, mode: &DiagramScope) -> Result<rudof_viz::Diagram, ShEx2UmlError> {
-        let diagram = self.uml.to_diagram(&self.config);
+    fn scoped_diagram(&self, mode: &DiagramScope) -> Result<Diagram, ShEx2UmlError> {
         match mode {
-            DiagramScope::All => Ok(diagram),
-            DiagramScope::Neighs(str) => {
-                let label = UmlLabel::Class(str.clone());
-                match self.uml.get_node(&label) {
-                    Some(node_id) => Ok(diagram.scoped_by_id(BoxId::new(node_id.as_usize()))),
-                    None => Err(RenderError::BoxNotFound { title: str.clone() }.into()),
+            DiagramScope::All => Ok(self.diagram()),
+            DiagramScope::Neighs(name) => match self.names.get(name) {
+                Some(id) => Ok(self.diagram().scoped_by_id(*id)),
+                None => Err(RenderError::BoxNotFound { title: name.clone() }.into()),
+            },
+        }
+    }
+
+    /// Adds the shapes of a model to the diagram.
+    pub fn convert(&mut self, coshamo: &CoShaMo) -> Result<(), ShEx2UmlError> {
+        self.prefixmap = coshamo.prefixmap().clone();
+        for (alias, iri) in self.prefixmap.iter() {
+            self.diagram.add_comment(format!("prefix {alias}: <{iri}>"));
+        }
+        for label in coshamo.shapes().keys() {
+            let id = self.new_id();
+            self.classes.insert(label.clone(), id);
+        }
+        for (label, shape) in coshamo.shapes() {
+            self.add_class(label, shape);
+        }
+        if let Some(start) = coshamo.start() {
+            let id = self.new_id();
+            self.styles.insert(START);
+            let b = DiagramBox::new(id, rudof_viz::Shape::Text, START).with_stereotype(START);
+            self.diagram.add_box(b);
+            let target = self.node(start);
+            self.connect(id, target, ConnectorKind::Association);
+        }
+        Ok(())
+    }
+
+    fn new_id(&mut self) -> BoxId {
+        self.boxes += 1;
+        BoxId::new(self.boxes)
+    }
+
+    fn texts(&self) -> Texts<'_> {
+        Texts::with_markup(&self.prefixmap, self.config.keyword_color())
+    }
+
+    fn connect(&mut self, source: BoxId, target: BoxId, kind: ConnectorKind) {
+        self.diagram.add_connector(Connector::new(source, target, kind));
+    }
+
+    fn class_box(&mut self, label: &ShapeLabel, id: BoxId, annotations: &Annotations) -> DiagramBox {
+        let (name, href) = match label {
+            ShapeLabel::Iri(iri) => (self.prefixmap.qualify(iri), Some(iri.as_str())),
+            ShapeLabel::BNode(_) => (label.to_string(), None),
+        };
+        let title = self.label(annotations).unwrap_or(&name);
+        let b = DiagramBox::new(id, rudof_viz::Shape::Class, escape_markup(title));
+        self.names.insert(name, id);
+        match href {
+            Some(href) => b.with_href(href),
+            None => b,
+        }
+    }
+
+    /// The label to write instead of a name.
+    fn label<'a>(&self, annotations: &'a Annotations) -> Option<&'a str> {
+        let mut labels = self.config.annotation_label().into_iter();
+        let label = labels.find_map(|predicate| annotations.text(predicate));
+        label.filter(|_| self.config.replace_iri_by_label())
+    }
+
+    fn add_class(&mut self, label: &ShapeLabel, shape: &Shape) {
+        let id = match self.classes.get(label) {
+            Some(id) => *id,
+            None => self.new_id(),
+        };
+        let b = self.class_box(label, id, shape.annotations());
+        let (constraints, mut bodies) = operands(shape);
+        let (texts, nodes) = self.partition(constraints);
+        let mut flags = Vec::new();
+        if !shape.target_classes().is_empty() {
+            let texts = self.texts();
+            let classes = shape.target_classes().iter().map(|class| texts.iri(class));
+            let line = std::iter::once(texts.keyword(TARGET_CLASS)).chain(classes);
+            flags.push(line.collect::<Vec<_>>().join(" "));
+        }
+        if self.is_one_box(&texts, &nodes, &bodies) {
+            let body = bodies.pop().unwrap_or_default();
+            self.add_body(b, flags, &texts, &body);
+            return;
+        }
+        self.diagram.add_box(b.with_sections([flags]));
+        let node = self.conjunction(&texts, &nodes, &bodies);
+        self.connect(id, node, ConnectorKind::Line);
+    }
+
+    /// Whether the constraints on the node are text in the same box as its properties.
+    fn is_one_box(&self, texts: &[ValueConstraint], nodes: &[ValueConstraint], bodies: &[Body]) -> bool {
+        let is_small = self.config.collapse_expressions() || texts.is_empty() || bodies.is_empty();
+        nodes.is_empty() && texts.len() <= 1 && bodies.len() <= 1 && is_small
+    }
+
+    /// The box of a class that other shapes use.
+    fn referenced_class(&mut self, label: &ShapeLabel) -> BoxId {
+        if let Some(id) = self.classes.get(label) {
+            return *id;
+        }
+        let id = self.new_id();
+        self.classes.insert(label.clone(), id);
+        self.styles.insert(UNDEFINED);
+        let b = self.class_box(label, id, &Annotations::default());
+        self.diagram.add_box(b.with_stereotype(UNDEFINED));
+        id
+    }
+
+    /// The constraints that are text, and the ones that need a node.
+    fn partition(&self, constraints: Vec<ValueConstraint>) -> (Vec<ValueConstraint>, Vec<ValueConstraint>) {
+        let (texts, nodes): (Vec<_>, Vec<_>) = constraints.into_iter().partition(|c| self.is_text(c));
+        let all = ValueConstraint::and(texts.iter().cloned());
+        if texts.len() > 1 && self.is_text(&all) {
+            (vec![all], nodes)
+        } else {
+            (texts, nodes)
+        }
+    }
+
+    /// Whether a constraint is text instead of nodes. A constraint with shapes never is.
+    fn is_text(&self, constraint: &ValueConstraint) -> bool {
+        is_atom(constraint)
+            || self.config.collapse_expressions()
+                && count_atoms(constraint).is_some_and(|n| n <= self.config.max_collapsed_operands())
+    }
+
+    /// The box of the values that satisfy a constraint.
+    fn node(&mut self, constraint: &ValueConstraint) -> BoxId {
+        if let ValueConstraint::Ref(label) = constraint {
+            return self.referenced_class(label);
+        }
+        if self.is_text(constraint) {
+            return self.untitled(std::slice::from_ref(constraint), &Body::default());
+        }
+        match constraint {
+            ValueConstraint::Or(alternatives) => self.operator(OR, alternatives.iter()),
+            ValueConstraint::Not(negated) => self.operator(NOT, [&**negated]),
+            _ => {
+                // The conjuncts can have one shape without a label, with its own operands
+                let mut constraints = Vec::new();
+                let mut bodies = Vec::new();
+                for conjunct in constraint.conjuncts() {
+                    match conjunct {
+                        ValueConstraint::Shape(shape) => {
+                            let (own, others) = operands(shape);
+                            constraints.extend(own);
+                            bodies.extend(others);
+                        },
+                        other => constraints.push(other.clone()),
+                    }
+                }
+                let (texts, nodes) = self.partition(constraints);
+                if self.is_one_box(&texts, &nodes, &bodies) {
+                    return self.untitled(&texts, &bodies.pop().unwrap_or_default());
+                }
+                self.conjunction(&texts, &nodes, &bodies)
+            },
+        }
+    }
+
+    /// The node `AND`, or its operand if there is only one.
+    fn conjunction(&mut self, texts: &[ValueConstraint], nodes: &[ValueConstraint], bodies: &[Body]) -> BoxId {
+        let and = (texts.len() + nodes.len() + bodies.len() > 1).then(|| self.operator(AND, []));
+        let mut last = None;
+        for constraint in texts.iter().chain(nodes) {
+            let operand = self.node(constraint);
+            last = Some(operand);
+            if let Some(and) = and {
+                self.connect(and, operand, ConnectorKind::Line);
+            }
+        }
+        for body in bodies {
+            let operand = self.untitled(&[], body);
+            last = Some(operand);
+            if let Some(and) = and {
+                self.connect(and, operand, ConnectorKind::Line);
+            }
+        }
+        match and.or(last) {
+            Some(id) => id,
+            None => self.untitled(&[], &Body::default()),
+        }
+    }
+
+    fn operator<'a>(&mut self, title: &'static str, operands: impl IntoIterator<Item = &'a ValueConstraint>) -> BoxId {
+        let id = self.new_id();
+        self.styles.insert(title);
+        let shape = self.config.operator_style(title).shape.into();
+        self.diagram
+            .add_box(DiagramBox::new(id, shape, title).with_stereotype(style_name(title)));
+        for operand in operands {
+            let target = self.node(operand);
+            self.connect(id, target, ConnectorKind::Line);
+        }
+        id
+    }
+
+    /// A box for a shape without a label.
+    fn untitled(&mut self, texts: &[ValueConstraint], body: &Body) -> BoxId {
+        let id = self.new_id();
+        let b = DiagramBox::new(id, rudof_viz::Shape::Untitled, "");
+        self.add_body(b, Vec::new(), texts, body);
+        id
+    }
+
+    /// Adds a box with some triples: a line for each expression, or an arrow if it needs one.
+    fn add_body(&mut self, b: DiagramBox, mut flags: Vec<String>, constraints: &[ValueConstraint], body: &Body) {
+        let id = b.id();
+        let texts = self.texts();
+        if body.closed {
+            flags.push(texts.keyword(CLOSED));
+        }
+        if !body.extra.is_empty() {
+            let predicates = body.extra.iter().map(|predicate| texts.iri(predicate));
+            let line = std::iter::once(texts.keyword(EXTRA)).chain(predicates);
+            flags.push(line.collect::<Vec<_>>().join(" "));
+        }
+        let constraints = constraints.iter().map(|c| texts.constraint(c)).collect();
+        let (lines, others): (Vec<_>, Vec<_>) = body.expressions.iter().partition(|e| self.is_line(e));
+        let lines = lines
+            .into_iter()
+            .map(|e| texts.triple_expr(e, &|p| self.label(p.annotations())));
+        let lines = lines.collect();
+        self.diagram.add_box(b.with_sections([flags, constraints, lines]));
+        for parent in &body.extends {
+            let parent = self.referenced_class(parent);
+            self.connect(id, parent, ConnectorKind::Generalization);
+        }
+        for expression in others {
+            self.add_expression(id, expression);
+        }
+    }
+
+    fn is_line(&self, expression: &TripleExpr) -> bool {
+        match expression {
+            TripleExpr::Property(_, property) => self.is_text(property.value()),
+            TripleExpr::EachOf(..) | TripleExpr::OneOf(..) => {
+                self.config.collapse_expressions()
+                    && expression.properties().len() <= self.config.max_collapsed_operands()
+                    && expression.properties().iter().all(|(_, p)| self.is_text(p.value()))
+            },
+        }
+    }
+
+    /// Adds an arrow for a property, and a node for a group.
+    fn add_expression(&mut self, source: BoxId, expression: &TripleExpr) {
+        match expression {
+            TripleExpr::Property(path, property) => self.add_arrow(source, path, property),
+            TripleExpr::EachOf(members, cardinality) => {
+                let group = self.operator(EACH_OF, []);
+                self.add_group(source, group, *cardinality);
+                self.add_member(group, members.clone());
+            },
+            TripleExpr::OneOf(members, cardinality) => {
+                let group = self.operator(ONE_OF, []);
+                self.add_group(source, group, *cardinality);
+                for member in members {
+                    match member {
+                        TripleExpr::EachOf(members, Cardinality::ONE) => self.add_member(group, members.clone()),
+                        TripleExpr::Property(..) => self.add_member(group, vec![member.clone()]),
+                        _ => self.add_expression(group, member),
+                    }
                 }
             },
         }
     }
-    /// Adds the shapes of a model to the diagram.
-    pub fn convert(&mut self, coshamo: &CoShaMo) -> Result<(), ShEx2UmlError> {
-        self.prefixmap = coshamo.prefixmap().clone();
-        for (label, shape) in coshamo.shapes() {
-            let name = label2name(label, &self.prefixmap);
-            let (node, _) = self.uml.get_node_adding_label(&UmlLabel::Class(name.name()));
-            self.convert_shape(name, shape, node)?;
+
+    fn add_group(&mut self, source: BoxId, group: BoxId, count: Cardinality) {
+        let mut connector = Connector::new(source, group, ConnectorKind::Line);
+        if let Some(count) = cardinality(count) {
+            connector = connector.with_target_decoration(count);
         }
-        Ok(())
+        self.diagram.add_connector(connector);
     }
 
-    fn convert_shape(&mut self, mut name: Name, shape: &Shape, node: NodeId) -> Result<(), ShEx2UmlError> {
-        self.add_label(&mut name, shape.annotations());
-        let mut class = UmlClass::new(name.clone());
+    fn add_member(&mut self, group: BoxId, expressions: Vec<TripleExpr>) {
+        let body = Body {
+            expressions,
+            ..Body::default()
+        };
+        let member = self.untitled(&[], &body);
+        self.connect(group, member, ConnectorKind::Line);
+    }
 
-        // `:Employee @:Person AND { ... }` is also a generalization
-        let (parents, constraints): (Vec<_>, Vec<_>) = shape
-            .constraint()
-            .conjuncts()
-            .into_iter()
-            .partition(|c| matches!(c, coshamo::ValueConstraint::Ref(_)));
-        let parents = parents.into_iter().filter_map(|c| match c {
-            coshamo::ValueConstraint::Ref(label) => Some(label),
-            _ => None,
-        });
-        for parent in shape.extends().iter().chain(parents) {
-            let parent = self.referenced_class(parent)?;
-            self.uml.add_extends(&node, &parent);
-            class.add_extends(&parent);
+    fn add_arrow(&mut self, source: BoxId, path: &Path, property: &Property) {
+        let target = self.node(property.value());
+        let texts = self.texts();
+        let path = texts.path(path, self.label(property.annotations()));
+        let constraints = property.set_constraints().iter().map(|c| texts.set_constraint(c));
+        let label: Vec<_> = std::iter::once(path).chain(constraints).collect();
+        let mut connector = Connector::new(source, target, ConnectorKind::Association).with_label(label.join(" "));
+        if let Some(count) = cardinality(property.cardinality()) {
+            connector = connector.with_target_decoration(count);
         }
-        if !constraints.is_empty() {
-            class.set_constraint(conjunction(&constraints, &self.prefixmap));
-        }
-        for (path, property) in shape.property_ranges() {
-            self.convert_property(&mut class, node, &path, &property)?;
-        }
-        Ok(self.uml.update_component(node, UmlComponent::class(class))?)
+        self.diagram.add_connector(connector);
     }
 
-    fn convert_property(
-        &mut self,
-        class: &mut UmlClass,
-        node: NodeId,
-        path: &Path,
-        property: &Property,
-    ) -> Result<(), ShEx2UmlError> {
-        let mut name = path2name(path, &self.prefixmap);
-        self.add_label(&mut name, property.annotations());
-        let cardinality = UmlCardinality::from(property.cardinality());
-
-        let conjuncts = property.value().conjuncts();
-        let (mut targets, mut others): (Vec<_>, Vec<_>) = conjuncts.into_iter().partition(|c| is_shape(c));
-        let mut operator = UmlLabelType::And;
-        if let ([], [coshamo::ValueConstraint::Or(alternatives)]) = (targets.as_slice(), others.as_slice())
-            && alternatives.iter().all(is_shape)
-        {
-            operator = UmlLabelType::Or;
-            targets = alternatives.iter().collect();
-            others.clear();
-        } else if let ([], [coshamo::ValueConstraint::Not(negated)]) = (targets.as_slice(), others.as_slice())
-            && is_shape(negated)
-        {
-            operator = UmlLabelType::Not;
-            targets = vec![negated];
-            others.clear();
-        }
-
-        if !targets.is_empty() {
-            // The arrow does not show that the values are nodes
-            others.retain(|c| !matches!(c, coshamo::ValueConstraint::NodeKind(_)));
-            let mut nodes = BTreeSet::new();
-            for target in &targets {
-                nodes.insert(self.target_node(target, class, &name)?);
-            }
-            let target = match nodes.first() {
-                Some(target) if nodes.len() == 1 && operator != UmlLabelType::Not => *target,
-                _ => self.logical_node(nodes, &operator)?,
-            };
-            self.uml.make_link(node, target, name.clone(), cardinality.clone());
-        }
-        if targets.is_empty() || !others.is_empty() || !property.set_constraints().is_empty() {
-            let value = with_set_constraints(conjunction(&others, &self.prefixmap), property, &self.prefixmap);
-            class.add_entry(UmlEntry::new(name, value, cardinality));
-        }
-        Ok(())
-    }
-
-    /// The class of a shape that other shapes use.
-    fn referenced_class(&mut self, label: &ShapeLabel) -> Result<NodeId, ShEx2UmlError> {
-        let name = label2name(label, &self.prefixmap);
-        let (node, found) = self.uml.get_node_adding_label(&UmlLabel::Class(name.name()));
-        if !found {
-            let class = UmlComponent::class(UmlClass::new(name));
-            self.uml.add_component(node, class)?;
-        }
-        Ok(node)
-    }
-
-    fn target_node(
-        &mut self,
-        target: &coshamo::ValueConstraint,
-        class: &UmlClass,
-        property: &Name,
-    ) -> Result<NodeId, ShEx2UmlError> {
-        match target {
-            coshamo::ValueConstraint::Shape(shape) => {
-                // A shape without a label
-                let name = format!("{}/{}", class.name(), property.name());
-                let names = std::iter::once(name.clone()).chain((2..).map(|n| format!("{name}/{n}")));
-                let mut names = names.filter(|name| self.uml.get_node(&UmlLabel::Class(name.clone())).is_none());
-                let name = names.next().unwrap_or(name);
-                let (node, _) = self.uml.get_node_adding_label(&UmlLabel::Class(name.clone()));
-                self.convert_shape(Name::new(&name, None), shape, node)?;
-                Ok(node)
-            },
-            coshamo::ValueConstraint::Ref(label) => self.referenced_class(label),
-            other => Err(ShEx2UmlError::not_implemented(&format!("{other} as a class"))),
-        }
-    }
-
-    /// The box `AND`, `OR` or `NOT` with arrows to some classes.
-    fn logical_node(&mut self, members: BTreeSet<NodeId>, operator: &UmlLabelType) -> Result<NodeId, ShEx2UmlError> {
-        let index = self.uml.get_logical_component_idx(&members, operator);
-        let label = UmlLabel::mk_logical_label(operator, index);
-        let (node, found) = self.uml.get_node_adding_label(&label);
-        if !found {
-            let component = match (operator, members.first()) {
-                (UmlLabelType::Not, Some(member)) => UmlComponent::not(*member),
-                (UmlLabelType::Or, _) => UmlComponent::or(members.clone()),
-                _ => UmlComponent::and(members.clone()),
-            };
-            self.uml.add_component(node, component)?;
-            for member in members {
-                self.uml
-                    .make_link(node, member, Name::new("member", None), UmlCardinality::OneOne);
-            }
-        }
-        Ok(node)
-    }
-
-    fn add_label(&self, name: &mut Name, annotations: &Annotations) {
-        let mut labels = self.config.annotation_label().into_iter();
-        if let Some(label) = labels.find_map(|predicate| annotations.text(predicate)) {
-            name.add_label(label);
-        }
-    }
-}
-
-fn is_shape(constraint: &coshamo::ValueConstraint) -> bool {
-    matches!(
-        constraint,
-        coshamo::ValueConstraint::Ref(_) | coshamo::ValueConstraint::Shape(_)
-    )
-}
-
-fn iri2name(iri: &IriS, prefixmap: &PrefixMap) -> Name {
-    Name::new(&prefixmap.qualify(iri), Some(iri.as_str()))
-}
-
-fn label2name(label: &ShapeLabel, prefixmap: &PrefixMap) -> Name {
-    match label {
-        ShapeLabel::Iri(iri) => iri2name(iri, prefixmap),
-        ShapeLabel::BNode(_) => Name::new(&label.to_string(), None),
-    }
-}
-
-fn path2name(path: &Path, prefixmap: &PrefixMap) -> Name {
-    let text = path.to_sparql(&|iri| prefixmap.qualify(iri));
-    Name::new(&text, path.predicate().map(IriS::as_str))
-}
-
-/// The text of a constraint in a class: `NodeKind`, `Datatype`, facets and values, in this order.
-fn conjunction(constraints: &[&coshamo::ValueConstraint], prefixmap: &PrefixMap) -> ValueConstraint {
-    use coshamo::ValueConstraint as C;
-    let facets = constraints.iter().filter_map(|c| match c {
-        C::Facet(facet) => Some(facet),
-        _ => None,
-    });
-    let facets = facets2names(&facets.collect::<Vec<_>>());
-    let others = constraints.iter().filter(|c| !matches!(c, C::Facet(_)));
-    let (types, others): (Vec<_>, Vec<_>) =
-        others.partition(|c| matches!(c, C::Datatype(_) | C::NodeKind(_) | C::Class(_)));
-    let convert = |c: &&C| constraint2uml(c, prefixmap);
-    let mut values: Vec<_> = types.into_iter().map(convert).collect();
-    if !facets.is_empty() {
-        values.push(ValueConstraint::Facet(facets));
-    }
-    values.extend(others.into_iter().map(convert));
-    match values.len() {
-        0 => ValueConstraint::Any,
-        1 => values.remove(0),
-        _ => ValueConstraint::and(values),
-    }
-}
-
-/// The text of all the constraints of a property, without arrows.
-pub(crate) fn property2uml(property: &Property, prefixmap: &PrefixMap) -> ValueConstraint {
-    let value = conjunction(&property.value().conjuncts(), prefixmap);
-    with_set_constraints(value, property, prefixmap)
-}
-
-/// Adds `uniqueLang` and `lessThan=ex:end`, similar to the facets.
-fn with_set_constraints(value: ValueConstraint, property: &Property, prefixmap: &PrefixMap) -> ValueConstraint {
-    let texts = property.set_constraints().iter().map(|constraint| {
-        let path = constraint.path();
-        let path = path.map(|path| format!("={}", path.to_sparql(&|iri| prefixmap.qualify(iri))));
-        let text = format!("{}{}", constraint.name(), path.unwrap_or_default());
-        ValueConstraint::Facet(vec![Name::new(&text, None)])
-    });
-    let mut values: Vec<_> = texts.collect();
-    if values.is_empty() {
-        return value;
-    }
-    match value {
-        ValueConstraint::Any => {},
-        ValueConstraint::And { values: others } => values.splice(..0, others).for_each(drop),
-        other => values.insert(0, other),
-    }
-    match values.len() {
-        1 => values.remove(0),
-        _ => ValueConstraint::and(values),
-    }
-}
-
-/// The text of a constraint, without arrows.
-pub(crate) fn constraint2uml(constraint: &coshamo::ValueConstraint, prefixmap: &PrefixMap) -> ValueConstraint {
-    use coshamo::ValueConstraint as C;
-    match constraint {
-        C::Any => ValueConstraint::Any,
-        C::Datatype(iri) => ValueConstraint::datatype(iri2name(iri, prefixmap)),
-        C::NodeKind(kind) => ValueConstraint::Kind(Name::new(kind2str(*kind), None)),
-        C::Class(iri) => ValueConstraint::Class(iri2name(iri, prefixmap)),
-        C::Ref(label) => ValueConstraint::Ref(label2name(label, prefixmap)),
-        C::Values(values) => ValueConstraint::ValueSet(values.iter().map(|v| value2name(v, prefixmap)).collect()),
-        C::Stem(stem) => {
-            let stem = match stem {
-                Stem::Iri(iri) => prefixmap.qualify(iri),
-                Stem::Literal(text) => coshamo::Literal::string(text).to_string(),
-                Stem::Language(lang) => format!("@{lang}"),
-            };
-            ValueConstraint::ValueSet(vec![Name::new(&format!("{stem}~"), None)])
-        },
-        C::Language(lang) => ValueConstraint::ValueSet(vec![Name::new(&format!("@{lang}"), None)]),
-        C::Facet(_) | C::And(_) => conjunction(&constraint.conjuncts(), prefixmap),
-        C::Or(alternatives) => ValueConstraint::or(alternatives.iter().map(|c| constraint2uml(c, prefixmap)).collect()),
-        C::Not(negated) => ValueConstraint::not_value(constraint2uml(negated, prefixmap)),
-        C::Shape(shape) => {
-            let entries = shape.property_ranges().into_iter().map(|(path, property)| {
-                let value = property2uml(&property, prefixmap);
-                UmlEntry::new(path2name(&path, prefixmap), value, property.cardinality().into())
+    /// The styles that the diagram uses.
+    fn style_sheet(&self) -> StyleSheet {
+        let mut sheet = StyleSheet::new();
+        for title in &self.styles {
+            let rule = StyleRule::new(&style_name(title));
+            sheet.add_rule(match *title {
+                START => rule.with_text_color(self.config.keyword_color()),
+                UNDEFINED => rule.with_line_style(LineStyle::Dashed),
+                _ => {
+                    let style = self.config.operator_style(title);
+                    let rule = rule
+                        .with_background_color(style.background_color)
+                        .with_line_color(style.line_color)
+                        .with_text_color(style.text_color);
+                    match rudof_viz::Shape::from(style.shape) {
+                        rudof_viz::Shape::RoundedRectangle => rule.with_round_corner(20),
+                        _ => rule,
+                    }
+                },
             });
-            ValueConstraint::Shape(entries.collect())
+        }
+        sheet
+    }
+}
+
+/// The stereotype for a title.
+fn style_name(title: &str) -> String {
+    title.to_lowercase().replace(' ', "_")
+}
+
+/// The constraints on the node, and the shapes without them. Two constraints with a path in common
+/// are in different shapes, because the expressions of one shape match different triples.
+fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
+    let constraints = shape.constraint().conjuncts().into_iter().cloned().collect();
+    let mut bodies = Vec::new();
+    for shape in shape.conjuncts() {
+        let mut body = Body {
+            closed: shape.closed(),
+            extends: shape.extends().clone(),
+            ..Body::default()
+        };
+        let properties = shape.properties().iter();
+        let properties = properties.map(|(path, property)| TripleExpr::Property(path.clone(), property.clone()));
+        body.expressions.extend(properties);
+        let mut paths: BTreeSet<Path> = shape.properties().keys().cloned().collect();
+        let mut others = Vec::new();
+        for expression in shape.expressions() {
+            let is_new = expression.paths().is_disjoint(&paths);
+            let (rest, extra) = expression.split_extra();
+            let expressions = match rest {
+                TripleExpr::EachOf(members, Cardinality::ONE) => members,
+                other => vec![other],
+            };
+            if is_new {
+                paths.extend(expression.paths());
+                body.expressions.extend(expressions);
+                body.extra.extend(extra);
+            } else {
+                others.push(Body {
+                    extra,
+                    expressions,
+                    ..Body::default()
+                });
+            }
+        }
+        if shape.closed() {
+            // A closed shape has the paths of all its expressions
+            let missing: BTreeSet<_> = others
+                .iter()
+                .flat_map(|body| body.expressions.iter().flat_map(TripleExpr::paths))
+                .filter(|path| path.is_predicate() && !paths.contains(path))
+                .collect();
+            let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
+            let missing = missing.into_iter();
+            body.expressions
+                .extend(missing.map(|path| TripleExpr::Property(path, any.clone())));
+        }
+        if !body.is_empty() {
+            bodies.push(body);
+        }
+        bodies.extend(others);
+    }
+    (constraints, bodies)
+}
+
+/// Whether a constraint has no operators. The facets of a datatype are a part of it.
+fn is_atom(constraint: &ValueConstraint) -> bool {
+    match constraint {
+        ValueConstraint::Ref(_) | ValueConstraint::Shape(_) | ValueConstraint::Not(_) => false,
+        // `[ ]`
+        ValueConstraint::Or(alternatives) => alternatives.is_empty(),
+        ValueConstraint::And(constraints) => {
+            let others = constraints.iter().filter(|c| !matches!(c, ValueConstraint::Facet(_)));
+            let others: Vec<_> = others.collect();
+            others.len() <= 1 && others.into_iter().all(is_atom)
         },
+        _ => true,
     }
 }
 
-fn kind2str(kind: NodeKind) -> &'static str {
-    match kind {
-        NodeKind::Iri => "iri",
-        NodeKind::BNode => "bnode",
-        NodeKind::Literal => "literal",
-        NodeKind::NonLiteral => "nonliteral",
-        NodeKind::BNodeOrLiteral => "(bnode OR literal)",
-        NodeKind::IriOrLiteral => "(iri OR literal)",
-    }
-}
-
-fn value2name(value: &Value, prefixmap: &PrefixMap) -> Name {
-    match value {
-        Value::Iri(iri) => iri2name(iri, prefixmap),
-        Value::Literal(literal) => Name::new(&literal.to_turtle(|iri| prefixmap.qualify(iri)), None),
-    }
-}
-
-fn facets2names(facets: &[&Facet]) -> Vec<Name> {
-    let length = facets.iter().find_map(|facet| match facet {
-        Facet::MinLength(n) if facets.contains(&&Facet::MaxLength(*n)) => Some(*n),
+/// The number of atoms in an expression. `None` if it has shapes.
+fn count_atoms(constraint: &ValueConstraint) -> Option<usize> {
+    match constraint {
+        _ if is_atom(constraint) => Some(1),
+        ValueConstraint::Not(negated) => count_atoms(negated),
+        ValueConstraint::And(constraints) => {
+            let others = constraints.iter().filter(|c| !matches!(c, ValueConstraint::Facet(_)));
+            others.map(count_atoms).sum()
+        },
+        ValueConstraint::Or(alternatives) => alternatives.iter().map(count_atoms).sum(),
         _ => None,
-    });
-    let others = facets
-        .iter()
-        .filter(|f| length.is_none() || !matches!(f, Facet::MinLength(_) | Facet::MaxLength(_)));
-    let names = others.map(|facet| match facet {
-        Facet::MinLength(n) => format!("minLength={n}"),
-        Facet::MaxLength(n) => format!("maxLength={n}"),
-        Facet::Pattern(pattern) => match pattern.flags() {
-            Some(flags) => format!("pattern={} (flags={flags})", pattern.regex()),
-            None => format!("pattern={}", pattern.regex()),
-        },
-        Facet::MinInclusive(n) => format!("minInclusive={}", n.literal().lexical_form()),
-        Facet::MinExclusive(n) => format!("minExclusive={}", n.literal().lexical_form()),
-        Facet::MaxInclusive(n) => format!("maxInclusive={}", n.literal().lexical_form()),
-        Facet::MaxExclusive(n) => format!("maxExclusive={}", n.literal().lexical_form()),
-        Facet::TotalDigits(n) => format!("totalDigits={n}"),
-        Facet::FractionDigits(n) => format!("fractionDigits={n}"),
-    });
-    let length = length.map(|n| format!("length={n}"));
-    length
-        .into_iter()
-        .chain(names)
-        .map(|name| Name::new(&name, None))
-        .collect()
+    }
 }
 
 #[cfg(test)]
@@ -466,275 +614,69 @@ mod tests {
     }
 
     #[test]
-    fn a_reference_with_a_node_kind_is_an_arrow() {
-        let person = "prefix : <http://example.org/> :Person { :knows @:Person }";
-        let with_node_kind = person.replace("@:Person", "NONLITERAL AND @:Person");
-        assert_eq!(converted(&with_node_kind).uml(), converted(person).uml());
+    fn the_neighbours_are_at_the_other_side_of_an_operator() {
+        let schema = "prefix : <http://example.org/>
+            :A { :p @:B OR @:C } :B { :q . ; :r @:D } :C { } :D { } :E NOT { :r @:D }";
+        let html = |shape: &str| html_of(&converted(schema), &DiagramScope::neighs(shape), VizEngine::D3);
+        let has = |html: &str, shape: &str| html.contains(&format!("\"label\":\"{shape}\""));
+        let a = html(":A");
+        assert!(has(&a, ":B") && has(&a, ":C") && has(&a, "OR"), "{a}");
+        assert!(!has(&a, ":D") && !has(&a, ":E"), "{a}");
+        let e = html(":E");
+        assert!(has(&e, "NOT") && has(&e, ":D") && !has(&e, ":B"), "{e}");
     }
 
     #[test]
-    fn test_simple() {
-        let shex_str = "\
-    prefix : <http://example.org/>
-    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
-
-    :Person {
-      :name xsd:string ;
-    }";
-
-        let mut expected_uml = Uml::new();
-
-        let mut person = UmlClass::new(Name::new(":Person", Some("http://example.org/Person")));
-        person.add_entry(UmlEntry::new(
-            Name::new(":name", Some("http://example.org/name")),
-            ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
-            UmlCardinality::OneOne,
-        ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
-        expected_uml
-            .add_component(person_node, UmlComponent::class(person))
-            .unwrap();
-        let converter = converted(shex_str);
-        let converted_uml = converter.uml();
-        assert_eq!(converted_uml, &expected_uml);
-    }
-
-    #[test]
-    fn test_simple_recursive() {
-        let shex_str = "\
-    prefix : <http://example.org/>
-    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
-
-    :Person {
-      :name xsd:string  ;
-      :knows @:Person * ;
-    }";
-
-        let mut expected_uml = Uml::new();
-
-        let mut person = UmlClass::new(Name::new(":Person", Some("http://example.org/Person")));
-        person.add_entry(UmlEntry::new(
-            Name::new(":name", Some("http://example.org/name")),
-            ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
-            UmlCardinality::OneOne,
-        ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
-        expected_uml
-            .add_component(person_node, UmlComponent::class(person))
-            .unwrap();
-        expected_uml.make_link(
-            person_node,
-            person_node,
-            Name::new(":knows", Some("http://example.org/knows")),
-            UmlCardinality::Star,
-        );
-        let converter = converted(shex_str);
-        let converted_uml = converter.uml();
-        assert_eq!(converted_uml, &expected_uml);
-    }
-
-    #[test]
-    fn test_two_shapes() {
-        let shex_str = "\
-    prefix : <http://example.org/>
-    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
-
-    :Person {
-      :name xsd:string  ;
-      :worksFor @:Company * ;
-    }
-    
-    :Company {
-      :name xsd:string ;
-    }";
-
-        let mut expected_uml = Uml::new();
-
-        let mut person = UmlClass::new(Name::new(":Person", Some("http://example.org/Person")));
-        person.add_entry(UmlEntry::new(
-            Name::new(":name", Some("http://example.org/name")),
-            ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
-            UmlCardinality::OneOne,
-        ));
-        let mut company = UmlClass::new(Name::new(":Company", Some("http://example.org/Company")));
-        company.add_entry(UmlEntry::new(
-            Name::new(":name", Some("http://example.org/name")),
-            ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
-            UmlCardinality::OneOne,
-        ));
-        let (person_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Person".to_owned()));
-        let (company_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":Company".to_owned()));
-
-        expected_uml
-            .add_component(person_node, UmlComponent::class(person))
-            .unwrap();
-        expected_uml
-            .add_component(company_node, UmlComponent::class(company))
-            .unwrap();
-
-        expected_uml.make_link(
-            person_node,
-            company_node,
-            Name::new(":worksFor", Some("http://example.org/worksFor")),
-            UmlCardinality::Star,
-        );
-        let converter = converted(shex_str);
-        let converted_uml = converter.uml();
-        assert_eq!(converted_uml, &expected_uml);
-    }
-
-    #[test]
-    fn test_disjunction_datatypes() {
-        let shex_str = "\
-    prefix : <http://example.org/>
-    prefix xsd: <http://www.w3.org/2001/XMLSchema#>
-
-    :A {
-      :code xsd:string OR xsd:integer ;
-    }";
-
-        let mut expected_uml = Uml::new();
-
-        let mut a = UmlClass::new(Name::new(":A", Some("http://example.org/A")));
-        a.add_entry(UmlEntry::new(
-            Name::new(":code", Some("http://example.org/code")),
-            ValueConstraint::Or {
-                values: vec![
-                    ValueConstraint::datatype(Name::new(
-                        "xsd:integer",
-                        Some("http://www.w3.org/2001/XMLSchema#integer"),
-                    )),
-                    ValueConstraint::datatype(Name::new("xsd:string", Some("http://www.w3.org/2001/XMLSchema#string"))),
-                ],
-            },
-            UmlCardinality::OneOne,
-        ));
-        let (a_node, _found) = expected_uml.get_node_adding_label(&UmlLabel::Class(":A".to_owned()));
-
-        expected_uml.add_component(a_node, UmlComponent::class(a)).unwrap();
-
-        let converter = converted(shex_str);
-        let converted_uml = converter.uml();
-        assert_eq!(converted_uml, &expected_uml);
-    }
-
-    /// The lines of a diagram, without the links.
-    fn lines(shex_str: &str) -> Vec<String> {
-        let mut out = Vec::new();
-        let prefixes = "prefix : <http://example.org/>\nprefix xsd: <http://www.w3.org/2001/XMLSchema#>\n";
-        converted(&format!("{prefixes}{shex_str}"))
-            .as_plantuml(&mut out, &DiagramScope::all(), &rudof_viz::VizConfig::default())
-            .unwrap();
-        let text = String::from_utf8(out).unwrap();
-        // [[http://example.org/p :p]]
-        let mut parts = text.split("[[");
-        let mut text = parts.next().unwrap_or_default().to_owned();
-        for part in parts {
-            let (link, rest) = part.split_once("]]").unwrap();
-            text.push_str(link.split_once(' ').map_or(link, |(_, name)| name));
-            text.push_str(rest);
-        }
-        text.lines().map(|line| line.trim().to_owned()).collect()
-    }
-
-    fn assert_line(shex_str: &str, expected: &str) {
-        let lines = lines(shex_str);
-        assert!(
-            lines.iter().any(|line| line.contains(expected)),
-            "{shex_str}: no '{expected}' in\n{}",
-            lines.join("\n")
-        );
-    }
-
-    #[test]
-    fn the_constraints_of_a_property_are_text() {
-        for (constraint, expected) in [
-            ("xsd:string MINLENGTH 1 MAXLENGTH 5 /a/", ":p : xsd:string AND "),
-            ("LENGTH 5", ":p : length=5"),
-            ("[ :a \"x\" @en~ 5 ]", ":p : "),
-            ("[ :a~ ]", ":p : [ :a~ ]"),
-            ("NOT [ :a ]", ":p : NOT [ :a ]"),
-            ("IRI {2,3}", ":p : iri 2-3"),
-            ("IRI {2}", ":p : iri {2}"),
-            ("IRI {2,}", ":p : iri 2-*"),
-            ("xsd:string OR @:T", " OR "),
-            ("@:T AND /a/", ":p : pattern=a"),
-        ] {
-            assert_line(&format!(":S {{ :p {constraint} }} :T {{ }}"), expected);
-        }
-    }
-
-    #[test]
-    fn every_triple_expression_is_in_the_class() {
-        let shape = ":S { ^:a . ; ( :b . | :c . + ) ; ( :d . {2} ; :e . ) {3} }";
-        for expected in ["^:a : .", ":b : . ?", ":c : . *", ":d : . {6}", ":e : . {3}"] {
-            assert_line(shape, expected);
-        }
-        // The values that EXTRA accepts are not another property
-        let lines = lines(":S EXTRA :p { :p [ :a ] }");
-        assert_eq!(lines.iter().filter(|line| line.starts_with(":p")).count(), 1);
-    }
-
-    #[test]
-    fn the_constraints_of_a_shape_are_in_the_class() {
-        assert_line(":S IRI AND { :p . }", "iri");
-        assert_line(":S @:A OR @:B  :A { } :B { }", "@:A OR @:B");
-        // As with EXTENDS
-        let triangles = |shape: &str| lines(shape).iter().filter(|line| line.contains("|>")).count();
-        assert_eq!(triangles(":S @:T AND { :p . } :T { :q . }"), 1);
-        assert_eq!(triangles(":S EXTENDS @:T { :p . } :T { :q . }"), 1);
-    }
-
-    #[test]
-    fn a_shape_without_a_label_has_a_class() {
-        let shape = ":S { :address { :street xsd:string } }";
-        assert_line(shape, "\":S/:address\"");
-        assert_line(shape, ":street : xsd:string");
-    }
-
-    #[test]
-    fn logical_operators_of_shapes_have_a_class() {
-        for (operator, class) in [
-            ("@:A OR @:B", "\"OR\""),
-            ("@:A AND @:B", "\"AND\""),
-            ("NOT @:A", "\"NOT\""),
-        ] {
-            assert_line(&format!(":S {{ :p {operator} }} :A {{ :q . }} :B {{ :r . }}"), class);
-        }
-    }
-
-    #[test]
-    fn a_reference_to_a_triple_expression_shows_its_properties() {
-        assert_line(":S { :q . ; &:e } :T { $:e :p IRI }", ":p : iri");
-    }
-
-    #[test]
-    fn property_paths_and_set_constraints_are_in_the_diagram() {
-        let source = "
-prefixes: { ex: http://example.org/, xsd: http://www.w3.org/2001/XMLSchema# }
-shapes:
-  ex:Event:
-    properties:
-      ex:start: { datatype: xsd:date, lessThan: ex:end }
-      ex:title: { uniqueLang: true, card: 0..* }
-      ex:venue/ex:country: { nodeKind: IRI }
-      ex:partOf*: { shape: ex:Event, disjoint: ex:cancels, card: 0..* }
-";
-        let mut converter = CoShaMo2Uml::new(&ShEx2UmlConfig::default());
-        converter.convert(&CoShaMo::from_yaml(source).unwrap()).unwrap();
-        let mut plantuml = Vec::new();
-        converter
-            .as_plantuml(&mut plantuml, &DiagramScope::all(), &rudof_viz::VizConfig::default())
-            .unwrap();
-        let plantuml = String::from_utf8(plantuml).unwrap();
+    fn the_operators_have_the_configured_style() {
+        let schema = "prefix : <http://example.org/> :A @:B AND { :p IRI OR BNODE } :B CLOSED { }";
+        let source = |config: ShEx2UmlConfig| {
+            let mut converter = CoShaMo2Uml::new(&config);
+            converter.convert(&outline(schema)).unwrap();
+            let mut out = Vec::new();
+            let scope = DiagramScope::all();
+            converter
+                .as_plantuml(&mut out, &scope, &rudof_viz::VizConfig::default())
+                .unwrap();
+            String::from_utf8(out).unwrap()
+        };
+        let default = source(ShEx2UmlConfig::default());
         for expected in [
-            "xsd:date]] AND lessThan=ex:end",
-            " : uniqueLang *",
-            "ex:venue/ex:country : iri",
-            "ex:partOf* : disjoint=ex:cancels *",
-            "1 --> \"*\" 1 : ex:partOf*",
+            "hexagon \"AND\" <<and>>",
+            ".and {\nBackGroundColor #156082",
+            "<color:#1F5F9F>CLOSED</color>",
+            "IRI <color:#1F5F9F>OR</color> BNODE",
         ] {
-            assert!(plantuml.contains(expected), "{expected}: {plantuml}");
+            assert!(default.contains(expected), "{expected}: {default}");
         }
+        let toml = "keyword_color = \"green\"\n[and]\nshape = \"ellipse\"\nbackground_color = \"red\"";
+        let custom = source(rudof_config::TomlConfig::from_toml_str(toml).unwrap());
+        for expected in [
+            "usecase \"AND\" <<and>>",
+            ".and {\nBackGroundColor Red",
+            "<color:Green>CLOSED</color>",
+        ] {
+            assert!(custom.contains(expected), "{expected}: {custom}");
+        }
+    }
+
+    #[test]
+    fn a_label_can_replace_an_iri() {
+        let source = "
+prefixes: { ex: http://example.org/ }
+shapes:
+  ex:S: { label: My shape, properties: { ex:p: { label: My property }, ex:q: { shape: ex:S, label: My arrow } } }
+";
+        let coshamo = CoShaMo::from_yaml(source).unwrap();
+        let mut converter = CoShaMo2Uml::new(&ShEx2UmlConfig::default().with_replace_iri_by_label(true));
+        converter.convert(&coshamo).unwrap();
+        let diagram = converter.diagram();
+        let b = diagram.boxes().next().unwrap();
+        assert_eq!(b.title(), "My shape");
+        assert_eq!(b.compartments(), ["[[http://example.org/p My property]] ."]);
+        let label = diagram.connectors().next().and_then(Connector::label);
+        assert_eq!(label, Some("[[http://example.org/q My arrow]]"));
+        // The links have the names
+        let again = crate::Uml2CoShaMo::new().convert(&diagram).unwrap();
+        assert_eq!(again.shapes(), coshamo.shapes());
     }
 }

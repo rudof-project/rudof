@@ -25,6 +25,7 @@ pub use crate::shex_to_sparql::shex2sparql_error::*;
 pub use crate::shex_to_uml::coshamo2uml::CoShaMo2Uml;
 pub use crate::shex_to_uml::shex2uml_config::*;
 pub use crate::shex_to_uml::shex2uml_error::*;
+pub use crate::shex_to_uml::uml2coshamo::*;
 pub use crate::tap_to_shex::tap2shex_config::*;
 pub use crate::targets_shapemap::shapemap2targets::*;
 pub use crate::targets_shapemap::targets_shapemap_error::*;

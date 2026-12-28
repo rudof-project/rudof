@@ -1,0 +1,18 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:S" as S {
+IRI
+--
+ex:or xsd:string OR IRI
+ex:not NOT [ ex:a ]
+ex:nested IRI AND ([ ex:~ ] OR length=9) AND NOT [ ex:a~ ] ?
+ex:notOr NOT (IRI OR BNODE)
+}
+class "ex:T" as T {
+xsd:string OR IRI
+}
+@enduml

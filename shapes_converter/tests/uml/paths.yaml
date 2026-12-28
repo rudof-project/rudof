@@ -1,0 +1,12 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    properties:
+      ^ex:p: { shape: ex:S }
+      ^ex:q: {}
+      ex:venue/ex:country: { nodeKind: IRI }
+      "(ex:a|^ex:b)*": { shape: ex:S, card: 0..*, disjoint: ex:c }
+      ex:start: { datatype: xsd:date, lessThan: ex:end }
+      ex:title: { card: 0..*, uniqueLang: true, subsetOf: ex:a/ex:b, equals: [ex:x, ex:y] }

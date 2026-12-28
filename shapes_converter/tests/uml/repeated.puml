@@ -1,0 +1,26 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:T" as T
+class "ex:S" as S {
+ex:p IRI {2}
+ex:p xsd:string
+ex:q xsd:string
+}
+S --> T : ex:q
+class "ex:Both" as Both
+hexagon "AND" as and
+rectangle one [
+ex:p IRI +
+]
+rectangle two [
+ex:p [ ex:a ]
+ex:p . *
+]
+Both -- and
+and -- one
+and -- two
+@enduml

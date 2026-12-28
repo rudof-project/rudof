@@ -1,0 +1,29 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:T" as T
+class "ex:S" as S {
+ex:a .
+}
+usecase "ONE OF" as oneOf
+rectangle b [
+]
+rectangle cd [
+ex:c .
+ex:d .
+]
+usecase "EACH OF" as eachOf
+rectangle ef [
+ex:f .
+]
+S -- oneOf
+oneOf -- b
+b --> T : ex:b
+oneOf -- cd
+S -- "2-*" eachOf
+eachOf -- ef
+ef --> T : ex:e
+@enduml

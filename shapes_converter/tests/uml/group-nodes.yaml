@@ -1,0 +1,10 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:T: {}
+  ex:S:
+    properties: { ex:a: {} }
+    expressions:
+      - { oneOf: [{ ex:b: { shape: ex:T } }, { ex:c: {}, ex:d: {} }] }
+      - { ex:e: { shape: ex:T }, ex:f: {}, card: 2..* }

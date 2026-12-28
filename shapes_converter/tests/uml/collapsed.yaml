@@ -1,0 +1,12 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:S:
+    nodeKind: IRI
+    properties:
+      ex:or: { or: [{ datatype: xsd:string }, { nodeKind: IRI }] }
+      ex:not: { not: { values: [ex:a] } }
+      ex:nested: { nodeKind: IRI, not: { iriStem: ex:a }, or: [{ iriStem: "ex:" }, { length: 9 }], card: 0..1 }
+      ex:notOr: { not: { or: [{ nodeKind: IRI }, { nodeKind: BNode }] } }
+  ex:T: { or: [{ nodeKind: IRI }, { datatype: xsd:string }] }
