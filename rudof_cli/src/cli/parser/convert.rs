@@ -32,7 +32,7 @@ pub struct ConvertArgs {
         long = "format",
         ignore_case = true,
         value_name = "FORMAT",
-        help = "Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config]"
+        help = "Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config, plantuml for uml]"
     )]
     pub format: Option<ConversionFormatCli>,
 

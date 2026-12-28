@@ -13,9 +13,9 @@ use crate::{
 };
 use coshamo::{CoShaMo, CoShaMo2ShEx, ConversionOptions, ShEx2CoShaMo, Shacl2CoShaMo, ShapeLabel, coshamo2shacl};
 use prefixmap::PrefixMap;
-use rudof_viz::{DiagramScope, ImageFormat, VizEngine};
+use rudof_viz::{DiagramScope, ImageFormat, VizEngine, read_plantuml};
 use shacl::ir::IRSchema;
-use shapes_converter::{CoShaMo2Html, CoShaMo2Sparql, CoShaMo2Uml, ShapeMap2Targets, Targets2ShapeMap};
+use shapes_converter::{CoShaMo2Html, CoShaMo2Sparql, CoShaMo2Uml, ShapeMap2Targets, Targets2ShapeMap, Uml2CoShaMo};
 use shex_ast::{Schema as ShExSchema, ShapeMapParser};
 use std::{
     fmt::Display,
@@ -141,6 +141,16 @@ impl Conversion<'_> {
         }
     }
 
+    fn read_text(&self, schema: &InputSpec, name: &str) -> Result<String> {
+        let mut text = String::new();
+        schema
+            .open_read(None, name)
+            .map_err(|e| ConversionError::DataSourceSpec { message: e.to_string() })?
+            .read_to_string(&mut text)
+            .map_err(|e| self.failed(e))?;
+        Ok(text)
+    }
+
     fn read_coshamo(&mut self, schema: &InputSpec) -> Result<CoShaMo> {
         // These outputs are not schemas, so they do not need all the features
         let is_view = matches!(
@@ -158,13 +168,17 @@ impl Conversion<'_> {
                     }
                     .into());
                 }
-                let mut yaml = String::new();
-                schema
-                    .open_read(None, "CoShaMo model")
-                    .map_err(|e| ConversionError::DataSourceSpec { message: e.to_string() })?
-                    .read_to_string(&mut yaml)
-                    .map_err(|e| self.failed(e))?;
-                CoShaMo::from_yaml(&yaml)
+                CoShaMo::from_yaml(&self.read_text(schema, "CoShaMo model")?)
+            },
+            ConversionMode::Uml => {
+                if self.input_format != ConversionFormat::PlantUML {
+                    return Err(ConversionError::UnsupportedConversionToUml {
+                        format: self.input_format.to_string(),
+                    }
+                    .into());
+                }
+                let diagram = read_plantuml(&self.read_text(schema, "UML diagram")?).map_err(|e| self.failed(e))?;
+                return Uml2CoShaMo::new().convert(&diagram).map_err(|e| self.failed(e));
             },
             ConversionMode::ShEx => {
                 self.load_shex(schema)?;

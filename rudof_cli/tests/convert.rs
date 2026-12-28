@@ -150,5 +150,6 @@ mod tests {
         convert("dctap", "uml", "plantuml", "profile.csv", "profile.puml");
         convert("coshamo", "rdf-config", "yaml", "model.yaml", "rdf-config.yaml");
         convert("rdf-config", "shex", "shexc", "rdf-config.yaml", "again.shex");
+        convert("uml", "shex", "shexc", "profile.puml", "diagram.shex");
     }
 }

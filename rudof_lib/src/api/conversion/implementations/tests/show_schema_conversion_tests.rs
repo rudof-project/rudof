@@ -638,6 +638,17 @@ fn person_in(mode: ConversionMode) -> &'static str {
             "- Person:\n  - ex:name:\n    - name: Alice\n  - ex:knows*:\n    - knows: Person\n\
              ---\nex: <http://example.org/>\n"
         },
+        // The texts do not have the links, the names and the styles that rudof writes
+        ConversionMode::Uml => {
+            "@startuml\n\
+             ' prefix ex: <http://example.org/>\n\
+             ' prefix xsd: <http://www.w3.org/2001/XMLSchema#>\n\
+             class ex:Person {\n\
+             ex:name xsd:string\n\
+             }\n\
+             ex:Person --> \"*\" ex:Person : ex:knows\n\
+             @enduml\n"
+        },
     }
 }
 
@@ -695,6 +706,11 @@ fn test_convert_between_all_the_languages() {
             ConversionMode::Shacl,
             ResultConversionMode::Shacl,
             ResultConversionFormat::Turtle,
+        ),
+        (
+            ConversionMode::Uml,
+            ResultConversionMode::Uml,
+            ResultConversionFormat::Default,
         ),
     ];
     if cfg!(feature = "dctap") {
@@ -873,4 +889,29 @@ fn test_names_of_the_conversion_formats() {
             ResultConversionFormat::PlantUML
         );
     }
+}
+
+#[test]
+fn test_the_errors_of_the_conversions_from_uml() {
+    let convert = |diagram: &str, format| {
+        let mut buffer = Vec::new();
+        Rudof::new(RudofConfig::default())
+            .show_schema_conversion(
+                &InputSpec::str(diagram),
+                &ConversionMode::Uml,
+                &ResultConversionMode::CoShaMo,
+                &format,
+                &ResultConversionFormat::Default,
+                &mut buffer,
+            )
+            .execute()
+            .unwrap_err()
+            .to_string()
+    };
+    let error = convert("@startuml\n@enduml\n", ConversionFormat::Yaml);
+    assert!(error.contains("'yaml'") && error.contains("'plantuml'"), "{error}");
+    let error = convert("@startuml\nactor User\n@enduml\n", ConversionFormat::PlantUML);
+    assert!(error.contains("actor User"), "{error}");
+    let error = convert("@startuml\nclass ex:S {\n}\n@enduml\n", ConversionFormat::PlantUML);
+    assert!(error.contains("ex:S"), "{error}");
 }

@@ -2577,6 +2577,10 @@ class ConversionFormat(enum.Enum):
     r"""
     YAML - syntax of CoShaMo and rdf-config models.
     """
+    PlantUML = ...
+    r"""
+    PlantUML - text of a UML diagram.
+    """
 
     def __new__(cls) -> ConversionFormat: ...
     def __str__(self) -> builtins.str: ...
@@ -2613,6 +2617,10 @@ class ConversionMode(enum.Enum):
     RdfConfig = ...
     r"""
     rdf-config model.
+    """
+    Uml = ...
+    r"""
+    UML diagram that rudof wrote.
     """
 
     def __new__(cls) -> ConversionMode: ...

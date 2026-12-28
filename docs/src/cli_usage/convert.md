@@ -12,6 +12,8 @@ These are the languages:
 | [CoShaMo](#coshamo) | `coshamo` | `coshamo` | `yaml` |
 | [rdf-config](#rdf-config) | `rdf-config` | `rdf-config` | `yaml` |
 
+A [UML diagram](#from-uml) can also be the input, with `-m uml`. Its input format is `plantuml`.
+
 Each language converts to all the others. Each language also converts to these outputs:
 
 | Output | `-x` | From |
@@ -29,10 +31,10 @@ The main options are:
 
 | Option | Description |
 | --- | --- |
-| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap`, `coshamo` or `rdf-config`. |
+| `-m`, `--input-mode` | The input language: `shacl`, `shex`, `dctap`, `coshamo`, `rdf-config` or `uml`. |
 | `-x`, `--export-mode` | The output: `shex`, `shacl`, `dctap`, `coshamo`, `rdf-config`, `shapemap`, `uml`, `html` or `sparql`. |
 | `-s`, `--source-file` | The input file, URL, or `-` for stdin. |
-| `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv` or `yaml`. The default depends on the input language. |
+| `-f`, `--format` | The input format, for example `shexc`, `turtle`, `csv`, `yaml` or `plantuml`. The default depends on the input language. |
 | `-r`, `--result-format` | The output format, for example `shexc`, `turtle`, `csv`, `yaml`, `plantuml`, `svg` or `png`. |
 | `-o`, `--output-file` | The output file. The default is the terminal. |
 | `-t`, `--target-folder` | The output folder, for HTML and rdf-config. |
@@ -1249,6 +1251,66 @@ Thus, it takes a set of [default templates](https://github.com/rudof-project/rud
 which define the appearance of the resulting HTML. However, it is possible to use customized templates based on the
 [minininja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
 
+## From UML
+
+rudof can read the PlantUML text of its UML diagrams. Thus you can change a diagram and then convert it to a schema. You can also write a diagram by hand. For example, this is `library.puml`:
+
+```text
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide circles
+
+label start
+class "ex:Book" as book {
+CLOSED
+ex:title xsd:string
+ex:pages xsd:integer ?
+}
+class "ex:Person" as person {
+ex:name xsd:string
+}
+class "ex:Company" as company {
+ex:name xsd:string
+}
+storage "OR" as or
+
+start --> book
+book --> "+" or : ex:author
+or -- person
+or -- company
+@enduml
+```
+
+This command converts it to ShEx:
+
+```sh
+$ rudof convert -m uml -s library.puml -x shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+start = @ex:Book
+ex:Book CLOSED {
+    ex:title xsd:string;
+    ex:pages xsd:integer ?;
+    ex:author @ex:Company OR @ex:Person +
+}
+ex:Person { ex:name xsd:string }
+ex:Company { ex:name xsd:string }
+```
+
+The table of [From ShEx to UML](#from-shex-to-uml) also applies to this direction. These rules are important in a diagram that you write by hand:
+
+- Each prefix needs a comment such as `' prefix ex: <http://example.org/>`.
+- PlantUML does not accept `:` in a name, so write each title in quotes with a short name: `class "ex:Book" as book`.
+- The text of a box, not its shape, selects the operator: `AND`, `OR`, `NOT`, `ONE OF` or `EACH OF`.
+- Use `--` between an operator and its operands, `-->` for a property, and `-|>` for `EXTENDS`.
+- The colors and the positions have no effect on the schema.
+
+The schema has the same constraints as the schema of the diagram, but it can have another order. The diagrams do not have annotations, so the result does not have them.
+
+rudof reads only the parts of PlantUML that it writes. Other lines give an error, for example `actor User`. rudof does not read a schema from `svg`, `png` or `html` files.
+
 ## Options
 
 ```text
@@ -1258,9 +1320,9 @@ Arguments for the `convert` command
 Usage: rudof convert [OPTIONS] --input-mode <MODE> --source-file <INPUT> --export-mode <MODE>
 
 Options:
-  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo, rdf-config]
+  -m, --input-mode <MODE>          Input mode [possible values: shacl, shex, dctap, coshamo, rdf-config, uml]
   -s, --source-file <INPUT>        Source file name (URI, file or - for stdin)
-  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config] [possible values: csv, shexc, shexj, turtle, xlsx, yaml]
+  -f, --format <FORMAT>            Input file format [default: shexc for shex, turtle for shacl, csv for dctap, yaml for coshamo and rdf-config, plantuml for uml] [possible values: csv, shexc, shexj, turtle, xlsx, yaml, plantuml]
   -b, --base <IRI>                 Base IRI (used to resolve relative IRIs)
   -r, --result-format <FORMAT>     Result format [default: default] [possible values: default, internal, json, shexc, shexj, turtle, plantuml, html, svg, png, yaml, csv]
       --viz-engine <ENGINE>        Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html] [possible values: plantuml, graphviz, d3, cytoscape, jointjs]

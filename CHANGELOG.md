@@ -18,6 +18,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shapes_converter`: `Uml2CoShaMo` converts a UML diagram to a CoShaMo model. A new test suite has pairs of models and diagrams ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_viz`: new shapes for operators and for boxes without a title, connectors without an arrow, and texts with colors. A color can be a number such as `#E97132`. `read_plantuml` reads the class diagrams that rudof writes ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+- `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 ### Changed
 - `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: `CoShaMo2Sparql` uses the start shape of the model if the caller gives no shape ([#1025](https://github.com/rudof-project/rudof/issues/1025)).

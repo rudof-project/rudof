@@ -1329,6 +1329,63 @@ Convert SHACL shapes to CoShaMo, and a CoShaMo model to ShEx and DCTAP
         main()
 
 
+Convert UML Diagrams
+^^^^^^^^^^^^^^^^^^^^
+
+Convert a ShEx schema to a UML diagram in PlantUML, and the diagram to ShEx
+
+**Source**: `shex/convert_uml.py <https://github.com/rudof-project/rudof/blob/master/bindings/python/examples/shex/convert_uml.py>`_
+
+**Python code:**
+
+.. code-block:: python
+
+    """Convert a ShEx schema to a UML diagram, and the diagram to ShEx."""
+
+    from pyrudof import (
+        ConversionFormat,
+        ConversionMode,
+        ResultConversionFormat,
+        ResultConversionMode,
+        Rudof,
+    )
+
+    SCHEMA = """
+    PREFIX : <http://example.org/>
+    PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+    start = @:Employee
+    :Person { :name xsd:string }
+    :Employee @:Person AND { :salary xsd:decimal }
+    """
+
+
+    def main() -> None:
+        with Rudof() as rudof:
+            diagram = rudof.convert_schemas(
+                SCHEMA,
+                ConversionMode.ShEx,
+                ResultConversionMode.Uml,
+                ConversionFormat.ShExC,
+                ResultConversionFormat.PlantUML,
+            )
+            print(diagram)
+
+            # You can change the diagram before this step
+            schema = rudof.convert_schemas(
+                diagram,
+                ConversionMode.Uml,
+                ResultConversionMode.ShEx,
+                ConversionFormat.PlantUML,
+                ResultConversionFormat.ShExC,
+            )
+            print(schema)
+
+
+    if __name__ == "__main__":
+        main()
+
+
 Convert SHACL Targets and ShapeMaps
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
