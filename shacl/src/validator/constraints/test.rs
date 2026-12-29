@@ -982,6 +982,43 @@ prefix : <http://example.org/>
     }
 
     #[test]
+    fn reifier_results_are_about_the_focus_node_and_the_value() {
+        let graph = format!(
+            "{PREFIXES}:S sh:targetNode :a ; sh:property :P .
+             :P sh:path :p ; sh:reifierShape :R ; sh:reificationRequired true ; sh:severity sh:Warning .
+             :R sh:property :Q . :Q sh:path :q ; sh:minCount 1 .
+             :a :p :none , :ok ~ :r0 {{| :q 1 |}} , :bad ~ :r1 ~ :r2 .\n"
+        );
+        let report = validate_with_config(&graph, &ShaclConfig::default());
+        let ex = |name: &str| format!("http://example.org/{name}");
+        let mut results: Vec<_> = report
+            .results()
+            .iter()
+            .map(|result| {
+                assert_eq!(result.focus_node().to_string(), ex("a"));
+                assert_eq!(result.path().unwrap().to_string(), ex("p"));
+                assert_eq!(result.source().unwrap().to_string(), ex("P"));
+                assert_eq!(result.severity(), &crate::types::Severity::Warning);
+                let component = result.constraint_component().to_string();
+                assert!(component.ends_with("ReifierShapeConstraintComponent"), "{component}");
+                let message = result.message().get(None).unwrap();
+                assert!(!message.contains('{'), "{message}");
+                let details: Vec<_> = result.details().iter().map(|d| d.focus_node().to_string()).collect();
+                (result.value().unwrap().to_string(), details)
+            })
+            .collect();
+        results.sort();
+        assert_eq!(
+            results,
+            [
+                (ex("bad"), vec![ex("r1")]),
+                (ex("bad"), vec![ex("r2")]),
+                (ex("none"), vec![]),
+            ]
+        );
+    }
+
+    #[test]
     fn literal_focus_node_of_a_reifier_shape_has_no_reifiers() {
         // "Bob" is the subject of no triple, so the shape under sh:not conforms and sh:not fails
         let graph = format!(

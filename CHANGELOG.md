@@ -23,6 +23,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Fixed
 
 - `shacl`: the shapes that rudof writes keep `sh:reifierShape` and `sh:reificationRequired`. Before, the writer removed them.
+- `shacl`: a result of `sh:reifierShape` or `sh:reificationRequired` is about the focus node, with the object of the triple as `sh:value`. The results for the reifier are the `sh:detail` of the result. Before, the result was about the shape or the reifier, and the message had the text `{triple}`.
 
 ## 0.3.54
 ### Added
