@@ -15,6 +15,7 @@ mod rdf_config;
 mod reifier;
 mod set_constraint;
 mod shacl;
+mod shacl_triples;
 mod shex;
 mod stem;
 mod triple_expr;

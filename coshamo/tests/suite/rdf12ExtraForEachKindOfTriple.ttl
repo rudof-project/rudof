@@ -1,0 +1,47 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Asserted a sh:NodeShape ;
+  sh:node :Required ;
+  sh:expression [ shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedKnows ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ] ;
+    shnex:matchAll :AboutCarol ] .
+
+:NonAsserted a sh:NodeShape ;
+  sh:node :Required ;
+  sh:property [ sh:path :knows ; sh:in ( :bob ) ] .
+
+:Both a sh:NodeShape ;
+  sh:node :Required .
+
+:Required a sh:NodeShape ;
+  sh:property [ sh:path :knows ; sh:hasValue :bob ] ;
+  sh:expression [ sparql:equals ( [ shnex:count [
+    shnex:filterShape :AboutCarol ; shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedKnows ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ]
+  ] ] 1 ) ] .
+
+:AboutCarol a sh:NodeShape ;
+  sh:expression [ sparql:sameTerm ( [ sparql:object [ shnex:var "focusNode" ] ] :carol ) ] .
+
+:NonAssertedKnows a sh:NodeShape ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ] ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ sparql:logical-and (
+      [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :knows ) ]
+      [ sparql:logical-not [ shnex:exists [ shnex:intersection (
+        [ shnex:focusNode [ sparql:subject [ shnex:var "focusNode" ] ] ; shnex:pathValues :knows ]
+        [ sparql:object [ shnex:var "focusNode" ] ] ) ] ] ] ) ]
+    false ) ] .

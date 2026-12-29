@@ -256,6 +256,12 @@ impl Shape {
         properties
     }
 
+    /// The properties, and the ones inside the triple expressions.
+    pub(crate) fn triple_properties(&self) -> impl Iterator<Item = (&Path, &Property)> {
+        let expressions = self.expressions.iter().flat_map(TripleExpr::properties);
+        self.properties.iter().chain(expressions)
+    }
+
     fn and_property(&mut self, path: Path, property: Property) {
         let property = match self.properties.get(&path) {
             Some(previous) => previous.clone().and(property),

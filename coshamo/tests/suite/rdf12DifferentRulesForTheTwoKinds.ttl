@@ -1,0 +1,43 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Person a sh:NodeShape ;
+  sh:property [ sh:path :knows ; sh:nodeKind sh:IRI ] ;
+  sh:expression [ shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedKnows ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ] ;
+    shnex:matchAll :GoodTriple ] .
+
+:NoOther a sh:NodeShape ;
+  sh:property [ sh:path :knows ; sh:nodeKind sh:IRI ] ;
+  sh:expression [ shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedKnows ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ] ;
+    shnex:matchAll [ sh:in () ] ] .
+
+:NonAssertedKnows a sh:NodeShape ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ] ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ sparql:logical-and (
+      [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :knows ) ]
+      [ sparql:logical-not [ shnex:exists [ shnex:intersection (
+        [ shnex:focusNode [ sparql:subject [ shnex:var "focusNode" ] ] ; shnex:pathValues :knows ]
+        [ sparql:object [ shnex:var "focusNode" ] ] ) ] ] ] ) ]
+    false ) ] .
+
+:GoodTriple a sh:NodeShape ;
+  sh:expression [ sparql:isIRI [ sparql:object [ shnex:var "focusNode" ] ] ] ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :Certain ] .
+
+:Certain a sh:NodeShape ;
+  sh:property [ sh:path :certainty ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .

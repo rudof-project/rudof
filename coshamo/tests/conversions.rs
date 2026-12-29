@@ -137,6 +137,15 @@ mod run {
         if !obstacles.is_empty() {
             return Err(format!("obstacles: {obstacles:?}").into());
         }
+        if let Some(obstacle) = &entry.from_shacl_obstacle {
+            for turtle in [read_file(shacl), write_shacl(&expected)?] {
+                match read_shacl(&turtle) {
+                    Err(error) if error.message().is_some_and(|m| m.contains(obstacle)) => {},
+                    result => return Err(format!("{result:?} should have {obstacle}\n{turtle}").into()),
+                }
+            }
+            return Ok(());
+        }
         let expected = match &entry.coshamo_from_shacl {
             Some(file) => {
                 let from_shacl = CoShaMo::from_yaml(&read_file(file))?;

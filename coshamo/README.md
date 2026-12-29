@@ -81,7 +81,7 @@ Each property has the key `card` and the keys of a constraint on its values. A s
 | `iriStem` | The start of an IRI | `[ ex:a~ ]` | `sh:nodeKind sh:IRI` and `sh:pattern` |
 | `literalStem` | The start of a literal | `[ "a"~ ]` | `sh:nodeKind sh:Literal` and `sh:pattern` |
 | `languageStem` | A language and its variants | `[ @en~ ]` | `sh:languageIn` |
-| `language` | Exactly one language | `[ @en ]` | None |
+| `language` | Exactly one language | `[ @en ]` | [A node expression](#conversion-to-shacl) |
 | `minLength`, `maxLength` | A number | `MINLENGTH 2`, `MAXLENGTH 5` | `sh:minLength`, `sh:maxLength` |
 | `length` | A number | `LENGTH 5` | `sh:minLength` and `sh:maxLength` |
 | `pattern` | A regular expression | `/^a/` | `sh:pattern` |
@@ -267,7 +267,8 @@ These are the possible obstacles:
 - A shape refers to itself in a negation, or in a count with a maximum. The `shacl` crate rejects such a shapes graph.
 - The facets `TOTALDIGITS` and `FRACTIONDIGITS`.
 - `EXTENDS` between shapes with the same predicate or with a closed shape.
-- An exact language, such as `[ @en ]`. `sh:languageIn ( "en" )` also accepts `en-US`.
+- A shape refers to itself through a [node expression](#conversion-to-shacl).
+- A constraint on the triples of a property path.
 
 The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
 
@@ -348,7 +349,33 @@ The key `direction` is `ltr` or `rtl`. `[ @ar--rtl ]` is `language: ar, directio
 
 ### Conversions
 
-The conversions between ShEx, CoShaMo and UML keep all these features. The conversion to SHACL has `sh:nodeKind sh:TripleTerm` and the triple terms in `values`. `CoShaMo::shacl_obstacles` reports the rest. DCTAP and rdf-config have none of them.
+The conversions between ShEx, CoShaMo and UML keep all these features. DCTAP and rdf-config have none of them.
+
+In ShEx, `NONASSERTED .` does not support `EXTRA NONASSERTED`. The model has no value for the triples that are extra for one predicate.
+
+### Conversion to SHACL
+
+The conversion uses SHACL Core if it can. For the other features, it uses the node expressions of SHACL 1.2:
+
+| Constraint | SHACL |
+| --- | --- |
+| Any triple term | `sh:nodeKind sh:TripleTerm` |
+| A triple term in `values` | `sh:in` |
+| One block of `reifiers` with the cardinality `0..*` | `sh:reifierShape` |
+| One block of `reifiers` with the cardinality `1..*` | `sh:reifierShape` and `sh:reificationRequired true` |
+| Other `reifiers` | `shnex:matchAll` on the triple terms of the node |
+| The parts of a triple term | `sparql:subject`, `sparql:predicate` and `sparql:object` |
+| `asserted`, for a known predicate | `shnex:pathValues` from the subject |
+| `asserted`, for any predicate | `sh:sparql` |
+| A `nonAsserted` path | `shnex:nodesMatching`, and `shnex:count` for the cardinality |
+| `language` | `sparql:lang` |
+| `direction` | `sparql:langdir` |
+
+SHACL validators do not support recursion through a node expression. Thus, a shape can refer to itself in the value of an asserted triple or in `sh:reifierShape`, but not in the other constraints of this table.
+
+`shnex:nodesMatching` tests all the nodes of the data for each focus node. This can be slow with large data.
+
+The conversion from SHACL reads `sh:reifierShape` and `sh:reificationRequired`. It does not read node expressions, so it returns an error for them.
 
 ## Features without a ShEx equivalent
 

@@ -128,6 +128,9 @@ impl ShEx2CoShaMo {
         let extra_non_asserted = shape.extra_non_asserted.iter().flatten().map(|extra| (extra, true));
         for (extra, non_asserted) in extra.chain(extra_non_asserted) {
             let path = convert_path(extra, None, non_asserted, prefixmap)?;
+            // The model has no value for the triples of one predicate that do not match a wildcard
+            let has_wildcard = expression.paths().iter().any(|p| *p != path && p.overlaps(&path));
+            options.unsupported_if(has_wildcard, "ShEx EXTRA NONASSERTED with NONASSERTED . in the shape")?;
             // Without a constraint on the predicate, EXTRA has no effect
             if expression.paths().contains(&path) {
                 expression = expression.with_extra(path);
@@ -1064,7 +1067,7 @@ impl<'a> Wildcard<'a> {
     fn new(shape: &'a Shape, coshamo: &CoShaMo) -> Result<Self> {
         let mut mentioned = BTreeSet::new();
         let mut candidates = Vec::new();
-        for (path, _) in triple_properties(shape) {
+        for (path, _) in shape.triple_properties() {
             match path {
                 Path::NonAsserted(NonAsserted::Predicate(predicate)) => _ = mentioned.insert(predicate.clone()),
                 Path::NonAsserted(NonAsserted::Except(except)) => candidates.push(except),
@@ -1078,7 +1081,7 @@ impl<'a> Wildcard<'a> {
             let Some(base) = coshamo.shape(label).filter(|_| visited.insert(label)) else {
                 continue;
             };
-            for (path, _) in triple_properties(base) {
+            for (path, _) in base.triple_properties() {
                 match path {
                     Path::NonAsserted(NonAsserted::Predicate(predicate)) => _ = mentioned.insert(predicate.clone()),
                     Path::NonAsserted(NonAsserted::Except(except)) if own.iter().any(|p| !except.contains(p)) => {
@@ -1125,11 +1128,6 @@ impl<'a> Wildcard<'a> {
             .map(|path| to_triple_constraint(&path, &property, coshamo))
             .collect()
     }
-}
-
-fn triple_properties(shape: &Shape) -> impl Iterator<Item = (&Path, &Property)> {
-    let expressions = shape.expressions().iter().flat_map(TripleExpr::properties);
-    shape.properties().iter().chain(expressions)
 }
 
 /// The property, and others about the same triples if it needs several lists of blocks.
@@ -1555,7 +1553,8 @@ mod tests {
     }
 
     /// Each schema has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 4] = [
+    const SKIPPABLE: [(&str, &str); 5] = [
+        (":S EXTRA NONASSERTED :p { NONASSERTED . IRI }", "EXTRA"),
         ("ABSTRACT :S { :p . }", "ABSTRACT"),
         (":S { :p . ; ( :q . | :r . ) // :a 1 }", "annotations"),
         (":S { :p . %:act{ x %} }", "semantic actions"),

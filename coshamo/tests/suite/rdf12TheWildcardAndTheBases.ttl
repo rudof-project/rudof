@@ -1,0 +1,34 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Open a sh:NodeShape ;
+  sh:expression [ shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedTriple ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ] ;
+    shnex:matchAll [ sh:or ( :GoodAge :GoodOther ) ] ] .
+
+:AgeTriple a sh:NodeShape ;
+  sh:expression [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :age ) ] .
+:GoodAge a sh:NodeShape ;
+  sh:node :AgeTriple ;
+  sh:expression [ shnex:nodes [ sparql:object [ shnex:var "focusNode" ] ] ; shnex:matchAll [ sh:datatype xsd:integer ] ] .
+:GoodOther a sh:NodeShape ;
+  sh:not :AgeTriple ;
+  sh:expression [ sparql:isIRI [ sparql:object [ shnex:var "focusNode" ] ] ] .
+
+:NonAssertedTriple a sh:NodeShape ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ] ;
+  sh:sparql [ sh:select """
+    SELECT $this WHERE {
+      FILTER isTRIPLE($this)
+      BIND(SUBJECT($this) AS ?s) BIND(PREDICATE($this) AS ?p) BIND(OBJECT($this) AS ?o)
+      FILTER EXISTS { ?s ?p ?o }
+    }""" ] .

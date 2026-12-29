@@ -1,6 +1,6 @@
 //! The constraints on triples of RDF 1.2: triple terms and reifiers.
 
-use crate::{Cardinality, NodeKind, Path, Property, Shape, TripleExpr, ValueConstraint};
+use crate::{Cardinality, NodeKind, NonAsserted, Path, Property, Shape, TripleExpr, ValueConstraint};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::vocabs::RdfVocab;
 use serde::{Deserialize, Serialize};
@@ -81,6 +81,22 @@ impl Property {
         shape.add_triple_expr(TripleExpr::each_of(blocks, Cardinality::ONE));
         let triple = ValueConstraint::and([self.triple().clone(), shape.into()]);
         self.with_triple(triple)
+    }
+
+    /// The constraint on the triple term of each triple, which includes the one on the value. The
+    /// value of an inverse path is the subject.
+    pub(crate) fn triple_term(&self, path: &Path) -> ValueConstraint {
+        if self.value().is_any() {
+            return self.triple().clone();
+        }
+        let is_subject = matches!(path, Path::Inverse(_) | Path::NonAsserted(NonAsserted::Inverse(_)));
+        let mut triple_term = TripleTerm::default();
+        *(if is_subject {
+            &mut triple_term.subject
+        } else {
+            &mut triple_term.object
+        }) = self.value().clone();
+        ValueConstraint::and([triple_term.into(), self.triple().clone()])
     }
 
     /// The blocks that represent [`Self::triple`]. It is empty if there is no constraint, and

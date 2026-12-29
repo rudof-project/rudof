@@ -2,6 +2,8 @@
 //!
 //! - ShEx to SHACL: the schema becomes a shapes graph, and the shape map becomes targets.
 //! - SHACL to ShEx: the shapes graph becomes a schema, and its targets become a shape map.
+//! - ShEx to SHACL only: a shapes graph with node expressions has no conversion to ShEx. The test
+//!   also checks a shapes graph written by hand.
 //! - ShEx to CoShaMo: the schema becomes a CoShaMo document, and then a schema again.
 //!
 //! In both directions, the same nodes must fail before and after the conversion. The tests come
@@ -21,9 +23,10 @@ mod run {
     use rudof_iri::IriS;
     use rudof_rdf::rdf_core::term::{Object, Triple};
     use rudof_rdf::rdf_core::{NeighsRDF, RDFFormat, Rdf};
-    use rudof_rdf::rdf_impl::ReaderMode;
+    use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
     use serde_json::Value;
     use shacl::ir::{IRSchema, RecursionSemantics};
+    use shacl::rdf::ShaclWriter;
     use shacl::validator::processor::{GraphValidation, ShaclProcessor};
     use shacl::validator::store::Graph;
     use shacl::validator::{ShaclConfig, ShaclValidationMode};
@@ -217,7 +220,34 @@ mod run {
                     &expected,
                 )
             },
-            // The features of RDF 1.2, which rudof cannot convert to SHACL yet
+            // rudof cannot convert the shapes graph back to ShEx
+            Some("ShExToShaclOnly") => {
+                let source = IriS::new_unchecked("http://example.org/");
+                let schema = ShExParser::parse(&read_file(&path("schema")), None, &source)?;
+                let shapemap = ShapeMapParser::parse(&read_file(&path("shapemap")), &None, &None, &None, &None)?;
+                check("ShEx", &validate_shex(&schema, &shapemap, &data)?, &expected)?;
+                let coshamo = ShEx2CoShaMo::new(options()).convert(&schema)?;
+                let again = coshamo2shex(&CoShaMo::from_yaml(&coshamo.to_yaml())?)?;
+                check(
+                    "Converted to CoShaMo and back",
+                    &validate_shex(&again, &shapemap, &data)?,
+                    &expected,
+                )?;
+                // The shapes graph has the same meaning after rudof writes it
+                let mut writer: ShaclWriter<OxigraphInMemory> = ShaclWriter::new();
+                writer.register(&coshamo2shacl(&coshamo)?)?;
+                let mut turtle = Vec::new();
+                writer.serialize(&RDFFormat::Turtle, &mut turtle)?;
+                let turtle = String::from_utf8(turtle)?;
+                for (step, shapes) in [("SHACL", read_file(&path("shacl"))), ("Converted to SHACL", turtle)] {
+                    let mut shapes = IRSchema::from_str(&shapes, &RDFFormat::Turtle, None, &ReaderMode::Strict)?;
+                    ShapeMap2Targets::new().add_targets(&mut shapes, &shapemap, &schema)?;
+                    let failing = validate_shacl(&shapes, &data).map_err(|e| format!("{step}: {e:?}"))?;
+                    check(step, &failing, &expected)?;
+                }
+                Ok(())
+            },
+            // SHACL cannot represent the schema
             Some("ShExToCoShaMo") => {
                 let source = IriS::new_unchecked("http://example.org/");
                 let schema = ShExParser::parse(&read_file(&path("schema")), None, &source)?;

@@ -1,4 +1,4 @@
-use crate::{Cardinality, OrderedSet, Path, Property, TripleTerm, ValueConstraint};
+use crate::{Cardinality, OrderedSet, Path, Property, ValueConstraint};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -127,7 +127,7 @@ impl TripleExpr {
     #[must_use]
     pub fn with_extra(self, path: Path) -> Self {
         // In ShEx, a value cannot be extra if it could match a constraint
-        match others(&self.properties_of(&path)) {
+        match others(&path, &self.properties_of(&path)) {
             Some(others) => {
                 let extra = TripleExpr::Property(path, others);
                 Self::each_of([self, extra], Cardinality::ONE)
@@ -268,24 +268,14 @@ impl TripleExpr {
 }
 
 /// Any number of triples that match none of the properties. `None` if every triple matches one.
-fn others(properties: &[&Property]) -> Option<Property> {
+fn others(path: &Path, properties: &[&Property]) -> Option<Property> {
     let nothing = ValueConstraint::Any.negate();
     if properties.iter().all(|property| property.triple().is_any()) {
         let value = ValueConstraint::or(properties.iter().map(|p| p.value().clone())).negate();
         return (value != nothing).then(|| Property::new(value, Cardinality::ANY));
     }
-    // A triple does not match if its value or its reifiers are wrong. The value is the object of
-    // the triple term.
-    let triples = properties.iter().map(|property| {
-        let object = match property.value() {
-            ValueConstraint::Any => ValueConstraint::Any,
-            value => ValueConstraint::from(TripleTerm {
-                object: value.clone(),
-                ..TripleTerm::default()
-            }),
-        };
-        ValueConstraint::and([object, property.triple().clone()])
-    });
+    // A triple does not match if its value or its reifiers are wrong
+    let triples = properties.iter().map(|property| property.triple_term(path));
     let triple = ValueConstraint::or(triples).negate();
     let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
     (triple != nothing).then(|| any.with_triple(triple))
@@ -313,7 +303,7 @@ fn simplify_others(members: &mut [TripleExpr]) {
                 group => is_unbounded &= !group.paths().contains(path),
             }
         }
-        let is_rest = others(&same_path).is_some_and(|others| others.constraints() == property.constraints());
+        let is_rest = others(path, &same_path).is_some_and(|others| others.constraints() == property.constraints());
         if is_unbounded && !same_path.is_empty() && is_rest {
             let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
             let any = any.with_annotations(property.annotations().clone());

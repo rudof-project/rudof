@@ -1,0 +1,29 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Person a sh:NodeShape ;
+  sh:property [ sh:path [ sh:zeroOrMorePath :knows ] ; sh:node :LocalPerson ] .
+
+:LocalPerson a sh:NodeShape ;
+  sh:or (
+    [ sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+      sh:property [ sh:path :firstname ; sh:maxCount 0 ] ;
+      sh:property [ sh:path :lastname ; sh:maxCount 0 ] ]
+    [ sh:property [ sh:path :name ; sh:maxCount 0 ] ;
+      sh:property [ sh:path :firstname ; sh:datatype xsd:string ] ;
+      sh:property [ sh:path :lastname ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ] ) ;
+  sh:expression [
+    shnex:nodes [
+      shnex:nodes [ shnex:pathValues :knows ] ;
+      shnex:flatMap [ sparql:triple ( [ shnex:var "value" ] :knows [ shnex:var "focusNode" ] ) ] ] ;
+    shnex:matchAll :OneCertain ] .
+
+:OneCertain a sh:NodeShape ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :Certain ] .
+:Certain a sh:NodeShape ;
+  sh:property [ sh:path :certainty ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .

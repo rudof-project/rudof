@@ -1,0 +1,25 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Person a sh:NodeShape ;
+  sh:property [ sh:path :knows ; sh:nodeKind sh:IRI ] ;
+  sh:expression [
+    shnex:nodes [
+      shnex:nodes [ shnex:pathValues :knows ] ;
+      shnex:flatMap [ sparql:triple ( [ shnex:var "value" ] :knows [ shnex:var "focusNode" ] ) ] ] ;
+    shnex:matchAll :ReviewedOrExtracted ] .
+
+:ReviewedOrExtracted a sh:NodeShape ;
+  sh:or (
+    [ sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :Reviewed ] ]
+    [ sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 2 ; sh:node :Extracted ] ] ) .
+
+:Reviewed a sh:NodeShape ;
+  sh:property [ sh:path :reviewedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+:Extracted a sh:NodeShape ;
+  sh:property [ sh:path :extractedFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

@@ -1,0 +1,23 @@
+prefix ex: <http://a.example/>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix sh: <http://www.w3.org/ns/shacl#>
+prefix shnex: <http://www.w3.org/ns/shacl-node-expr#>
+prefix sparql: <http://www.w3.org/ns/sparql#>
+
+ex:S1 a sh:NodeShape ;
+  sh:property [ sh:path ex:p1 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:not [ sh:or ( ex:fr_be ex:fr_cd ex:fr_ch ) ] ] .
+
+ex:fr_be a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:hasLang [ shnex:var "focusNode" ] ]
+    [ sparql:equals ( [ sparql:lcase ( [ sparql:lang [ shnex:var "focusNode" ] ] ) ] "fr-be" ) ]
+    false ) ] .
+
+ex:fr_cd a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:hasLang [ shnex:var "focusNode" ] ]
+    [ sparql:equals ( [ sparql:lcase ( [ sparql:lang [ shnex:var "focusNode" ] ] ) ] "fr-cd" ) ]
+    false ) ] .
+
+ex:fr_ch a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:hasLang [ shnex:var "focusNode" ] ]
+    [ sparql:equals ( [ sparql:lcase ( [ sparql:lang [ shnex:var "focusNode" ] ] ) ] "fr-ch" ) ]
+    false ) ] .

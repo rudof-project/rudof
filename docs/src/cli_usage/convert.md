@@ -438,6 +438,7 @@ The converter supports a subset of SHACL:
 | `sh:xone` | A combination of `AND`, `OR` and `NOT` |
 | `sh:closed`, `sh:ignoredProperties` | `CLOSED` |
 | `sh:order` | The order of the triple constraints |
+| `sh:reifierShape`, `sh:reificationRequired` | A reifier block, such as `{\| :source IRI \|} +` |
 | `sh:qualifiedValueShape`, `sh:qualifiedMinCount`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint` | `EXTRA`, or several triple constraints on the same predicate |
 
 rudof reports an error for any other constraint and for [property paths](#shacl-features-that-shex-does-not-have). `sh:name` and `sh:description` become the annotations `rdfs:label` and `rdfs:comment`. The ShEx schema does not include targets, messages and severities, because they do not change which nodes conform to a shape. To keep the targets, [convert them to a shape map](#from-shacl-targets-to-a-shape-map).
@@ -924,14 +925,61 @@ _:b1 sh:order 1 ;
 	sh:path :broader .
 ```
 
-In ShEx, `@en` is exactly this language, and `@en~` also accepts variants such as `en-US`. SHACL only has the second one, because `sh:languageIn ( "en" )` accepts the variants too. rudof reports an error for `@en`. Use `@en~` if the variants are valid:
+In ShEx, `@en` is exactly this language, and `@en~` also accepts variants such as `en-US`. In SHACL, `sh:languageIn ( "en" )` accepts the variants too. For the exact language, rudof writes a [node expression](https://www.w3.org/TR/shacl12-node-expr/) of SHACL 1.2, which tests the result of `sparql:lang`. For example, this is `exact.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+
+:Concept {
+  :label [ @en ]
+}
+```
 
 ```sh
 $ rudof convert -m shex -x shacl -r turtle -s exact.shex
-Error: Conversion error: Conversion error from 'shex' to 'shacl' with input format 'shexc' and output format 'turtle': The model has no conversion to SHACL: http://example.org/Concept has the exact language @en, because sh:languageIn also accepts its variants, as @en~ in ShEx
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sparql: <http://www.w3.org/ns/sparql#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Concept a sh:NodeShape ;
+	sh:property _:b0 .
+_:b1 sparql:if _:b2 .
+_:b3 sparql:hasLang _:b4 .
+_:b5 shnex:var "focusNode" .
+_:b4 rdf:first _:b5 ;
+	rdf:rest rdf:nil .
+_:b6 sparql:equals _:b7 .
+_:b8 sparql:lcase _:b9 .
+_:b10 sparql:lang _:b11 .
+_:b12 shnex:var "focusNode" .
+_:b11 rdf:first _:b12 ;
+	rdf:rest rdf:nil .
+_:b9 rdf:first _:b10 ;
+	rdf:rest rdf:nil .
+_:b13 rdf:first "en" ;
+	rdf:rest rdf:nil .
+_:b7 rdf:first _:b8 ;
+	rdf:rest _:b13 .
+_:b14 rdf:first false ;
+	rdf:rest rdf:nil .
+_:b15 rdf:first _:b6 ;
+	rdf:rest _:b14 .
+_:b2 rdf:first _:b3 ;
+	rdf:rest _:b15 .
+_:b16 sh:expression _:b1 ;
+	a sh:NodeShape .
+_:b0 sh:path :label ;
+	sh:minCount 1 ;
+	sh:maxCount 1 ;
+	a sh:PropertyShape ;
+	sh:node _:b16 .
 ```
 
-An exclusion of an exact language, such as `[ @~ - @en ]`, is an error too. Use `[ @~ - @en~ ]`.
+Not all the SHACL validators support node expressions. If the variants are valid, use `@en~`. Then the result only needs SHACL Core.
+
+rudof also writes node expressions for the [RDF 1.2 features of ShEx](../guides/shex-rdf12.md#to-shacl). It cannot convert them back to ShEx.
 
 #### Repeated predicates, choices, groups and EXTRA
 

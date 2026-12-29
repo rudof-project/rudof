@@ -183,9 +183,52 @@ shapes:
 
 The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-12) describes the keys for RDF 1.2.
 
+### To SHACL
+
+`rudof convert` can also convert these features to SHACL. For example, `source.shex` has a reifier block:
+
+```shex
+PREFIX : <http://example.org/>
+
+:Person {
+  :knows IRI * {| :source IRI |} +
+}
+```
+
+If the reifiers of a triple are in one block with `*` or `+`, the result has `sh:reifierShape`:
+
+```sh
+$ rudof convert -m shex -s source.shex -x shacl -r turtle
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Person a sh:NodeShape ;
+	sh:property _:b0 .
+_:b0 sh:reifierShape _:b1 ;
+	sh:path :knows ;
+	a sh:PropertyShape ;
+	sh:reificationRequired true ;
+	sh:nodeKind sh:IRI .
+_:b1 a sh:NodeShape ;
+	sh:property _:b2 .
+_:b2 sh:minCount 1 ;
+	sh:path :source ;
+	a sh:PropertyShape ;
+	sh:nodeKind sh:IRI ;
+	sh:maxCount 1 .
+```
+
+`rudof` can convert this shapes graph back to ShEx.
+
+SHACL Core does not have the other features. For them, the result has [node expressions](https://www.w3.org/TR/shacl12-node-expr/) in `sh:expression`. A constraint on a non-asserted triple with any predicate also has `sh:sparql`. The validator must support these parts of SHACL 1.2. `rudof shacl-validate` supports them.
+
 ## Limits
 
-- The conversion to SHACL supports `TRIPLE` and the triple terms in value sets. The other features give an error.
+- In a conversion to SHACL, a shape cannot refer to itself through a node expression. For example, `:S { :says <<( . :p @:S )>> }` gives an error.
+- `rudof` cannot convert the node expressions of SHACL back to ShEx.
+- The conversions do not support `EXTRA NONASSERTED` in a shape with `NONASSERTED .`.
+- The SHACL shapes for `NONASSERTED` test all the nodes of the data for each focus node. This can be slow with large data.
 - DCTAP and rdf-config do not have these features. The conversion gives an error.
 - The conversion to SPARQL gives an error for `NONASSERTED`. It ignores the reifiers.
 - To find the reifiers, `rudof` reads all the `rdf:reifies` triples of the data one time. This can be slow with a large endpoint. `rudof` does it only if the schema has reifier blocks or `NONASSERTED`.
