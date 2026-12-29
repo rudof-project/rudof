@@ -69,14 +69,12 @@ impl Shape {
     }
 
     /// Whether `EXTRA` permits the triples of `pred` that match no triple constraint. The assertion
-    /// mark must be the same. `EXTRA NONASSERTED` permits the triples of both directions, and
-    /// `EXTRA` only the outgoing ones.
+    /// mark must be the same, and the direction doesn't matter: it also permits the incoming
+    /// triples of an inverse triple constraint.
     pub fn is_extra(&self, pred: &Pred) -> bool {
-        (pred.is_direct() || pred.is_non_asserted())
-            && self
-                .extra
-                .iter()
-                .any(|e| e.iri() == pred.iri() && e.is_non_asserted() == pred.is_non_asserted())
+        self.extra
+            .iter()
+            .any(|e| e.iri() == pred.iri() && e.is_non_asserted() == pred.is_non_asserted())
     }
 
     /// Get the references in this shape expression.
