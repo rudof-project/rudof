@@ -32,6 +32,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The build script of `lbug` downloads a prebuilt LadybugDB. Without a version it
+  # asks the GitHub API for the latest one, and this fails if the runner is over the
+  # rate limit. Keep it the same in artifacts.yml, ci.yml, python.yml and Dockerfile_rudof.
+  LBUG_VERSION: "0.24.1"
+
 jobs:
   check:
     name: Check
@@ -49,6 +55,18 @@ jobs:
         run: cargo check -p rudof_lib --all-targets --no-default-features --features sparql
       - name: Run cargo check on rudof_lib with oxigraph's HTTP client
         run: cargo check -p rudof_lib --all-targets --features http-client
+      # Feature unification turns `sparql` on in the workspace check above.
+      - name: Run cargo check on rudof_rdf without sparql
+        run: cargo check -p rudof_rdf --no-default-features
+      - name: Run cargo check on shacl without sparql
+        run: cargo check -p shacl --no-default-features
+      - name: Check that shacl without sparql does not depend on oxigraph
+        run: |
+          tree="$(cargo tree -p shacl --no-default-features -e normal --prefix none)"
+          if grep '^oxigraph ' <<< "$tree"; then
+            echo "::error::oxigraph is a dependency of shacl without the sparql feature"
+            exit 1
+          fi
 
   check-wasm:
     name: Check wasm

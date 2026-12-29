@@ -20,6 +20,11 @@ RUN apt-get update -o Acquire::Retries=3 \
     && apt-get install -y -o Acquire::Retries=3 --no-install-recommends libssl-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
+# The build script of `lbug` downloads a prebuilt LadybugDB. Without a version it
+# asks the GitHub API for the latest one, and this fails if the runner is over the
+# rate limit. Keep it the same in artifacts.yml, ci.yml and python.yml.
+ENV LBUG_VERSION=0.24.1
+
 # Now add the rest of the project and build the real main
 COPY . ./
 RUN set -x && cargo build --target x86_64-unknown-linux-gnu --release

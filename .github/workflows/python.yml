@@ -32,6 +32,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # The build script of `lbug` downloads a prebuilt LadybugDB. Without a version it
+  # asks the GitHub API for the latest one, and this fails if the runner is over the
+  # rate limit. Keep it the same in artifacts.yml, ci.yml, python.yml and Dockerfile_rudof.
+  LBUG_VERSION: "0.24.1"
+
 jobs:
   python-checks:
     name: Lint, types and generated files
@@ -88,6 +94,7 @@ jobs:
           working-directory: bindings/python
           target: ${{ matrix.target }}
           manylinux: "2_34"
+          docker-options: -e LBUG_VERSION
           args: --release --out dist
           sccache: 'true'
           before-script-linux: |
