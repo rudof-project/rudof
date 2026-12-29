@@ -90,4 +90,33 @@ mod tests {
     fn an_open_shape_accepts_any_predicate_without_constraints() {
         assert!(conforms(":S EXTRA :p { :q . }", ":a :q 1 ; :p 2 ; :r 3 ."));
     }
+
+    // shex.js gives the same results
+    #[test]
+    fn extra_applies_to_the_incoming_triples() {
+        for (schema, data) in [
+            (":S EXTRA :p { ^:p [ :b ] }", ":b :p :a . :c :p :a ."),
+            (":S EXTRA :p { ^:p [ :b ] ? }", ":c :p :a ."),
+            (":S CLOSED EXTRA :p { ^:p [ :b ] }", ":b :p :a . :c :p :a ."),
+            (
+                ":S EXTRA :p { :p [ :x ] ; ^:p [ :b ] }",
+                ":a :p :x , :y . :b :p :a . :c :p :a .",
+            ),
+            (
+                ":S EXTRA :p { ^:p @:T } :T { :n [ 1 ] }",
+                ":b :p :a ; :n 1 . :c :p :a ; :n 2 .",
+            ),
+        ] {
+            assert!(conforms(schema, data), "{schema} rejects {data}");
+        }
+        for (schema, data) in [
+            (":S { ^:p [ :b ] }", ":b :p :a . :c :p :a ."),
+            (":S EXTRA :q { ^:p [ :b ] }", ":b :p :a . :c :p :a ."),
+            (":S EXTRA :p { ^:p [ :b ] }", ":c :p :a ."),
+            // `EXTRA` does not permit more triples that match
+            (":S EXTRA :p { ^:p . }", ":b :p :a . :c :p :a ."),
+        ] {
+            assert!(!conforms(schema, data), "{schema} accepts {data}");
+        }
+    }
 }

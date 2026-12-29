@@ -198,7 +198,8 @@ impl Materializer {
                 }
             },
             TripleExpr::TripleConstraint {
-                predicate,
+                predicate: Some(predicate),
+                non_asserted: None | Some(false),
                 value_expr,
                 sem_acts,
                 ..
@@ -240,9 +241,9 @@ impl Materializer {
                     },
                 }
             },
-            TripleExpr::Ref(_) => {
-                // Triple expression references not yet supported
-            },
+            // Triple expression references are not supported yet, and the triples that the
+            // NONASSERTED constraints describe are not in the graph.
+            TripleExpr::Ref(_) | TripleExpr::TripleConstraint { .. } => {},
         }
         Ok(())
     }
@@ -342,6 +343,40 @@ mod tests {
         let result: Result<OxigraphInMemory, _> = materializer().materialize(&schema, &map_state, None);
         assert!(result.is_err(), "expected error but got Ok");
         assert!(matches!(result.unwrap_err(), MaterializeError::NoStartShape));
+    }
+
+    #[test]
+    fn non_asserted_triples_are_not_generated() {
+        let schema = schema_from_str(
+            r#"{
+              "@context": "http://www.w3.org/ns/shex.jsonld",
+              "type": "Schema",
+              "shapes": [{
+                "type": "ShapeDecl",
+                "id": "http://example.org/PersonShape",
+                "shapeExpr": {
+                  "type": "Shape",
+                  "expression": {
+                    "type": "TripleConstraint",
+                    "nonAsserted": true,
+                    "predicate": "http://example.org/name",
+                    "semActs": [{
+                      "type": "SemAct",
+                      "name": "http://shex.io/extensions/Map/",
+                      "code": "<http://example.org/name>"
+                    }]
+                  }
+                }
+              }]
+            }"#,
+        );
+        let mut map_state = MapState::default();
+        map_state.insert(
+            IriS::new_unchecked("http://example.org/name"),
+            Node::iri(iri!("http://example.org/Alice")),
+        );
+        let graph: OxigraphInMemory = materializer().materialize(&schema, &map_state, None).unwrap();
+        assert_eq!(count_triples(&graph), 0);
     }
 
     // -----------------------------------------------------------------------

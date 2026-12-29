@@ -4,7 +4,7 @@ use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::{
     Object,
-    literal::{ConcreteLiteral, Lang},
+    literal::{BaseDirection, ConcreteLiteral, Lang},
 };
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
@@ -27,12 +27,15 @@ pub enum ValueSetValue {
     },
     Language {
         language_tag: Lang,
+        base_direction: Option<BaseDirection>,
     },
     LanguageStem {
         stem: LangOrWildcard,
+        base_direction: Option<BaseDirection>,
     },
     LanguageStemRange {
         stem: LangOrWildcard,
+        base_direction: Option<BaseDirection>,
         exclusions: Option<Vec<LanguageExclusion>>,
     },
     ObjectValue(ObjectValue),
@@ -84,6 +87,33 @@ impl Display for LangOrWildcard {
 pub enum StringOrIriStem {
     String(String),
     IriStem { stem: String },
+}
+
+impl LangOrWildcard {
+    pub(crate) fn matches(&self, lang: &Lang) -> bool {
+        match self {
+            LangOrWildcard::Lang(stem) => lang_stem_matches(stem.as_str(), lang.as_str()),
+            LangOrWildcard::AnyLang | LangOrWildcard::Wildcard { .. } => true,
+        }
+    }
+}
+
+/// The language tag of `object`, when it also has the direction that a value asks for. A value
+/// without a direction accepts any direction, and none.
+pub(crate) fn tagged(object: &Object, base_direction: Option<BaseDirection>) -> Option<&Lang> {
+    match object {
+        Object::Literal(ConcreteLiteral::StringLiteral {
+            lang: Some(lang),
+            direction,
+            ..
+        }) if base_direction.is_none() || *direction == base_direction => Some(lang),
+        _ => None,
+    }
+}
+
+/// How a base direction is written after a language tag.
+pub(crate) fn show_direction(base_direction: Option<BaseDirection>) -> String {
+    base_direction.map(|d| format!("--{d}")).unwrap_or_default()
 }
 
 fn lang_stem_matches(stem: &str, tag: &str) -> bool {
@@ -183,49 +213,24 @@ impl ValueSetValue {
                 }
                 true
             },
-            ValueSetValue::Language { language_tag } => object.lang().map(|lang| language_tag == lang).unwrap_or(false),
-            ValueSetValue::LanguageStem { stem } => object
-                .lang()
-                .map(|lang| match stem {
-                    LangOrWildcard::Lang(s) => lang_stem_matches(s.as_str(), lang.as_str()),
-                    LangOrWildcard::AnyLang | LangOrWildcard::Wildcard { .. } => true,
-                })
-                .unwrap_or(false),
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => tagged(object, *base_direction).is_some_and(|lang| lang == language_tag),
+            ValueSetValue::LanguageStem { stem, base_direction } => {
+                tagged(object, *base_direction).is_some_and(|lang| stem.matches(lang))
+            },
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => {
                 let matches_stem = match stem {
-                    LangOrWildcard::Lang(lang) => match object {
-                        Object::Literal(ConcreteLiteral::StringLiteral { lang: Some(l), .. }) => {
-                            lang_stem_matches(lang.as_str(), l.as_str())
-                        },
-                        _ => false,
-                    },
-                    LangOrWildcard::AnyLang => object.lang().is_some(),
-                    LangOrWildcard::Wildcard { .. } => true,
+                    // `. - @en` also accepts the values without a language tag
+                    LangOrWildcard::Wildcard { .. } if base_direction.is_none() => true,
+                    _ => tagged(object, *base_direction).is_some_and(|lang| stem.matches(lang)),
                 };
-                if !matches_stem {
-                    return false;
-                }
-                if let Some(exclusions) = exclusions {
-                    for ex in exclusions {
-                        match ex {
-                            LanguageExclusion::Language(lang) => {
-                                if let Object::Literal(ConcreteLiteral::StringLiteral { lang: Some(l), .. }) = object
-                                    && l == lang
-                                {
-                                    return false;
-                                }
-                            },
-                            LanguageExclusion::LanguageStem(stem) => {
-                                if let Object::Literal(ConcreteLiteral::StringLiteral { lang: Some(l), .. }) = object
-                                    && lang_stem_matches(stem.as_str(), l.as_str())
-                                {
-                                    return false;
-                                }
-                            },
-                        }
-                    }
-                }
-                true
+                matches_stem && !exclusions.iter().flatten().any(|ex| ex.excludes(object))
             },
             ValueSetValue::ObjectValue(v) => v.match_value(object),
         }
@@ -275,18 +280,26 @@ impl ValueSetValue {
                 }
                 s
             },
-            ValueSetValue::Language { language_tag } => {
-                format!("@{language_tag}")
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => {
+                format!("@{language_tag}{}", show_direction(*base_direction))
             },
-            ValueSetValue::LanguageStem { stem } => {
-                format!("@{stem}~")
+            ValueSetValue::LanguageStem { stem, base_direction } => {
+                format!("@{stem}{}~", show_direction(*base_direction))
             },
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => {
                 let mut s = match stem {
                     LangOrWildcard::Lang(lang) => lang.to_string(),
                     LangOrWildcard::AnyLang => "@".to_owned(),
                     LangOrWildcard::Wildcard { .. } => "*".to_owned(),
                 };
+                s.push_str(&show_direction(*base_direction));
                 s.push('~');
                 if let Some(exclusions) = exclusions {
                     s.push_str(" - ");
@@ -347,11 +360,20 @@ impl Display for ValueSetValue {
                 }
                 Ok(())
             },
-            ValueSetValue::Language { language_tag } => write!(f, "@{language_tag}"),
-            ValueSetValue::LanguageStem { stem } => write!(f, "{stem}~"),
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => write!(f, "@{language_tag}{}", show_direction(*base_direction)),
+            ValueSetValue::LanguageStem { stem, base_direction } => {
+                write!(f, "{stem}{}~", show_direction(*base_direction))
+            },
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => {
                 match stem {
-                    LangOrWildcard::Lang(lang) => write!(f, "{lang}~"),
+                    LangOrWildcard::Lang(lang) => write!(f, "{lang}{}~", show_direction(*base_direction)),
                     LangOrWildcard::AnyLang => write!(f, "@~"),
                     LangOrWildcard::Wildcard { type_ } => write!(f, "*{type_}"),
                 }?;

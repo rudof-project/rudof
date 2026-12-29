@@ -102,10 +102,12 @@ fn target(selector: &NodeSelector, prefixmap: &PrefixMap) -> Result<IRTarget, Ta
         NodeSelector::Sparql { query } => class_of_instances_query(query)
             .map(|class| Target::Class(Object::Iri(class)))
             .ok_or_else(unsupported),
-        // A blank node of the shapes graph is not a node of the data
-        NodeSelector::BNode(_) | NodeSelector::TriplePattern { .. } | NodeSelector::Generic { .. } => {
-            Err(unsupported())
-        },
+        // A blank node of the shapes graph is not a node of the data, and SHACL 1.0 has no triple terms
+        NodeSelector::Node(ObjectValue::TripleTerm(_))
+        | NodeSelector::TripleTerm(_)
+        | NodeSelector::BNode(_)
+        | NodeSelector::TriplePattern { .. }
+        | NodeSelector::Generic { .. } => Err(unsupported()),
     }
 }
 

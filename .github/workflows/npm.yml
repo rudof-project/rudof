@@ -22,7 +22,7 @@ jobs:
     name: Build and test the npm package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -30,7 +30,7 @@ jobs:
       - name: Install wasm-bindgen-cli
         # The CLI version must match the `wasm-bindgen` crate in Cargo.lock
         run: cargo install wasm-bindgen-cli --locked --version "$(sed -n '/^name = "wasm-bindgen"$/{n;s/version = "\(.*\)"/\1/p}' Cargo.lock)"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install wasm-opt
@@ -48,14 +48,14 @@ jobs:
           ls -l dist
       # The endpoints/ build (remote SPARQL endpoints) relies on JSPI, which
       # needs Node.js 25+.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - name: Test remote SPARQL endpoints
         run: node bindings/wasm/tests/endpoints.cjs
       - name: Install and test the packed npm package with JSPI
         run: bindings/wasm/npm/smoke-test.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-package
           path: dist/*.tgz
@@ -69,11 +69,11 @@ jobs:
       # Trusted publishing (OIDC) and provenance statements
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: npm-package
           path: dist
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org

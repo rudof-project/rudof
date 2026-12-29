@@ -1,0 +1,1 @@
+<http://a.example/S1> <<( IRI <http://a.example/p2> { <http://a.example/p3> . } )>>

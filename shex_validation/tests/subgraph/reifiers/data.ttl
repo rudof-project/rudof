@@ -1,0 +1,8 @@
+PREFIX : <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+:alice :knows :bob ; :age 30 .
+:bob :name "Bob" .
+:r1 rdf:reifies <<( :alice :knows :bob )>> ; :source :web ; :other 1 .
+:r2 rdf:reifies <<( :dave :worksFor :acme )>> ; :source :web .
+:r3 rdf:reifies <<( :eve :knows :bob )>> .
+:eve :knows :bob .

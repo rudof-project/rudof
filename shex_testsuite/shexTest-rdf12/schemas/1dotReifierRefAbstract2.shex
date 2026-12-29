@@ -1,0 +1,12 @@
+<http://a.example/S1> {
+  <http://a.example/p1> . {| @<http://a.example/S2> |} +
+}
+ABSTRACT <http://a.example/S2> {
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> .
+}
+<http://a.example/S3> EXTENDS @<http://a.example/S2> CLOSED {
+  <http://a.example/p2> .
+}
+<http://a.example/S4> EXTENDS @<http://a.example/S2> CLOSED {
+  <http://a.example/p3> .
+}

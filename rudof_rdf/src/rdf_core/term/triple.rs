@@ -3,6 +3,7 @@ use crate::rdf_core::{
     term::{
         Iri, IriOrBlankNode, Term, TermKind,
         literal::{ConcreteLiteral, Lang, NumericLiteral},
+        parse_term,
     },
 };
 use prefixmap::{IriRef, PrefixMap, Show};
@@ -304,7 +305,8 @@ impl Object {
     ///
     /// This method attempts to parse:
     /// - Blank nodes: strings starting with "_:"
-    /// - Literals: strings starting with '"' (not yet implemented)
+    /// - Literals: strings starting with '"', as in Turtle (`"Shalom"@he--rtl`)
+    /// - Triple terms: strings starting with "<<(", as in Turtle
     /// - IRIs: all other strings, resolved against the base if provided
     ///
     /// # Parameters
@@ -313,11 +315,15 @@ impl Object {
     ///
     /// # Errors
     /// - `RDFError::ParsingIri` if IRI parsing fails
+    /// - `RDFError::ParsingTerm` if the parsing of a literal or of a triple term fails
     pub fn parse(str: &str, base: Option<&str>) -> Result<Object, RDFError> {
         if let Some(bnode_id) = str.strip_prefix("_:") {
             Ok(Object::bnode(bnode_id.to_owned()))
-        } else if str.starts_with('"') {
-            todo!()
+        } else if str.starts_with('"') || str.starts_with("<<(") {
+            let base = base.map(IriS::new_unchecked);
+            parse_term(str, base.as_ref(), &PrefixMap::new())
+                .map_err(|e| RDFError::ParsingTerm { error: e.to_string() })?
+                .try_into()
         } else {
             let iri = IriS::from_str_base(str, base).map_err(|e| RDFError::ParsingIri {
                 iri: str.to_owned(),
@@ -347,7 +353,7 @@ impl Object {
                 predicate,
                 object,
             } => format!(
-                "<< {} {} {} >>",
+                "<<( {} {} {} )>>",
                 subject.show_qualified(prefixmap),
                 prefixmap.qualify(predicate),
                 object.show_qualified(prefixmap)
@@ -495,7 +501,7 @@ impl Display for Object {
     /// - IRIs: displayed as-is
     /// - Blank nodes: prefixed with "_:"
     /// - Literals: uses the literal's Display implementation
-    /// - Triples: not yet implemented
+    /// - Triple terms: `<<( subject predicate object )>>`
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Object::Iri(iri) => write!(f, "{iri}"),
@@ -505,7 +511,7 @@ impl Display for Object {
                 subject,
                 predicate,
                 object,
-            } => write!(f, "<<{subject} {predicate} {object}>>"),
+            } => write!(f, "<<( {subject} {predicate} {object} )>>"),
         }
     }
 }

@@ -203,6 +203,21 @@ pub enum ValidatorError {
         reasons: Reasons,
     },
 
+    #[error("Triple term error: {node} does not match {shape_expr}: {cause}")]
+    TripleTermError {
+        shape_expr: Box<ShapeExpr>,
+        node: Box<Node>,
+        cause: String,
+    },
+
+    #[error("Triple term error: the {part} of {node} does not match {shape_expr} with {errors}")]
+    TripleTermPartError {
+        shape_expr: Box<ShapeExpr>,
+        node: Box<Node>,
+        part: &'static str,
+        errors: ValidatorErrors,
+    },
+
     #[error("Adding non conformant {node}@{label} error: {error}")]
     AddingNonConformantError { node: String, label: String, error: String },
 
@@ -370,6 +385,7 @@ impl ValidatorError {
             | ValidatorError::ShapeAndError { errors, .. }
             | ValidatorError::ParentShapeMainShapeFailed { errors, .. }
             | ValidatorError::ParentShapeFailed { errors, .. }
+            | ValidatorError::TripleTermPartError { errors, .. }
             | ValidatorError::ShapeExtendsError { errors, .. } => *errors = errors.without_nested_references(),
             ValidatorError::ShapeOrError { errors, .. } => {
                 for (_, branch) in errors {
@@ -471,6 +487,7 @@ impl ValidatorError {
             | ValidatorError::ShapeAndError { errors, .. }
             | ValidatorError::ParentShapeMainShapeFailed { errors, .. }
             | ValidatorError::ParentShapeFailed { errors, .. }
+            | ValidatorError::TripleTermPartError { errors, .. }
             | ValidatorError::ShapeExtendsError { errors, .. } => {
                 for error in errors.iter() {
                     error.collect_paths(schema, paths, constraints);
@@ -586,9 +603,25 @@ impl ValidatorError {
                     show_shape_expr(shape_expr, schema, width)
                 )
             },
+            ValidatorError::TripleTermError {
+                node,
+                shape_expr,
+                cause,
+            } => format!(
+                "{} does not match {}: {cause}",
+                show_node(node),
+                show_shape_expr(shape_expr, schema, width)
+            ),
+            ValidatorError::TripleTermPartError {
+                node, shape_expr, part, ..
+            } => format!(
+                "the {part} of {} does not match {}",
+                show_node(node),
+                show_shape_expr(shape_expr, schema, width)
+            ),
             ValidatorError::FailedPending { .. } => "References failed".to_owned(),
             ValidatorError::RbeError(err) => {
-                let show_pred = |p: &Pred| nodes_prefixmap.qualify(p.iri());
+                let show_pred = |p: &Pred| p.show_property(nodes_prefixmap);
                 let show_node = |n: &Node| n.show_qualified(nodes_prefixmap);
                 err.show_qualified(&show_pred, &show_node)
             },
@@ -600,7 +633,7 @@ impl ValidatorError {
                 let show_preds = |preds: &Preds| {
                     preds
                         .iter()
-                        .map(|p| nodes_prefixmap.qualify(p.iri()))
+                        .map(|p| p.show_property(nodes_prefixmap))
                         .collect::<Vec<_>>()
                         .join(", ")
                 };
@@ -704,6 +737,7 @@ impl ValidatorError {
             },
             // The line of these errors already says that the node does not conform to the shape.
             ValidatorError::ShapeRefFailed { node, errors, .. }
+            | ValidatorError::TripleTermPartError { node, errors, .. }
             | ValidatorError::ShapeAndError { node, errors, .. } => {
                 add_errors_to_tree(tree, errors.iter(), Some(node), nodes_prefixmap, schema, width)
             },
@@ -761,6 +795,7 @@ impl ValidatorError {
             // Its line says everything.
             ValidatorError::ClosedShapeWithRemainderPreds { .. }
             | ValidatorError::ShapeExtendsNoMainShape { .. }
+            | ValidatorError::TripleTermError { .. }
             | ValidatorError::ParentShapeNodeConstraintFailed { .. }
             | ValidatorError::ShapeFailedNoPartitions { .. }
             | ValidatorError::TripleExprRefuted { .. }

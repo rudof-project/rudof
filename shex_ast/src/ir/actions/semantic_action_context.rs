@@ -5,7 +5,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use crate::ir::actions::semantic_actions_registry::SemanticActionsRegistry;
-use crate::{Node, Pred};
+use crate::{Node, Pred, ShapeLabelIdx};
 
 /// Context passed to semantic actions when they are executed.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -18,6 +18,11 @@ pub struct SemanticActionContext {
     /// the focus node for a node constraint, the value for a triple constraint.
     node: Option<Node>,
 
+    /// The reifiers of the triple, each one with the shapes of the reifier blocks that it
+    /// conforms to. Only for the triples that need them.
+    #[serde(skip)]
+    reifiers: Option<Arc<[(Node, Vec<ShapeLabelIdx>)]>>,
+
     #[serde(skip)]
     registry: Option<Arc<SemanticActionsRegistry>>,
 }
@@ -29,6 +34,7 @@ impl SemanticActionContext {
             predicate: None,
             object: None,
             node: None,
+            reifiers: None,
             registry: None,
         }
     }
@@ -60,6 +66,7 @@ impl SemanticActionContext {
             predicate: Some(predicate.clone()),
             object: Some(object.clone()),
             node: None,
+            reifiers: None,
             registry: None,
         }
     }
@@ -70,6 +77,7 @@ impl SemanticActionContext {
             predicate: None,
             object: None,
             node: None,
+            reifiers: None,
             registry: None,
         }
     }
@@ -80,6 +88,7 @@ impl SemanticActionContext {
             predicate: None,
             object: Some(object.clone()),
             node: None,
+            reifiers: None,
             registry: None,
         }
     }
@@ -90,6 +99,7 @@ impl SemanticActionContext {
             predicate: Some(predicate.clone()),
             object: None,
             node: None,
+            reifiers: None,
             registry: None,
         }
     }
@@ -116,6 +126,16 @@ impl SemanticActionContext {
     pub fn with_registry(mut self, registry: Arc<SemanticActionsRegistry>) -> Self {
         self.registry = Some(registry);
         self
+    }
+
+    #[must_use]
+    pub fn with_reifiers(mut self, reifiers: Vec<(Node, Vec<ShapeLabelIdx>)>) -> Self {
+        self.reifiers = Some(reifiers.into());
+        self
+    }
+
+    pub fn reifiers(&self) -> &[(Node, Vec<ShapeLabelIdx>)] {
+        self.reifiers.as_deref().unwrap_or_default()
     }
 
     pub fn registry(&self) -> Option<&SemanticActionsRegistry> {

@@ -1,0 +1,5 @@
+:alice@:Person,
+:bob@:Person,
+:carol@:Person,
+:dave@:Candidate,
+{ _ rdf:reifies FOCUS }@:Friendship

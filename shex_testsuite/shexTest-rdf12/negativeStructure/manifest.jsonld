@@ -1,0 +1,184 @@
+{
+  "@context": [
+    "../context.jsonld"
+  ],
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "rdfs:comment": "ShEx negative structure tests",
+      "entries": [
+        {
+          "@id": "#1tripleTermSubjectLITERAL",
+          "@type": "sht:NegativeStructure",
+          "name": "1tripleTermSubjectLITERAL",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectLITERAL.shex"
+        },
+        {
+          "@id": "#1tripleTermSubjectdatatype",
+          "@type": "sht:NegativeStructure",
+          "name": "1tripleTermSubjectdatatype",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectdatatype.shex"
+        },
+        {
+          "@id": "#1tripleTermSubjecttripleTerm",
+          "@type": "sht:NegativeStructure",
+          "name": "1tripleTermSubjecttripleTerm",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjecttripleTerm.shex"
+        },
+        {
+          "@id": "#1tripleTermMissingRef",
+          "@type": "sht:NegativeStructure",
+          "name": "1tripleTermMissingRef",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermMissingRef.shex"
+        },
+        {
+          "@id": "#Cycle1NegationTripleTerm",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle1NegationTripleTerm",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle1NegationTripleTerm.shex"
+        },
+        {
+          "@id": "#1dotReifierMissingRef",
+          "@type": "sht:NegativeStructure",
+          "name": "1dotReifierMissingRef",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierMissingRef.shex"
+        },
+        {
+          "@id": "#Cycle1NegationReifier",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle1NegationReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle1NegationReifier.shex"
+        },
+        {
+          "@id": "#Cycle2NegationReifier",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle2NegationReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle2NegationReifier.shex"
+        },
+        {
+          "@id": "#Cycle2ExtraReifier",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle2ExtraReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle2ExtraReifier.shex"
+        },
+        {
+          "@id": "#Cycle1NegationNONASSERTED",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle1NegationNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle1NegationNONASSERTED.shex"
+        },
+        {
+          "@id": "#Cycle2ExtraNONASSERTED",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle2ExtraNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle2ExtraNONASSERTED.shex"
+        },
+        {
+          "@id": "#Cycle2ExtrawildcardNONASSERTED",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle2ExtrawildcardNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle2ExtrawildcardNONASSERTED.shex"
+        },
+        {
+          "@id": "#ExtendstripleTerm",
+          "@type": "sht:NegativeStructure",
+          "name": "ExtendstripleTerm",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "ExtendstripleTerm.shex"
+        },
+        {
+          "@id": "#ExtendsANDNONASSERTED",
+          "@type": "sht:NegativeStructure",
+          "name": "ExtendsANDNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "ExtendsANDNONASSERTED.shex"
+        },
+        {
+          "@id": "#ExtendsANDwildcardNONASSERTED",
+          "@type": "sht:NegativeStructure",
+          "name": "ExtendsANDwildcardNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "ExtendsANDwildcardNONASSERTED.shex"
+        },
+        {
+          "@id": "#Cycle1ExtendsNegationReifier",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle1ExtendsNegationReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle1ExtendsNegationReifier.shex"
+        },
+        {
+          "@id": "#Cycle1ExtendsNegationTripleTerm",
+          "@type": "sht:NegativeStructure",
+          "name": "Cycle1ExtendsNegationTripleTerm",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "Cycle1ExtendsNegationTripleTerm.shex"
+        }
+      ]
+    }
+  ]
+}

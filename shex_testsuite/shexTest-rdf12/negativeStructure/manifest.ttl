@@ -1,0 +1,146 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl/test-suite#> .
+@prefix sx:     <https://shexspec.github.io/shexTest/ns#> .
+
+<> a mf:Manifest ;
+    rdfs:comment "ShEx negative structure tests for RDF 1.2" ;
+    mf:entries (
+        <#1tripleTermSubjectLITERAL>
+        <#1tripleTermSubjectdatatype>
+        <#1tripleTermSubjecttripleTerm>
+        <#1tripleTermMissingRef>
+        <#Cycle1NegationTripleTerm>
+        <#1dotReifierMissingRef>
+        <#Cycle1NegationReifier>
+        <#Cycle2NegationReifier>
+        <#Cycle2ExtraReifier>
+        <#Cycle1NegationNONASSERTED>
+        <#Cycle2ExtraNONASSERTED>
+        <#Cycle2ExtrawildcardNONASSERTED>
+        <#ExtendstripleTerm>
+        <#ExtendsANDNONASSERTED>
+        <#ExtendsANDwildcardNONASSERTED>
+        <#Cycle1ExtendsNegationReifier>
+        <#Cycle1ExtendsNegationTripleTerm>
+    ) .
+
+<#1tripleTermSubjectLITERAL> a sht:NegativeStructure ;
+  mf:name "1tripleTermSubjectLITERAL" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermSubjectLITERAL.shex> ;
+  .
+
+<#1tripleTermSubjectdatatype> a sht:NegativeStructure ;
+  mf:name "1tripleTermSubjectdatatype" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermSubjectdatatype.shex> ;
+  .
+
+<#1tripleTermSubjecttripleTerm> a sht:NegativeStructure ;
+  mf:name "1tripleTermSubjecttripleTerm" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermSubjecttripleTerm.shex> ;
+  .
+
+<#1tripleTermMissingRef> a sht:NegativeStructure ;
+  mf:name "1tripleTermMissingRef" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermMissingRef.shex> ;
+  .
+
+<#Cycle1NegationTripleTerm> a sht:NegativeStructure ;
+  mf:name "Cycle1NegationTripleTerm" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle1NegationTripleTerm.shex> ;
+  .
+
+<#1dotReifierMissingRef> a sht:NegativeStructure ;
+  mf:name "1dotReifierMissingRef" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierMissingRef.shex> ;
+  .
+
+<#Cycle1NegationReifier> a sht:NegativeStructure ;
+  mf:name "Cycle1NegationReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle1NegationReifier.shex> ;
+  .
+
+<#Cycle2NegationReifier> a sht:NegativeStructure ;
+  mf:name "Cycle2NegationReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle2NegationReifier.shex> ;
+  .
+
+<#Cycle2ExtraReifier> a sht:NegativeStructure ;
+  mf:name "Cycle2ExtraReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle2ExtraReifier.shex> ;
+  .
+
+<#Cycle1NegationNONASSERTED> a sht:NegativeStructure ;
+  mf:name "Cycle1NegationNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle1NegationNONASSERTED.shex> ;
+  .
+
+<#Cycle2ExtraNONASSERTED> a sht:NegativeStructure ;
+  mf:name "Cycle2ExtraNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle2ExtraNONASSERTED.shex> ;
+  .
+
+<#Cycle2ExtrawildcardNONASSERTED> a sht:NegativeStructure ;
+  mf:name "Cycle2ExtrawildcardNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle2ExtrawildcardNONASSERTED.shex> ;
+  .
+
+<#ExtendstripleTerm> a sht:NegativeStructure ;
+  mf:name "ExtendstripleTerm" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <ExtendstripleTerm.shex> ;
+  .
+
+<#ExtendsANDNONASSERTED> a sht:NegativeStructure ;
+  mf:name "ExtendsANDNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <ExtendsANDNONASSERTED.shex> ;
+  .
+
+<#ExtendsANDwildcardNONASSERTED> a sht:NegativeStructure ;
+  mf:name "ExtendsANDwildcardNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <ExtendsANDwildcardNONASSERTED.shex> ;
+  .
+
+<#Cycle1ExtendsNegationReifier> a sht:NegativeStructure ;
+  mf:name "Cycle1ExtendsNegationReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle1ExtendsNegationReifier.shex> ;
+  .
+
+<#Cycle1ExtendsNegationTripleTerm> a sht:NegativeStructure ;
+  mf:name "Cycle1ExtendsNegationTripleTerm" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <Cycle1ExtendsNegationTripleTerm.shex> ;
+  .

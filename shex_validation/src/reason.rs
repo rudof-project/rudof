@@ -1,3 +1,4 @@
+use crate::reified::rdf_reifies;
 use crate::{PartitionsDisplay, Reasons, ValidatorErrors};
 use prefixmap::PrefixMap;
 use prefixmap::error::PrefixMapError;
@@ -62,6 +63,14 @@ pub enum Reason {
         // Errors that are evidences that the negation passess
         errors_evidences: ValidatorErrors,
     },
+    TripleTerm {
+        node: Node,
+        shape_expr: ShapeExpr,
+        /// The subject and the object with the shapes that they conform to.
+        refs: Vec<(Node, ShapeLabelIdx)>,
+        /// The triple of the triple term, when it must be in the graph: `(subject, (predicate, object))`.
+        asserted: Option<(Node, (Pred, Node))>,
+    },
     ParentShapePassed {
         node: Node,
         idx: ShapeLabelIdx,
@@ -105,12 +114,15 @@ pub enum Reason {
 pub struct Matched {
     pub arcs: Vec<(Pred, Node)>,
     pub refs: Vec<(Node, ShapeLabelIdx)>,
+    /// The reifiers that the match used, as `(triple term, reifier)`.
+    pub reifiers: Vec<(Node, Node)>,
 }
 
 impl Matched {
     pub fn extend(&mut self, other: Matched) {
         self.arcs.extend(other.arcs);
         self.refs.extend(other.refs);
+        self.reifiers.extend(other.reifiers);
     }
 }
 
@@ -125,6 +137,18 @@ impl Reason {
             Reason::Shape { node, matched, .. } => {
                 arcs.push((node.clone(), matched.arcs.clone()));
                 refs.extend(matched.refs.iter().cloned());
+                for (term, reifier) in &matched.reifiers {
+                    let arc = (Pred::new(rdf_reifies(), false), reifier.clone());
+                    arcs.push((term.clone(), vec![arc]));
+                }
+            },
+            Reason::TripleTerm {
+                refs: parts, asserted, ..
+            } => {
+                refs.extend(parts.iter().cloned());
+                if let Some((subject, arc)) = asserted {
+                    arcs.push((subject.clone(), vec![arc.clone()]));
+                }
             },
             Reason::ShapeRef { node, idx } => refs.push((node.clone(), *idx)),
             Reason::ShapeAnd { reasons, .. } => {
@@ -166,6 +190,7 @@ impl Reason {
             | Reason::Empty { .. }
             | Reason::External { .. }
             | Reason::Shape { .. }
+            | Reason::TripleTerm { .. }
             | Reason::ShapeRef { .. } => Ok(()),
             Reason::ShapeAnd { reasons, .. } => {
                 for reason_group in reasons {
@@ -248,6 +273,11 @@ impl Reason {
             )),
             Reason::ShapeNot { node, shape_expr, .. } => Ok(format!(
                 "NOT passed ({}@{})",
+                node.show_qualified(nodes_prefixmap),
+                schema.show_shape_expr(shape_expr, width),
+            )),
+            Reason::TripleTerm { node, shape_expr, .. } => Ok(format!(
+                "Triple term {} matches {}",
                 node.show_qualified(nodes_prefixmap),
                 schema.show_shape_expr(shape_expr, width),
             )),
@@ -397,6 +427,9 @@ impl Display for Reason {
                 rationale,
             } => write!(f, "Shape External passed for node {node} via '{resolver}': {rationale}"),
             Reason::Empty { node } => write!(f, "Shape Empty passed for node {node}"),
+            Reason::TripleTerm { node, shape_expr, .. } => {
+                write!(f, "Triple term passed. Node {node}, shape: {shape_expr}")
+            },
             Reason::ShapeRef { node, idx } => {
                 write!(f, "ShapeRef passed. Node {node}, idx: {idx}")
             },

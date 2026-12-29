@@ -29,9 +29,28 @@ pub(crate) enum ShExStatement<'a> {
 
 #[derive(PartialEq, Debug)]
 pub(crate) enum Qualifier {
-    Closed,
-    Extra(Vec<IriRef>),
+    Closed(Assertion),
+    Extra(Assertion, Vec<IriRef>),
     Extends(ShapeExprLabel),
+}
+
+/// The triples that a mark such as `NONASSERTED` selects
+#[derive(PartialEq, Eq, Debug, Clone, Copy)]
+pub(crate) enum Assertion {
+    Asserted,
+    NonAsserted,
+    /// `ASSERTED?`, or `ALL` after `CLOSED`
+    Both,
+}
+
+impl Assertion {
+    pub fn has_asserted(self) -> bool {
+        self != Assertion::NonAsserted
+    }
+
+    pub fn has_non_asserted(self) -> bool {
+        self != Assertion::Asserted
+    }
 }
 
 #[derive(PartialEq, Debug)]

@@ -1,0 +1,13 @@
+PREFIX : <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice :name "Alice" ;
+  :knows :bob {| :source :web ; :since "2020-01-01"^^xsd:date |} .
+
+:bob :name "Bob" .
+
+:carol :name "Carol" ;
+  :knows :bob .
+
+<< :dave :worksFor :acme >> :source :web .

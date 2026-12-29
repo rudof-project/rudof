@@ -264,7 +264,7 @@ mod tests {
         for (str, rest) in [
             (":a basura", "basura"),
             (":a @ :S {", "@ :S {"),
-            ("\"Hola\"@es--rtl", "--rtl"),
+            ("\"Hola\"@es--rtl basura", "basura"),
             ("\"lit\" and trailing garbage", "and trailing garbage"),
             ("{FOCUS a :Person} :a", ":a"),
             // `pname_ns` takes `http:`, and `//example.org/a` cannot start a local name.

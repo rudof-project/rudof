@@ -97,6 +97,10 @@ impl ShEx2CoShaMo {
     fn convert_triple_constraints(&self, shape: &shex_ast::Shape, prefixmap: &PrefixMap) -> Result<Shape> {
         let options = &self.options;
         options.unsupported_if(is_not_empty(&shape.sem_acts), "ShEx semantic actions")?;
+        options.unsupported_if(
+            shape.is_closed_non_asserted() || is_not_empty(&shape.extra_non_asserted),
+            "ShEx CLOSED or EXTRA for NONASSERTED triples",
+        )?;
         options.unsupported_info_if(
             is_not_empty(&shape.annotations),
             "ShEx annotations of a shape without a label",
@@ -164,14 +168,21 @@ impl ShEx2CoShaMo {
             shex_ast::TripleExpr::TripleConstraint {
                 negated,
                 inverse,
+                non_asserted,
                 predicate,
                 value_expr,
                 min,
                 max,
+                reifiers,
                 sem_acts,
                 annotations,
                 ..
             } => {
+                let Some(predicate) = predicate.as_ref().filter(|_| *non_asserted != Some(true)) else {
+                    options.unsupported("ShEx NONASSERTED triple constraints")?;
+                    return Ok(TripleExpr::each_of([], Cardinality::ONE));
+                };
+                options.unsupported_if(is_not_empty(reifiers), "ShEx reifier constraints")?;
                 options.unsupported_if(*negated == Some(true), "ShEx negated triple constraints")?;
                 options.unsupported_if(is_not_empty(sem_acts), "ShEx semantic actions")?;
                 let value = match value_expr {
@@ -205,6 +216,10 @@ impl ShEx2CoShaMo {
             ShapeExpr::Shape(shape) => match convert_class(shape, prefixmap)? {
                 Some(class) => Ok(ValueConstraint::Class(class)),
                 None => Ok(self.convert_triple_constraints(shape, prefixmap)?.into()),
+            },
+            ShapeExpr::TripleTermConstraint(_) => {
+                self.options.unsupported_constraint("ShEx triple term constraints")?;
+                Ok(ValueConstraint::Any)
             },
             ShapeExpr::External => {
                 self.options.unsupported_constraint("ShEx EXTERNAL")?;
@@ -258,10 +273,14 @@ fn add_paths(triple_expr: &shex_ast::TripleExpr, prefixmap: &PrefixMap, paths: &
                 .iter()
                 .try_for_each(|e| add_paths(&e.te, prefixmap, paths))?;
         },
-        shex_ast::TripleExpr::TripleConstraint { predicate, inverse, .. } => {
+        shex_ast::TripleExpr::TripleConstraint {
+            predicate: Some(predicate),
+            inverse,
+            ..
+        } => {
             paths.push(convert_path(predicate, *inverse, prefixmap)?);
         },
-        shex_ast::TripleExpr::Ref(_) => {},
+        shex_ast::TripleExpr::TripleConstraint { predicate: None, .. } | shex_ast::TripleExpr::Ref(_) => {},
     }
     Ok(())
 }
@@ -276,6 +295,7 @@ fn take_annotations(shape_expr: &mut ShapeExpr) -> Vec<Annotation> {
             *nc = std::mem::take(nc).with_annotations(None);
             annotations
         },
+        ShapeExpr::TripleTermConstraint(ttc) => ttc.annotations.take().unwrap_or_default(),
         ShapeExpr::ShapeAnd { shape_exprs } => shape_exprs
             .iter_mut()
             .flat_map(|e| take_annotations(&mut e.se))
@@ -290,6 +310,9 @@ fn convert_annotations(annotations: &[Annotation], prefixmap: &PrefixMap) -> Res
         let value = match annotation.object() {
             ObjectValue::IriRef(iri) => Value::Iri(resolve(&iri, prefixmap)?),
             ObjectValue::Literal(literal) => Value::Literal(Literal::from_concrete(&literal, prefixmap)?),
+            ObjectValue::TripleTerm(_) => {
+                return Err(CoShaMoError::not_implemented("ShEx triple terms in annotations"));
+            },
         };
         result.add(resolve(&annotation.predicate(), prefixmap)?, value);
     }
@@ -316,10 +339,12 @@ fn convert_class(shape: &shex_ast::Shape, prefixmap: &PrefixMap) -> Result<Optio
         id: None,
         negated: None | Some(false),
         inverse: None | Some(false),
-        predicate,
+        non_asserted: None | Some(false),
+        predicate: Some(predicate),
         value_expr: Some(value_expr),
         min,
         max,
+        reifiers: None,
         sem_acts: None,
         annotations: None,
     }) = shape.triple_expr()
@@ -401,14 +426,42 @@ fn convert_values(value_set: &[ValueSetValue], prefixmap: &PrefixMap) -> Result<
                 let excluded = ValueConstraint::or(excluded.collect::<Result<Vec<_>>>()?);
                 ValueConstraint::and([stem, excluded.negate()])
             },
-            ValueSetValue::Language { language_tag } => ValueConstraint::Language(language_tag.clone()),
-            ValueSetValue::LanguageStem { stem } => language_or_wildcard(stem),
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
+            ValueSetValue::Language {
+                language_tag,
+                base_direction: None,
+            } => ValueConstraint::Language(language_tag.clone()),
+            ValueSetValue::LanguageStem {
+                stem,
+                base_direction: None,
+            } => language_or_wildcard(stem),
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction: None,
+                exclusions,
+            } => {
                 let excluded = exclusions.iter().flatten().map(|exclusion| match exclusion {
-                    LanguageExclusion::Language(lang) => ValueConstraint::Language(lang.clone()),
-                    LanguageExclusion::LanguageStem(stem) => language_stem(stem),
+                    LanguageExclusion::Language {
+                        language_tag,
+                        base_direction: None,
+                    } => Ok(ValueConstraint::Language(language_tag.clone())),
+                    LanguageExclusion::LanguageStem {
+                        stem: LangOrWildcard::Lang(stem),
+                        base_direction: None,
+                    } => Ok(language_stem(stem)),
+                    _ => Err(CoShaMoError::not_implemented(
+                        "ShEx language exclusions with a direction",
+                    )),
                 });
-                ValueConstraint::and([language_or_wildcard(stem), ValueConstraint::or(excluded).negate()])
+                let excluded = ValueConstraint::or(excluded.collect::<Result<Vec<_>>>()?);
+                ValueConstraint::and([language_or_wildcard(stem), excluded.negate()])
+            },
+            ValueSetValue::Language { .. }
+            | ValueSetValue::LanguageStem { .. }
+            | ValueSetValue::LanguageStemRange { .. } => {
+                return Err(CoShaMoError::not_implemented("ShEx languages with a base direction"));
+            },
+            ValueSetValue::ObjectValue(ObjectValue::TripleTerm(_)) => {
+                return Err(CoShaMoError::not_implemented("ShEx triple terms in a value set"));
             },
         });
     }
@@ -499,8 +552,8 @@ fn to_range(stem: &Stem, others: &[&ValueConstraint]) -> Option<ValueSetValue> {
         },
         Stem::Language(lang) => {
             let exclusions = excluded.into_iter().map(|constraint| match constraint {
-                ValueConstraint::Stem(Stem::Language(stem)) => Some(LanguageExclusion::LanguageStem(stem.clone())),
-                ValueConstraint::Language(lang) => Some(LanguageExclusion::Language(lang.clone())),
+                ValueConstraint::Stem(Stem::Language(stem)) => Some(LanguageExclusion::language_stem(stem.clone())),
+                ValueConstraint::Language(lang) => Some(LanguageExclusion::language(lang.clone())),
                 _ => None,
             });
             let exclusions = exclusions.collect::<Option<Vec<_>>>()?;
@@ -509,6 +562,7 @@ fn to_range(stem: &Stem, others: &[&ValueConstraint]) -> Option<ValueSetValue> {
             } else {
                 ValueSetValue::LanguageStemRange {
                     stem: LangOrWildcard::Lang(lang.clone()),
+                    base_direction: None,
                     exclusions: Some(exclusions),
                 }
             }
@@ -612,7 +666,9 @@ fn for_each_triple_expr(shape_expr: &mut ShapeExpr, f: &mut dyn FnMut(&mut shex_
                 visit(&mut expression.te, f);
             }
         },
-        ShapeExpr::Ref(_) | ShapeExpr::External | ShapeExpr::NodeConstraint(_) => {},
+        // A model has no triple terms and no reifiers
+        ShapeExpr::Ref(_) | ShapeExpr::External | ShapeExpr::NodeConstraint(_) | ShapeExpr::TripleTermConstraint(_) => {
+        },
     }
 }
 
@@ -1087,17 +1143,23 @@ mod tests {
     }
 
     /// Each schema has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 4] = [
+    const SKIPPABLE: [(&str, &str); 9] = [
         ("ABSTRACT :S { :p . }", "ABSTRACT"),
         (":S { :p . ; ( :q . | :r . ) // :a 1 }", "annotations"),
         (":S { :p . %:act{ x %} }", "semantic actions"),
         (":S { :p . } %:act{ x %}", "semantic actions"),
+        (":S { :p . ; NONASSERTED :q . }", "NONASSERTED triple constraints"),
+        (":S { :p . ; NONASSERTED . . }", "NONASSERTED triple constraints"),
+        (":S { :p . {| :q . |} }", "reifier constraints"),
+        (":S CLOSED NONASSERTED { :p . }", "CLOSED or EXTRA for NONASSERTED"),
+        (":S EXTRA NONASSERTED :p { :p . }", "CLOSED or EXTRA for NONASSERTED"),
     ];
 
     /// These features hide a property or a value constraint.
-    const NOT_SKIPPABLE: [(&str, &str); 2] = [
+    const NOT_SKIPPABLE: [(&str, &str); 3] = [
         (":S { :p BNODE /x/ }", "string facets on blank nodes"),
         (":S EXTERNAL", "EXTERNAL"),
+        (":S { :p <<( . :q . )>> }", "triple term constraints"),
     ];
 
     #[test]

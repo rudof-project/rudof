@@ -1129,3 +1129,63 @@ wdt = "http://www.wikidata.org/prop/direct/"
     let turtle = String::from_utf8(turtle).unwrap();
     assert!(turtle.contains("wd:Q42 wdt:P31 wd:Q5"), "{turtle}");
 }
+
+#[test]
+fn a_shape_map_selects_triple_terms_and_reifiers() {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let data = InputSpec::str(
+        r#"PREFIX : <http://example.org/>
+           PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+           :r1 rdf:reifies <<( :a :p :b )>> .
+           :r2 rdf:reifies <<( :c :p "x"@ar--rtl )>> .
+           :r3 rdf:reifies <<( :a :q :b )>> .
+           :r4 rdf:reifies <<( :a :r _:n )>> . :a :s _:n ."#,
+    );
+    load_data(
+        &mut rudof,
+        Some(&[data]),
+        Some(&DataFormat::Turtle),
+        None,
+        None,
+        None,
+        None,
+        None,
+        EndpointStrategy::default(),
+    )
+    .unwrap();
+    let schema = InputSpec::str("PREFIX : <http://example.org/> :S { }");
+    load_shex_schema(&mut rudof, &schema, Some(&ShExFormat::ShExC), None, None).unwrap();
+    // A triple pattern can have a label of a blank node that a result shows
+    let blank = {
+        let selected = selected_nodes(&mut rudof, "{ :a :s FOCUS }");
+        selected[0].clone()
+    };
+
+    let reifies_blank = format!("{{ FOCUS rdf:reifies <<( :a :r {blank} )>> }}");
+    for (selector, expected) in [
+        ("<<( :a :p :b )>>", vec!["<<( :a :p :b )>>"]),
+        ("<<( _:x :p :b )>>", vec!["<<( _:x :p :b )>>"]),
+        ("{ FOCUS rdf:reifies <<( _ :p _ )>> }", vec![":r1", ":r2"]),
+        ("{ FOCUS rdf:reifies <<( :a :p :b )>> }", vec![":r1"]),
+        ("{ FOCUS rdf:reifies <<( _ :p \"x\"@ar--rtl )>> }", vec![":r2"]),
+        ("{ FOCUS rdf:reifies <<( _ :p \"x\"@ar--ltr )>> }", vec![]),
+        (reifies_blank.as_str(), vec![":r4"]),
+        ("{ FOCUS rdf:reifies <<( :a :r _:other )>> }", vec![]),
+        ("{ :r1 rdf:reifies FOCUS }", vec!["<<( :a :p :b )>>"]),
+    ] {
+        assert_eq!(selected_nodes(&mut rudof, selector), expected, "{selector}");
+    }
+}
+
+fn selected_nodes(rudof: &mut Rudof, selector: &str) -> Vec<String> {
+    let shapemap = InputSpec::str(&format!("{selector}@:S"));
+    load_shapemap(rudof, &shapemap, Some(&ShapeMapFormat::Compact), None, None).unwrap();
+    validate_shex(rudof, None, None, None).unwrap();
+    let results = rudof.shex_validation_results.as_ref().unwrap();
+    let mut nodes: Vec<String> = results
+        .iter()
+        .map(|(node, _, _)| node.show_qualified(results.nodes_prefixmap()))
+        .collect();
+    nodes.sort();
+    nodes
+}

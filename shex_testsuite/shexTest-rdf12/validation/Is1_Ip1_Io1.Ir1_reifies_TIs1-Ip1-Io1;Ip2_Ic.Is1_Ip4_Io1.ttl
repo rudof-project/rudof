@@ -1,0 +1,4 @@
+<http://a.example/s1> <http://a.example/p1> <http://a.example/o1> .
+<http://a.example/r1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( <http://a.example/s1> <http://a.example/p1> <http://a.example/o1> )>> .
+<http://a.example/r1> <http://a.example/p2> <http://a.example/c> .
+<http://a.example/s1> <http://a.example/p4> <http://a.example/o1> .

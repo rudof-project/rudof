@@ -1,0 +1,4 @@
+<http://a.example/S1> EXTRA NONASSERTED <http://a.example/p1> {
+  <http://a.example/p1> [<http://a.example/o1>] ;
+  NONASSERTED <http://a.example/p1> LITERAL
+}

@@ -1,0 +1,37 @@
+{
+  "@context": "http://www.w3.org/ns/shex.jsonld",
+  "type": "Schema",
+  "shapes": [
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S1",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p1",
+          "annotations": [
+            {
+              "type": "Annotation",
+              "predicate": "http://a.example/annot",
+              "object": {
+                "type": "TripleTermValue",
+                "subject": "http://a.example/a",
+                "predicate": "http://a.example/p2",
+                "object": {
+                  "type": "TripleTermValue",
+                  "subject": "http://a.example/c",
+                  "predicate": "http://a.example/p3",
+                  "object": {
+                    "value": "1",
+                    "type": "http://www.w3.org/2001/XMLSchema#integer"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

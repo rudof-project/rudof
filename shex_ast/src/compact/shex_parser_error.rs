@@ -14,6 +14,15 @@ pub enum ParseError {
     #[error("Invalid language tag: {lang}")]
     InvalidLangTag { lang: String },
 
+    #[error("Invalid base direction: {name}, expected ltr or rtl")]
+    InvalidDirection { name: String },
+
+    #[error("Expected a reifier constraint between {{| and |}}")]
+    ReifierConstraint,
+
+    #[error("The predicate of a triple term is an IRI, `.`, or a value set of IRIs and ranges of IRIs")]
+    TripleTermPredicate,
+
     #[error("RDF error: {0}")]
     RDFError(#[from] RDFError),
 

@@ -1,8 +1,10 @@
 use super::{
     annotation::Annotation,
     dependency_graph::{DependencyGraph, PosNeg},
+    reifier_block::ReifierBlock,
     sem_act::SemAct,
 };
+use crate::ast::cond_kind::CondKind;
 use crate::{Expr, Pred, ShapeLabelIdx, ir::schema_ir::SchemaIR};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
@@ -14,6 +16,7 @@ use std::{
 #[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct Shape {
     closed: bool,
+    closed_non_asserted: bool,
     extra: Vec<Pred>,
     expr: Expr,
     sem_acts: Vec<SemAct>,
@@ -36,6 +39,7 @@ impl Shape {
     ) -> Self {
         Shape {
             closed,
+            closed_non_asserted: false,
             extra,
             expr,
             sem_acts,
@@ -43,6 +47,13 @@ impl Shape {
             preds,
             extends,
         }
+    }
+
+    /// `CLOSED NONASSERTED`, or the part of `CLOSED ALL` about the non-asserted triples
+    #[must_use]
+    pub fn with_closed_non_asserted(mut self, closed_non_asserted: bool) -> Self {
+        self.closed_non_asserted = closed_non_asserted;
+        self
     }
 
     pub fn extends(&self) -> &Vec<ShapeLabelIdx> {
@@ -55,6 +66,15 @@ impl Shape {
 
     pub fn extra(&self) -> &Vec<Pred> {
         &self.extra
+    }
+
+    /// Whether `EXTRA` permits the triples of `pred` that match no triple constraint. The assertion
+    /// mark must be the same, and the direction doesn't matter: it also permits the incoming
+    /// triples of an inverse triple constraint.
+    pub fn is_extra(&self, pred: &Pred) -> bool {
+        self.extra
+            .iter()
+            .any(|e| e.iri() == pred.iri() && e.is_non_asserted() == pred.is_non_asserted())
     }
 
     /// Get the references in this shape expression.
@@ -95,6 +115,10 @@ impl Shape {
         self.closed
     }
 
+    pub fn is_closed_non_asserted(&self) -> bool {
+        self.closed_non_asserted
+    }
+
     /*pub fn show_qualified(&self) -> String {
         let closed = if self.closed { "CLOSED" } else { "" };
         let extra = if self.extra.is_empty() {
@@ -113,13 +137,33 @@ impl Shape {
     /// schemas like `:C [ :a ] OR EXTRA :p { :p @:C + }` would be rejected as
     /// non-stratified. So the negative structure test `Cycle2Extra` of the test
     /// suite (`:S EXTRA :a { :a @:S }`) is not rejected.
+    ///
+    /// The constructs of RDF 1.2 have no such schemas in use, so they follow the
+    /// specification: below `EXTRA`, a reference in a reifier block and the value
+    /// of a `NONASSERTED` triple constraint are negated.
+    ///
+    /// A shape also refers to the shapes that it extends, and they refer to it: a
+    /// node conforms to a shape if it conforms to one of its extensions.
     pub fn add_edges(&self, source: ShapeLabelIdx, graph: &mut DependencyGraph, pos_neg: PosNeg) {
-        for (_component, _pred, cond) in self.expr.components() {
+        for (_component, pred, cond) in self.expr.components() {
+            let is_extra = if pred.is_wildcard() {
+                self.extra.iter().any(Pred::is_non_asserted)
+            } else {
+                self.is_extra(&pred)
+            };
+            let below_extra = if is_extra { PosNeg::neg() } else { pos_neg };
             let mut refs = Vec::new();
             collect_cond_refs(&cond, &mut refs);
             for r in refs {
-                graph.add_edge(source, r, pos_neg);
+                graph.add_edge(source, r, if pred.is_non_asserted() { below_extra } else { pos_neg });
             }
+            for r in cond_reifier_shapes(&cond) {
+                graph.add_edge(source, r, below_extra);
+            }
+        }
+        for e in &self.extends {
+            graph.add_edge(source, *e, PosNeg::pos());
+            graph.add_edge(*e, source, PosNeg::pos());
         }
     }
 
@@ -154,6 +198,27 @@ where
     }
 }
 
+/// The shapes of the reifier blocks in a condition.
+pub fn cond_reifier_shapes(cond: &crate::Cond) -> Vec<ShapeLabelIdx> {
+    cond_reifier_blocks(cond)
+        .into_iter()
+        .flatten()
+        .filter_map(ReifierBlock::shape)
+        .collect()
+}
+
+/// The reifier blocks in a condition, if the triple constraint has them.
+pub fn cond_reifier_blocks(cond: &crate::Cond) -> Option<&[ReifierBlock]> {
+    match cond {
+        rbe::MatchCond::Single(single) => match single.kind() {
+            Some(CondKind::Reifiers(blocks)) => Some(blocks),
+            _ => None,
+        },
+        rbe::MatchCond::And(conds) => conds.iter().find_map(cond_reifier_blocks),
+        rbe::MatchCond::Ref(_) => None,
+    }
+}
+
 impl Display for Shape {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let extends = if self.extends.is_empty() {
@@ -161,7 +226,12 @@ impl Display for Shape {
         } else {
             format!("EXTENDS [{}]", self.extends.iter().map(ToString::to_string).join(" "))
         };
-        let closed = if self.closed { "CLOSED" } else { "" };
+        let closed = match (self.closed, self.closed_non_asserted) {
+            (true, true) => "CLOSED ALL",
+            (true, false) => "CLOSED",
+            (false, true) => "CLOSED NONASSERTED",
+            (false, false) => "",
+        };
         let extra = if self.extra.is_empty() {
             "".to_owned()
         } else {

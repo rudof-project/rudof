@@ -1,0 +1,68 @@
+{
+  "@context": "http://www.w3.org/ns/shex.jsonld",
+  "type": "Schema",
+  "shapes": [
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S1",
+      "shapeExpr": {
+        "type": "Shape",
+        "extends": [
+          "http://a.example/S2",
+          "http://a.example/S3"
+        ]
+      }
+    },
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S2",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p2"
+        },
+        "extends": [
+          "http://a.example/S4"
+        ]
+      }
+    },
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S3",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p3"
+        },
+        "extends": [
+          "http://a.example/S4"
+        ]
+      }
+    },
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S4",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p1",
+          "reifiers": [
+            {
+              "type": "ReifierConstraint",
+              "shapeExpr": {
+                "type": "Shape",
+                "expression": {
+                  "type": "TripleConstraint",
+                  "predicate": "http://a.example/p2"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

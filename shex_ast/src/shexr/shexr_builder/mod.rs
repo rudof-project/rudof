@@ -6,14 +6,15 @@ use crate::ast::iri_exclusion::IriExclusion;
 use crate::ast::language_exclusion::LanguageExclusion;
 use crate::ast::literal_exclusion::LiteralExclusion;
 use crate::{
-    Annotation, IriRefOrWildcard, LangOrWildcard, NodeConstraint, NodeKind, NumericFacet, ObjectValue, Schema, SemAct,
-    Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, ShapeExprWrapper, StringFacet, StringOrWildcard, TripleExpr,
-    TripleExprLabel, TripleExprWrapper, ValueSetValue, XsFacet,
+    Annotation, IriRefOrWildcard, LangOrWildcard, NodeConstraint, NodeKind, NumericFacet, ObjectValue,
+    ReifierConstraint, Schema, SemAct, Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, ShapeExprWrapper, StringFacet,
+    StringOrWildcard, TripleExpr, TripleExprLabel, TripleExprWrapper, TripleTermConstraint, TripleTermPredicate,
+    TripleTermValue, ValueSetValue, XsFacet,
 };
 use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, ConcreteLiteral};
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShexRVocab};
 use rudof_rdf::rdf_core::{BuildRDF, Rdf};
 use std::collections::HashMap;
@@ -23,7 +24,9 @@ use std::collections::HashMap;
 ///
 /// Covers shapes (`Shape`, `ShapeAnd`/`Or`/`Not`, `NodeConstraint`,
 /// `ShapeExternal`, plain references, `extends`), triple expressions
-/// (`TripleConstraint`, `EachOf`, `OneOf`, references), `extra`/`semActs`/
+/// (`TripleConstraint`, `EachOf`, `OneOf`, references), the constructs for
+/// RDF 1.2 (`TripleTermConstraint`, `ReifierConstraint`, `TripleTermValue`,
+/// `nonAsserted` and `baseDirection`), `extra`/`semActs`/
 /// `annotations`, IRI- and blank-node-labelled shapes/triple expressions,
 /// value sets (plain values, IRI/literal/language stems and stem ranges with
 /// exclusions), and a schema's `start`/`startActs`/`imports`. Not supported:
@@ -132,6 +135,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
             ShapeExpr::Shape(shape) => self.shape_to_rdf(shape),
             ShapeExpr::Ref(label) => self.label_to_subject(label).map(Into::into),
             ShapeExpr::NodeConstraint(nc) => self.node_constraint_to_rdf(nc),
+            ShapeExpr::TripleTermConstraint(ttc) => self.triple_term_to_rdf(ttc),
             ShapeExpr::ShapeAnd { shape_exprs } => self.shape_algebra_to_rdf(ShexRVocab::sx_shape_and(), shape_exprs),
             ShapeExpr::ShapeOr { shape_exprs } => self.shape_algebra_to_rdf(ShexRVocab::sx_shape_or(), shape_exprs),
             ShapeExpr::ShapeNot { shape_expr } => {
@@ -157,6 +161,54 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
         Ok(node.into())
     }
 
+    fn triple_term_to_rdf(&mut self, ttc: &TripleTermConstraint) -> Result<RDF::Term, ShExRBuilderError> {
+        let node = self.bnode()?;
+        self.add_type(node.clone(), ShexRVocab::sx_triple_term_constraint())?;
+        if let Some(asserted) = ttc.asserted {
+            self.add_triple(node.clone(), ShexRVocab::sx_asserted(), Object::boolean(asserted))?;
+        }
+        if let Some(subject) = ttc.subject() {
+            let subject = self.shape_expr_to_rdf(subject)?;
+            self.add_triple(node.clone(), ShexRVocab::sx_subject(), subject)?;
+        }
+        if let Some(predicate) = &ttc.predicate {
+            let predicate = match predicate {
+                TripleTermPredicate::IriRef(iri) => self.schema.resolve_iriref(iri).into(),
+                TripleTermPredicate::Values(nc) => self.node_constraint_to_rdf(nc)?,
+            };
+            self.add_triple(node.clone(), ShexRVocab::sx_predicate(), predicate)?;
+        }
+        if let Some(object) = ttc.object() {
+            let object = self.shape_expr_to_rdf(object)?;
+            self.add_triple(node.clone(), ShexRVocab::sx_object(), object)?;
+        }
+        if let Some(sem_acts) = &ttc.sem_acts {
+            let list = self.list_to_rdf(sem_acts, Self::sem_act_to_rdf)?;
+            self.add_triple(node.clone(), ShexRVocab::sx_sem_acts(), list)?;
+        }
+        if let Some(annotations) = &ttc.annotations {
+            let list = self.list_to_rdf(annotations, Self::annotation_to_rdf)?;
+            self.add_triple(node.clone(), ShexRVocab::sx_annotation_prop(), list)?;
+        }
+        Ok(node.into())
+    }
+
+    fn reifier_to_rdf(&mut self, rc: &ReifierConstraint) -> Result<RDF::Term, ShExRBuilderError> {
+        let node = self.bnode()?;
+        self.add_type(node.clone(), ShexRVocab::sx_reifier_constraint())?;
+        if let Some(se) = &rc.shape_expr {
+            let shape_expr = self.shape_expr_to_rdf(se)?;
+            self.add_triple(node.clone(), ShexRVocab::sx_shape_expr(), shape_expr)?;
+        }
+        for (property, value) in [(ShexRVocab::sx_min(), rc.min), (ShexRVocab::sx_max(), rc.max)] {
+            if let Some(value) = value {
+                let value = Object::literal(ConcreteLiteral::integer(i128::from(value)));
+                self.add_triple(node.clone(), property, value)?;
+            }
+        }
+        Ok(node.into())
+    }
+
     fn shape_to_rdf(&mut self, shape: &Shape) -> Result<RDF::Term, ShExRBuilderError> {
         let node = self.bnode()?;
         self.add_type(node.clone(), ShexRVocab::sx_shape())?;
@@ -172,6 +224,14 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
                 let iri = self.schema.resolve_iriref(iri_ref);
                 self.add_triple(node.clone(), ShexRVocab::sx_extra(), iri)?;
             }
+        }
+        if shape.is_closed_non_asserted() {
+            let closed = ShexRVocab::sx_closed_non_asserted();
+            self.add_triple(node.clone(), closed, Object::boolean(true))?;
+        }
+        for iri_ref in shape.extra_non_asserted.iter().flatten() {
+            let iri = self.schema.resolve_iriref(iri_ref);
+            self.add_triple(node.clone(), ShexRVocab::sx_extra_non_asserted(), iri)?;
         }
         if let Some(te) = shape.triple_expr() {
             let te_node = self.triple_expr_to_rdf(&te)?;
@@ -227,10 +287,12 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
                 id,
                 negated,
                 inverse,
+                non_asserted,
                 predicate,
                 value_expr,
                 min,
                 max,
+                reifiers,
                 sem_acts,
                 annotations,
             } => {
@@ -239,8 +301,17 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
                     None => self.bnode()?,
                 };
                 self.add_type(node.clone(), ShexRVocab::sx_triple_constraint())?;
-                let predicate_iri = self.schema.resolve_iriref(predicate);
-                self.add_triple(node.clone(), ShexRVocab::sx_predicate(), predicate_iri)?;
+                if let Some(predicate) = predicate {
+                    let predicate_iri = self.schema.resolve_iriref(predicate);
+                    self.add_triple(node.clone(), ShexRVocab::sx_predicate(), predicate_iri)?;
+                }
+                if *non_asserted == Some(true) {
+                    self.add_triple(node.clone(), ShexRVocab::sx_non_asserted(), Object::boolean(true))?;
+                }
+                if let Some(reifiers) = reifiers {
+                    let list = self.list_to_rdf(reifiers, Self::reifier_to_rdf)?;
+                    self.add_triple(node.clone(), ShexRVocab::sx_reifiers(), list)?;
+                }
                 if *negated == Some(true) {
                     self.add_triple(node.clone(), ShexRVocab::sx_negated(), Object::boolean(true))?;
                 }
@@ -409,7 +480,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
 
     fn value_set_value_to_term(&mut self, v: &ValueSetValue) -> Result<RDF::Term, ShExRBuilderError> {
         match v {
-            ValueSetValue::ObjectValue(ov) => Ok(self.object_value_to_term(ov)),
+            ValueSetValue::ObjectValue(ov) => self.object_value_to_term(ov),
             ValueSetValue::IriStem { stem } => {
                 let s = self.schema.resolve_iriref(stem).to_string();
                 self.typed_string_node(ShexRVocab::sx_iri_stem(), ShexRVocab::sx_stem(), &s)
@@ -419,32 +490,92 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
                 self.typed_string_node(ShexRVocab::sx_literal_stem(), ShexRVocab::sx_stem(), stem)
             },
             ValueSetValue::LiteralStemRange { stem, exclusions } => self.literal_stem_range_to_rdf(stem, exclusions),
-            ValueSetValue::Language { language_tag } => self.typed_string_node(
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => self.language_node(
                 ShexRVocab::sx_language(),
                 ShexRVocab::sx_language_tag(),
                 language_tag.as_str(),
+                *base_direction,
             ),
-            ValueSetValue::LanguageStem { stem } => {
-                let s = match stem {
-                    LangOrWildcard::Lang(lang) => lang.as_str().to_owned(),
-                    LangOrWildcard::AnyLang | LangOrWildcard::Wildcard => String::new(),
-                };
-                self.typed_string_node(ShexRVocab::sx_language_stem(), ShexRVocab::sx_stem(), &s)
-            },
-            ValueSetValue::LanguageStemRange { stem, exclusions } => self.language_stem_range_to_rdf(stem, exclusions),
+            ValueSetValue::LanguageStem { stem, base_direction } => self.language_stem_to_rdf(stem, *base_direction),
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => self.language_stem_range_to_rdf(stem, *base_direction, exclusions),
         }
     }
 
-    fn object_value_to_term(&self, ov: &ObjectValue) -> RDF::Term {
-        match ov {
-            ObjectValue::IriRef(iri_ref) => self.schema.resolve_iriref(iri_ref).into(),
-            ObjectValue::Literal(lit) => Object::literal(lit.clone()).into(),
+    fn language_stem_to_rdf(
+        &mut self,
+        stem: &LangOrWildcard,
+        base_direction: Option<BaseDirection>,
+    ) -> Result<RDF::Term, ShExRBuilderError> {
+        let stem = match stem {
+            LangOrWildcard::Lang(lang) => lang.as_str(),
+            LangOrWildcard::AnyLang | LangOrWildcard::Wildcard => "",
+        };
+        self.language_node(
+            ShexRVocab::sx_language_stem(),
+            ShexRVocab::sx_stem(),
+            stem,
+            base_direction,
+        )
+    }
+
+    fn language_node(
+        &mut self,
+        ty: IriS,
+        pred: IriS,
+        lang: &str,
+        base_direction: Option<BaseDirection>,
+    ) -> Result<RDF::Term, ShExRBuilderError> {
+        let node = self.bnode()?;
+        self.add_type(node.clone(), ty)?;
+        self.add_triple(node.clone(), pred, Object::str(lang))?;
+        self.add_base_direction(&node, base_direction)?;
+        Ok(node.into())
+    }
+
+    fn add_base_direction(
+        &mut self,
+        node: &RDF::Subject,
+        base_direction: Option<BaseDirection>,
+    ) -> Result<(), ShExRBuilderError> {
+        match base_direction {
+            None => Ok(()),
+            Some(direction) => self.add_triple(
+                node.clone(),
+                ShexRVocab::sx_base_direction(),
+                Object::str(direction.as_str()),
+            ),
         }
+    }
+
+    fn object_value_to_term(&mut self, ov: &ObjectValue) -> Result<RDF::Term, ShExRBuilderError> {
+        match ov {
+            ObjectValue::IriRef(iri_ref) => Ok(self.schema.resolve_iriref(iri_ref).into()),
+            ObjectValue::Literal(lit) => Ok(Object::literal(lit.clone()).into()),
+            ObjectValue::TripleTerm(value) => self.triple_term_value_to_rdf(value),
+        }
+    }
+
+    fn triple_term_value_to_rdf(&mut self, value: &TripleTermValue) -> Result<RDF::Term, ShExRBuilderError> {
+        let node = self.bnode()?;
+        self.add_type(node.clone(), ShexRVocab::sx_triple_term_value())?;
+        let subject = self.schema.resolve_iriref(&value.subject);
+        self.add_triple(node.clone(), ShexRVocab::sx_subject(), subject)?;
+        let predicate = self.schema.resolve_iriref(&value.predicate);
+        self.add_triple(node.clone(), ShexRVocab::sx_predicate(), predicate)?;
+        let object = self.object_value_to_term(&value.object)?;
+        self.add_triple(node.clone(), ShexRVocab::sx_object(), object)?;
+        Ok(node.into())
     }
 
     /// A fresh blank node typed `ty`, with a single string-literal `pred`
-    /// triple — the shape shared by `IriStem`/`LiteralStem`/`LanguageStem`/
-    /// `Language`.
+    /// triple — the shape shared by `IriStem` and `LiteralStem`.
     fn typed_string_node(&mut self, ty: IriS, pred: IriS, value: &str) -> Result<RDF::Term, ShExRBuilderError> {
         let node = self.bnode()?;
         self.add_type(node.clone(), ty)?;
@@ -521,10 +652,12 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
     fn language_stem_range_to_rdf(
         &mut self,
         stem: &LangOrWildcard,
+        base_direction: Option<BaseDirection>,
         exclusions: &Option<Vec<LanguageExclusion>>,
     ) -> Result<RDF::Term, ShExRBuilderError> {
         let node = self.bnode()?;
         self.add_type(node.clone(), ShexRVocab::sx_language_stem_range())?;
+        self.add_base_direction(&node, base_direction)?;
         if let Some(excls) = exclusions {
             let list = self.list_to_rdf(excls, Self::language_exclusion_to_rdf)?;
             self.add_triple(node.clone(), ShexRVocab::sx_exclusion(), list)?;
@@ -540,9 +673,21 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
 
     fn language_exclusion_to_rdf(&mut self, excl: &LanguageExclusion) -> Result<RDF::Term, ShExRBuilderError> {
         match excl {
-            LanguageExclusion::Language(lang) => Ok(Object::str(lang.as_str()).into()),
-            LanguageExclusion::LanguageStem(lang) => {
-                self.typed_string_node(ShexRVocab::sx_language_stem(), ShexRVocab::sx_stem(), lang.as_str())
+            LanguageExclusion::Language {
+                language_tag,
+                base_direction: None,
+            } => Ok(Object::str(language_tag.as_str()).into()),
+            LanguageExclusion::Language {
+                language_tag,
+                base_direction,
+            } => self.language_node(
+                ShexRVocab::sx_language(),
+                ShexRVocab::sx_language_tag(),
+                language_tag.as_str(),
+                *base_direction,
+            ),
+            LanguageExclusion::LanguageStem { stem, base_direction } => {
+                self.language_stem_to_rdf(stem, *base_direction)
             },
         }
     }
@@ -563,7 +708,7 @@ impl<'a, RDF: BuildRDF> Ctx<'a, RDF> {
         self.add_type(node.clone(), ShexRVocab::sx_annotation())?;
         let predicate_iri = self.schema.resolve_iriref(&annotation.predicate());
         self.add_triple(node.clone(), ShexRVocab::sx_predicate(), predicate_iri)?;
-        let object = self.object_value_to_term(&annotation.object());
+        let object = self.object_value_to_term(&annotation.object())?;
         self.add_triple(node.clone(), ShexRVocab::sx_object(), object)?;
         Ok(node.into())
     }

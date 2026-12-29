@@ -1,4 +1,6 @@
-use super::{ObjectValue, iri_ref_or_wildcard::IriRefOrWildcard, string_or_wildcard::StringOrWildcard};
+use super::{
+    ObjectValue, TripleTermValue, iri_ref_or_wildcard::IriRefOrWildcard, string_or_wildcard::StringOrWildcard,
+};
 use crate::LangOrWildcard;
 use crate::exclusion::Exclusion;
 use crate::iri_exclusion::IriExclusion;
@@ -7,7 +9,7 @@ use crate::literal_exclusion::LiteralExclusion;
 use prefixmap::error::DerefError;
 use prefixmap::{DerefIri, IriRef};
 use rudof_iri::error::IriSError;
-use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang};
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, ConcreteLiteral, Lang};
 use serde::ser::SerializeMap;
 use serde::{
     Deserialize, Serialize, Serializer,
@@ -32,14 +34,18 @@ pub enum ValueSetValue {
         stem: StringOrWildcard,
         exclusions: Option<Vec<LiteralExclusion>>,
     },
+    /// Without a base direction, the three forms of language accept any direction.
     Language {
         language_tag: Lang,
+        base_direction: Option<BaseDirection>,
     },
     LanguageStem {
         stem: LangOrWildcard,
+        base_direction: Option<BaseDirection>,
     },
     LanguageStemRange {
         stem: LangOrWildcard,
+        base_direction: Option<BaseDirection>,
         exclusions: Option<Vec<LanguageExclusion>>,
     },
 
@@ -70,12 +76,16 @@ impl ValueSetValue {
     }
 
     pub fn language(lang: Lang) -> ValueSetValue {
-        ValueSetValue::Language { language_tag: lang }
+        ValueSetValue::Language {
+            language_tag: lang,
+            base_direction: None,
+        }
     }
 
     pub fn language_stem(lang: Lang) -> ValueSetValue {
         ValueSetValue::LanguageStem {
             stem: LangOrWildcard::lang(lang),
+            base_direction: None,
         }
     }
 
@@ -105,10 +115,9 @@ impl DerefIri for ValueSetValue {
                 let ov = ov.deref_iri(base, prefixmap)?;
                 Ok(ValueSetValue::ObjectValue(ov))
             },
-            ValueSetValue::Language { language_tag } => Ok(ValueSetValue::Language {
-                language_tag: language_tag.clone(),
-            }),
-            ValueSetValue::LanguageStem { stem } => Ok(ValueSetValue::LanguageStem { stem: stem.clone() }),
+            value @ (ValueSetValue::Language { .. }
+            | ValueSetValue::LanguageStem { .. }
+            | ValueSetValue::LanguageStemRange { .. }) => Ok(value),
             ValueSetValue::IriStem { stem } => Ok(ValueSetValue::IriStem {
                 stem: stem.deref_iri(base, prefixmap)?,
             }),
@@ -131,10 +140,6 @@ impl DerefIri for ValueSetValue {
                     .transpose()?;
                 Ok(ValueSetValue::IriStemRange { stem, exclusions })
             },
-            ValueSetValue::LanguageStemRange { stem, exclusions } => Ok(ValueSetValue::LanguageStemRange {
-                stem: stem.clone(),
-                exclusions: exclusions.clone(),
-            }),
             ValueSetValue::LiteralStem { stem } => Ok(ValueSetValue::LiteralStem { stem: stem.clone() }),
             ValueSetValue::LiteralStemRange { stem, exclusions } => Ok(ValueSetValue::LiteralStemRange {
                 stem: stem.clone(),
@@ -182,6 +187,7 @@ enum ValueSetValueType {
     Integer,
     Decimal,
     Double,
+    TripleTermValue,
     Other(IriRef),
 }
 
@@ -204,6 +210,7 @@ impl ValueSetValueType {
             DECIMAL_STR => Ok(ValueSetValueType::Decimal),
             DOUBLE_STR => Ok(ValueSetValueType::Double),
             INTEGER_STR => Ok(ValueSetValueType::Integer),
+            "TripleTermValue" => Ok(ValueSetValueType::TripleTermValue),
             other => {
                 let iri = FromStr::from_str(other)?;
                 Ok(ValueSetValueType::Other(iri))
@@ -224,10 +231,16 @@ impl Serialize for ValueSetValue {
     {
         match self {
             ValueSetValue::ObjectValue(v) => v.serialize(serializer),
-            ValueSetValue::Language { language_tag } => {
-                let mut map = serializer.serialize_map(Some(2))?;
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => {
+                let mut map = serializer.serialize_map(None)?;
                 map.serialize_entry("type", "Language")?;
                 map.serialize_entry("languageTag", &language_tag)?;
+                if let Some(direction) = base_direction {
+                    map.serialize_entry("baseDirection", direction)?;
+                }
                 map.end()
             },
             ValueSetValue::IriStem { stem } => {
@@ -243,16 +256,26 @@ impl Serialize for ValueSetValue {
                 map.serialize_entry("exclusions", exclusions)?;
                 map.end()
             },
-            ValueSetValue::LanguageStem { stem } => {
-                let mut map = serializer.serialize_map(Some(2))?;
+            ValueSetValue::LanguageStem { stem, base_direction } => {
+                let mut map = serializer.serialize_map(None)?;
                 map.serialize_entry("type", "LanguageStem")?;
                 map.serialize_entry("stem", &stem)?;
+                if let Some(direction) = base_direction {
+                    map.serialize_entry("baseDirection", direction)?;
+                }
                 map.end()
             },
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
-                let mut map = serializer.serialize_map(Some(2))?;
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => {
+                let mut map = serializer.serialize_map(None)?;
                 map.serialize_entry("type", "LanguageStemRange")?;
                 map.serialize_entry("stem", stem)?;
+                if let Some(direction) = base_direction {
+                    map.serialize_entry("baseDirection", direction)?;
+                }
                 map.serialize_entry("exclusions", exclusions)?;
                 map.end()
             },
@@ -294,9 +317,6 @@ enum StemError {
     #[error("Error obtaining IRI for stem: {stem:?} Error: {err}")]
     IriError { stem: Stem, err: IriSError },
 
-    #[error("Stem is no language: {stem:?}")]
-    NoLanguage { stem: Stem },
-
     #[error("Stem can not act as string: {stem:?}")]
     NoString { stem: Stem },
 
@@ -315,13 +335,6 @@ impl Stem {
                 Ok(iri_ref)
             },
             _ => Err(StemError::StemAsIriRefIsWildcard),
-        }
-    }
-
-    fn as_language(&self) -> Result<String, StemError> {
-        match self {
-            Stem::Str(s) => Ok(s.clone()),
-            _ => Err(StemError::NoLanguage { stem: self.clone() }),
         }
     }
 
@@ -486,6 +499,11 @@ impl<'de> Deserialize<'de> for ValueSetValue {
             Stem,
             Exclusions,
             LanguageTag,
+            Direction,
+            Subject,
+            Predicate,
+            Object,
+            BaseDirection,
         }
 
         impl<'de> Deserialize<'de> for Field {
@@ -515,6 +533,11 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                             "language" => Ok(Field::Language),
                             "languageTag" => Ok(Field::LanguageTag),
                             "exclusions" => Ok(Field::Exclusions),
+                            "direction" => Ok(Field::Direction),
+                            "subject" => Ok(Field::Subject),
+                            "predicate" => Ok(Field::Predicate),
+                            "object" => Ok(Field::Object),
+                            "baseDirection" => Ok(Field::BaseDirection),
                             _ => Err(de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -526,7 +549,19 @@ impl<'de> Deserialize<'de> for ValueSetValue {
 
         struct ValueSetValueVisitor;
 
-        const FIELDS: &[&str] = &["type", "value", "stem", "language", "languageTag", "exclusions"];
+        const FIELDS: &[&str] = &[
+            "type",
+            "value",
+            "stem",
+            "language",
+            "languageTag",
+            "exclusions",
+            "direction",
+            "baseDirection",
+            "subject",
+            "predicate",
+            "object",
+        ];
 
         impl<'de> Visitor<'de> for ValueSetValueVisitor {
             type Value = ValueSetValue;
@@ -552,6 +587,11 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                 let mut language_tag: Option<String> = None;
                 let mut language: Option<String> = None;
                 let mut exclusions: Option<Vec<Exclusion>> = None;
+                let mut direction: Option<BaseDirection> = None;
+                let mut subject: Option<IriRef> = None;
+                let mut predicate: Option<IriRef> = None;
+                let mut object: Option<ObjectValue> = None;
+                let mut base_direction: Option<BaseDirection> = None;
                 while let Some(key) = map.next_key()? {
                     match key {
                         Field::Type => {
@@ -596,9 +636,46 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                             }
                             language_tag = Some(map.next_value()?);
                         },
+                        Field::Direction => {
+                            if direction.is_some() {
+                                return Err(de::Error::duplicate_field("direction"));
+                            }
+                            direction = Some(map.next_value()?);
+                        },
+                        Field::Subject => {
+                            if subject.is_some() {
+                                return Err(de::Error::duplicate_field("subject"));
+                            }
+                            subject = Some(map.next_value()?);
+                        },
+                        Field::Predicate => {
+                            if predicate.is_some() {
+                                return Err(de::Error::duplicate_field("predicate"));
+                            }
+                            predicate = Some(map.next_value()?);
+                        },
+                        Field::Object => {
+                            if object.is_some() {
+                                return Err(de::Error::duplicate_field("object"));
+                            }
+                            object = Some(map.next_value()?);
+                        },
+                        Field::BaseDirection => {
+                            if base_direction.is_some() {
+                                return Err(de::Error::duplicate_field("baseDirection"));
+                            }
+                            base_direction = Some(map.next_value()?);
+                        },
                     }
                 }
                 match type_ {
+                    Some(ValueSetValueType::TripleTermValue) => Ok(ValueSetValue::ObjectValue(
+                        ObjectValue::triple_term(TripleTermValue::new(
+                            subject.ok_or_else(|| de::Error::missing_field("subject"))?,
+                            predicate.ok_or_else(|| de::Error::missing_field("predicate"))?,
+                            object.ok_or_else(|| de::Error::missing_field("object"))?,
+                        )),
+                    )),
                     Some(ValueSetValueType::LiteralStemRange) => match stem {
                         Some(stem) => match exclusions {
                             Some(excs) => {
@@ -617,9 +694,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                                     exclusions: Some(lit_excs),
                                 })
                             },
-                            None => {
-                                todo!()
-                            },
+                            None => Err(de::Error::missing_field("exclusions")),
                         },
                         None => Err(de::Error::missing_field("stem")),
                     },
@@ -638,6 +713,7 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                                 })?;
                                 Ok(ValueSetValue::LanguageStemRange {
                                     stem,
+                                    base_direction,
                                     exclusions: Some(lang_excs),
                                 })
                             },
@@ -678,20 +754,18 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                     },
                     Some(ValueSetValueType::LanguageStem) => match stem {
                         Some(stem) => {
-                            let stem = stem.as_language().map_err(|e| {
-                                de::Error::custom(format!("LanguageStem: stem is not a language: {e:?}"))
-                            })?;
-                            if stem.is_empty() {
-                                return Ok(ValueSetValue::LanguageStem {
-                                    stem: LangOrWildcard::AnyLang,
-                                });
-                            }
-                            let lang = Lang::new(&stem).map_err(|e| {
-                                de::Error::custom(format!("LanguageStem: stem is not a valid language tag: {e:?}"))
-                            })?;
-                            Ok(ValueSetValue::LanguageStem {
-                                stem: LangOrWildcard::Lang(lang),
-                            })
+                            let stem = match stem.as_lang_or_wildcard() {
+                                Ok(stem @ (LangOrWildcard::Lang(_) | LangOrWildcard::AnyLang)) => stem,
+                                Ok(LangOrWildcard::Wildcard) => {
+                                    return Err(de::Error::custom("LanguageStem: stem can not be a wildcard"));
+                                },
+                                Err(e) => {
+                                    return Err(de::Error::custom(format!(
+                                        "LanguageStem: stem is not a valid language tag: {e}"
+                                    )));
+                                },
+                            };
+                            Ok(ValueSetValue::LanguageStem { stem, base_direction })
                         },
                         None => Err(de::Error::missing_field("stem")),
                     },
@@ -700,7 +774,10 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                             let lang = Lang::new(&language_tag).map_err(|e| {
                                 de::Error::custom(format!("LanguageStem: stem is not a valid language tag: {e:?}"))
                             })?;
-                            Ok(ValueSetValue::Language { language_tag: lang })
+                            Ok(ValueSetValue::Language {
+                                language_tag: lang,
+                                base_direction,
+                            })
                         },
                         None => Err(de::Error::missing_field("languageTag")),
                     },
@@ -743,33 +820,18 @@ impl<'de> Deserialize<'de> for ValueSetValue {
                     },
                     Some(ValueSetValueType::Other(iri)) => match value {
                         Some(v) => match language_tag {
-                            Some(lang) => {
-                                let lang = Lang::new(&lang).map_err(|e| {
-                                    de::Error::custom(format!("Can't parse language tag {lang} for literal: Error {e}"))
-                                })?;
-                                Ok(ValueSetValue::ObjectValue(ObjectValue::Literal(
-                                    ConcreteLiteral::lang_str(&v, lang),
-                                )))
-                            },
+                            Some(lang) => ObjectValue::string_literal(&v, Some(&lang), direction)
+                                .map(ValueSetValue::ObjectValue)
+                                .map_err(de::Error::custom),
                             None => Ok(ValueSetValue::datatype_literal(&v, &iri)),
                         },
                         None => Err(de::Error::missing_field("value")),
                     },
                     None => match value {
-                        Some(lexical_form) => match language {
-                            Some(language) => {
-                                let lang = Lang::new(&language).map_err(|e| {
-                                    de::Error::custom(format!(
-                                        "Can't parse language tag {language} for literal: Error {e}"
-                                    ))
-                                })?;
-                                Ok(ValueSetValue::ObjectValue(ObjectValue::Literal(
-                                    ConcreteLiteral::lang_str(&lexical_form, lang),
-                                )))
-                            },
-                            None => Ok(ValueSetValue::ObjectValue(ObjectValue::Literal(ConcreteLiteral::str(
-                                &lexical_form,
-                            )))),
+                        Some(lexical_form) => {
+                            ObjectValue::string_literal(&lexical_form, language.as_deref(), direction)
+                                .map(ValueSetValue::ObjectValue)
+                                .map_err(de::Error::custom)
                         },
                         None => Err(de::Error::missing_field("value")),
                     },
@@ -804,5 +866,12 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_literal_stem_range_needs_exclusions() {
+        let json = r#"{ "type": "LiteralStemRange", "stem": "a" }"#;
+        let error = serde_json::from_str::<ValueSetValue>(json).unwrap_err();
+        assert!(error.to_string().contains("exclusions"), "{error}");
     }
 }

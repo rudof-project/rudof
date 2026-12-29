@@ -2,17 +2,22 @@
 use crate::{
     IriOrStr,
     ast::{
-        Annotation, BNode, LangOrWildcard, NodeConstraint, NodeKind, NumericFacet, ObjectValue, Pattern, Schema,
-        SemAct, Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, StringFacet, TripleExpr, TripleExprLabel, XsFacet,
-        iri_exclusion::IriExclusion, iri_ref_or_wildcard::IriRefOrWildcard, language_exclusion::LanguageExclusion,
-        literal_exclusion::LiteralExclusion, string_or_wildcard::StringOrWildcard, value_set_value::ValueSetValue,
+        Annotation, BNode, NodeConstraint, NodeKind, NumericFacet, ObjectValue, Pattern, ReifierConstraint, Schema,
+        SemAct, Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, StringFacet, TripleExpr, TripleExprLabel,
+        TripleTermConstraint, TripleTermPredicate, XsFacet,
+        iri_exclusion::IriExclusion,
+        iri_ref_or_wildcard::IriRefOrWildcard,
+        language_exclusion::{LanguageExclusion, language_stem_text, language_text},
+        literal_exclusion::LiteralExclusion,
+        string_or_wildcard::StringOrWildcard,
+        value_set_value::ValueSetValue,
     },
 };
 use colored::*;
 use prefixmap::{IriRef, PrefixMap};
 use pretty::{Arena, DocAllocator, DocBuilder, RefDoc};
 use rudof_iri::IriS;
-use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang, NumericLiteral};
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, ConcreteLiteral, Lang, NumericLiteral};
 use rust_decimal::Decimal;
 use std::{
     borrow::Cow,
@@ -349,6 +354,7 @@ where
             ShapeExpr::Ref(ref_) => self.doc.text("@").append(self.pp_label(ref_)),
             ShapeExpr::Shape(s) => self.pp_shape(s),
             ShapeExpr::NodeConstraint(nc) => self.pp_node_constraint(nc),
+            ShapeExpr::TripleTermConstraint(ttc) => self.pp_triple_term(ttc),
             ShapeExpr::External => self.pp_external(),
             ShapeExpr::ShapeAnd { .. } | ShapeExpr::ShapeOr { .. } | ShapeExpr::ShapeNot { .. } => self
                 .doc
@@ -362,13 +368,81 @@ where
         self.doc.space()
     }
 
-    fn pp_shape(&self, s: &Shape) -> DocBuilder<'a, Arena<'a, A>, A> {
-        let closed = if s.is_closed() {
-            self.keyword("CLOSED ")
-        } else {
-            self.doc.nil()
+    /// Renders `<<( S P O )>>`, or `TRIPLE` for a constraint that accepts any triple term
+    fn pp_triple_term(&self, ttc: &TripleTermConstraint) -> DocBuilder<'a, Arena<'a, A>, A> {
+        let mark = match ttc.asserted {
+            Some(true) => self.keyword("ASSERTED "),
+            Some(false) => self.keyword("NONASSERTED "),
+            None => self.doc.nil(),
         };
-        let extra = self.opt_pp1(&s.extra, self.pp_extra());
+        let body = if ttc.subject.is_none() && ttc.predicate.is_none() && ttc.object.is_none() {
+            self.keyword("TRIPLE")
+        } else {
+            let predicate = match &ttc.predicate {
+                None => self.doc.text("."),
+                Some(TripleTermPredicate::IriRef(iri)) => self.pp_iri_ref(iri),
+                Some(TripleTermPredicate::Values(nc)) => self.pp_node_constraint(nc),
+            };
+            self.doc
+                .text("<<( ")
+                .append(self.pp_opt_shape_expr(ttc.subject()))
+                .append(self.space())
+                .append(predicate)
+                .append(self.space())
+                .append(self.pp_opt_shape_expr(ttc.object()))
+                .append(self.doc.text(" )>>"))
+        };
+        mark.append(body)
+            .append(self.opt_pp1(&ttc.annotations, self.pp_annotations()))
+            .append(self.opt_pp1(&ttc.sem_acts, self.pp_actions()))
+    }
+
+    fn pp_opt_shape_expr(&self, se: Option<&ShapeExpr>) -> DocBuilder<'a, Arena<'a, A>, A> {
+        match se {
+            Some(se) => self.pp_shape_expr(se),
+            None => self.doc.text("."),
+        }
+    }
+
+    /// Renders a block `{| R |}` with its cardinality. Each triple expression is a shape in the block.
+    fn pp_reifier(&self, rc: &ReifierConstraint) -> DocBuilder<'a, Arena<'a, A>, A> {
+        let start = match &rc.shape_expr {
+            // An empty shape keeps the meaning, and it is a start that only a shape expression has
+            Some(se) if starts_as_triple_expr(se) => self.doc.text("{| {  } ").append(self.keyword("AND ")),
+            _ => self.doc.text("{| "),
+        };
+        let body = match rc.shape_expr.as_deref() {
+            Some(se @ ShapeExpr::ShapeOr { .. }) if starts_as_triple_expr(se) => self.pp_shape_expr_atom(se),
+            se => self.pp_opt_shape_expr(se),
+        };
+        start
+            .append(body)
+            .append(self.doc.text(" |}"))
+            .append(self.pp_cardinality(&rc.min, &rc.max))
+    }
+
+    fn pp_reifiers(
+        &self,
+    ) -> impl Fn(&Vec<ReifierConstraint>, &ShExCompactPrinter<'a, A>) -> DocBuilder<'a, Arena<'a, A>, A> {
+        move |reifiers, printer| {
+            let docs: Vec<_> = reifiers
+                .iter()
+                .map(|rc| printer.space().append(printer.pp_reifier(rc)))
+                .collect();
+            printer.doc.concat(docs)
+        }
+    }
+
+    fn pp_shape(&self, s: &Shape) -> DocBuilder<'a, Arena<'a, A>, A> {
+        let closed = match (s.is_closed(), s.is_closed_non_asserted()) {
+            (true, true) => self.keyword("CLOSED ALL "),
+            (true, false) => self.keyword("CLOSED "),
+            (false, true) => self.keyword("CLOSED NONASSERTED "),
+            (false, false) => self.doc.nil(),
+        };
+        let extra = self
+            .opt_pp1(&s.extra, self.pp_extra("EXTRA "))
+            .append(self.opt_pp1(&s.extra_non_asserted, self.pp_extra("EXTRA NONASSERTED ")));
         let extends = self.opt_pp1(&s.extends, self.pp_extends());
         let annotations = self.opt_pp1(&s.annotations, self.pp_annotations());
         let sem_acts = self.opt_pp1(&s.sem_acts, self.pp_actions());
@@ -482,10 +556,12 @@ where
                 id,
                 negated,
                 inverse,
+                non_asserted,
                 predicate,
                 value_expr,
                 min,
                 max,
+                reifiers,
                 sem_acts,
                 annotations,
             } => {
@@ -494,12 +570,21 @@ where
                     None => self.doc.text("."),
                 };
                 self.opt_pp1(id, self.pp_te_id_prefix())
+                    .append(if *non_asserted == Some(true) {
+                        self.keyword("NONASSERTED ")
+                    } else {
+                        self.doc.nil()
+                    })
                     .append(self.pp_negated(negated))
                     .append(self.pp_inverse(inverse))
-                    .append(self.pp_iri_ref(predicate))
+                    .append(match predicate {
+                        Some(predicate) => self.pp_iri_ref(predicate),
+                        None => self.doc.text("."),
+                    })
                     .append(self.doc.space())
                     .append(doc_expr)
                     .append(self.pp_cardinality(min, max))
+                    .append(self.opt_pp1(reifiers, self.pp_reifiers()))
                     .append(self.opt_pp1(annotations, self.pp_annotations()))
                     .append(self.opt_pp1(sem_acts, self.pp_actions()))
             },
@@ -605,7 +690,10 @@ where
         }
     }
 
-    fn pp_extra(&self) -> impl Fn(&Vec<IriRef>, &ShExCompactPrinter<'a, A>) -> DocBuilder<'a, Arena<'a, A>, A> {
+    fn pp_extra(
+        &self,
+        extra: &'static str,
+    ) -> impl Fn(&Vec<IriRef>, &ShExCompactPrinter<'a, A>) -> DocBuilder<'a, Arena<'a, A>, A> {
         move |es, printer| {
             let mut docs = Vec::new();
             for e in es {
@@ -614,8 +702,9 @@ where
             printer
                 .doc
                 .nil()
-                .append(printer.keyword("EXTRA "))
+                .append(printer.keyword(extra))
                 .append(printer.doc.intersperse(docs, printer.doc.space()))
+                .append(printer.space())
         }
     }
 
@@ -633,13 +722,17 @@ where
         match object_value {
             ObjectValue::IriRef(iri_ref) => self.pp_iri_ref(iri_ref),
             ObjectValue::Literal(lit) => self.pp_literal(lit),
+            ObjectValue::TripleTerm(_) => pp_object_value(object_value, self.doc, &self.prefixmap),
         }
     }
 
     fn pp_literal(&self, literal: &ConcreteLiteral) -> DocBuilder<'a, Arena<'a, A>, A> {
         match literal {
-            // A base direction is dropped: ShExC has no syntax for one.
-            ConcreteLiteral::StringLiteral { lexical_form, lang, .. } => self.pp_string_literal(lexical_form, lang),
+            ConcreteLiteral::StringLiteral {
+                lexical_form,
+                lang,
+                direction,
+            } => self.pp_string_literal(lexical_form, lang, *direction),
             ConcreteLiteral::DatatypeLiteral { lexical_form, datatype } if is_bare_numeric(lexical_form, datatype) => {
                 self.doc.text(lexical_form.clone())
             },
@@ -659,9 +752,16 @@ where
         }
     }
 
-    fn pp_string_literal(&self, lexical_form: &str, lang: &Option<Lang>) -> DocBuilder<'a, Arena<'a, A>, A> {
+    fn pp_string_literal(
+        &self,
+        lexical_form: &str,
+        lang: &Option<Lang>,
+        direction: Option<BaseDirection>,
+    ) -> DocBuilder<'a, Arena<'a, A>, A> {
         match lang {
-            Some(lang) => self.pp_string(lexical_form).append(self.doc.text(format!("@{lang}"))),
+            Some(lang) => self
+                .pp_string(lexical_form)
+                .append(self.doc.text(language_text(lang.as_str(), direction))),
             None => self.pp_string(lexical_form),
         }
     }
@@ -819,19 +919,21 @@ where
                 StringOrWildcard::Wildcard => self.doc.text(".").append(self.pp_literal_exclusions(exclusions)),
             },
 
-            ValueSetValue::Language { language_tag } => self.doc.text(format!("@{language_tag}")),
-            ValueSetValue::LanguageStem { stem } => self.pp_lang_stem(stem),
-            ValueSetValue::LanguageStemRange { stem, exclusions } => {
-                self.pp_lang_stem(stem).append(self.pp_language_exclusions(exclusions))
+            ValueSetValue::Language {
+                language_tag,
+                base_direction,
+            } => self.doc.text(language_text(language_tag.as_str(), *base_direction)),
+            ValueSetValue::LanguageStem { stem, base_direction } => {
+                self.doc.text(language_stem_text(stem, *base_direction))
             },
-        }
-    }
-
-    fn pp_lang_stem(&self, stem: &LangOrWildcard) -> DocBuilder<'a, Arena<'a, A>, A> {
-        match stem {
-            LangOrWildcard::Lang(lang) => self.doc.text(format!("@{lang}~")),
-            LangOrWildcard::AnyLang => self.doc.text("@~"),
-            LangOrWildcard::Wildcard => self.doc.text("."),
+            ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction,
+                exclusions,
+            } => self
+                .doc
+                .text(language_stem_text(stem, *base_direction))
+                .append(self.pp_language_exclusions(exclusions)),
         }
     }
 
@@ -871,13 +973,7 @@ where
         match exclusions {
             None => self.doc.nil(),
             Some(excs) => {
-                let mut docs = Vec::new();
-                for e in excs {
-                    docs.push(self.doc.text("-").append(match e {
-                        LanguageExclusion::Language(lang) => self.doc.text(format!("@{lang}")),
-                        LanguageExclusion::LanguageStem(lang) => self.doc.text(format!("@{lang}~")),
-                    }))
-                }
+                let docs = excs.iter().map(|e| self.doc.text(format!("-{e}")));
                 self.doc.space().append(self.doc.intersperse(docs, self.doc.space()))
             },
         }
@@ -1176,6 +1272,20 @@ where
     }
 }
 
+/// In a block `{| … |}`, a parenthesis or an IRI starts a triple expression, not a shape expression.
+fn starts_as_triple_expr(se: &ShapeExpr) -> bool {
+    match se {
+        ShapeExpr::ShapeOr { shape_exprs } => shape_exprs
+            .first()
+            .is_some_and(|w| matches!(w.se, ShapeExpr::ShapeOr { .. }) || starts_as_triple_expr(&w.se)),
+        ShapeExpr::ShapeAnd { shape_exprs } => shape_exprs.first().is_some_and(|w| {
+            matches!(w.se, ShapeExpr::ShapeOr { .. } | ShapeExpr::ShapeAnd { .. }) || starts_as_triple_expr(&w.se)
+        }),
+        ShapeExpr::NodeConstraint(nc) => nc.node_kind().is_none() && nc.datatype().is_some(),
+        _ => false,
+    }
+}
+
 /// Escapes the characters that the ShExC grammar does not allow in a pattern. The parser removes the
 /// escape of '/', because it has no meaning in the regex itself.
 fn escape_pattern(regex: &str) -> String {
@@ -1285,6 +1395,38 @@ mod tests {
         assert!(printed.contains(r#"" 1"^^"#), "{printed}");
         let reparsed = ShExParser::parse(&printed, None, &iri!("http://default/")).unwrap();
         assert_eq!(schema, reparsed);
+    }
+
+    #[test]
+    fn a_block_with_a_parenthesis_or_a_datatype_is_a_shape_expression() {
+        let source = IriS::new_unchecked("http://example.org/s");
+        let integer = NodeConstraint::new().with_datatype(IriRef::iri(IriS::new_unchecked(
+            "http://www.w3.org/2001/XMLSchema#integer",
+        )));
+        let integer = ShapeExpr::node_constraint(integer);
+        let iri = ShapeExpr::node_constraint(NodeConstraint::new().with_node_kind(NodeKind::Iri));
+        let or = ShapeExpr::or(vec![iri.clone(), integer.clone()]);
+        for (se, printed) in [
+            (integer.clone(), "{| {  } AND"),
+            (ShapeExpr::and(vec![or.clone(), iri.clone()]), "{| {  } AND ("),
+            (ShapeExpr::or(vec![integer, iri.clone()]), "{| {  } AND ("),
+            (or, "{| IRI OR "),
+            (iri, "{| IRI |}"),
+        ] {
+            let reifiers = vec![ReifierConstraint::new(Some(se))];
+            let predicate = IriRef::iri(IriS::new_unchecked("http://example.org/p"));
+            let te =
+                TripleExpr::triple_constraint(None, None, predicate, None, None, None).with_reifiers(Some(reifiers));
+            let mut schema = Schema::default();
+            let label = ShapeExprLabel::iri(IriS::new_unchecked("http://example.org/S"));
+            schema.add_shape(label, ShapeExpr::shape(Shape::default().with_expression(te)), false);
+            let shexc = ShExFormatter::default().without_colors().format_schema(&schema);
+            assert!(shexc.contains(printed), "{shexc}");
+            let again = ShExParser::parse(&shexc, None, &source).unwrap_or_else(|e| panic!("{shexc}: {e}"));
+            let again = ShExFormatter::default().without_colors().format_schema(&again);
+            let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(words(&again), words(&shexc));
+        }
     }
 
     /// `@~` needs a language tag, and `.` does not.

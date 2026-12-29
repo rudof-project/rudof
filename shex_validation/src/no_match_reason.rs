@@ -74,7 +74,7 @@ impl NoMatchReason {
     /// (at @:Person~:name)`.
     pub fn show_qualified(&self, nodes_prefixmap: &PrefixMap, schema: &SchemaIR) -> String {
         let at = self.path(schema).map(|path| show_at(&path, schema)).unwrap_or_default();
-        let show_pred = |p: &Pred| nodes_prefixmap.qualify(p.iri());
+        let show_pred = |p: &Pred| p.show_property(nodes_prefixmap);
         let show_node = |n: &Node| n.show_qualified(nodes_prefixmap);
         match self {
             NoMatchReason::ConditionFailed {

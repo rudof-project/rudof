@@ -8,6 +8,7 @@ use std::fmt::Display;
 pub enum ObjectValue {
     IriRef(IriS),
     ObjectLiteral(ConcreteLiteral),
+    TripleTerm(Box<Object>),
 }
 
 impl ObjectValue {
@@ -21,6 +22,7 @@ impl ObjectValue {
                 Object::Literal(lit) => lit.match_literal(literal_expected),
                 _ => false,
             },
+            ObjectValue::TripleTerm(expected) => same_term(expected, object),
         }
     }
 
@@ -28,7 +30,29 @@ impl ObjectValue {
         match self {
             ObjectValue::IriRef(iri) => prefixmap.qualify(iri),
             ObjectValue::ObjectLiteral(lit) => lit.to_string(),
+            ObjectValue::TripleTerm(term) => term.show_qualified(prefixmap),
         }
+    }
+}
+
+/// Whether the two terms are equal. Literals are compared like the ones that are not in a triple
+/// term.
+fn same_term(expected: &Object, object: &Object) -> bool {
+    match (expected, object) {
+        (Object::Literal(expected), Object::Literal(lit)) => lit.match_literal(expected),
+        (
+            Object::Triple {
+                subject: expected_subject,
+                predicate: expected_predicate,
+                object: expected_object,
+            },
+            Object::Triple {
+                subject,
+                predicate,
+                object,
+            },
+        ) => expected_subject == subject && expected_predicate == predicate && same_term(expected_object, object),
+        _ => expected == object,
     }
 }
 
@@ -42,6 +66,7 @@ impl Display for ObjectValue {
             ObjectValue::ObjectLiteral(lit) => {
                 write!(f, "{lit}")
             },
+            ObjectValue::TripleTerm(term) => write!(f, "{term}"),
         }
     }
 }

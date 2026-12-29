@@ -1,0 +1,16 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# Each :knows triple has one reifier with its source and its date
+:Person {
+  :name LITERAL ;
+  :knows @:Person * {| :source IRI ; :since xsd:date ? |}
+}
+
+# The graph has a statement about :worksFor, but not the triple itself
+:Candidate {
+  NONASSERTED :worksFor IRI {| :source IRI |}
+}
+
+# A triple term that says who knows whom
+:Friendship <<( @:Person :knows @:Person )>>

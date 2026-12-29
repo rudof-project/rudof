@@ -7,9 +7,10 @@ use crate::ir::external_resolver::ExternalShapeResolverRegistry;
 use crate::ir::inheritance_graph::InheritanceGraph;
 use crate::ir::map_state::MapState;
 use crate::ir::node_constraint::NodeConstraint;
+use crate::ir::reifier_block::ReifierBlock;
 use crate::ir::sem_act::SemAct;
 use crate::ir::semantic_actions_registry::SemanticActionsRegistry;
-use crate::ir::shape::Shape;
+use crate::ir::shape::{Shape, cond_reifier_blocks};
 use crate::ir::shape_expr_info::{ShapeExprInfo, ShapeExprLocation};
 use crate::ir::source_idx::SourceIdx;
 use crate::{CResult, SchemaIRError, ShapeExprLabel, ShapeLabelIdx, ast::Schema as SchemaJson, ir::ast2ir::AST2IR};
@@ -45,6 +46,7 @@ pub struct SchemaIR {
     dependency_graph: DependencyGraph,
     inheritance_graph: InheritanceGraph,
     abstract_shapes: HashSet<ShapeLabelIdx>,
+    reifier_shapes: Option<Vec<ShapeLabelIdx>>,
     #[serde(skip)]
     semantic_actions_registry: Arc<SemanticActionsRegistry>,
     base: Option<IriS>,
@@ -68,6 +70,7 @@ impl SchemaIR {
             dependency_graph: DependencyGraph::new(),
             inheritance_graph: InheritanceGraph::new(),
             abstract_shapes: HashSet::new(),
+            reifier_shapes: None,
             semantic_actions_registry: Arc::new(registry),
             base: None,
             start_acts: Vec::new(),
@@ -596,12 +599,14 @@ impl SchemaIR {
             return None;
         };
         let expr = shape.triple_expr();
-        let predicate = expr.get_key(component)?.iri().clone();
+        // `NONASSERTED .` has no predicate, so a ShExPath cannot select it
+        let key = expr.get_key(component).filter(|pred| !pred.is_wildcard())?;
+        let predicate = key.iri().clone();
         // Components are numbered in the order their triple constraints are written, which is the
         // order in which `~predicate` selects them.
         let same_predicate: Vec<Component> = expr
             .components()
-            .filter(|(_, pred, _)| *pred.iri() == predicate)
+            .filter(|(_, pred, _)| !pred.is_wildcard() && *pred.iri() == predicate)
             .map(|(c, _, _)| c)
             .collect();
         let nth = match same_predicate.len() {
@@ -677,6 +682,77 @@ impl SchemaIR {
         cycles
     }
 
+    /// Checks the shapes with `EXTENDS`:
+    ///
+    /// - A base is not a triple term constraint, because there is nothing to extend in it.
+    /// - After `AND`, only the properties of the bases are permitted, with the same assertion mark:
+    ///   `:S EXTENDS @:T { ... } AND { NONASSERTED :p . }` needs a `NONASSERTED :p` or a
+    ///   `NONASSERTED .` in `:T`. This is not checked for the asserted properties, so the schemas
+    ///   that rudof accepted before RDF 1.2 are still accepted.
+    pub(crate) fn check_extensions(&self) -> CResult<()> {
+        let mut indexes: Vec<&ShapeLabelIdx> = self.shapes.keys().collect();
+        indexes.sort_unstable();
+        for idx in indexes {
+            match self.find_shape_idx(idx).map(ShapeExprInfo::expr) {
+                Some(ShapeExpr::Shape(shape)) if shape.extends().iter().any(|e| self.is_triple_term(e)) => {
+                    let shape = self.show_idx(idx);
+                    return Err(Box::new(SchemaIRError::ExtendsTripleTerm { shape }));
+                },
+                Some(ShapeExpr::ShapeAnd { exprs }) => self.check_restrictions(idx, exprs)?,
+                _ => {},
+            }
+        }
+        Ok(())
+    }
+
+    fn is_triple_term(&self, idx: &ShapeLabelIdx) -> bool {
+        let mut visited = HashSet::new();
+        let mut current = self.dereference(idx);
+        while visited.insert(current) {
+            match self.find_shape_idx(&current).map(ShapeExprInfo::expr) {
+                Some(ShapeExpr::TripleTerm(_)) => return true,
+                Some(ShapeExpr::ShapeAnd { exprs }) if !exprs.is_empty() => current = self.dereference(&exprs[0]),
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// The predicates that `operands` constrain after an extension must be in its bases.
+    fn check_restrictions(&self, idx: &ShapeLabelIdx, operands: &[ShapeLabelIdx]) -> CResult<()> {
+        let shape_at = |idx: &ShapeLabelIdx| match self.find_shape_idx(idx).map(ShapeExprInfo::expr) {
+            Some(ShapeExpr::Shape(shape)) => Some(shape),
+            _ => None,
+        };
+        let Some((first, rest)) = operands.split_first() else {
+            return Ok(());
+        };
+        let Some(extension) = shape_at(first).filter(|shape| !shape.extends().is_empty()) else {
+            return Ok(());
+        };
+        let bases: HashSet<Pred> = extension
+            .extends()
+            .iter()
+            .flat_map(|e| self.extend_alternatives(e))
+            .flat_map(|alternative| alternative.bucket_shapes().to_vec())
+            .filter_map(|bucket| shape_at(&bucket))
+            .flat_map(|shape| shape.preds())
+            .collect();
+        let missing = rest
+            .iter()
+            .filter_map(shape_at)
+            .filter(|shape| shape.extends().is_empty())
+            .flat_map(|shape| shape.preds())
+            .find(|pred| pred.is_non_asserted() && !bases.contains(pred) && !bases.contains(&Pred::wildcard()));
+        match missing {
+            Some(pred) => Err(Box::new(SchemaIRError::ExtensionPredicate {
+                shape: self.show_idx(idx),
+                predicate: pred.show_qualified(&self.prefixmap),
+            })),
+            None => Ok(()),
+        }
+    }
+
     /// Shows a list of shapes with their labels: `[:S, :T]`. A shape without
     /// label (an inner shape expression) is not shown.
     pub fn show_shapes(&self, shapes: &[ShapeLabelIdx]) -> String {
@@ -704,6 +780,31 @@ impl SchemaIR {
     /// Returns the dependency graph.
     pub fn dependency_graph(&self) -> &DependencyGraph {
         &self.dependency_graph
+    }
+
+    /// The shapes in the reifier blocks of the schema, or `None` if it has no reifier blocks.
+    pub fn reifier_shapes(&self) -> Option<&[ShapeLabelIdx]> {
+        self.reifier_shapes.as_deref()
+    }
+
+    pub(crate) fn collect_reifier_shapes(&mut self) {
+        let mut shapes: Option<Vec<ShapeLabelIdx>> = None;
+        for info in self.shapes.values() {
+            if let ShapeExpr::Shape(shape) = info.expr() {
+                for (_, _, cond) in shape.triple_expr().components() {
+                    if let Some(blocks) = cond_reifier_blocks(&cond) {
+                        shapes
+                            .get_or_insert_default()
+                            .extend(blocks.iter().filter_map(ReifierBlock::shape));
+                    }
+                }
+            }
+        }
+        if let Some(shapes) = &mut shapes {
+            shapes.sort_unstable();
+            shapes.dedup();
+        }
+        self.reifier_shapes = shapes;
     }
 
     pub(crate) fn build_dependency_graph(&mut self) {
@@ -792,6 +893,9 @@ impl SchemaIR {
             ShapeExpr::ShapeNot { expr } => format!("NOT ({})", self.show_shape_idx(expr, width)),
             ShapeExpr::NodeConstraint(nc) => format!("{nc}"),
             ShapeExpr::Shape(shape) => self.show_shape(shape, width),
+            ShapeExpr::TripleTerm(tt) => {
+                tt.show(|idx| self.show_shape_idx(idx, width), |iri| self.prefixmap.qualify(iri))
+            },
             ShapeExpr::External {} => "EXTERNAL".to_owned(),
             ShapeExpr::Ref { idx } => format!("@{}", self.show_idx(idx)),
             ShapeExpr::Empty => "{}".to_owned(),
@@ -812,7 +916,12 @@ impl SchemaIR {
                     .join(" ")
             )
         };
-        let closed = if shape.is_closed() { " CLOSED " } else { "" };
+        let closed = match (shape.is_closed(), shape.is_closed_non_asserted()) {
+            (true, true) => " CLOSED ALL ",
+            (true, false) => " CLOSED ",
+            (false, true) => " CLOSED NONASSERTED ",
+            (false, false) => "",
+        };
         let extra = if shape.extra().is_empty() {
             "".to_owned()
         } else {
@@ -821,12 +930,12 @@ impl SchemaIR {
                 shape
                     .extra()
                     .iter()
-                    .map(|e| self.prefixmap.qualify(e.iri()))
+                    .map(|e| e.show_qualified(&self.prefixmap))
                     .collect::<Vec<_>>()
                     .join(" ")
             )
         };
-        let show_pred = |p: &Pred| self.prefixmap.qualify(p.iri());
+        let show_pred = |p: &Pred| p.show_property(&self.prefixmap);
         let show_cond = |node: &Node| node.show_qualified(&self.prefixmap()).to_string();
         let rbe = shape.triple_expr().show_rbe_table(show_pred, show_cond, width);
         format!("{extends}{closed}{extra} {{{rbe}}}")

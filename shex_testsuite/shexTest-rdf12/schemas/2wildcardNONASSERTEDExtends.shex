@@ -1,0 +1,6 @@
+<http://a.example/S1> EXTENDS @<http://a.example/S2> {
+  NONASSERTED . IRI
+}
+<http://a.example/S2> {
+  NONASSERTED . .
+}

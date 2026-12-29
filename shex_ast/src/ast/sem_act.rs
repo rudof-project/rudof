@@ -3,6 +3,7 @@ use prefixmap::{DerefIri, IriRef};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]
+#[serde(tag = "type")]
 pub struct SemAct {
     name: IriRef,
 

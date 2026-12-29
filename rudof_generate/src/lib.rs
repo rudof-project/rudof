@@ -558,12 +558,8 @@ impl DataGenerator {
             let dummy_decl = shex_ast::ast::ShapeDecl {
                 id: shex_ast::ast::ShapeExprLabel::IriRef { value: shape_iri },
                 shape_expr: shex_ast::ast::ShapeExpr::Shape(shex_ast::ast::Shape {
-                    expression: None,
-                    extra: None,
                     closed: Some(unified_shape.closed),
-                    sem_acts: None,
-                    annotations: None,
-                    extends: None,
+                    ..Default::default()
                 }),
                 type_: "".to_owned(), // Empty string for type
                 is_abstract: false,

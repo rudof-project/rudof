@@ -128,7 +128,10 @@ impl ShExToUnified {
                 expressions.iter().flat_map(|e| Self::rdf_type_values(&e.te)).collect()
             },
             TripleExpr::TripleConstraint {
-                predicate, value_expr, ..
+                predicate: Some(predicate),
+                value_expr,
+                non_asserted: None | Some(false),
+                ..
             } => {
                 let extract = || -> Option<String> {
                     if !Self::is_rdf_type(&predicate.to_string()) {
@@ -145,7 +148,7 @@ impl ShExToUnified {
                 };
                 extract().into_iter().collect()
             },
-            TripleExpr::Ref(_) => Vec::new(),
+            TripleExpr::TripleConstraint { .. } | TripleExpr::Ref(_) => Vec::new(),
         }
     }
 
@@ -192,13 +195,23 @@ impl ShExToUnified {
                     self.extract_properties(&e.te, properties, metrics);
                 }
             },
+            // The generator does not write triple terms
+            TripleExpr::TripleConstraint { predicate: None, .. }
+            | TripleExpr::TripleConstraint {
+                non_asserted: Some(true),
+                ..
+            } => {
+                metrics.original_schema_constraints += 1;
+            },
             TripleExpr::TripleConstraint {
-                predicate,
+                predicate: Some(predicate),
                 value_expr,
                 min,
                 max,
+                reifiers,
                 ..
             } => {
+                metrics.original_schema_constraints += reifiers.iter().flatten().count();
                 let property_iri = predicate.to_string();
                 let (min_card, max_card) = self.convert_cardinality(*min, *max);
                 let mut constraints = Vec::new();
@@ -318,7 +331,10 @@ impl ShExToUnified {
         let exact: Option<Vec<String>> = values
             .iter()
             .map(|v| match v {
-                ValueSetValue::Language { language_tag } => Some(language_tag.as_str().to_owned()),
+                ValueSetValue::Language {
+                    language_tag,
+                    base_direction: None,
+                } => Some(language_tag.as_str().to_owned()),
                 _ => None,
             })
             .collect();
@@ -330,6 +346,7 @@ impl ShExToUnified {
             .map(|v| match v {
                 ValueSetValue::LanguageStem {
                     stem: LangOrWildcard::Lang(lang),
+                    base_direction: None,
                 } => Some(lang.as_str().to_owned()),
                 _ => None,
             })

@@ -14,6 +14,7 @@
 - [RDF backends](./guides/backends.md)
 - [IRI normalization](./guides/iri-normalization.md)
 - [ShExPath](./guides/shexpath.md)
+- [ShEx for RDF 1.2](./guides/shex-rdf12.md)
 - [Precompiled ShEx schemas](./guides/precompiled-shex-schemas.md)
 - [Troubleshooting and logging](./general/troubleshooting.md)
 

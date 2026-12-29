@@ -1,0 +1,40 @@
+# ShExC: the productions that change
+
+[34] shapeDefinition    ::= (extension | extraPropertySet | closed)* '{' tripleExpression? '}'
+                            annotation* semanticActions
+[35] inlineShapeDefinition ::= (extension | extraPropertySet | closed)* '{' tripleExpression? '}'
+[36] extraPropertySet   ::= "EXTRA" assertion? predicate+
+[45] tripleConstraint   ::= (assertion? senseFlags? predicate | "NONASSERTED" '.')
+                            inlineShapeExpression cardinality?
+                            reifierConstraint* annotation* semanticActions
+[58] languageRange      ::= (LANGTAG | LANG_DIR) ('~' languageExclusion*)?
+                          | '@' '~' languageExclusion*
+                          | AT_DIR languageExclusion*
+[59] languageExclusion  ::= '-' ((LANGTAG | LANG_DIR) '~'? | AT_DIR)
+
+# [19] shapeAtom, [20] shapeAtomNoRef: add   | tripleTermConstraint annotation* semanticActions
+# [21] inlineShapeAtom:                add   | tripleTermConstraint
+# [49] valueSetValue:                  add   | tripleTermValue
+# [61] annotation:                     add   tripleTermValue to the objects
+# [77] to [80] LANG_STRING_LITERAL...: LANGTAG becomes (LANGTAG | LANG_DIR)
+
+# New productions
+
+closed               ::= "CLOSED" ("NONASSERTED" | "ALL")?
+assertion            ::= "ASSERTED" '?'? | "NONASSERTED"
+
+tripleTermConstraint ::= ("ASSERTED" | "NONASSERTED")? tripleTermBody
+tripleTermBody       ::= '<<(' tripleParts ')>>'
+                       | '<<' tripleParts ('~' inlineShapeExpression)? '>>'
+                       | "TRIPLE" ('(' tripleParts ')')?
+tripleParts          ::= inlineShapeExpression triplePredicate inlineShapeExpression
+triplePredicate      ::= predicate | '.' | valueSet
+
+reifierConstraint    ::= '{|' reifierBody? '|}' cardinality?
+reifierBody          ::= tripleExpression | inlineShapeExpression
+
+tripleTermValue      ::= '<<(' iri predicate tripleTermValueObject ')>>'
+tripleTermValueObject ::= iri | literal | tripleTermValue
+
+LANG_DIR             ::= LANGTAG '--' [a-zA-Z]+
+AT_DIR               ::= '@--' [a-zA-Z]+
