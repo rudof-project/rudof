@@ -79,6 +79,16 @@ impl NodeSelector {
                         let lit: R::Literal = sliteral.clone().into();
                         Ok(lit.into())
                     },
+                    ObjectValue::TripleTerm(_) => {
+                        let prefixmap = rdf.prefixmap().unwrap_or_default();
+                        let value = value.clone().deref_iri(None, Some(&prefixmap)).map_err(|e| {
+                            ShapemapError::PrefixMapError {
+                                node: value.to_string(),
+                                error: e.to_string(),
+                            }
+                        })?;
+                        Ok(R::Term::from(Object::from(&value)))
+                    },
                 }?;
                 Ok(vec![term])
             },
@@ -136,15 +146,22 @@ fn mk_path_str(path: &SHACLPathRef, prefixmap: &PrefixMap) -> Result<String, Sha
 
 fn mk_vble(p: &Pattern, prefixmap: &PrefixMap) -> Result<String, PrefixMapError> {
     match p {
-        Pattern::Node(object_value) => match object_value {
-            ObjectValue::IriRef(iri_ref) => {
-                let iri = prefixmap.resolve_iriref(iri_ref.clone())?;
-                Ok(format!("<{iri}>"))
-            },
-            ObjectValue::Literal(sliteral) => Ok(sliteral.to_string()),
-        },
+        Pattern::Node(object_value) => mk_term(object_value, prefixmap),
         Pattern::Wildcard => Ok("?any".to_owned()),
         Pattern::Focus => Ok("?focus".to_owned()),
+    }
+}
+
+fn mk_term(value: &ObjectValue, prefixmap: &PrefixMap) -> Result<String, PrefixMapError> {
+    match value {
+        ObjectValue::IriRef(iri_ref) => Ok(format!("<{}>", prefixmap.resolve_iriref(iri_ref.clone())?)),
+        ObjectValue::Literal(sliteral) => Ok(sliteral.to_string()),
+        ObjectValue::TripleTerm(value) => Ok(format!(
+            "<<( <{}> <{}> {} )>>",
+            prefixmap.resolve_iriref(value.subject.clone())?,
+            prefixmap.resolve_iriref(value.predicate.clone())?,
+            mk_term(&value.object, prefixmap)?
+        )),
     }
 }
 

@@ -32,10 +32,6 @@
 1dotASSERTEDOpt_fail-none
 1dotASSERTEDOpt_pass-asserted
 1dotASSERTEDOpt_pass-reified
-1dotASSERTED_fail-reified
-1dotASSERTED_pass-asserted
-1dotAnnotLANG_DIR_pass-noEffect
-1dotAnnottripleTerm_pass-noEffect
 1dotClosedALLExtended_fail-S2-closed
 1dotClosedALLExtended_pass-baseIsNotClosed
 1dotClosedALL_fail-assertedOther
@@ -56,8 +52,6 @@
 1dotExtendsExtraNONASSERTED1_fail-baseExtraIsNotInherited
 1dotExtendsExtraNONASSERTED1_pass-baseAlone
 1dotExtendsExtraNONASSERTED1_pass-match
-1dotExtraASSERTED1_fail-twoMatch
-1dotExtraASSERTED1_pass-extra
 1dotExtraNONASSERTED1Extends1_fail-noMatch
 1dotExtraNONASSERTED1Extends1_pass-extra
 1dotNONASSERTED1wildcard_fail-mentionedDoesNotFallThrough
@@ -499,12 +493,6 @@
 1val1languageStemMinuslanguageDirection_pass-rtl
 1val1languageStemMinuslanguageStemDirection_fail-excluded
 1val1languageStemMinuslanguageStemDirection_pass-rtl
-1val1literalLANG_DIR_fail-noDirection
-1val1literalLANG_DIR_fail-otherDirection
-1val1literalLANG_DIR_fail-otherLanguage
-1val1literalLANG_DIR_fail-otherLexical
-1val1literalLANG_DIR_pass-match
-1val1literalLONG2LANG_DIR_pass-match
 1val1tripleTermA_pass-match
 1val1tripleTermCardPlus_fail-other
 1val1tripleTermCardPlus_pass-both

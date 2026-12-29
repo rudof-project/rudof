@@ -41,6 +41,7 @@ use rbe::{Cardinality, SingleCond};
 use rbe::{Component, MatchCond, Max, Min, RbeStruct, RbeTable};
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
+use rudof_rdf::rdf_core::term::literal::BaseDirection;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::literal::NumericLiteral;
 use rudof_rdf::rdf_core::vocabs::XsdVocab;
@@ -350,13 +351,13 @@ impl AST2IR {
         base: &Option<IriS>,
     ) -> CResult<ShapeExpr> {
         // trace!("Compiling shape expression {se:?} with index {idx} in schema {source_iri}");
-        let result: ShapeExpr = match se {
+        match se {
             ASTShapeExpr::Ref(se_ref) => {
                 // let label = self.shape_expr_label_to_shape_label(se_ref)?;
                 // trace!("Compiling ShapeRef with label {label}");
                 let new_idx = self.ref2idx(se_ref, compiled_schema)?;
                 let se: ShapeExpr = ShapeExpr::Ref { idx: new_idx };
-                Ok::<ShapeExpr, SchemaIRError>(se)
+                Ok(se)
             },
             ASTShapeExpr::ShapeOr { shape_exprs: ses } => {
                 let mut cnv = Vec::new();
@@ -393,7 +394,11 @@ impl AST2IR {
                 compiled_schema.replace_shape(idx, not_se.clone());
                 Ok(not_se)
             },
+            ASTShapeExpr::TripleTermConstraint(_) => Err(rdf12_not_supported("triple term constraint")),
             ASTShapeExpr::Shape(shape) => {
+                if shape.is_closed_non_asserted() || shape.extra_non_asserted.is_some() {
+                    return Err(rdf12_not_supported("CLOSED or EXTRA for non-asserted triples"));
+                }
                 let new_extra = self.cnv_extra(&shape.extra, &compiled_schema.prefixmap())?;
                 let mut rbe_table: Expr = RbeTable::new();
                 rbe_table.set_owner(*idx);
@@ -427,9 +432,7 @@ impl AST2IR {
                 Ok(ShapeExpr::NodeConstraint(Box::new(node_constraint)))
             },
             ASTShapeExpr::External => Ok(ShapeExpr::External {}),
-        }?;
-        // trace!("Result of compilation: {result}");
-        Ok(result)
+        }
     }
 
     fn cnv_node_constraint(
@@ -592,13 +595,21 @@ impl AST2IR {
             ASTTripleExpr::TripleConstraint {
                 id,
                 inverse,
+                non_asserted,
                 predicate,
                 value_expr,
                 min,
                 max,
+                reifiers,
                 sem_acts,
                 ..
             } => {
+                let Some(predicate) = predicate.as_ref().filter(|_| *non_asserted != Some(true)) else {
+                    return Err(rdf12_not_supported("NONASSERTED"));
+                };
+                if reifiers.is_some() {
+                    return Err(rdf12_not_supported("reifier constraint"));
+                }
                 let min = self.cnv_min(min)?;
                 let max = self.cnv_max(max)?;
                 let iri = Self::cnv_predicate(predicate, inverse)?;
@@ -804,6 +815,7 @@ impl AST2IR {
                     trace!("Returning NOT cond with idx {idx_not}");
                     Ok((mk_cond_ref(idx_not), display))
                 },
+                ASTShapeExpr::TripleTermConstraint(_) => Err(rdf12_not_supported("triple term constraint")),
                 ASTShapeExpr::External => {
                     let idx_ext = compiled_schema.new_index(source_iri);
                     compiled_schema.replace_shape(&idx_ext, ShapeExpr::External {});
@@ -854,6 +866,9 @@ impl AST2IR {
                 .collect::<CResult<Vec<Vec<Pred>>>>()
                 .map(|vss| vss.into_iter().flatten().collect()),
             ASTTripleExpr::TripleConstraint { predicate, inverse, .. } => {
+                let Some(predicate) = predicate else {
+                    return Err(rdf12_not_supported("NONASSERTED"));
+                };
                 let pred = iri_ref2iri_s(predicate);
                 let is_direct = if let Some(inverse) = inverse { !inverse } else { true };
                 Ok(vec![Pred::new(pred, is_direct)])
@@ -903,6 +918,12 @@ impl AST2IR {
                 }
                 Ok(())
             },
+            ASTShapeExpr::TripleTermConstraint(ttc) => {
+                for se in ttc.subject().into_iter().chain(ttc.object()) {
+                    self.collect_triple_expr_labels_shape_expr(se)?;
+                }
+                Ok(())
+            },
             ASTShapeExpr::NodeConstraint(_) | ASTShapeExpr::External | ASTShapeExpr::Ref(_) => Ok(()),
         }
     }
@@ -947,6 +968,19 @@ impl AST2IR {
                 Ok(mk_cond_sem_act(a.name().clone(), a.code().cloned()))
             })
             .collect::<Result<Vec<_>, Box<SchemaIRError>>>()
+    }
+}
+
+fn rdf12_not_supported(feature: &str) -> Box<SchemaIRError> {
+    Box::new(SchemaIRError::Rdf12NotSupported {
+        feature: feature.to_owned(),
+    })
+}
+
+fn no_base_direction(base_direction: Option<BaseDirection>) -> CResult<()> {
+    match base_direction {
+        None => Ok(()),
+        Some(_) => Err(rdf12_not_supported("base direction in a value set")),
     }
 }
 
@@ -1208,9 +1242,15 @@ fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetVal
             let ov = cnv_object_value(ovw, prefixmap)?;
             Ok(ValueSetValue::ObjectValue(ov))
         },
-        ASTValueSetValue::Language { language_tag, .. } => Ok(ValueSetValue::Language {
-            language_tag: language_tag.clone(),
-        }),
+        ASTValueSetValue::Language {
+            language_tag,
+            base_direction,
+        } => {
+            no_base_direction(*base_direction)?;
+            Ok(ValueSetValue::Language {
+                language_tag: language_tag.clone(),
+            })
+        },
         ASTValueSetValue::LiteralStem { stem, .. } => Ok(ValueSetValue::LiteralStem { stem: stem.to_string() }),
         ASTValueSetValue::LiteralStemRange { stem, exclusions } => {
             let stem = cnv_string_or_wildcard(stem)?;
@@ -1222,11 +1262,17 @@ fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetVal
             let exclusions = cnv_iri_exclusions(exclusions)?;
             Ok(ValueSetValue::IriStemRange { stem, exclusions })
         },
-        ASTValueSetValue::LanguageStem { stem } => {
+        ASTValueSetValue::LanguageStem { stem, base_direction } => {
+            no_base_direction(*base_direction)?;
             let stem = cnv_lang_or_wildcard(stem)?;
             Ok(ValueSetValue::LanguageStem { stem })
         },
-        ASTValueSetValue::LanguageStemRange { stem, exclusions } => {
+        ASTValueSetValue::LanguageStemRange {
+            stem,
+            base_direction,
+            exclusions,
+        } => {
+            no_base_direction(*base_direction)?;
             let stem = cnv_lang_or_wildcard(stem)?;
             let exclusions = cnv_lang_exclusions(exclusions)?;
             Ok(ValueSetValue::LanguageStemRange { stem, exclusions })
@@ -1368,8 +1414,20 @@ fn cnv_iri_exclusion(le: &IriExclusion) -> CResult<IRIriExclusion> {
 
 fn cnv_language_exclusion(le: &ASTLanguageExclusion) -> CResult<IRLanguageExclusion> {
     match le {
-        ASTLanguageExclusion::Language(s) => Ok(IRLanguageExclusion::Language(s.clone())),
-        ASTLanguageExclusion::LanguageStem(s) => Ok(IRLanguageExclusion::LanguageStem(s.clone())),
+        ASTLanguageExclusion::Language {
+            language_tag,
+            base_direction,
+        } => {
+            no_base_direction(*base_direction)?;
+            Ok(IRLanguageExclusion::Language(language_tag.clone()))
+        },
+        ASTLanguageExclusion::LanguageStem { stem, base_direction } => {
+            no_base_direction(*base_direction)?;
+            match stem {
+                ASTLangOrWildcard::Lang(lang) => Ok(IRLanguageExclusion::LanguageStem(lang.clone())),
+                _ => Err(rdf12_not_supported("exclusion of all the languages")),
+            }
+        },
     }
 }
 
@@ -1380,6 +1438,7 @@ fn cnv_object_value(ov: &ast::ObjectValue, prefixmap: &PrefixMap) -> CResult<Obj
             Ok(ObjectValue::IriRef(iri))
         },
         ast::ObjectValue::Literal(lit) => Ok(ObjectValue::ObjectLiteral(cnv_literal(lit))),
+        ast::ObjectValue::TripleTerm(_) => Err(rdf12_not_supported("triple term in a value set")),
     }
 }
 

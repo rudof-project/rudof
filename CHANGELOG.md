@@ -12,6 +12,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 ## [Unreleased]
 ### Added
+- `shex_ast`, `rudof_lib`, `rudof_cli`: the ShExC, ShExJ and ShExR parsers and writers support ShEx for RDF 1.2. The new constructs are the triple term constraints `<<( S P O )>>`, `TRIPLE` and `<< S P O ~ R >>`, the reifier blocks `{| ... |}`, `ASSERTED`, `NONASSERTED`, `CLOSED NONASSERTED`, `CLOSED ALL`, triple terms as values, and base directions such as `@ar--rtl` ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `coshamo`, `shapes_converter`: a ShEx schema with triple terms, reifiers or `NONASSERTED` gives an error that names the construct, because the model does not have it ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `coshamo`: the CoShaMo model has the start shape of a ShEx schema. It is the key `start` in the YAML syntax, and `CoShaMo::start` returns it. The conversions from ShEx and to ShEx keep it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`: the conversions keep the order of the properties, the values and the operands of `OR` and `AND`. Before, a property in `EXTRA`, a repeated predicate or a choice was after the other properties, and the values and the operands were in alphabetical order. The diagrams, the HTML pages, ShEx, DCTAP and rdf-config have the order of the source. The YAML syntax has the new key `order` for the shapes that need it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: the conversion from ShEx to SHACL writes `sh:order` in the property shapes of a shape with several predicates. The conversion from SHACL sorts the property shapes by `sh:order` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
@@ -23,8 +25,11 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 ### Fixed
+- `shex_ast`: the ShExJ writer adds `"type": "SemAct"` to the semantic actions. A `LiteralStemRange` without `exclusions` in ShExJ is an error, not a panic ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `shex_ast`: the ShExC writer adds a space between two `EXTRA`. Before, a schema with several `EXTRA` could have an incorrect text ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - The release has the Windows binary again. Its build uses the prebuilt LadybugDB library ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 ### Changed
+- `shex_ast`: `TripleExpr::TripleConstraint` has the new fields `non_asserted` and `reifiers`, and its `predicate` is optional. `ShapeExpr` and `ObjectValue` have new variants for triple terms. The variants of `LanguageExclusion` have a base direction ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `coshamo`: `sh:order` is not an unsupported feature in the conversion from SHACL to CoShaMo. The sets of the model, such as the ones of `ValueConstraint::Or` and `Shape::expressions`, are an `OrderedSet`. `Shape::members` returns the properties and the triple expressions together, in their order ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: `CoShaMo2Sparql` uses the start shape of the model if the caller gives no shape ([#1025](https://github.com/rudof-project/rudof/issues/1025)).

@@ -1,5 +1,7 @@
 use crate::compact::grammar::{keyword_no_case, token_tws_no_case};
-use crate::compact::grammar_structs::{Cardinality, NumericLength, NumericRange, Qualifier, SenseFlags, ShExStatement};
+use crate::compact::grammar_structs::{
+    Assertion, Cardinality, NumericLength, NumericRange, Qualifier, SenseFlags, ShExStatement,
+};
 use crate::compact::{
     IRes, Span, grammar::map_error, grammar::tag_no_case_tws, grammar::token, grammar::token_tws, grammar::tws0,
     shex_parser_error::ParseError as ShExParseError,
@@ -7,10 +9,10 @@ use crate::compact::{
 use crate::iri_ref_or_wildcard::IriRefOrWildcard;
 use crate::string_or_wildcard::StringOrWildcard;
 use crate::{
-    Annotation, BNode, LangOrWildcard, NodeConstraint, NodeKind, NumericFacet, Pattern, SemAct, Shape, ShapeExpr,
-    ShapeExprLabel, StringFacet, TripleExpr, TripleExprLabel, XsFacet, iri_exclusion::IriExclusion,
-    language_exclusion::LanguageExclusion, literal_exclusion::LiteralExclusion, object_value::ObjectValue,
-    value_set_value::ValueSetValue,
+    Annotation, BNode, LangOrWildcard, NodeConstraint, NodeKind, NumericFacet, Pattern, ReifierConstraint, SemAct,
+    Shape, ShapeExpr, ShapeExprLabel, StringFacet, TripleExpr, TripleExprLabel, TripleTermConstraint,
+    TripleTermPredicate, TripleTermValue, XsFacet, iri_exclusion::IriExclusion, language_exclusion::LanguageExclusion,
+    literal_exclusion::LiteralExclusion, object_value::ObjectValue, value_set_value::ValueSetValue,
 };
 use lazy_regex::{Lazy, regex};
 use nom::{
@@ -18,11 +20,11 @@ use nom::{
     branch::alt,
     bytes::complete::{tag, take_while, take_while1},
     character::complete::{alpha1, alphanumeric1, char, digit0, digit1, none_of, one_of, satisfy},
-    combinator::{cut, map, map_res, opt, recognize},
+    combinator::{cut, map, map_res, not, opt, peek, recognize, value},
     error::ErrorKind,
     error_position,
     multi::{count, fold_many0, many0, many1},
-    sequence::{delimited, pair, preceded},
+    sequence::{delimited, pair, preceded, terminated},
 };
 use nom_locate::LocatedSpan;
 use prefixmap::IriRef;
@@ -30,7 +32,7 @@ use regex::Regex;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::{
     RDFError,
-    term::literal::{ConcreteLiteral, Lang, NumericLiteral},
+    term::literal::{BaseDirection, ConcreteLiteral, Lang, NumericLiteral},
 };
 use std::num::ParseIntError;
 use std::{collections::VecDeque, fmt::Debug};
@@ -231,6 +233,7 @@ fn inline_shape_not(i: Span<'_>) -> IRes<'_, ShapeExpr> {
 /// `[18] shapeAtom ::= nonLitNodeConstraint shapeOrRef?`
 /// `| litNodeConstraint`
 /// `| shapeOrRef nonLitNodeConstraint?`
+/// `| tripleTermConstraint annotation* semanticActions`
 /// `| '(' shapeExpression ')'`
 /// `| '.'`
 fn shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
@@ -240,6 +243,7 @@ fn shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
                 non_lit_opt_shape_or_ref(),
                 lit_node_constraint_annotated_shape_expr(),
                 shape_opt_non_lit,
+                triple_term_constraint_annotated,
                 paren_shape_expr,
                 dot,
             ))
@@ -290,6 +294,7 @@ fn shape_opt_non_lit(i: Span<'_>) -> IRes<'_, ShapeExpr> {
 /// `[20] inlineShapeAtom ::= nonLitNodeConstraint inlineShapeOrRef?`
 /// `                      | litNodeConstraint`
 /// `                      | inlineShapeOrRef nonLitNodeConstraint?`
+/// `                      | tripleTermConstraint`
 /// `                      | '(' shapeExpression ')'`
 /// `                      | '.'`
 fn inline_shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
@@ -299,6 +304,7 @@ fn inline_shape_atom<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
                 non_lit_inline_opt_shape_or_ref(),
                 lit_node_constraint_shape_expr(),
                 inline_shape_or_ref_opt_non_lit,
+                triple_term_constraint,
                 paren_shape_expr,
                 dot,
             ))
@@ -367,8 +373,140 @@ fn node_constraint_annotations_sem_acts(nc: NodeConstraint, i: Span<'_>) -> IRes
 }
 
 fn paren_shape_expr(i: Span<'_>) -> IRes<'_, ShapeExpr> {
-    let (i, (_, (), se, (), _)) = (char('('), tws0, shape_expression(), tws0, char(')')).parse(i)?;
+    // `)>>` is a single token, so it does not close a parenthesis
+    let close = terminated(char(')'), not(tag(">>")));
+    let (i, (_, (), se, (), _)) = (char('('), tws0, shape_expression(), tws0, close).parse(i)?;
     Ok((i, se))
+}
+
+/// `tripleTermConstraint annotation* semanticActions`
+fn triple_term_constraint_annotated(i: Span<'_>) -> IRes<'_, ShapeExpr> {
+    let (i, mut se) = triple_term_constraint(i)?;
+    let (i, ((), annotations, (), sem_acts)) = (tws0, annotations, tws0, semantic_actions).parse(i)?;
+    if !annotations.is_empty() || sem_acts.is_some() {
+        let annotations = Some(annotations).filter(|anns| !anns.is_empty());
+        annotate_triple_term(&mut se, annotations, sem_acts);
+    }
+    Ok((i, se))
+}
+
+/// In the full form of `<< S P O ~ R >>`, the first operand of the conjunction has the annotations.
+fn annotate_triple_term(se: &mut ShapeExpr, new_annotations: Option<Vec<Annotation>>, new_acts: Option<Vec<SemAct>>) {
+    match se {
+        ShapeExpr::TripleTermConstraint(TripleTermConstraint {
+            annotations, sem_acts, ..
+        })
+        | ShapeExpr::Shape(Shape {
+            annotations, sem_acts, ..
+        }) => {
+            *annotations = new_annotations;
+            *sem_acts = new_acts;
+        },
+        ShapeExpr::ShapeAnd { shape_exprs } => {
+            if let Some(first) = shape_exprs.first_mut() {
+                annotate_triple_term(&mut first.se, new_annotations, new_acts);
+            }
+        },
+        _ => {},
+    }
+}
+
+/// `tripleTermConstraint ::= ("ASSERTED" | "NONASSERTED")? tripleTermBody`
+/// `tripleTermBody ::= '<<(' tripleParts ')>>'`
+/// `                 | '<<' tripleParts ('~' inlineShapeExpression)? '>>'`
+/// `                 | "TRIPLE" ('(' tripleParts ')')?`
+fn triple_term_constraint(i: Span<'_>) -> IRes<'_, ShapeExpr> {
+    let (i, asserted) = opt(alt((
+        value(true, token_tws_no_case("ASSERTED")),
+        value(false, token_tws_no_case("NONASSERTED")),
+    )))
+    .parse(i)?;
+    alt((
+        map(triple_term, move |ttc: TripleTermConstraint| {
+            ShapeExpr::triple_term(ttc.with_asserted(asserted))
+        }),
+        map(reified_triple, move |(ttc, reifier)| {
+            expand_reified_triple(ttc.with_asserted(asserted), reifier)
+        }),
+    ))
+    .parse(i)
+}
+
+/// `'<<(' tripleParts ')>>' | "TRIPLE" ('(' tripleParts ')')?`
+fn triple_term(i: Span<'_>) -> IRes<'_, TripleTermConstraint> {
+    alt((
+        delimited(token("<<("), cut(triple_parts), cut(token(")>>"))),
+        map(
+            preceded(
+                keyword_no_case("TRIPLE"),
+                opt(delimited(token_tws("("), cut(triple_parts), cut(token(")")))),
+            ),
+            Option::unwrap_or_default,
+        ),
+    ))
+    .parse(i)
+}
+
+/// `'<<' tripleParts ('~' inlineShapeExpression)? '>>'`
+fn reified_triple(i: Span<'_>) -> IRes<'_, (TripleTermConstraint, Option<ShapeExpr>)> {
+    delimited(
+        terminated(token("<<"), not(char('('))),
+        cut((
+            triple_parts,
+            opt(preceded(token_tws("~"), cut(inline_shape_expression()))),
+        )),
+        cut(token(">>")),
+    )
+    .parse(i)
+}
+
+/// A reifier of the triple, which can also reify other triples, that satisfies the given shape:
+/// `{ rdf:reifies <<( S P O )>> ; rdf:reifies . * } AND R`
+fn expand_reified_triple(ttc: TripleTermConstraint, reifier: Option<ShapeExpr>) -> ShapeExpr {
+    let reifies = |value_expr, min, max| {
+        let predicate = IriRef::iri(RdfVocab::rdf_reifies());
+        TripleExpr::triple_constraint(None, None, predicate, value_expr, min, max)
+    };
+    let shape = ShapeExpr::shape(Shape::default().with_expression(TripleExpr::each_of(vec![
+        reifies(Some(ShapeExpr::triple_term(ttc)), None, None),
+        reifies(None, Some(0), Some(-1)),
+    ])));
+    match reifier.and_then(any_as_none) {
+        None => shape,
+        Some(reifier) => ShapeExpr::and(vec![shape, reifier]),
+    }
+}
+
+/// `tripleParts ::= inlineShapeExpression triplePredicate inlineShapeExpression`
+fn triple_parts(i: Span<'_>) -> IRes<'_, TripleTermConstraint> {
+    let (i, (subject, (), predicate, (), object, ())) = (
+        inline_shape_expression(),
+        tws0,
+        triple_predicate,
+        tws0,
+        inline_shape_expression(),
+        tws0,
+    )
+        .parse(i)?;
+    Ok((
+        i,
+        TripleTermConstraint::new(any_as_none(subject), predicate, any_as_none(object)),
+    ))
+}
+
+/// `triplePredicate ::= predicate | '.' | valueSet`
+fn triple_predicate(i: Span<'_>) -> IRes<'_, Option<TripleTermPredicate>> {
+    alt((
+        map(predicate, |iri| Some(TripleTermPredicate::IriRef(iri))),
+        value(None, char('.')),
+        map(value_set(), |nc| Some(TripleTermPredicate::Values(nc))),
+    ))
+    .parse(i)
+}
+
+/// `.` has no representation in ShExJ
+fn any_as_none(se: ShapeExpr) -> Option<ShapeExpr> {
+    Some(se).filter(|se| *se != ShapeExpr::any())
 }
 
 fn dot(i: Span<'_>) -> IRes<'_, ShapeExpr> {
@@ -581,53 +719,16 @@ fn numeric_range(i: Span<'_>) -> IRes<'_, NumericRange> {
 }
 
 /// `[33] shapeDefinition ::= qualifiers '{' tripleExpression? '}' annotation* semanticActions`
-/// qualifiers = (extraPropertySet | "CLOSED" | extends) *
+/// qualifiers = (extraPropertySet | closed | extends) *
 fn shape_definition<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
     map_error(
         move |i| {
-            let (i, (qualifiers, _, maybe_triple_expr, _, annotations, (), sem_actions)) = (
-                qualifiers(),
-                token_tws("{"),
-                maybe_triple_expr(),
-                token_tws("}"),
-                annotations,
-                tws0,
-                semantic_actions,
-            )
-                .parse(i)?;
-            let closed = if qualifiers.contains(&Qualifier::Closed) {
-                Some(true)
-            } else {
-                None
-            };
-            let mut extra = Vec::new();
-            let mut extends = Vec::new();
-            for q in qualifiers {
-                match q {
-                    Qualifier::Extends(label) => extends.push(label),
-                    Qualifier::Closed => {},
-                    Qualifier::Extra(ps) => {
-                        for p in ps {
-                            extra.push(p)
-                        }
-                    },
-                }
-            }
-            let maybe_extra = if extra.is_empty() { None } else { Some(extra) };
-            let maybe_extends = if extends.is_empty() { None } else { Some(extends) };
-            let annotations = if annotations.is_empty() {
-                None
-            } else {
-                Some(annotations)
-            };
+            let (i, (shape, annotations, (), sem_actions)) =
+                (shape_body, annotations, tws0, semantic_actions).parse(i)?;
+            let annotations = Some(annotations).filter(|anns| !anns.is_empty());
             Ok((
                 i,
-                ShapeExpr::shape(
-                    Shape::new(closed, maybe_extra, maybe_triple_expr)
-                        .with_annotations(annotations)
-                        .with_sem_acts(sem_actions)
-                        .with_extends(maybe_extends),
-                ),
+                ShapeExpr::shape(shape.with_annotations(annotations).with_sem_acts(sem_actions)),
             ))
         },
         || ShExParseError::ExpectedShapeDefinition,
@@ -636,29 +737,37 @@ fn shape_definition<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ShapeExpr> {
 
 /// `[34] inlineShapeDefinition ::= qualifiers '{' tripleExpression? '}'`
 fn inline_shape_definition(i: Span<'_>) -> IRes<'_, ShapeExpr> {
+    map(shape_body, ShapeExpr::shape).parse(i)
+}
+
+/// `qualifiers '{' tripleExpression? '}'`
+fn shape_body(i: Span<'_>) -> IRes<'_, Shape> {
     let (i, (qualifiers, _, maybe_triple_expr, _)) =
         (qualifiers(), token_tws("{"), maybe_triple_expr(), token_tws("}")).parse(i)?;
-    let closed = if qualifiers.contains(&Qualifier::Closed) {
-        Some(true)
-    } else {
-        None
-    };
-    let mut extra = Vec::new();
-    for q in qualifiers {
-        match q {
-            Qualifier::Extends(_) => {
-                todo!()
+    let mut shape = Shape::new(None, None, maybe_triple_expr);
+    for qualifier in qualifiers {
+        match qualifier {
+            Qualifier::Extends(label) => shape.add_extend(label),
+            Qualifier::Closed(assertion) => {
+                if assertion.has_asserted() {
+                    shape.closed = Some(true);
+                }
+                if assertion.has_non_asserted() {
+                    shape.closed_non_asserted = Some(true);
+                }
             },
-            Qualifier::Closed => {},
-            Qualifier::Extra(ps) => {
-                for p in ps {
-                    extra.push(p)
+            Qualifier::Extra(assertion, predicates) => {
+                if assertion.has_non_asserted() {
+                    let extra = shape.extra_non_asserted.get_or_insert_default();
+                    extra.extend(predicates.iter().cloned());
+                }
+                if assertion.has_asserted() {
+                    shape.extra.get_or_insert_default().extend(predicates);
                 }
             },
         }
     }
-    let maybe_extra = if extra.is_empty() { None } else { Some(extra) };
-    Ok((i, ShapeExpr::shape(Shape::new(closed, maybe_extra, maybe_triple_expr))))
+    Ok((i, shape))
 }
 
 fn maybe_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Option<TripleExpr>> {
@@ -676,7 +785,7 @@ fn qualifiers<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Vec<Qualifier>> {
     )
 }
 
-/// `From [34] qualifiers ::= extraPropertySet | "CLOSED" | extension`
+/// `From [34] qualifiers ::= extraPropertySet | closed | extension`
 fn qualifier<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Qualifier> {
     map_error(
         move |i| alt((extension(), closed(), extra_property_set())).parse(i),
@@ -694,26 +803,53 @@ fn extension<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Qualifier> {
     )
 }
 
+/// `closed ::= "CLOSED" ("NONASSERTED" | "ALL")?`
 fn closed<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Qualifier> {
     map_error(
         move |i| {
-            let (i, _) = token_tws_no_case("CLOSED")(i)?;
-            Ok((i, Qualifier::Closed))
+            let (i, (_, kind)) = (
+                token_tws_no_case("CLOSED"),
+                opt(alt((
+                    value(Assertion::NonAsserted, token_tws_no_case("NONASSERTED")),
+                    value(Assertion::Both, token_tws_no_case("ALL")),
+                ))),
+            )
+                .parse(i)?;
+            Ok((i, Qualifier::Closed(kind.unwrap_or(Assertion::Asserted))))
         },
         || ShExParseError::ExpectedClosed,
     )
 }
 
-/// `[35] extraPropertySet ::= "EXTRA" predicate+`
+/// `[35] extraPropertySet ::= "EXTRA" assertion? predicate+`
 fn extra_property_set<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Qualifier> {
     map_error(
         move |i| {
-            let (i, (_, ps)) = (token_tws_no_case("EXTRA"), cut(many1((predicate, tws0)))).parse(i)?;
-            let ps = ps.into_iter().map(|(p, ())| p).collect();
-            Ok((i, Qualifier::Extra(ps)))
+            let (i, (_, mark, ps)) = (
+                token_tws_no_case("EXTRA"),
+                opt(assertion),
+                cut(many1(terminated(predicate, tws0))),
+            )
+                .parse(i)?;
+            Ok((i, Qualifier::Extra(mark.unwrap_or(Assertion::Asserted), ps)))
         },
         || ShExParseError::ExpectedEXTRAPropertySet,
     )
+}
+
+/// `assertion ::= "ASSERTED" '?'? | "NONASSERTED"`
+fn assertion(i: Span<'_>) -> IRes<'_, Assertion> {
+    alt((
+        value(Assertion::NonAsserted, token_tws_no_case("NONASSERTED")),
+        map(
+            preceded(token_tws_no_case("ASSERTED"), opt(token_tws("?"))),
+            |optional| match optional {
+                None => Assertion::Asserted,
+                Some(_) => Assertion::Both,
+            },
+        ),
+    ))
+    .parse(i)
 }
 
 /// `[36] tripleExpression ::= oneOfTripleExpr`
@@ -722,69 +858,42 @@ fn triple_expression<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
 }
 
 /// `[37] oneOfTripleExpr ::= groupTripleExpr | multiElementOneOf`
+/// `[38] multiElementOneOf ::= groupTripleExpr ('|' groupTripleExpr)+`
+///
+/// The two options start in the same way. To parse the first group only once keeps the time linear
+/// when shapes and reifier blocks are nested.
 fn one_of_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     map_error(
-        move |i| alt((multi_element_one_of(), group_triple_expr())).parse(i),
+        move |i| {
+            let (i, te) = group_triple_expr(i)?;
+            let (i, ((), rest)) = (tws0, many0(preceded(token_tws("|"), group_triple_expr))).parse(i)?;
+            Ok((i, one_or_more(te, rest, TripleExpr::one_of)))
+        },
         || ShExParseError::OneOfTripleExpr,
     )
 }
 
-/// `[38] multiElementOneOf ::= groupTripleExpr ('|' groupTripleExpr)+`
-fn multi_element_one_of<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
-    move |i| {
-        let (i, (te1, (), tes)) = (group_triple_expr(), tws0, rest_group_triple_expr).parse(i)?;
-        let mut rs = vec![te1];
-        for te in tes {
-            rs.push(te);
-        }
-        let te = TripleExpr::one_of(rs);
-        Ok((i, te))
-    }
-}
-
-/// From [38] rest_group_triple_expr = ('|' groupTripleExpr)+
-fn rest_group_triple_expr(i: Span<'_>) -> IRes<'_, Vec<TripleExpr>> {
-    let (i, vs) = many1((token_tws("|"), group_triple_expr())).parse(i)?;
-    let mut tes = Vec::new();
-    for v in vs {
-        let (_, te) = v;
-        tes.push(te);
-    }
-    Ok((i, tes))
-}
-
 /// `[40] groupTripleExpr ::= singleElementGroup | multiElementGroup`
-fn group_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
-    move |i| alt((multi_element_group, single_element_group)).parse(i)
-}
-
 /// `[41] singleElementGroup ::= unaryTripleExpr ';'?`
-fn single_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
-    let (i, (te, (), _)) = (unary_triple_expr(), tws0, opt(char(';'))).parse(i)?;
-    Ok((i, te))
-}
-
 /// `[42] multiElementGroup ::= unaryTripleExpr (';' unaryTripleExpr)+ ';'?`
-fn multi_element_group(i: Span<'_>) -> IRes<'_, TripleExpr> {
-    let (i, (te1, (), tes, (), _)) =
-        (unary_triple_expr(), tws0, rest_unary_triple_expr, tws0, opt(char(';'))).parse(i)?;
-    let mut rs = vec![te1];
-    for t in tes {
-        rs.push(t);
-    }
-    let te = TripleExpr::each_of(rs);
-    Ok((i, te))
+fn group_triple_expr(i: Span<'_>) -> IRes<'_, TripleExpr> {
+    let (i, (te, (), rest, (), _)) = (
+        unary_triple_expr(),
+        tws0,
+        many0(preceded(token_tws(";"), unary_triple_expr())),
+        tws0,
+        opt(char(';')),
+    )
+        .parse(i)?;
+    Ok((i, one_or_more(te, rest, TripleExpr::each_of)))
 }
 
-/// From [42] rest_unary_triple_expr = (';' unaryTripleExpr)+
-fn rest_unary_triple_expr(i: Span<'_>) -> IRes<'_, Vec<TripleExpr>> {
-    let (i, vs) = many1((token_tws(";"), unary_triple_expr())).parse(i)?;
-    let mut tes = Vec::new();
-    for v in vs {
-        let (_, te) = v;
-        tes.push(te)
+fn one_or_more(te: TripleExpr, rest: Vec<TripleExpr>, group: impl Fn(Vec<TripleExpr>) -> TripleExpr) -> TripleExpr {
+    if rest.is_empty() {
+        te
+    } else {
+        group(std::iter::once(te).chain(rest).collect())
     }
-    Ok((i, tes))
 }
 
 /// `[43] unaryTripleExpr ::= ('$' tripleExprLabel)? (tripleConstraint | bracketedTripleExpr)`
@@ -860,19 +969,20 @@ fn bracketed_triple_expr<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     )
 }
 
-/// `[45] tripleConstraint ::= senseFlags? predicate inlineShapeExpression cardinality? annotation* semanticActions`
+/// `[45] tripleConstraint ::= (assertion? senseFlags? predicate | "NONASSERTED" '.')`
+/// `                          inlineShapeExpression cardinality?`
+/// `                          reifierConstraint* annotation* semanticActions`
 fn triple_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     map_error(
         move |i| {
-            let (i, (maybe_sense_flags, (), predicate, (), se, (), maybe_card, (), annotations, (), sem_acts)) = (
-                opt(sense_flags),
-                tws0,
-                predicate,
+            let (i, (mark, sense_flags, predicate)) = triple_constraint_start(i)?;
+            let (i, ((), se, (), maybe_card, (), reifiers, annotations, (), sem_acts)) = (
                 tws0,
                 inline_shape_expression(),
                 tws0,
                 opt(cardinality()),
                 tws0,
+                many0(reifier_constraint()),
                 annotations,
                 tws0,
                 semantic_actions,
@@ -882,20 +992,151 @@ fn triple_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
                 None => (None, None),
                 Some(card) => (card.min(), card.max()),
             };
-            let value_expr = if se == ShapeExpr::any() { None } else { Some(se) };
-            let (negated, inverse) = match maybe_sense_flags {
+            let (negated, inverse) = match sense_flags {
                 Some(sf) => sf.extract(),
                 None => (None, None),
             };
-            let mut te = TripleExpr::triple_constraint(negated, inverse, predicate, value_expr, min, max);
-            te = te.with_sem_acts(sem_acts);
-            if !annotations.is_empty() {
-                te = te.with_annotations(Some(annotations))
+            let reifiers = Some(reifiers).filter(|reifiers| !reifiers.is_empty());
+            let value_expr = any_as_none(se);
+            let te = match predicate {
+                Some(predicate) => TripleExpr::triple_constraint(negated, inverse, predicate, value_expr, None, None),
+                None => TripleExpr::non_asserted_wildcard(value_expr, None, None),
             }
-            Ok((i, te))
+            .with_reifiers(reifiers);
+            let te = match mark {
+                None | Some(Assertion::Asserted) => te,
+                Some(Assertion::NonAsserted) => te.with_non_asserted(Some(true)),
+                // `ASSERTED? p V` is `( p V | NONASSERTED p V )`
+                Some(Assertion::Both) => {
+                    let mut copy = te.clone().with_non_asserted(Some(true));
+                    include_labels(&mut copy);
+                    TripleExpr::one_of(vec![te, copy])
+                },
+            };
+            let annotations = Some(annotations).filter(|anns| !anns.is_empty());
+            Ok((
+                i,
+                te.with_min(min)
+                    .with_max(max)
+                    .with_sem_acts(sem_acts)
+                    .with_annotations(annotations),
+            ))
         },
         || ShExParseError::ExpectedTripleConstraint,
     )
+}
+
+/// Replaces the triple expressions that have a label by an inclusion of the label.
+/// A copy of an expression needs it, because a label can only have one definition.
+fn include_labels(te: &mut TripleExpr) {
+    match te {
+        TripleExpr::EachOf { id: Some(id), .. }
+        | TripleExpr::OneOf { id: Some(id), .. }
+        | TripleExpr::TripleConstraint { id: Some(id), .. } => *te = TripleExpr::Ref(id.clone()),
+        TripleExpr::EachOf { expressions, .. } | TripleExpr::OneOf { expressions, .. } => {
+            for expression in expressions {
+                include_labels(&mut expression.te);
+            }
+        },
+        TripleExpr::TripleConstraint {
+            value_expr, reifiers, ..
+        } => {
+            let reifiers = reifiers.iter_mut().flatten();
+            let shape_exprs = reifiers.filter_map(|reifier| reifier.shape_expr.as_mut());
+            for shape_expr in value_expr.iter_mut().chain(shape_exprs) {
+                include_labels_in_shape_expr(shape_expr);
+            }
+        },
+        TripleExpr::Ref(_) => {},
+    }
+}
+
+fn include_labels_in_shape_expr(se: &mut ShapeExpr) {
+    match se {
+        ShapeExpr::ShapeOr { shape_exprs } | ShapeExpr::ShapeAnd { shape_exprs } => {
+            for shape_expr in shape_exprs {
+                include_labels_in_shape_expr(&mut shape_expr.se);
+            }
+        },
+        ShapeExpr::ShapeNot { shape_expr } => include_labels_in_shape_expr(&mut shape_expr.se),
+        ShapeExpr::Shape(shape) => {
+            if let Some(expression) = &mut shape.expression {
+                include_labels(&mut expression.te);
+            }
+        },
+        ShapeExpr::TripleTermConstraint(ttc) => {
+            for shape_expr in ttc.subject.iter_mut().chain(&mut ttc.object) {
+                include_labels_in_shape_expr(&mut shape_expr.se);
+            }
+        },
+        ShapeExpr::NodeConstraint(_) | ShapeExpr::External | ShapeExpr::Ref(_) => {},
+    }
+}
+
+/// `assertion? senseFlags? predicate | "NONASSERTED" '.'`, with no predicate for the second option
+fn triple_constraint_start(i: Span<'_>) -> IRes<'_, (Option<Assertion>, Option<SenseFlags>, Option<IriRef>)> {
+    alt((
+        map(
+            (opt(assertion), opt(sense_flags), tws0, predicate),
+            |(mark, sense_flags, (), predicate)| (mark, sense_flags, Some(predicate)),
+        ),
+        map((token_tws_no_case("NONASSERTED"), char('.')), |_| {
+            (Some(Assertion::NonAsserted), None, None)
+        }),
+    ))
+    .parse(i)
+}
+
+/// `reifierConstraint ::= '{|' reifierBody? '|}' cardinality?`
+fn reifier_constraint<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ReifierConstraint> {
+    map_error(
+        move |i| {
+            let (i, (_, body, _, card, ())) = (
+                token_tws("{|"),
+                cut(reifier_body),
+                cut(token_tws("|}")),
+                cut(opt(cardinality())),
+                tws0,
+            )
+                .parse(i)?;
+            let (min, max) = card.map_or((None, None), |card| (card.min(), card.max()));
+            Ok((i, ReifierConstraint::new(body).with_min(min).with_max(max)))
+        },
+        || ShExParseError::ReifierConstraint,
+    )
+}
+
+/// `reifierBody? ::= (tripleExpression | inlineShapeExpression)?`
+fn reifier_body(i: Span<'_>) -> IRes<'_, Option<ShapeExpr>> {
+    let (i, end) = opt(peek(token("|}"))).parse(i)?;
+    if end.is_some() {
+        return Ok((i, None));
+    }
+    let (i, is_triple_expr) = opt(peek(triple_expression_start)).parse(i)?;
+    if is_triple_expr.is_some() {
+        let (i, te) = triple_expression()(i)?;
+        Ok((i, Some(ShapeExpr::shape(Shape::default().with_expression(te)))))
+    } else {
+        let (i, se) = inline_shape_expression()(i)?;
+        Ok((i, any_as_none(se)))
+    }
+}
+
+/// The first tokens of the body of a block tell a triple expression from a shape expression.
+/// `(` starts a triple expression, and an IRI is a predicate, not a datatype.
+fn triple_expression_start(i: Span<'_>) -> IRes<'_, ()> {
+    let start = |i| value((), alt((value((), one_of("^!$&(")), value((), predicate)))).parse(i);
+    alt((
+        value(
+            (),
+            (
+                alt((token_tws_no_case("ASSERTED"), token_tws_no_case("NONASSERTED"))),
+                alt((value((), one_of("^!.?")), value((), predicate))),
+            ),
+        ),
+        start,
+    ))
+    .parse(i)
 }
 
 fn sense_flags(i: Span<'_>) -> IRes<'_, SenseFlags> {
@@ -969,12 +1210,34 @@ fn value_set<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeConstraint> {
 }
 
 /// `[49] valueSetValue ::= iriRange | literalRange | languageRange`
-/// `                       | exclusion+`
+/// `                       | tripleTermValue | exclusion+`
 fn value_set_value<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
     map_error(
-        move |i| alt((exclusion_plus(), iri_range, literal_range(), language_range())).parse(i),
+        move |i| {
+            alt((
+                exclusion_plus(),
+                iri_range,
+                literal_range(),
+                language_range(),
+                map(triple_term_value, |value| {
+                    ValueSetValue::ObjectValue(ObjectValue::triple_term(value))
+                }),
+            ))
+            .parse(i)
+        },
         || ShExParseError::ValueSetValue,
     )
+}
+
+/// `tripleTermValue ::= '<<(' iri predicate (iri | literal | tripleTermValue) ')>>'`
+fn triple_term_value(i: Span<'_>) -> IRes<'_, TripleTermValue> {
+    let (i, (_, (subject, (), predicate, (), object), _)) = (
+        token_tws("<<("),
+        cut((iri, tws0, predicate, tws0, annotation_object())),
+        cut(token_tws(")>>")),
+    )
+        .parse(i)?;
+    Ok((i, TripleTermValue::new(subject, predicate, object)))
 }
 
 /// exclusion+ changed by: '.' (iriExclusion+ | literalExclusion+ | languageExclusion+)
@@ -990,6 +1253,7 @@ fn exclusion_plus<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
                     }),
                     map(many1(language_exclusion), |es| ValueSetValue::LanguageStemRange {
                         stem: LangOrWildcard::Wildcard,
+                        base_direction: None,
                         exclusions: Some(es),
                     }),
                     map(many1(iri_exclusion), |es| ValueSetValue::IriStemRange {
@@ -1090,74 +1354,82 @@ fn literal_exclusion(i: Span<'_>) -> IRes<'_, LiteralExclusion> {
     Ok((i, le))
 }
 
-/// `[55] languageRange ::= LANGTAG ('~' languageExclusion*)?`
+/// `[55] languageRange ::= (LANGTAG | LANG_DIR) ('~' languageExclusion*)?`
 /// `                     | '@' '~' languageExclusion*`
+/// `                     | AT_DIR languageExclusion*`
 fn language_range<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
     map_error(
-        move |i| alt((language_range1(), language_range2())).parse(i),
+        move |i| alt((language_range1, language_range2)).parse(i),
         || ShExParseError::LanguageRange,
     )
 }
 
-/// `From [55] languageRange1 = LANGTAG ('~' languageExclusion*)?`
-fn language_range1<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
-    map_error(
-        move |i| {
-            let (i, (lang_tag, (), maybe_stem_exclusions)) =
-                (lang_tag, tws0, opt((token_tws("~"), language_exclusions))).parse(i)?;
-            let value: ValueSetValue = match maybe_stem_exclusions {
-                None => ValueSetValue::language(lang_tag),
-                Some((_, exclusions)) => {
-                    if exclusions.is_empty() {
-                        ValueSetValue::language_stem(lang_tag)
-                    } else {
-                        ValueSetValue::LanguageStemRange {
-                            stem: LangOrWildcard::Lang(lang_tag),
-                            exclusions: Some(exclusions),
-                        }
-                    }
-                },
-            };
-            Ok((i, value))
+/// `From [55] languageRange1 = (LANGTAG | LANG_DIR) ('~' languageExclusion*)?`
+fn language_range1(i: Span<'_>) -> IRes<'_, ValueSetValue> {
+    let (i, ((language_tag, base_direction), (), exclusions)) =
+        (lang_dir, tws0, opt(preceded(token_tws("~"), many0(language_exclusion)))).parse(i)?;
+    let value = match exclusions {
+        None => ValueSetValue::Language {
+            language_tag,
+            base_direction,
         },
-        || ShExParseError::LanguageRange,
-    )
-}
-
-/// `From [55] languageRange1 = '@' '~' languageExclusion*`
-fn language_range2<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ValueSetValue> {
-    map_error(
-        move |i| {
-            let (i, (_, _, exclusions)) = (token_tws("@"), token_tws("~"), language_exclusions).parse(i)?;
-            let v = if exclusions.is_empty() {
-                ValueSetValue::LanguageStem {
-                    stem: LangOrWildcard::AnyLang,
-                }
-            } else {
-                ValueSetValue::LanguageStemRange {
-                    stem: LangOrWildcard::AnyLang,
-                    exclusions: Some(exclusions),
-                }
-            };
-            Ok((i, v))
-        },
-        || ShExParseError::LanguageRange,
-    )
-}
-
-/// `from [55] language_exclusions = languageExclusion*`
-fn language_exclusions(i: Span<'_>) -> IRes<'_, Vec<LanguageExclusion>> {
-    many0(language_exclusion).parse(i)
-}
-
-/// `[56] languageExclusion ::= '-' LANGTAG '~'?`
-fn language_exclusion(i: Span<'_>) -> IRes<'_, LanguageExclusion> {
-    let (i, (_, lang, (), maybe_tilde)) = (token_tws("-"), lang_tag, tws0, opt(token_tws("~"))).parse(i)?;
-    let lang_exc = match maybe_tilde {
-        None => LanguageExclusion::Language(lang),
-        Some(_) => LanguageExclusion::LanguageStem(lang),
+        Some(exclusions) => language_stem(LangOrWildcard::Lang(language_tag), base_direction, exclusions),
     };
-    Ok((i, lang_exc))
+    Ok((i, value))
+}
+
+/// `From [55] languageRange2 = ('@' '~' | AT_DIR) languageExclusion*`
+fn language_range2(i: Span<'_>) -> IRes<'_, ValueSetValue> {
+    let (i, (base_direction, (), exclusions)) = (
+        alt((map(at_dir, Some), map((token_tws("@"), token_tws("~")), |_| None))),
+        tws0,
+        many0(language_exclusion),
+    )
+        .parse(i)?;
+    Ok((i, language_stem(LangOrWildcard::AnyLang, base_direction, exclusions)))
+}
+
+fn language_stem(
+    stem: LangOrWildcard,
+    base_direction: Option<BaseDirection>,
+    exclusions: Vec<LanguageExclusion>,
+) -> ValueSetValue {
+    if exclusions.is_empty() {
+        ValueSetValue::LanguageStem { stem, base_direction }
+    } else {
+        ValueSetValue::LanguageStemRange {
+            stem,
+            base_direction,
+            exclusions: Some(exclusions),
+        }
+    }
+}
+
+/// `[56] languageExclusion ::= '-' ((LANGTAG | LANG_DIR) '~'? | AT_DIR)`
+fn language_exclusion(i: Span<'_>) -> IRes<'_, LanguageExclusion> {
+    preceded(
+        token_tws("-"),
+        alt((
+            map(
+                (lang_dir, tws0, opt(token_tws("~"))),
+                |((language_tag, base_direction), (), tilde)| match tilde {
+                    None => LanguageExclusion::Language {
+                        language_tag,
+                        base_direction,
+                    },
+                    Some(_) => LanguageExclusion::LanguageStem {
+                        stem: LangOrWildcard::Lang(language_tag),
+                        base_direction,
+                    },
+                },
+            ),
+            map(terminated(at_dir, tws0), |direction| LanguageExclusion::LanguageStem {
+                stem: LangOrWildcard::AnyLang,
+                base_direction: Some(direction),
+            }),
+        )),
+    )
+    .parse(i)
 }
 
 /// `[57] include ::= '&' tripleExprLabel`
@@ -1171,21 +1443,28 @@ fn include_<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, TripleExpr> {
     )
 }
 
-/// `[58] annotation ::= "//" predicate (iri | literal)`
+/// `[58] annotation ::= "//" predicate (iri | literal | tripleTermValue)`
 fn annotation<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, Annotation> {
     map_error(
         move |i| {
-            let (i, (_, p, (), o)) = (token_tws("//"), cut(predicate), tws0, cut(iri_or_literal())).parse(i)?;
+            let (i, (_, p, (), o)) = (token_tws("//"), cut(predicate), tws0, cut(annotation_object())).parse(i)?;
             Ok((i, Annotation::new(p, o)))
         },
         || ShExParseError::ExpectedAnnotation,
     )
 }
 
-/// From [58] iri_or_literal = (iri | literal)
-fn iri_or_literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ObjectValue> {
+/// From [58] annotation_object = (iri | literal | tripleTermValue)
+fn annotation_object<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ObjectValue> {
     map_error(
-        move |i| alt((map(iri, ObjectValue::iri_ref), map(literal(), ObjectValue::Literal))).parse(i),
+        move |i| {
+            alt((
+                map(iri, ObjectValue::iri_ref),
+                map(literal(), ObjectValue::Literal),
+                map(triple_term_value, ObjectValue::triple_term),
+            ))
+            .parse(i)
+        },
         || ShExParseError::ExpectedIriOrLiteral,
     )
 }
@@ -1327,13 +1606,16 @@ fn boolean_value(i: Span<'_>) -> IRes<'_, bool> {
 
 /// `[65] rdfLiteral ::= langString | string ("^^" datatype)?`
 /// Refactored according to rdfLiteral in Turtle
-/// `rdfLiteral ::= string (LANGTAG | '^^' iri)?`
+/// `rdfLiteral ::= string (LANGTAG | LANG_DIR | '^^' iri)?`
 fn rdf_literal<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ConcreteLiteral> {
     map_error(
         move |i| {
             let (i, str) = string()(i)?;
             let (i, maybe_value) = opt(alt((
-                map(lang_tag, |lang| ConcreteLiteral::lang_str(&str, lang)),
+                map(lang_dir, |(lang, direction)| match direction {
+                    None => ConcreteLiteral::lang_str(&str, lang),
+                    Some(direction) => ConcreteLiteral::dir_lang_str(&str, lang, direction),
+                }),
                 map(preceded(token("^^"), datatype_iri), |datatype| {
                     ConcreteLiteral::lit_datatype(&str, &datatype)
                 }),
@@ -1507,6 +1789,27 @@ fn lang_tag(i: Span<'_>) -> IRes<'_, Lang> {
         Err::Error(e.at(lang_str))
     })?;
     Ok((i, lang))
+}
+
+/// `LANGTAG | LANG_DIR`, where `LANG_DIR ::= LANGTAG '--' [a-zA-Z]+`
+fn lang_dir(i: Span<'_>) -> IRes<'_, (Lang, Option<BaseDirection>)> {
+    (lang_tag, opt(preceded(token("--"), cut(direction)))).parse(i)
+}
+
+/// `AT_DIR ::= '@--' [a-zA-Z]+`
+fn at_dir(i: Span<'_>) -> IRes<'_, BaseDirection> {
+    preceded(token("@--"), cut(direction)).parse(i)
+}
+
+/// The direction is always in lower case
+fn direction(i: Span<'_>) -> IRes<'_, BaseDirection> {
+    let (rest, name) = alpha1(i)?;
+    if let Ok(direction) = name.fragment().parse() {
+        Ok((rest, direction))
+    } else {
+        let name = name.fragment().to_string();
+        Err(Err::Error(ShExParseError::InvalidDirection { name }.at(i)))
+    }
 }
 
 /// `[61] predicate ::= iri | RDF_TYPE`

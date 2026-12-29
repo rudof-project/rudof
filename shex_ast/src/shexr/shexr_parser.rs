@@ -3,14 +3,14 @@ use crate::ast::iri_exclusion::IriExclusion;
 use crate::ast::language_exclusion::LanguageExclusion;
 use crate::ast::literal_exclusion::LiteralExclusion;
 use crate::{
-    Annotation, BNode, IriOrStr, IriRefOrWildcard, LangOrWildcard, NodeConstraint, NodeKind, ObjectValue, Schema,
-    SemAct, Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, StringOrWildcard, TripleExpr, TripleExprLabel, ValueSetValue,
-    XsFacet,
+    Annotation, BNode, IriOrStr, IriRefOrWildcard, LangOrWildcard, NodeConstraint, NodeKind, ObjectValue,
+    ReifierConstraint, Schema, SemAct, Shape, ShapeDecl, ShapeExpr, ShapeExprLabel, StringOrWildcard, TripleExpr,
+    TripleExprLabel, TripleTermConstraint, TripleTermPredicate, TripleTermValue, ValueSetValue, XsFacet,
 };
 use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::utils::{parse_list_recursive, term_to_iri, term_to_number};
-use rudof_rdf::rdf_core::term::literal::Lang;
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, BaseDirectionParseError, Lang};
 use rudof_rdf::rdf_core::vocabs::ShexRVocab;
 use rudof_rdf::rdf_core::{
     FocusRDF, RDFError,
@@ -32,6 +32,7 @@ use std::collections::{HashMap, HashSet};
 /// Covers everything the builder produces: shapes (`Shape`,
 /// `ShapeAnd`/`Or`/`Not`, `NodeConstraint`, `ShapeExternal`, references,
 /// `extends`), triple expressions (`TripleConstraint`, `EachOf`, `OneOf`),
+/// the constructs for RDF 1.2 (triple terms, reifiers and base directions),
 /// `extra`/`semActs`/`annotations`, IRI- and blank-node-labelled shapes, a
 /// schema's `start`/`startActs`/`imports`, and value sets (plain values,
 /// IRI/literal/language stems and stem ranges with exclusions).
@@ -326,6 +327,11 @@ fn visit_shape_expr(se: &mut ShapeExpr, f: &mut impl FnMut(&mut TripleExpr) -> b
                 visit_triple_expr(&mut expression.te, f);
             }
         },
+        ShapeExpr::TripleTermConstraint(ttc) => {
+            for se in ttc.subject.iter_mut().chain(&mut ttc.object) {
+                visit_shape_expr(&mut se.se, f);
+            }
+        },
         ShapeExpr::NodeConstraint(_) | ShapeExpr::External | ShapeExpr::Ref(_) => {},
     }
 }
@@ -340,9 +346,16 @@ fn visit_triple_expr(te: &mut TripleExpr, f: &mut impl FnMut(&mut TripleExpr) ->
                 visit_triple_expr(&mut expression.te, f);
             }
         },
-        TripleExpr::TripleConstraint { value_expr, .. } => {
+        TripleExpr::TripleConstraint {
+            value_expr, reifiers, ..
+        } => {
             if let Some(value_expr) = value_expr {
                 visit_shape_expr(value_expr, f);
+            }
+            for reifier in reifiers.iter_mut().flatten() {
+                if let Some(shape_expr) = &mut reifier.shape_expr {
+                    visit_shape_expr(shape_expr, f);
+                }
             }
         },
         TripleExpr::Ref(_) => {},
@@ -385,6 +398,7 @@ fn parse_shape_expr<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<ShapeExpr,
         },
         Some(ShexRVocab::SX_NODE_CONSTRAINT) => parse_node_constraint(rdf).map(ShapeExpr::node_constraint),
         Some(ShexRVocab::SX_SHAPE) => parse_shape(rdf).map(ShapeExpr::shape),
+        Some(ShexRVocab::SX_TRIPLE_TERM_CONSTRAINT) => parse_triple_term(rdf).map(ShapeExpr::triple_term),
         Some(ShexRVocab::SX_SHAPE_EXTERNAL) => Ok(ShapeExpr::external()),
         _ => {
             // Not one of the inline shape-expression constructs (or no
@@ -410,6 +424,56 @@ fn current_type<RDF: FocusRDF>(rdf: &mut RDF) -> Result<Option<String>, RDFError
     }
 }
 
+fn parse_triple_term<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<TripleTermConstraint, RDFError> {
+    let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+    let asserted = opt_bool(rdf, ShexRVocab::sx_asserted())?;
+    rdf.set_focus(&node);
+    let subject = read_opt_node_property(rdf, ShexRVocab::sx_subject(), parse_shape_expr)?;
+    rdf.set_focus(&node);
+    let predicate = read_opt_node_property(rdf, ShexRVocab::sx_predicate(), |rdf| {
+        if current_type::<RDF>(rdf)?.as_deref() == Some(ShexRVocab::SX_NODE_CONSTRAINT) {
+            return parse_node_constraint(rdf).map(TripleTermPredicate::Values);
+        }
+        let term = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+        Ok(TripleTermPredicate::IriRef(IriRef::iri(term_to_iri::<RDF>(&term)?)))
+    })?;
+    rdf.set_focus(&node);
+    let object = read_opt_node_property(rdf, ShexRVocab::sx_object(), parse_shape_expr)?;
+    rdf.set_focus(&node);
+    let sem_acts = read_list_property(rdf, ShexRVocab::sx_sem_acts(), parse_sem_act)?;
+    rdf.set_focus(&node);
+    let annotations = read_list_property(rdf, ShexRVocab::sx_annotation_prop(), parse_annotation)?;
+    Ok(TripleTermConstraint::new(subject, predicate, object)
+        .with_asserted(asserted)
+        .with_sem_acts(sem_acts)
+        .with_annotations(annotations))
+}
+
+fn parse_reifier<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<ReifierConstraint, RDFError> {
+    use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::SingleIntegerPropertyParser;
+
+    let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+    let shape_expr = read_opt_node_property(rdf, ShexRVocab::sx_shape_expr(), parse_shape_expr)?;
+    rdf.set_focus(&node);
+    let min = SingleIntegerPropertyParser::new(ShexRVocab::sx_min())
+        .optional()
+        .parse_focused(rdf)?
+        .map(|n| n as i32);
+    rdf.set_focus(&node);
+    let max = SingleIntegerPropertyParser::new(ShexRVocab::sx_max())
+        .optional()
+        .parse_focused(rdf)?
+        .map(|n| n as i32);
+    Ok(ReifierConstraint::new(shape_expr).with_min(min).with_max(max))
+}
+
+/// Reads an optional boolean property. The focus must be on the node that has it.
+fn opt_bool<RDF: FocusRDF>(rdf: &mut RDF, property: IriS) -> Result<Option<bool>, RDFError> {
+    use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::SingleBoolPropertyParser;
+
+    SingleBoolPropertyParser::new(property).optional().parse_focused(rdf)
+}
+
 fn parse_shape<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<Shape, RDFError> {
     use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{IrisPropertyParser, SingleBoolPropertyParser};
 
@@ -430,6 +494,13 @@ fn parse_shape<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<Shape, RDFError
     };
 
     rdf.set_focus(&node);
+    let closed_non_asserted = opt_bool(rdf, ShexRVocab::sx_closed_non_asserted())?;
+
+    rdf.set_focus(&node);
+    let iris = IrisPropertyParser::new(ShexRVocab::sx_extra_non_asserted()).parse_focused(rdf)?;
+    let extra_non_asserted = Some(iris.into_iter().map(IriRef::iri).collect()).filter(|iris: &Vec<_>| !iris.is_empty());
+
+    rdf.set_focus(&node);
     let expression = read_opt_node_property(rdf, ShexRVocab::sx_expression(), parse_triple_expr)?;
 
     rdf.set_focus(&node);
@@ -445,6 +516,8 @@ fn parse_shape<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<Shape, RDFError
     })?;
 
     Ok(Shape::new(closed, extra, expression)
+        .with_closed_non_asserted(closed_non_asserted)
+        .with_extra_non_asserted(extra_non_asserted)
         .with_sem_acts(sem_acts)
         .with_annotations(annotations)
         .with_extends(extends))
@@ -518,9 +591,21 @@ fn parse_triple_constraint<RDF: FocusRDF + 'static>(
 
     let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
 
+    let non_asserted = opt_bool(rdf, ShexRVocab::sx_non_asserted())?;
+
+    rdf.set_focus(&node);
     let predicate = SingleIriPropertyParser::new(ShexRVocab::sx_predicate())
-        .parse_focused(rdf)
-        .map(IriRef::iri)?;
+        .optional()
+        .parse_focused(rdf)?
+        .map(IriRef::iri);
+    if predicate.is_none() && non_asserted != Some(true) {
+        return Err(RDFError::DefaultError {
+            msg: format!("The triple constraint {node} has no sx:predicate"),
+        });
+    }
+
+    rdf.set_focus(&node);
+    let reifiers = read_list_property(rdf, ShexRVocab::sx_reifiers(), parse_reifier)?;
 
     rdf.set_focus(&node);
     let negated = SingleBoolPropertyParser::new(ShexRVocab::sx_negated())
@@ -553,12 +638,19 @@ fn parse_triple_constraint<RDF: FocusRDF + 'static>(
     rdf.set_focus(&node);
     let annotations = read_list_property(rdf, ShexRVocab::sx_annotation_prop(), parse_annotation)?;
 
-    Ok(
-        TripleExpr::triple_constraint(negated, inverse, predicate, value_expr, min, max)
-            .with_id(id)
-            .with_sem_acts(sem_acts)
-            .with_annotations(annotations),
-    )
+    Ok(TripleExpr::TripleConstraint {
+        id,
+        negated,
+        inverse,
+        non_asserted,
+        predicate,
+        value_expr: value_expr.map(Box::new),
+        min,
+        max,
+        reifiers,
+        sem_acts,
+        annotations,
+    })
 }
 
 fn parse_node_constraint<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<NodeConstraint, RDFError> {
@@ -752,37 +844,39 @@ fn parse_value_set_value<RDF: FocusRDF + 'static>(rdf: &mut RDF) -> Result<Value
         },
         Some(ShexRVocab::SX_LANGUAGE) => {
             let lang = read_lang_property(rdf)?;
-            Ok(ValueSetValue::Language { language_tag: lang })
+            rdf.set_focus(&node);
+            Ok(ValueSetValue::Language {
+                language_tag: lang,
+                base_direction: read_base_direction(rdf)?,
+            })
         },
         Some(ShexRVocab::SX_LANGUAGE_STEM) => {
-            let s = read_stem_string(rdf)?;
-            let stem = if s.is_empty() {
-                LangOrWildcard::AnyLang
-            } else {
-                LangOrWildcard::Lang(parse_lang(&s)?)
-            };
-            Ok(ValueSetValue::LanguageStem { stem })
+            let stem = read_language_stem(rdf)?;
+            rdf.set_focus(&node);
+            Ok(ValueSetValue::LanguageStem {
+                stem,
+                base_direction: read_base_direction(rdf)?,
+            })
         },
         Some(ShexRVocab::SX_LANGUAGE_STEM_RANGE) => {
             // `[ a sx:Wildcard ]` is any value, and the empty string is any language
             let stem = read_stem_or_wildcard(rdf, |rdf| {
                 let s = string_property(rdf)?;
-                if s.is_empty() {
-                    Ok(LangOrWildcard::AnyLang)
-                } else {
-                    Ok(LangOrWildcard::Lang(parse_lang(&s)?))
-                }
+                language_stem(&s)
             })?
             .unwrap_or(LangOrWildcard::Wildcard);
             rdf.set_focus(&node);
             let exclusions = read_list_property(rdf, ShexRVocab::sx_exclusion(), parse_language_exclusion)?;
-            Ok(ValueSetValue::LanguageStemRange { stem, exclusions })
+            rdf.set_focus(&node);
+            Ok(ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction: read_base_direction(rdf)?,
+                exclusions,
+            })
         },
         _ => {
-            // A plain value: an IRI or a literal, no wrapper node.
-            term_to_object_value::<RDF>(&node)
-                .map(ValueSetValue::ObjectValue)
-                .map_err(to_rdf_err)
+            // A plain value (an IRI or a literal, no wrapper node) or a triple term.
+            parse_object_value(rdf).map(ValueSetValue::ObjectValue)
         },
     }
 }
@@ -838,6 +932,49 @@ fn parse_lang(s: &str) -> Result<Lang, RDFError> {
     })
 }
 
+/// The empty string is any language
+fn language_stem(s: &str) -> Result<LangOrWildcard, RDFError> {
+    if s.is_empty() {
+        Ok(LangOrWildcard::AnyLang)
+    } else {
+        parse_lang(s).map(LangOrWildcard::Lang)
+    }
+}
+
+fn read_language_stem<RDF: FocusRDF>(rdf: &mut RDF) -> Result<LangOrWildcard, RDFError> {
+    let s = read_stem_string(rdf)?;
+    language_stem(&s)
+}
+
+fn read_base_direction<RDF: FocusRDF>(rdf: &mut RDF) -> Result<Option<BaseDirection>, RDFError> {
+    use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::SingleStringPropertyParser;
+
+    SingleStringPropertyParser::new(ShexRVocab::sx_base_direction())
+        .optional()
+        .parse_focused(rdf)?
+        .map(|s| s.parse())
+        .transpose()
+        .map_err(|e: BaseDirectionParseError| RDFError::DefaultError { msg: e.to_string() })
+}
+
+/// Reads the focus node as an IRI, a literal or a `sx:TripleTermValue`
+fn parse_object_value<RDF: FocusRDF>(rdf: &mut RDF) -> Result<ObjectValue, RDFError> {
+    let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+    if current_type::<RDF>(rdf)?.as_deref() != Some(ShexRVocab::SX_TRIPLE_TERM_VALUE) {
+        return term_to_object_value::<RDF>(&node).map_err(to_rdf_err);
+    }
+    let subject = SingleIriPropertyParser::new(ShexRVocab::sx_subject()).parse_focused(rdf)?;
+    rdf.set_focus(&node);
+    let predicate = SingleIriPropertyParser::new(ShexRVocab::sx_predicate()).parse_focused(rdf)?;
+    rdf.set_focus(&node);
+    let object = read_node_property(rdf, ShexRVocab::sx_object(), parse_object_value)?;
+    Ok(ObjectValue::triple_term(TripleTermValue::new(
+        IriRef::iri(subject),
+        IriRef::iri(predicate),
+        object,
+    )))
+}
+
 fn parse_iri_exclusion<RDF: FocusRDF>(rdf: &mut RDF) -> Result<IriExclusion, RDFError> {
     if current_type::<RDF>(rdf)?.as_deref() == Some(ShexRVocab::SX_IRI_STEM) {
         let iri = read_stem_iri(rdf)?;
@@ -860,12 +997,27 @@ fn parse_literal_exclusion<RDF: FocusRDF>(rdf: &mut RDF) -> Result<LiteralExclus
 }
 
 fn parse_language_exclusion<RDF: FocusRDF>(rdf: &mut RDF) -> Result<LanguageExclusion, RDFError> {
-    if current_type::<RDF>(rdf)?.as_deref() == Some(ShexRVocab::SX_LANGUAGE_STEM) {
-        let s = read_stem_string(rdf)?;
-        Ok(LanguageExclusion::LanguageStem(parse_lang(&s)?))
-    } else {
-        let s = string_property(rdf)?;
-        Ok(LanguageExclusion::Language(parse_lang(&s)?))
+    let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+    match current_type::<RDF>(rdf)?.as_deref() {
+        Some(ShexRVocab::SX_LANGUAGE_STEM) => {
+            let stem = read_language_stem(rdf)?;
+            rdf.set_focus(&node);
+            Ok(LanguageExclusion::LanguageStem {
+                stem,
+                base_direction: read_base_direction(rdf)?,
+            })
+        },
+        Some(ShexRVocab::SX_LANGUAGE) => {
+            let language_tag = read_lang_property(rdf)?;
+            Ok(LanguageExclusion::Language {
+                language_tag,
+                base_direction: read_base_direction(rdf)?,
+            })
+        },
+        _ => {
+            let s = string_property(rdf)?;
+            Ok(LanguageExclusion::language(parse_lang(&s)?))
+        },
     }
 }
 
@@ -884,7 +1036,6 @@ fn parse_annotation<RDF: FocusRDF>(rdf: &mut RDF) -> Result<Annotation, RDFError
     let node = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
     let predicate = SingleIriPropertyParser::new(ShexRVocab::sx_predicate()).parse_focused(rdf)?;
     rdf.set_focus(&node);
-    let object_term = SingleValuePropertyParser::new(ShexRVocab::sx_object()).parse_focused(rdf)?;
-    let object = term_to_object_value::<RDF>(&object_term).map_err(to_rdf_err)?;
+    let object = read_node_property(rdf, ShexRVocab::sx_object(), parse_object_value)?;
     Ok(Annotation::new(IriRef::iri(predicate), object))
 }

@@ -145,7 +145,8 @@ impl ShapeProcessor {
                 }
             },
             TripleExpr::TripleConstraint {
-                predicate,
+                predicate: Some(predicate),
+                non_asserted: None | Some(false),
                 value_expr,
                 min,
                 max,
@@ -219,9 +220,8 @@ impl ShapeProcessor {
                     });
                 }
             },
-            TripleExpr::Ref(_) => {
-                // Handle triple expression references if needed
-            },
+            // The generator does not follow references, and does not write triple terms.
+            TripleExpr::Ref(_) | TripleExpr::TripleConstraint { .. } => {},
         }
     }
 

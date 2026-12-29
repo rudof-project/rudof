@@ -181,6 +181,9 @@ pub enum SchemaIRError {
     #[error("Not implemented yet: {msg}")]
     Todo { msg: String },
 
+    #[error("Validation does not support this RDF 1.2 feature yet: {feature}")]
+    Rdf12NotSupported { feature: String },
+
     #[error("Can't convert prefixed name {prefix}:{local} to shape label")]
     IriRef2ShapeLabelError { prefix: String, local: String },
 

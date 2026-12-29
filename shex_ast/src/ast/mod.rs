@@ -11,6 +11,7 @@ pub mod literal_exclusion;
 pub mod node_constraint;
 pub mod node_kind;
 pub mod object_value;
+pub mod reifier_constraint;
 pub mod schema;
 pub mod schema_json_error;
 pub mod sem_act;
@@ -26,6 +27,8 @@ pub mod string_or_literal_stem;
 pub mod string_or_wildcard;
 pub mod triple_expr;
 pub mod triple_expr_label;
+pub mod triple_term_constraint;
+pub mod triple_term_value;
 pub mod value_set_value;
 pub mod xs_facet;
 use crate::ast::serde_string_or_struct::*;
@@ -37,6 +40,7 @@ pub use lang_or_wildcard::*;
 pub use node_constraint::*;
 pub use node_kind::*;
 pub use object_value::*;
+pub use reifier_constraint::*;
 pub use schema::*;
 pub use schema_json_error::*;
 pub use sem_act::*;
@@ -51,6 +55,8 @@ pub use string_or_literal_stem::*;
 pub use string_or_wildcard::*;
 pub use triple_expr::*;
 pub use triple_expr_label::*;
+pub use triple_term_constraint::*;
+pub use triple_term_value::*;
 pub use value_set_value::*;
 pub use xs_facet::*;
 
@@ -100,10 +106,12 @@ mod tests {
             id: None,
             negated: None,
             inverse: None,
-            predicate: IriS::new_unchecked("http://a.example/p1").into(),
+            non_asserted: None,
+            predicate: Some(IriS::new_unchecked("http://a.example/p1").into()),
             value_expr: None,
             min: None,
             max: None,
+            reifiers: None,
             sem_acts: None,
             annotations: None,
         }));
@@ -125,12 +133,14 @@ mod tests {
             id: None,
             negated: None,
             inverse: None,
-            predicate: IriS::new_unchecked("http://a.example/p1").into(),
+            non_asserted: None,
+            predicate: Some(IriS::new_unchecked("http://a.example/p1").into()),
             value_expr: Some(Box::new(ShapeExpr::Ref(ShapeExprLabel::IriRef {
                 value: IriRef::iri(IriS::new_unchecked("http://all.example/S5")),
             }))),
             min: None,
             max: None,
+            reifiers: None,
             sem_acts: None,
             annotations: None,
         }));
@@ -151,12 +161,14 @@ mod tests {
             id: None,
             negated: None,
             inverse: None,
-            predicate: p1.into(),
+            non_asserted: None,
+            predicate: Some(p1.into()),
             value_expr: Some(Box::new(ShapeExpr::Ref(ShapeExprLabel::IriRef {
                 value: IriRef::iri(s5),
             }))),
             max: None,
             min: None,
+            reifiers: None,
             sem_acts: None,
             annotations: None,
         };

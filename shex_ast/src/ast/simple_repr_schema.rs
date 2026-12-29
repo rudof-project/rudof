@@ -43,6 +43,7 @@ impl SimpleReprSchema {
             ShapeExpr::Shape(shape) => self.convert_shape(name, shape, schema),
             ShapeExpr::External => SimpleReprShape::new(name),
             ShapeExpr::Ref(_) => todo!(),
+            ShapeExpr::TripleTermConstraint(_) => todo!(),
         }
     }
 
@@ -62,7 +63,9 @@ impl SimpleReprSchema {
                 }
             },
             TripleExpr::TripleConstraint {
-                predicate, value_expr, ..
+                predicate: Some(predicate),
+                value_expr,
+                ..
             } => {
                 let iri = schema.resolve_iriref(predicate);
                 if iri == IriS::rdf_type() {
@@ -73,7 +76,7 @@ impl SimpleReprSchema {
                     shape.add_predicate(predicate)
                 }
             },
-            TripleExpr::Ref(_) => todo!(),
+            TripleExpr::TripleConstraint { predicate: None, .. } | TripleExpr::Ref(_) => todo!(),
         }
     }
 
@@ -85,7 +88,7 @@ impl SimpleReprSchema {
                         match value {
                             ValueSetValue::ObjectValue(ov) => match ov {
                                 super::ObjectValue::IriRef(iri_ref) => shape.add_class(&iri_ref),
-                                super::ObjectValue::Literal(_) => todo!(),
+                                super::ObjectValue::Literal(_) | super::ObjectValue::TripleTerm(_) => todo!(),
                             },
                             _ => todo!(),
                         }

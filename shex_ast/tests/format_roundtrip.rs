@@ -20,7 +20,7 @@
 
 mod common;
 
-use common::{read_manifest, schemas_dir};
+use common::{rdf12_schemas_dir, read_manifest, schemas_dir};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
@@ -116,8 +116,10 @@ fn expand_triple_expr_refs(value: &mut Value, defs: &HashMap<String, (Value, usi
 fn sort_extra(value: &mut Value) {
     match value {
         Value::Object(map) => {
-            if let Some(Value::Array(extra)) = map.get_mut("extra") {
-                extra.sort_by_key(ToString::to_string);
+            for property in ["extra", "extraNonAsserted"] {
+                if let Some(Value::Array(extra)) = map.get_mut(property) {
+                    extra.sort_by_key(ToString::to_string);
+                }
             }
             map.values_mut().for_each(sort_extra);
         },
@@ -196,12 +198,21 @@ fn check(schema: &Schema, round_trip: fn(&Schema) -> Result<Schema, String>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn shextest_schemas_round_trip_between_formats() {
-        let dir = schemas_dir();
-        let entries = read_manifest(&dir);
-        assert!(entries.len() > 400, "expected the full shexTest schemas corpus");
+        check_corpus(&schemas_dir(), 400);
+    }
+
+    #[test]
+    fn the_schemas_for_rdf12_round_trip_between_formats() {
+        check_corpus(&rdf12_schemas_dir(), 200);
+    }
+
+    fn check_corpus(dir: &Path, at_least: usize) {
+        let entries = read_manifest(dir);
+        assert!(entries.len() > at_least, "expected the full schemas corpus");
         let base = IriS::new_unchecked(BASE);
 
         let mut failures: BTreeMap<&str, Vec<(String, String)>> = BTreeMap::new();

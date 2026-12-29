@@ -7,7 +7,7 @@ use std::str::FromStr;
 use super::serde_string_or_struct::SerializeStringOrStruct;
 use crate::Annotation;
 use crate::ast::serde_string_or_struct::*;
-use crate::{NodeConstraint, RefError, Shape, ShapeExprLabel};
+use crate::{NodeConstraint, RefError, Shape, ShapeExprLabel, TripleTermConstraint};
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]
 #[serde(transparent)]
@@ -34,7 +34,7 @@ impl From<ShapeExpr> for ShapeExprWrapper {
 }
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]
-#[serde(tag = "type")]
+#[serde(tag = "type", deny_unknown_fields)]
 pub enum ShapeExpr {
     ShapeOr {
         #[serde(rename = "shapeExprs")]
@@ -52,6 +52,8 @@ pub enum ShapeExpr {
     NodeConstraint(NodeConstraint),
 
     Shape(Shape),
+
+    TripleTermConstraint(TripleTermConstraint),
 
     #[serde(rename = "ShapeExternal")]
     External,
@@ -139,6 +141,10 @@ impl ShapeExpr {
         ShapeExpr::Shape(shape)
     }
 
+    pub fn triple_term(ttc: TripleTermConstraint) -> ShapeExpr {
+        ShapeExpr::TripleTermConstraint(ttc)
+    }
+
     pub fn add_annotation(&mut self, annotation: Annotation) {
         match self {
             Self::Shape(s) => s.add_annotation(annotation),
@@ -205,6 +211,10 @@ impl DerefIri for ShapeExpr {
             ShapeExpr::NodeConstraint(nc) => {
                 let nc = nc.deref_iri(base, prefixmap)?;
                 Ok(ShapeExpr::NodeConstraint(nc))
+            },
+            ShapeExpr::TripleTermConstraint(ttc) => {
+                let ttc = ttc.deref_iri(base, prefixmap)?;
+                Ok(ShapeExpr::TripleTermConstraint(ttc))
             },
         }
     }

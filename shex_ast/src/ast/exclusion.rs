@@ -1,8 +1,9 @@
+use crate::LangOrWildcard;
 use crate::iri_exclusion::IriExclusion;
 use crate::language_exclusion::LanguageExclusion;
 use crate::literal_exclusion::LiteralExclusion;
 use prefixmap::IriRef;
-use rudof_rdf::rdf_core::term::literal::Lang;
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, Lang};
 use serde::de::{MapAccess, Visitor};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer, de};
@@ -69,7 +70,7 @@ impl Exclusion {
                     let lang = Lang::new(&s).map_err(|_e| SomeNoIriExclusion {
                         exc: Exclusion::Untyped(s.clone()),
                     })?;
-                    lang_excs.push(LanguageExclusion::Language(lang))
+                    lang_excs.push(LanguageExclusion::language(lang))
                 },
                 other => return Err(SomeNoIriExclusion { exc: other }),
             }
@@ -94,12 +95,7 @@ impl Serialize for Exclusion {
                 map.serialize_entry("stem", stem)?;
                 map.end()
             },
-            Exclusion::LanguageExclusion(stem) => {
-                let mut map = serializer.serialize_map(Some(2))?;
-                map.serialize_entry("type", "LanguageStem")?;
-                map.serialize_entry("stem", stem)?;
-                map.end()
-            },
+            Exclusion::LanguageExclusion(exclusion) => exclusion.serialize(serializer),
             Exclusion::Untyped(str) => serializer.serialize_str(str),
         }
     }
@@ -113,6 +109,8 @@ impl<'de> Deserialize<'de> for Exclusion {
         enum Field {
             Type,
             Stem,
+            LanguageTag,
+            BaseDirection,
         }
 
         impl<'de> Deserialize<'de> for Field {
@@ -136,6 +134,8 @@ impl<'de> Deserialize<'de> for Exclusion {
                         match value {
                             "type" => Ok(Field::Type),
                             "stem" => Ok(Field::Stem),
+                            "languageTag" => Ok(Field::LanguageTag),
+                            "baseDirection" => Ok(Field::BaseDirection),
                             _ => Err(de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -147,7 +147,7 @@ impl<'de> Deserialize<'de> for Exclusion {
 
         struct ExclusionVisitor;
 
-        const FIELDS: &[&str] = &["type", "stem"];
+        const FIELDS: &[&str] = &["type", "stem", "languageTag", "baseDirection"];
 
         impl<'de> Visitor<'de> for ExclusionVisitor {
             type Value = Exclusion;
@@ -169,6 +169,8 @@ impl<'de> Deserialize<'de> for Exclusion {
             {
                 let mut type_: Option<ExclusionType> = None;
                 let mut stem: Option<StemValue> = None;
+                let mut language_tag: Option<String> = None;
+                let mut base_direction: Option<BaseDirection> = None;
                 while let Some(key) = map.next_key()? {
                     match key {
                         Field::Type => {
@@ -188,6 +190,18 @@ impl<'de> Deserialize<'de> for Exclusion {
                             }
                             stem = Some(map.next_value()?);
                         },
+                        Field::LanguageTag => {
+                            if language_tag.is_some() {
+                                return Err(de::Error::duplicate_field("languageTag"));
+                            }
+                            language_tag = Some(map.next_value()?);
+                        },
+                        Field::BaseDirection => {
+                            if base_direction.is_some() {
+                                return Err(de::Error::duplicate_field("baseDirection"));
+                            }
+                            base_direction = Some(map.next_value()?);
+                        },
                     }
                 }
                 match type_ {
@@ -198,17 +212,30 @@ impl<'de> Deserialize<'de> for Exclusion {
                         Some(_) => Err(de::Error::custom(format!("Stem {stem:?} must be a literal"))),
                         None => Err(de::Error::missing_field("stem")),
                     },
-                    Some(ExclusionType::LanguageStem) => match stem {
-                        Some(StemValue::Language(lang)) => {
-                            Ok(Exclusion::LanguageExclusion(LanguageExclusion::LanguageStem(lang)))
-                        },
-                        Some(StemValue::Literal(l)) => {
-                            let lang = Lang::new(&l)
-                                .map_err(|e| de::Error::custom(format!("Invalid language tag {l} in stem: {e}")))?;
-                            Ok(Exclusion::LanguageExclusion(LanguageExclusion::LanguageStem(lang)))
-                        },
-                        Some(_) => Err(de::Error::custom(format!("Stem {stem:?} must be a language"))),
-                        None => Err(de::Error::missing_field("stem")),
+                    Some(ExclusionType::LanguageStem) => {
+                        let stem = match stem {
+                            Some(StemValue::Language(lang)) => LangOrWildcard::Lang(lang),
+                            Some(StemValue::Literal(l)) if l.is_empty() => LangOrWildcard::AnyLang,
+                            Some(StemValue::Literal(l)) => LangOrWildcard::Lang(
+                                Lang::new(&l)
+                                    .map_err(|e| de::Error::custom(format!("Invalid language tag {l} in stem: {e}")))?,
+                            ),
+                            Some(_) => return Err(de::Error::custom(format!("Stem {stem:?} must be a language"))),
+                            None => return Err(de::Error::missing_field("stem")),
+                        };
+                        Ok(Exclusion::LanguageExclusion(LanguageExclusion::LanguageStem {
+                            stem,
+                            base_direction,
+                        }))
+                    },
+                    Some(ExclusionType::Language) => {
+                        let tag = language_tag.ok_or_else(|| de::Error::missing_field("languageTag"))?;
+                        let language_tag = Lang::new(&tag)
+                            .map_err(|e| de::Error::custom(format!("Invalid language tag {tag}: {e}")))?;
+                        Ok(Exclusion::LanguageExclusion(LanguageExclusion::Language {
+                            language_tag,
+                            base_direction,
+                        }))
                     },
                     Some(ExclusionType::IriStem) => match stem {
                         Some(StemValue::Iri(iri_ref)) => Ok(Exclusion::IriExclusion(IriExclusion::IriStem(iri_ref))),
@@ -225,8 +252,8 @@ impl<'de> Deserialize<'de> for Exclusion {
 }
 
 #[derive(Debug, PartialEq)]
-#[expect(clippy::enum_variant_names)]
 enum ExclusionType {
+    Language,
     IriStem,
     LiteralStem,
     LanguageStem,
@@ -250,6 +277,7 @@ impl ExclusionType {
     fn parse(s: &str) -> Result<ExclusionType, ExclusionTypeError> {
         match s {
             "IriStem" => Ok(ExclusionType::IriStem),
+            "Language" => Ok(ExclusionType::Language),
             "LanguageStem" => Ok(ExclusionType::LanguageStem),
             "LiteralStem" => Ok(ExclusionType::LiteralStem),
             _ => Err(ExclusionTypeError { value: s.to_owned() }),

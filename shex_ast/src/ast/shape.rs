@@ -7,12 +7,21 @@ use prefixmap::error::DerefError;
 use prefixmap::{DerefIri, IriRef};
 
 #[derive(Deserialize, Serialize, Debug, Default, PartialEq, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct Shape {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub closed: Option<bool>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extra: Option<Vec<IriRef>>,
+
+    /// Like `closed`, for the triples that are not in the graph, but that have a reifier
+    #[serde(default, rename = "closedNonAsserted", skip_serializing_if = "Option::is_none")]
+    pub closed_non_asserted: Option<bool>,
+
+    /// Like `extra`, for the triples that are not in the graph, but that have a reifier
+    #[serde(default, rename = "extraNonAsserted", skip_serializing_if = "Option::is_none")]
+    pub extra_non_asserted: Option<Vec<IriRef>>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expression: Option<TripleExprWrapper>,
@@ -32,6 +41,8 @@ impl Shape {
         Shape {
             closed,
             extra,
+            closed_non_asserted: None,
+            extra_non_asserted: None,
             expression: expression.map(Into::into),
             sem_acts: None,
             annotations: None,
@@ -48,6 +59,18 @@ impl Shape {
     #[must_use]
     pub fn with_sem_acts(mut self, sem_acts: Option<Vec<SemAct>>) -> Self {
         self.sem_acts = sem_acts;
+        self
+    }
+
+    #[must_use]
+    pub fn with_closed_non_asserted(mut self, closed: Option<bool>) -> Self {
+        self.closed_non_asserted = closed;
+        self
+    }
+
+    #[must_use]
+    pub fn with_extra_non_asserted(mut self, extra: Option<Vec<IriRef>>) -> Self {
+        self.extra_non_asserted = extra;
         self
     }
 
@@ -90,6 +113,10 @@ impl Shape {
         self.closed.unwrap_or(false)
     }
 
+    pub fn is_closed_non_asserted(&self) -> bool {
+        self.closed_non_asserted.unwrap_or(false)
+    }
+
     pub fn triple_expr(&self) -> Option<TripleExpr> {
         self.expression.as_ref().map(|tew| tew.te.clone())
     }
@@ -104,61 +131,15 @@ impl Shape {
 
 impl DerefIri for Shape {
     fn deref_iri(self, base: Option<&IriS>, prefixmap: Option<&PrefixMap>) -> Result<Self, DerefError> {
-        let new_extra = match &self.extra {
-            None => None,
-            Some(es) => {
-                let mut ves = Vec::new();
-                for e in es {
-                    ves.push(e.clone().deref_iri(base, prefixmap)?);
-                }
-                Some(ves)
-            },
-        };
-        let new_expr = match &self.expression {
-            None => None,
-            Some(expr) => {
-                let ed = expr.clone().deref_iri(base, prefixmap)?;
-                Some(ed)
-            },
-        };
-        let new_anns = match &self.annotations {
-            None => None,
-            Some(anns) => {
-                let mut new_as = Vec::new();
-                for a in anns {
-                    new_as.push(a.clone().deref_iri(base, prefixmap)?);
-                }
-                Some(new_as)
-            },
-        };
-        let new_sem_acts = match &self.sem_acts {
-            None => None,
-            Some(sem_acts) => {
-                let mut new_sas = Vec::new();
-                for sa in sem_acts {
-                    new_sas.push(sa.clone().deref_iri(base, prefixmap)?);
-                }
-                Some(new_sas)
-            },
-        };
-        let new_extends = match &self.extends {
-            None => None,
-            Some(extends) => {
-                let mut new_extends = Vec::new();
-                for e in extends {
-                    new_extends.push(e.clone().deref_iri(base, prefixmap)?);
-                }
-                Some(new_extends)
-            },
-        };
-
         let shape = Shape {
             closed: self.closed,
-            extra: new_extra,
-            expression: new_expr,
-            sem_acts: new_sem_acts,
-            annotations: new_anns,
-            extends: new_extends,
+            extra: self.extra.deref_iri(base, prefixmap)?,
+            closed_non_asserted: self.closed_non_asserted,
+            extra_non_asserted: self.extra_non_asserted.deref_iri(base, prefixmap)?,
+            expression: self.expression.deref_iri(base, prefixmap)?,
+            sem_acts: self.sem_acts.deref_iri(base, prefixmap)?,
+            annotations: self.annotations.deref_iri(base, prefixmap)?,
+            extends: self.extends.deref_iri(base, prefixmap)?,
         };
         Ok(shape)
     }

@@ -14,7 +14,7 @@
 
 mod common;
 
-use common::{assert_same_node, read_manifest, schema_root, schemas_dir};
+use common::{assert_same_node, rdf12_schemas_dir, read_manifest, schema_root, schemas_dir};
 use rudof_rdf::rdf_core::BuildRDF;
 use rudof_rdf::rdf_core::RDFFormat;
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
@@ -24,13 +24,23 @@ use shex_ast::shexr::shexr_builder::{ShExRBuilder, ShExRBuilderError};
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn shexr_builder_matches_shextest_schemas_corpus() {
-        let dir = schemas_dir();
-        let entries = read_manifest(&dir);
+        check_corpus(&schemas_dir(), 400);
+    }
+
+    #[test]
+    fn shexr_builder_matches_the_schemas_for_rdf12() {
+        assert_eq!(check_corpus(&rdf12_schemas_dir(), 200), 0, "skipped schemas");
+    }
+
+    /// Returns the number of schemas that were skipped.
+    fn check_corpus(dir: &Path, at_least: usize) -> usize {
+        let entries = read_manifest(dir);
         assert!(
-            entries.len() > 400,
+            entries.len() > at_least,
             "expected the full shexTest schemas corpus, found {}",
             entries.len()
         );
@@ -102,11 +112,10 @@ mod tests {
             supported.len(),
             entries.len()
         );
-        for must_be_supported in ["0", "1dot"] {
-            assert!(
-                supported.iter().any(|n| n == must_be_supported),
-                "expected '{must_be_supported}' to be supported by the current MVP slice; supported so far: {supported:?}"
-            );
-        }
+        assert!(
+            supported.len() > at_least,
+            "only these schemas are supported: {supported:?}"
+        );
+        skipped + unparseable
     }
 }

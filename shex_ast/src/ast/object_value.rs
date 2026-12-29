@@ -3,8 +3,8 @@ use prefixmap::{DerefIri, IriRef};
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
 use rudof_rdf::rdf_core::term::{
-    Object,
-    literal::{ConcreteLiteral, Lang, NumericLiteral},
+    IriOrBlankNode, Object,
+    literal::{BaseDirection, ConcreteLiteral, Lang, NumericLiteral},
 };
 use rust_decimal::Decimal;
 use serde::de::Unexpected;
@@ -23,7 +23,7 @@ use crate::ast::{
     UNSIGNED_SHORT_STR,
 };
 
-use super::{BOOLEAN_STR, DECIMAL_STR, DOUBLE_STR, INTEGER_STR};
+use super::{BOOLEAN_STR, DECIMAL_STR, DOUBLE_STR, INTEGER_STR, TripleTermValue};
 
 /// An object value can be either an IRI reference or a literal
 /// It is used in various places in ShEx, for example in ValueSetValue, or as focus node in ShapeMap
@@ -32,7 +32,7 @@ use super::{BOOLEAN_STR, DECIMAL_STR, DOUBLE_STR, INTEGER_STR};
 pub enum ObjectValue {
     IriRef(IriRef),
     Literal(ConcreteLiteral),
-    // TODO: consider adding Triples
+    TripleTerm(Box<TripleTermValue>),
 }
 
 impl ObjectValue {
@@ -80,10 +80,39 @@ impl ObjectValue {
         ))
     }
 
+    /// Creates a string with an optional language tag and an optional direction from a ShExJ value.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the language tag is not valid, or if there is a direction without a language tag.
+    pub(crate) fn string_literal(
+        lexical_form: &str,
+        language: Option<&str>,
+        direction: Option<BaseDirection>,
+    ) -> Result<ObjectValue, String> {
+        let literal = match (language, direction) {
+            (None, None) => ConcreteLiteral::str(lexical_form),
+            (None, Some(direction)) => return Err(format!("Direction {direction} without a language tag")),
+            (Some(language), direction) => {
+                let lang = Lang::new(language).map_err(|e| format!("Invalid language tag {language}: {e}"))?;
+                match direction {
+                    None => ConcreteLiteral::lang_str(lexical_form, lang),
+                    Some(direction) => ConcreteLiteral::dir_lang_str(lexical_form, lang, direction),
+                }
+            },
+        };
+        Ok(ObjectValue::Literal(literal))
+    }
+
+    pub fn triple_term(value: TripleTermValue) -> ObjectValue {
+        ObjectValue::TripleTerm(Box::new(value))
+    }
+
     pub fn lexical_form(&self) -> String {
         match self {
             ObjectValue::IriRef(iri) => iri.to_string(),
             ObjectValue::Literal(lit) => lit.lexical_form(),
+            ObjectValue::TripleTerm(value) => value.to_string(),
         }
     }
 
@@ -115,6 +144,7 @@ impl DerefIri for ObjectValue {
                 let new_lit = lit.deref_iri(base, prefixmap)?;
                 Ok(ObjectValue::Literal(new_lit))
             },
+            ObjectValue::TripleTerm(value) => Ok(ObjectValue::TripleTerm(value.deref_iri(base, prefixmap)?)),
         }
     }
 }
@@ -155,10 +185,18 @@ impl Serialize for ObjectValue {
             },
 
             ObjectValue::IriRef(iri) => serializer.serialize_str(iri.to_string().as_str()),
-            ObjectValue::Literal(ConcreteLiteral::StringLiteral { lexical_form, lang, .. }) => {
+            ObjectValue::TripleTerm(value) => value.serialize(serializer),
+            ObjectValue::Literal(ConcreteLiteral::StringLiteral {
+                lexical_form,
+                lang,
+                direction,
+            }) => {
                 let mut map = serializer.serialize_map(Some(3))?;
                 if let Some(lan) = lang {
                     map.serialize_entry("language", &Some(lan))?;
+                }
+                if let Some(direction) = direction {
+                    map.serialize_entry("direction", direction)?;
                 }
                 map.serialize_entry("value", lexical_form)?;
                 map.end()
@@ -211,6 +249,7 @@ enum ObjectValueType {
     Integer,
     Decimal,
     Double,
+    TripleTermValue,
     Other(IriRef),
 }
 
@@ -221,6 +260,7 @@ impl ObjectValueType {
             DECIMAL_STR => Ok(ObjectValueType::Decimal),
             DOUBLE_STR => Ok(ObjectValueType::Double),
             INTEGER_STR => Ok(ObjectValueType::Integer),
+            "TripleTermValue" => Ok(ObjectValueType::TripleTermValue),
             other => {
                 let iri = FromStr::from_str(other)?;
                 Ok(ObjectValueType::Other(iri))
@@ -239,6 +279,10 @@ impl<'de> Deserialize<'de> for ObjectValue {
             Value,
             Language,
             LanguageTag,
+            Direction,
+            Subject,
+            Predicate,
+            Object,
         }
 
         impl<'de> Deserialize<'de> for Field {
@@ -264,6 +308,10 @@ impl<'de> Deserialize<'de> for ObjectValue {
                             "value" => Ok(Field::Value),
                             "language" => Ok(Field::Language),
                             "languageTag" => Ok(Field::LanguageTag),
+                            "direction" => Ok(Field::Direction),
+                            "subject" => Ok(Field::Subject),
+                            "predicate" => Ok(Field::Predicate),
+                            "object" => Ok(Field::Object),
                             _ => Err(de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -290,6 +338,10 @@ impl<'de> Deserialize<'de> for ObjectValue {
                 let mut type_: Option<ObjectValueType> = None;
                 let mut language: Option<String> = None;
                 let mut language_tag: Option<String> = None;
+                let mut direction: Option<BaseDirection> = None;
+                let mut subject: Option<IriRef> = None;
+                let mut predicate: Option<IriRef> = None;
+                let mut object: Option<ObjectValue> = None;
 
                 while let Some(key) = map.next_key()? {
                     match key {
@@ -324,9 +376,38 @@ impl<'de> Deserialize<'de> for ObjectValue {
                             }
                             language_tag = Some(map.next_value()?);
                         },
+                        Field::Direction => {
+                            if direction.is_some() {
+                                return Err(de::Error::duplicate_field("direction"));
+                            }
+                            direction = Some(map.next_value()?);
+                        },
+                        Field::Subject => {
+                            if subject.is_some() {
+                                return Err(de::Error::duplicate_field("subject"));
+                            }
+                            subject = Some(map.next_value()?);
+                        },
+                        Field::Predicate => {
+                            if predicate.is_some() {
+                                return Err(de::Error::duplicate_field("predicate"));
+                            }
+                            predicate = Some(map.next_value()?);
+                        },
+                        Field::Object => {
+                            if object.is_some() {
+                                return Err(de::Error::duplicate_field("object"));
+                            }
+                            object = Some(map.next_value()?);
+                        },
                     }
                 }
                 match type_ {
+                    Some(ObjectValueType::TripleTermValue) => Ok(ObjectValue::triple_term(TripleTermValue::new(
+                        subject.ok_or_else(|| de::Error::missing_field("subject"))?,
+                        predicate.ok_or_else(|| de::Error::missing_field("predicate"))?,
+                        object.ok_or_else(|| de::Error::missing_field("object"))?,
+                    ))),
                     Some(ObjectValueType::Boolean) => match value {
                         Some(s) => match s.as_str() {
                             "false" => Ok(ObjectValue::bool(false)),
@@ -350,24 +431,16 @@ impl<'de> Deserialize<'de> for ObjectValue {
                     Some(ObjectValueType::Other(iri)) => match value {
                         Some(v) => match language_tag {
                             Some(lang) => {
-                                let lang = Lang::new(&lang).map_err(|e| {
-                                    de::Error::custom(format!("Invalid language tag {lang} in object value: {e}"))
-                                })?;
-                                Ok(ObjectValue::Literal(ConcreteLiteral::lang_str(&v, lang)))
+                                ObjectValue::string_literal(&v, Some(&lang), direction).map_err(de::Error::custom)
                             },
                             None => Ok(ObjectValue::datatype_literal(&v, &iri)),
                         },
                         None => Err(de::Error::missing_field("value")),
                     },
                     None => match value {
-                        Some(lexical_form) => match language {
-                            Some(language) => {
-                                let language = Lang::new(&language).map_err(|e| {
-                                    de::Error::custom(format!("Invalid language tag {language} in object value: {e}"))
-                                })?;
-                                Ok(ObjectValue::Literal(ConcreteLiteral::lang_str(&lexical_form, language)))
-                            },
-                            None => Ok(ObjectValue::Literal(ConcreteLiteral::str(&lexical_form))),
+                        Some(lexical_form) => {
+                            ObjectValue::string_literal(&lexical_form, language.as_deref(), direction)
+                                .map_err(de::Error::custom)
                         },
                         None => Err(de::Error::missing_field("value")),
                     },
@@ -384,7 +457,16 @@ impl<'de> Deserialize<'de> for ObjectValue {
             }
         }
 
-        const FIELDS: &[&str] = &["value", "type", "languageTag"];
+        const FIELDS: &[&str] = &[
+            "value",
+            "type",
+            "language",
+            "languageTag",
+            "direction",
+            "subject",
+            "predicate",
+            "object",
+        ];
         deserializer.deserialize_any(ObjectValueVisitor)
     }
 }
@@ -397,6 +479,14 @@ impl From<&ObjectValue> for Object {
                 Object::from(iri.clone())
             },
             ObjectValue::Literal(literal) => literal.clone().into(),
+            ObjectValue::TripleTerm(value) => {
+                let iri = |iri_ref: &IriRef| iri_ref.get_iri().unwrap().clone(); // Already deref'ed, as above
+                Object::Triple {
+                    subject: Box::new(IriOrBlankNode::Iri(iri(&value.subject))),
+                    predicate: iri(&value.predicate),
+                    object: Box::new((&value.object).into()),
+                }
+            },
         }
     }
 }
@@ -413,6 +503,7 @@ impl Display for ObjectValue {
         match self {
             ObjectValue::IriRef(iri_ref) => write!(f, "{iri_ref}"),
             ObjectValue::Literal(sliteral) => write!(f, "{sliteral}"),
+            ObjectValue::TripleTerm(value) => write!(f, "{value}"),
         }
     }
 }

@@ -4,7 +4,9 @@ use crate::ast::Schema;
 use crate::compact::grammar_structs::ShExStatement;
 use crate::shex_statement;
 use crate::tws0;
-use crate::{NodeConstraint, NumericFacet, ShapeExpr, StringFacet, TripleExpr, TripleExprLabel, XsFacet};
+use crate::{
+    NodeConstraint, NumericFacet, ShapeExpr, StringFacet, TripleExpr, TripleExprLabel, TripleTermConstraint, XsFacet,
+};
 use nom::Err;
 use prefixmap::DerefIri;
 use rudof_iri::IriS;
@@ -197,6 +199,8 @@ fn check_schema(schema: &Schema) -> Result<()> {
                 }
             },
             Item::NodeConstraint(nc) => check_node_constraint(nc),
+            Item::TripleTermConstraint(ttc) if !ttc.has_valid_predicate() => Err(ParseError::TripleTermPredicate),
+            Item::TripleTermConstraint(_) => Ok(()),
         }
     };
     if let Some(start) = schema.start() {
@@ -284,6 +288,7 @@ fn is_numeric_range(facet: &XsFacet) -> bool {
 enum Item<'a> {
     TripleExprLabel(&'a TripleExprLabel),
     NodeConstraint(&'a NodeConstraint),
+    TripleTermConstraint(&'a TripleTermConstraint),
 }
 
 fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item<'_>)) {
@@ -300,6 +305,15 @@ fn visit_shape_expr(se: &ShapeExpr, f: &mut impl FnMut(Item<'_>)) {
                 visit_triple_expr(&expression.te, f);
             }
         },
+        ShapeExpr::TripleTermConstraint(ttc) => {
+            f(Item::TripleTermConstraint(ttc));
+            if let Some(subject) = ttc.subject() {
+                visit_shape_expr(subject, f);
+            }
+            if let Some(object) = ttc.object() {
+                visit_shape_expr(object, f);
+            }
+        },
         ShapeExpr::External | ShapeExpr::Ref(_) => {},
     }
 }
@@ -314,12 +328,22 @@ fn visit_triple_expr(te: &TripleExpr, f: &mut impl FnMut(Item<'_>)) {
                 visit_triple_expr(&expression.te, f);
             }
         },
-        TripleExpr::TripleConstraint { id, value_expr, .. } => {
+        TripleExpr::TripleConstraint {
+            id,
+            value_expr,
+            reifiers,
+            ..
+        } => {
             if let Some(id) = id {
                 f(Item::TripleExprLabel(id));
             }
             if let Some(value_expr) = value_expr {
                 visit_shape_expr(value_expr, f);
+            }
+            for reifier in reifiers.iter().flatten() {
+                if let Some(shape_expr) = &reifier.shape_expr {
+                    visit_shape_expr(shape_expr, f);
+                }
             }
         },
         TripleExpr::Ref(_) => {},
@@ -357,6 +381,43 @@ mod tests {
         let schema = ShExParser::parse(source, None, &IriS::new_unchecked("http://a.example/s")).unwrap();
         let json = serde_json::to_string(&schema).unwrap();
         assert!(json.contains("Annotation"), "{json}");
+    }
+
+    fn shexj(source: &str) -> String {
+        let source = format!("PREFIX : <http://e.org/> {source}");
+        let schema = ShExParser::parse(&source, None, &iri!("http://default/")).unwrap_or_else(|e| panic!("{e}"));
+        serde_json::to_string(&schema.shapes()).unwrap()
+    }
+
+    /// The two parts of `ASSERTED?` have the same reifiers, but a label has one definition.
+    #[test]
+    fn labels_in_a_copied_reifier_are_defined_once() {
+        let json = shexj(":S { ASSERTED? :p . {| $:e ( :q . ; :r . ) |} }");
+        assert_eq!(json.matches(r#""id":"http://e.org/e""#).count(), 1, "{json}");
+        assert_eq!(json.matches(r#""expression":"http://e.org/e""#).count(), 1, "{json}");
+    }
+
+    #[test]
+    fn forms_of_the_rdf12_constructs_with_the_same_meaning() {
+        for (short, long) in [
+            (":S { :p TRIPLE(IRI :q .) }", ":S { :p <<( IRI :q . )>> }"),
+            (":S { :p triple }", ":S { :p <<( . . . )>> }"),
+            (":S { :p << . :q . ~ . >> }", ":S { :p << . :q . >> }"),
+            (":S { ASSERTED :p . }", ":S { :p . }"),
+            (":S EXTRA asserted :p { :p IRI }", ":S EXTRA :p { :p IRI }"),
+            (":S CLOSED ALL { :p . }", ":S CLOSED CLOSED NONASSERTED { :p . }"),
+            (
+                ":S EXTRA ASSERTED? :p { :p IRI }",
+                ":S EXTRA :p EXTRA NONASSERTED :p { :p IRI }",
+            ),
+            (
+                ":S { ASSERTED? :p IRI * {| :q . |} }",
+                ":S { ( :p IRI {| :q . |} | NONASSERTED :p IRI {| :q . |} ) * }",
+            ),
+            (":S { :p . {| |} }", ":S { :p . {| . |} }"),
+        ] {
+            assert_eq!(shexj(short), shexj(long), "{short}");
+        }
     }
 
     #[test]

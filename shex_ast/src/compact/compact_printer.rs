@@ -1,4 +1,4 @@
-use crate::{BNode, ShapeExprLabel, object_value::ObjectValue};
+use crate::{BNode, ShapeExprLabel, language_exclusion::language_text, object_value::ObjectValue};
 use colored::*;
 use prefixmap::{IriRef, PrefixMap};
 use pretty::{Arena, DocAllocator, DocBuilder};
@@ -15,11 +15,22 @@ pub(crate) fn pp_object_value<'a, A>(
         ObjectValue::IriRef(i) => pp_iri_ref(i, doc, prefixmap),
         ObjectValue::Literal(ConcreteLiteral::NumericLiteral(num)) => pp_numeric_literal(num, doc),
         ObjectValue::Literal(ConcreteLiteral::BooleanLiteral(b)) => doc.text(if *b { "true" } else { "false" }),
-        // A base direction is dropped: ShExC has no syntax for one.
-        ObjectValue::Literal(ConcreteLiteral::StringLiteral { lexical_form, lang, .. }) => {
+        ObjectValue::TripleTerm(value) => doc
+            .text("<<( ")
+            .append(pp_iri_ref(&value.subject, doc, prefixmap))
+            .append(doc.space())
+            .append(pp_iri_ref(&value.predicate, doc, prefixmap))
+            .append(doc.space())
+            .append(pp_object_value(&value.object, doc, prefixmap))
+            .append(doc.text(" )>>")),
+        ObjectValue::Literal(ConcreteLiteral::StringLiteral {
+            lexical_form,
+            lang,
+            direction,
+        }) => {
             let str = pp_quoted_string(lexical_form);
             match lang {
-                Some(lang) => doc.text(format!("{str}@{lang}")),
+                Some(lang) => doc.text(format!("{str}{}", language_text(lang.as_str(), *direction))),
                 None => doc.text(str),
             }
         },
