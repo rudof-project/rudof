@@ -28,6 +28,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 ### Fixed
+- `shex_validation`: `EXTENDS` accepts more nodes that conform. An `AND` part of a shape that another shape extends ignores the properties that it does not mention, if it is not closed. `EXTRA` in a shape with `EXTENDS` accepts the values that do not conform to a referenced shape ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `rudof_rdf`, `shex_ast`: the results show a triple term as `<<( s p o )>>`, with prefixes. Before, they showed `<< s p o >>`, which is a reifier in Turtle ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `shex_ast`: the ShExJ writer adds `"type": "SemAct"` to the semantic actions. A `LiteralStemRange` without `exclusions` in ShExJ is an error, not a panic ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `shex_ast`: the ShExC writer adds a space between two `EXTRA`. Before, a schema with several `EXTRA` could have an incorrect text ([#1031](https://github.com/rudof-project/rudof/issues/1031)).

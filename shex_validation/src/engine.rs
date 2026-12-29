@@ -2337,6 +2337,7 @@ fn resolve_wildcard<'a>(arcs: Vec<(Pred, Node)>, exprs: impl Iterator<Item = &'a
 /// A shape in an `AND` part of a base, which only restricts the triples of the base.
 struct Restriction {
     expr: Expr,
+    closed: bool,
     closed_non_asserted: bool,
 }
 
@@ -2344,18 +2345,24 @@ impl Restriction {
     fn new(shape: &Shape) -> Self {
         Restriction {
             expr: shape.triple_expr().clone(),
+            closed: shape.is_closed(),
             closed_non_asserted: shape.is_closed_non_asserted(),
         }
     }
 
-    /// Whether the restriction has no triple constraint for the non-asserted triples of `pred`, and
-    /// ignores them.
+    /// Whether the restriction has no triple constraint for `pred` and ignores it.
     fn ignores(&self, pred: &Pred, keys: &HashSet<&Pred>) -> bool {
-        pred.is_non_asserted() && !keys.contains(pred) && !(self.closed_non_asserted && pred.is_direct())
+        let closed = if pred.is_non_asserted() {
+            self.closed_non_asserted
+        } else {
+            self.closed
+        };
+        !keys.contains(pred) && !(closed && pred.is_direct())
     }
 }
 
-/// The triples of a base that `restriction` checks. A triple that the wildcard of the base accepts can be one of
+/// The triples of a base that `restriction` checks: those that it mentions, and those that make it
+/// fail if it is closed. A triple that the wildcard of the base accepts can be one of
 /// `NONASSERTED :p` here.
 fn restricted_neighs(
     neighs: &[(Pred, Node, SemanticActionContext)],
@@ -2945,8 +2952,8 @@ fn matches_any_leaf(expr: &Expr, pred: &Pred, value: &Node, ctx: &SemanticAction
 /// Whether a triple can go to one of the triple expressions `exprs` of a shape with `EXTENDS`.
 ///
 /// A condition with a reference counts as a match, and the partition decides. But a triple of an
-/// `EXTRA NONASSERTED` predicate is permitted when it matches nothing, so there `typing` tells
-/// which references fail.
+/// `EXTRA` predicate is permitted when it matches nothing, so there `typing` tells which
+/// references fail.
 fn matches_any_bucket<'a>(
     mut exprs: impl Iterator<Item = &'a Expr>,
     shape: &Shape,
@@ -2955,7 +2962,7 @@ fn matches_any_bucket<'a>(
     ctx: &SemanticActionContext,
     typing: &RefTyping,
 ) -> bool {
-    if pred.is_non_asserted() && shape.is_extra(pred) {
+    if shape.is_extra(pred) {
         return exprs.any(|expr| matches_any_leaf(expr, pred, value, ctx, typing));
     }
     exprs.any(|expr| {

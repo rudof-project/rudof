@@ -148,4 +148,45 @@ BASE <http://a.example/>
                       <http://a.example/r> "bad" ."#;
         assert!(!conforms(NOT_SCHEMA, bad, "http://a.example/NBottom"));
     }
+
+    #[test]
+    fn an_and_part_of_a_base_ignores_the_properties_that_it_does_not_mention() {
+        let schema = |part: &str, base: &str| {
+            format!(
+                "PREFIX : <http://a.example/>
+                :S EXTENDS @:T {{ :r . }}
+                :T EXTENDS @:U {{ :q . }} AND {part} {{ :p [ 1 2 ] }}
+                {base}"
+            )
+        };
+        // The validator checks a base with `OR` in a different way
+        for base in [":U { :p [ 2 3 ] }", ":U @:V OR @:W :V { :p [ 2 3 ] } :W { :x . }"] {
+            let data = |p: u8| format!("PREFIX : <http://a.example/> :s :p {p} ; :q 1 ; :r 1 .");
+            assert!(conforms(&schema("", base), &data(2), "http://a.example/S"), "{base}");
+            assert!(!conforms(&schema("", base), &data(3), "http://a.example/S"), "{base}");
+            assert!(
+                !conforms(&schema("CLOSED", base), &data(2), "http://a.example/S"),
+                "{base}"
+            );
+        }
+    }
+
+    #[test]
+    fn extra_accepts_the_values_that_fail_a_reference() {
+        let schema = |extra: &str| {
+            format!(
+                "PREFIX : <http://a.example/>
+                :S EXTENDS @:B {extra} {{ :p @:T }}
+                :B {{ :q . }}
+                :T {{ :n [ 1 ] }}"
+            )
+        };
+        let data = |values: &str| {
+            format!("PREFIX : <http://a.example/> :s :q 1 ; :p {values} . :b :n 1 . :c :n 2 . :d :n 1 .")
+        };
+        assert!(conforms(&schema("EXTRA :p"), &data(":b, :c"), "http://a.example/S"));
+        assert!(!conforms(&schema(""), &data(":b, :c"), "http://a.example/S"));
+        assert!(!conforms(&schema("EXTRA :p"), &data(":c"), "http://a.example/S"));
+        assert!(!conforms(&schema("EXTRA :p"), &data(":b, :d"), "http://a.example/S"));
+    }
 }
