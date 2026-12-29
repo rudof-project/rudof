@@ -15,7 +15,7 @@ cargo add rudof_rdf
 
 | Feature | Default | Description |
 | --- | --- | --- |
-| `sparql` | yes | SPARQL support and `OxigraphEndpoint`, the remote SPARQL client. |
+| `sparql` | yes | SPARQL support and `OxigraphEndpoint`, the remote SPARQL client. Without it, `rudof_rdf` does not depend on `oxigraph`. |
 | `http-client` | no | Lets a `SERVICE` clause in a query on `OxigraphInMemory` reach the endpoint that it names. Without it, such a query is refused. Native targets only. |
 | `qlever` | no | The QLever backend (`QleverGraphContainer`). Native targets only. |
 | `qlever-docker-tests` | no | Enables the QLever integration tests. Running them needs Docker. |

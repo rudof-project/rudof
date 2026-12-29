@@ -81,7 +81,6 @@ bollard = { workspace = true, optional = true }
 nix = { workspace = true, optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-oxigraph.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["full"] }
 

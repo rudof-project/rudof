@@ -11,6 +11,9 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
+### Changed
+
+- `rudof_rdf`: `oxigraph` is an optional dependency on all platforms, and the `sparql` feature turns it on. Before, a native build always had it. Now `rudof_rdf` and `shacl` do not depend on `oxigraph` if you use `default-features = false` ([#1033](https://github.com/rudof-project/rudof/issues/1033)).
 
 ## 0.3.54
 ### Added
