@@ -118,6 +118,10 @@ pub struct ShEx2UmlConfig {
     #[serde(rename = "group", deserialize_with = "read_group_style")]
     pub(crate) group_style: OperatorStyle,
 
+    /// The node of a triple with reifiers: `{| |}`.
+    #[serde(rename = "reifiers", deserialize_with = "read_reifiers_style")]
+    pub(crate) reifiers_style: OperatorStyle,
+
     /// The border/background/arrow colors for class boxes, shared by every visualization engine
     /// (PlantUML, GraphViz, ...) so they render class diagrams with a similar look.
     #[serde(rename = "class_skin")]
@@ -144,6 +148,7 @@ impl ShEx2UmlConfig {
             or_style: Self::default_or_style(),
             not_style: Self::default_not_style(),
             group_style: Self::default_group_style(),
+            reifiers_style: Self::default_reifiers_style(),
             class_skin: Self::default_class_skin(),
             shex: Self::default_shex(),
         }
@@ -228,6 +233,12 @@ impl ShEx2UmlConfig {
     }
 
     #[must_use]
+    pub fn with_reifiers_style(mut self, style: OperatorStyle) -> Self {
+        self.reifiers_style = style;
+        self
+    }
+
+    #[must_use]
     pub fn with_class_skin(mut self, class_skin: ClassSkin) -> Self {
         self.class_skin = class_skin;
         self
@@ -274,6 +285,7 @@ impl ShEx2UmlConfig {
             super::coshamo2uml::AND => self.and_style,
             super::coshamo2uml::OR => self.or_style,
             super::coshamo2uml::NOT => self.not_style,
+            super::coshamo2uml::REIFIERS => self.reifiers_style,
             _ => self.group_style,
         }
     }
@@ -309,6 +321,9 @@ impl ShEx2UmlConfig {
     #[inline] fn default_group_style() -> OperatorStyle {
         operator_style(OperatorShape::Ellipse, Color::Rgb(0x59, 0x59, 0x59), Color::Black)
     }
+    #[inline] fn default_reifiers_style() -> OperatorStyle {
+        operator_style(OperatorShape::Ellipse, Color::Rgb(0x6A, 0x3D, 0x9A), Color::Rgb(0x35, 0x1E, 0x4D))
+    }
     #[inline] fn default_class_skin() -> ClassSkin {
         ClassSkin { border_color: Color::Black, background_color: Color::LightBlue, arrow_color: Color::Black }
     }
@@ -322,6 +337,10 @@ fn operator_style(shape: OperatorShape, background_color: Color, line_color: Col
         line_color,
         text_color: Color::White,
     }
+}
+
+fn read_reifiers_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
+    ShEx2UmlConfig::default_reifiers_style().read(deserializer)
 }
 
 fn read_and_style<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OperatorStyle, D::Error> {
@@ -396,6 +415,8 @@ mod tests {
             [and]
             shape = \"ellipse\"
             background_color = \"#102030\"
+            [reifiers]
+            shape = \"rectangle\"
         ";
         let config = ShEx2UmlConfig::from_toml_str(toml).unwrap();
         let default = ShEx2UmlConfig::default();
@@ -408,6 +429,7 @@ mod tests {
         };
         assert_eq!(config.operator_style("AND"), expected);
         assert_eq!(config.operator_style("OR"), default.operator_style("OR"));
+        assert_eq!(config.operator_style("{| |}").shape, OperatorShape::Rectangle);
         let again = ShEx2UmlConfig::from_toml_str(&config.to_toml_string().unwrap()).unwrap();
         assert_eq!(again, config);
         for wrong in [

@@ -404,12 +404,12 @@ Source: [`shapes_converter/src/shex_to_uml/shex2uml_config.rs`](https://github.c
 | `collapse_expressions` | boolean | `true` | Write a small expression without shapes, such as `xsd:string OR xsd:integer`, as text in the box. With `false`, every operator is a node. |
 | `max_collapsed_operands` | integer | `4` | The maximum number of operands in an expression that is text. |
 | `keyword_color` | color name | `#1F5F9F` | The color of `start` and of the keywords in the boxes, such as `CLOSED`, `EXTRA` and `OR`. |
-| `and`, `or`, `not`, `group` | tables | see [the nodes of the operators](#shex2umland-shex2umlor-shex2umlnot-and-shex2umlgroup) | The shapes and the colors of the operators. |
+| `and`, `or`, `not`, `group`, `reifiers` | tables | see [the nodes of the operators](#shex2umland-shex2umlor-shex2umlnot-shex2umlgroup-and-shex2umlreifiers) | The shapes and the colors of the operators. |
 | `class_skin` | table | see [`[shex2uml.class_skin]`](#shex2umlclass_skin) | Border/background/arrow colors for class boxes. Read by both visualization engines (see `--viz-engine` in [convert](../cli_usage/convert.md#choosing-a-visualization-engine)), so `svg`/`png` output looks the same regardless of which one generated it. |
 
-### `[shex2uml.and]`, `[shex2uml.or]`, `[shex2uml.not]` and `[shex2uml.group]`
+### `[shex2uml.and]`, `[shex2uml.or]`, `[shex2uml.not]`, `[shex2uml.group]` and `[shex2uml.reifiers]`
 
-These tables have the look of the nodes `AND`, `OR` and `NOT`. The table `group` is for the groups of properties, `EACH OF` and `ONE OF`. All the keys are optional.
+These tables have the look of the nodes `AND`, `OR` and `NOT`. The table `group` is for the groups of properties, `EACH OF` and `ONE OF`. The table `reifiers` is for the node `{| |}` of a triple that has reifiers. All the keys are optional.
 
 | Key | Type | Description |
 |---|---|---|
@@ -443,6 +443,12 @@ text_color = "white"
 shape = "ellipse"
 background_color = "#595959"
 line_color = "black"
+text_color = "white"
+
+[shex2uml.reifiers]
+shape = "ellipse"
+background_color = "#6A3D9A"
+line_color = "#351E4D"
 text_color = "white"
 ```
 

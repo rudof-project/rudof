@@ -1,0 +1,11 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Candidate:
+    closed: nonAsserted
+    properties:
+      nonAsserted ex:worksFor: { shape: ex:Company, reifiers: { nodeKind: IRI } }
+      nonAsserted ex:age: { datatype: xsd:integer, card: 0..1 }
+      nonAsserted ^ex:hires: { shape: ex:Company, card: 0..* }
+  ex:Company: {}

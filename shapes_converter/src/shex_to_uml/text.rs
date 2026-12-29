@@ -1,6 +1,6 @@
 //! The texts of a diagram. [`Uml2CoShaMo`](super::uml2coshamo::Uml2CoShaMo) reads them.
 
-use super::coshamo2uml::{CLOSED, EXTENDS, EXTRA, NON_ASSERTED, operands};
+use super::coshamo2uml::{CLOSED, EXTENDS, EXTRA, NON_ASSERTED, is_language_with_direction, operands};
 use coshamo::{
     Bound, Cardinality, Facet, Literal, NodeKind, NonAsserted, Path, Property, ReifierBlock, SetConstraint, Shape,
     ShapeLabel, Stem, TripleExpr, TripleTerm, Value, ValueConstraint,
@@ -145,6 +145,18 @@ impl<'a> Texts<'a> {
             C::Direction(direction) => format!("[ @--{direction} ]"),
             C::TripleTerm(triple_term) => self.triple_term(triple_term),
             C::Facet(facet) => self.raw(&self.facet(facet)),
+            C::And(constraints) if is_language_with_direction(constraints) => {
+                let find = |is: fn(&C) -> Option<String>| constraints.iter().find_map(is).unwrap_or_default();
+                let lang = find(|c| match c {
+                    C::Language(lang) => Some(lang.to_string()),
+                    _ => None,
+                });
+                let direction = find(|c| match c {
+                    C::Direction(direction) => Some(direction.to_string()),
+                    _ => None,
+                });
+                format!("[ @{lang}--{direction} ]")
+            },
             C::And(constraints) => {
                 // The kind of the values, the facets, and the others
                 let is_type = |c: &C| matches!(c, C::Datatype(_) | C::NodeKind(_) | C::Class(_));
@@ -168,7 +180,7 @@ impl<'a> Texts<'a> {
     fn operand(&self, constraint: &ValueConstraint) -> String {
         let text = self.constraint(constraint);
         match constraint {
-            ValueConstraint::And(_) => format!("({text})"),
+            ValueConstraint::And(constraints) if !is_language_with_direction(constraints) => format!("({text})"),
             ValueConstraint::Shape(shape) if !self.is_one_shape(shape) => format!("({text})"),
             ValueConstraint::Or(constraints) if !constraints.is_empty() => format!("({text})"),
             _ => text,
@@ -317,7 +329,7 @@ impl<'a> Texts<'a> {
     }
 
     /// `<<( S P O )>>`. The predicate is an IRI, a value set, or a constraint in parentheses.
-    fn triple_term(&self, triple_term: &TripleTerm) -> String {
+    pub fn triple_term(&self, triple_term: &TripleTerm) -> String {
         let predicate = match &triple_term.predicate {
             ValueConstraint::Any => ".".to_owned(),
             ValueConstraint::Values(values) => match (values.first(), values.len()) {

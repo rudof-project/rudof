@@ -21,6 +21,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion from SHACL supports `sh:reifierShape` and `sh:reificationRequired`. It returns an error for node expressions.
 - `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion to SHACL supports an exact language, such as `[ @en ]`, with a node expression.
 - `shapes_comparator`: the comparison of two shapes includes the constraints on the reifiers of a triple.
+- `shapes_converter`, `rudof_lib`, `rudof_cli`: the UML diagrams draw the RDF 1.2 features. An arrow with reifiers has a node `{| |}` with a dashed line to each reifier. The arrows of the non-asserted triples are dashed. The lines `subject`, `predicate` and `object` join a triple term to its shapes. rudof can also read these diagrams. The new table `[shex2uml.reifiers]` changes the look of the node.
 
 ### Changed
 
@@ -28,6 +29,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 ### Fixed
 
+- `rudof_viz`: PlantUML accepts the arrows that have a color such as `#C00000`. Before, it returned the error `No such color`.
 - `shacl`: the shapes that rudof writes keep `sh:reifierShape` and `sh:reificationRequired`. Before, the writer removed them.
 - `shacl`: a result of `sh:reifierShape` or `sh:reificationRequired` is about the focus node, with the object of the triple as `sh:value`. The results for the reifier are the `sh:detail` of the result. Before, the result was about the shape or the reifier, and the message had the text `{triple}`.
 

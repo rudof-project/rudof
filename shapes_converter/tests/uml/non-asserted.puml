@@ -1,0 +1,21 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:Candidate" as Candidate {
+CLOSED NONASSERTED
+--
+NONASSERTED ex:age xsd:integer ?
+}
+class "ex:Company" as Company
+usecase "{| |}" as worksFor
+rectangle iri [
+IRI
+]
+Candidate -- worksFor : NONASSERTED ex:worksFor
+worksFor --> Company
+worksFor -- iri
+Candidate --> "*" Company : NONASSERTED ^ex:hires
+@enduml

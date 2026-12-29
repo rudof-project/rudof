@@ -1,0 +1,33 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:Person" as Person
+class "ex:Friendship" as Friendship {
+<<( . ex:knows . )>>
+}
+class "ex:Claim" as Claim {
+ex:about <<( . ex:age . )>>
+ex:title [ @ar--rtl ]
+}
+rectangle claim [
+NONASSERTED <<( . ex:age xsd:integer )>>
+]
+class "ex:Nested" as Nested {
+<<( . ex:says . )>>
+}
+rectangle "NOT" as not
+rectangle inner [
+<<( . . . )>>
+]
+Friendship -- Person : subject
+Friendship -- Person : object
+Claim --> claim : ex:says
+claim -- Person : subject
+Nested -- not : subject
+not -- Person
+Nested -- inner : object
+inner -- Person : object
+@enduml

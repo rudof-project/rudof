@@ -183,6 +183,44 @@ shapes:
 
 The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-12) describes the keys for RDF 1.2.
 
+### To UML
+
+A UML diagram shows these features. For example, this is `claims.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person {
+  :name xsd:string ;
+  :age xsd:integer {| :certainty xsd:decimal |} ;
+  :knows @:Person * {| :source IRI ; :since xsd:date ? |} + ;
+  :worksFor @:Company ? {| @:Contract |} ;
+  NONASSERTED :worksFor @:Company *
+}
+
+:Company { :name xsd:string }
+
+:Contract { :start xsd:date }
+
+:Friendship <<( @:Person :knows @:Person )>>
+```
+
+This command draws the diagram:
+
+```sh
+rudof convert -s claims.shex -m shex -x uml -r svg --viz-engine graphviz -o claims.svg
+```
+
+![The diagram of the schema](../assets/img/uml_rdf12.svg)
+
+- An arrow with reifiers goes through a node `{| |}`, which is the triple. A dashed line joins this node to the box of each reifier. It is similar to an association class in UML.
+- An arrow for the non-asserted triples is dashed, and has the word `NONASSERTED`.
+- The lines `subject` and `object` join a triple term to its shapes.
+- Small reifiers without shapes are text in the box, such as `{| :certainty xsd:decimal |}`.
+
+[From ShEx to UML](../cli_usage/convert.md#from-shex-to-uml) describes all the parts of a diagram. `rudof` can also read the PlantUML text of a diagram, and convert it back to ShEx.
+
 ### To SHACL
 
 `rudof convert` can also convert these features to SHACL. For example, `source.shex` has a reifier block:

@@ -1,0 +1,12 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person:
+    properties:
+      ex:knows: { shape: ex:Person, reifiers: { shape: { properties: { ex:source: { nodeKind: IRI }, ex:since: { datatype: xsd:date, card: 0..1 } } }, card: 1..* }, card: 0..* }
+      ex:age: { datatype: xsd:integer, reifiers: { shape: { properties: { ex:certainty: { datatype: xsd:decimal } } } } }
+      ex:worksFor: { nodeKind: IRI, reifiers: [{ shape: ex:Contract }, { nodeKind: BNode, card: 0..* }] }
+  ex:Contract:
+    properties:
+      ex:start: { datatype: xsd:date }

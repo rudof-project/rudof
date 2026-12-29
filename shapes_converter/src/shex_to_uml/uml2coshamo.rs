@@ -1,9 +1,10 @@
 use super::coshamo2uml::{
-    AND, CLOSED, EACH_OF, EXTENDS, EXTRA, NON_ASSERTED, NOT, ONE_OF, OR, START, TARGET_CLASS, UNDEFINED,
+    AND, CLOSED, EACH_OF, EXTENDS, EXTRA, NON_ASSERTED, NOT, ONE_OF, OR, PARTS, REIFIERS, START, TARGET_CLASS,
+    UNDEFINED,
 };
 use super::text::{ASSERTED, NODE_KINDS, WITH, kind_name};
 use coshamo::{
-    Bound, Cardinality, CoShaMo, CoShaMoError, Facet, NonAsserted, Path, Pattern, Property, ReifierBlock,
+    Bound, Cardinality, CoShaMo, CoShaMoError, Facet, NodeKind, NonAsserted, Path, Pattern, Property, ReifierBlock,
     SetConstraint, Shape, ShapeLabel, Stem, TripleExpr, TripleTerm, TripleValue, Value, ValueConstraint,
 };
 use prefixmap::PrefixMap;
@@ -152,6 +153,7 @@ impl Reader<'_> {
     /// Reads the texts of a class or of a box without a title, and its connectors.
     fn content(&self, b: &DiagramBox, visited: &mut Visited) -> Result<Content> {
         let mut content = Content::default();
+        let mut parts = Vec::new();
         for line in b.compartments().iter().flat_map(|section| section.lines()) {
             let text = text_with_urls(line);
             self.read_line(text.trim(), &mut content)
@@ -174,21 +176,60 @@ impl Reader<'_> {
                     let expression = self.arrow(b, c, visited)?;
                     content.expressions.push(expression);
                 },
+                ConnectorKind::Line if let Some(part) = triple_part(c) => parts.push((part, self.target(c, visited)?)),
                 ConnectorKind::Line => {
                     let target = self.get_box(c.target())?;
                     match plain_text(target.title()).trim() {
                         EACH_OF | ONE_OF if is_operator(target) => {
                             content.expressions.push(self.group(target, Some(c), visited)?);
                         },
+                        REIFIERS if is_operator(target) => {
+                            let expression = self.arrow(b, c, visited)?;
+                            content.expressions.push(expression);
+                        },
                         _ => content.constraints.push(self.target(c, visited)?),
                     }
                 },
             }
         }
+        if !parts.is_empty() {
+            self.add_parts(b, parts, &mut content)?;
+        }
         Ok(content)
     }
 
-    /// An arrow from a box is a property.
+    /// Adds the constraints of the lines `subject`, `predicate` and `object` to the triple term of
+    /// the box.
+    fn add_parts(&self, b: &DiagramBox, parts: Vec<(usize, ValueConstraint)>, content: &mut Content) -> Result<()> {
+        let mut triple_terms = content.constraints.iter_mut().filter_map(|constraint| {
+            let triple_term = match constraint {
+                ValueConstraint::NodeKind(NodeKind::TripleTerm) => TripleTerm::default(),
+                ValueConstraint::TripleTerm(triple_term) => (**triple_term).clone(),
+                _ => return None,
+            };
+            Some((constraint, triple_term))
+        });
+        let (Some((constraint, mut triple_term)), None) = (triple_terms.next(), triple_terms.next()) else {
+            return Err(self.error(
+                b,
+                "needs one triple term for the lines 'subject', 'predicate' and 'object'",
+            ));
+        };
+        for (i, part) in parts {
+            let old = [
+                &mut triple_term.subject,
+                &mut triple_term.predicate,
+                &mut triple_term.object,
+            ];
+            for old in old.into_iter().skip(i).take(1) {
+                *old = ValueConstraint::and([std::mem::take(old), part.clone()]);
+            }
+        }
+        *constraint = triple_term.into();
+        Ok(())
+    }
+
+    /// An arrow from a box is a property. If it has reifiers, it goes through the node `{| |}`.
     fn arrow(&self, b: &DiagramBox, c: &Connector, visited: &mut Visited) -> Result<TripleExpr> {
         let label = c.label().unwrap_or_default();
         let text = text_with_urls(label);
@@ -202,12 +243,43 @@ impl Reader<'_> {
         let triple = parser.reifiers(Property::default()).map_err(error)?;
         let constraints = parser.set_constraints().map_err(error)?;
         parser.end().map_err(error)?;
-        let cardinality = self.decoration(c)?;
-        let value = self.target(c, visited)?;
-        let property = Property::new(value, cardinality)
-            .with_triple(triple.triple().clone())
-            .with_set_constraints(constraints);
+        let node = self.get_box(c.target())?;
+        let property = if is_operator(node) && plain_text(node.title()).trim() == REIFIERS {
+            if c.target_decoration().is_some() {
+                return Err(self.error(node, "needs the cardinality on its arrow to the values"));
+            }
+            self.reified(node, visited)?
+        } else {
+            Property::new(self.target(c, visited)?, self.decoration(c)?)
+        };
+        let triple = ValueConstraint::and([property.triple().clone(), triple.triple().clone()]);
+        let property = property.with_triple(triple).with_set_constraints(constraints);
         Ok(TripleExpr::Property(path, property))
+    }
+
+    /// The arrow from the node `{| |}` goes to the value, and each line goes to a reifier.
+    fn reified(&self, b: &DiagramBox, visited: &mut Visited) -> Result<Property> {
+        if !visited.insert(b.id()) {
+            return Err(self.error(b, "is inside itself"));
+        }
+        let mut values = Vec::new();
+        let mut blocks = Vec::new();
+        for c in self.diagram.connectors().filter(|c| c.source() == b.id()) {
+            let (constraint, cardinality) = (self.target(c, visited)?, self.decoration(c)?);
+            if c.kind() == ConnectorKind::Association {
+                values.push(Property::new(constraint, cardinality));
+            } else {
+                blocks.push(ReifierBlock {
+                    reifier: constraint,
+                    cardinality,
+                });
+            }
+        }
+        visited.remove(&b.id());
+        match <[Property; 1]>::try_from(values) {
+            Ok([property]) => Ok(property.with_reifiers(blocks)),
+            Err(_) => Err(self.error(b, "needs one arrow to the values of the property")),
+        }
     }
 
     fn decoration(&self, c: &Connector) -> Result<Cardinality> {
@@ -330,6 +402,12 @@ impl Reader<'_> {
             rest: text.trim_start(),
         }
     }
+}
+
+/// The position of the part of a triple term that a line is about.
+fn triple_part(c: &Connector) -> Option<usize> {
+    let label = plain_text(c.label()?);
+    PARTS.iter().position(|part| *part == label.trim())
 }
 
 /// Whether a box is a title, without compartments of its own.
@@ -747,7 +825,17 @@ impl<'a> Parser<'a> {
                     alternatives.push(ValueConstraint::Direction(direction));
                     continue;
                 }
+                let (name, direction) = match name.split_once("--") {
+                    Some((name, direction)) => (name, Some(direction)),
+                    None => (name, None),
+                };
                 let lang = Lang::new(name).map_err(|error| error.to_string())?;
+                if let Some(direction) = direction {
+                    let direction = direction.parse().map_err(|error| format!("{error}"))?;
+                    let both = [ValueConstraint::Language(lang), ValueConstraint::Direction(direction)];
+                    alternatives.push(ValueConstraint::and(both));
+                    continue;
+                }
                 alternatives.push(if self.accept("~") {
                     ValueConstraint::Stem(Stem::Language(lang))
                 } else {
@@ -968,6 +1056,18 @@ shapes:
                 "unexpected 'many'",
             ),
             ("class \"ex:S\" as s\nclass \"ex:T\" as t\ns --> t", "Cannot read ''"),
+            (
+                "class \"ex:S\" as s\nusecase \"{| |}\" as r\ns -- r : ex:p\nr -- s",
+                "'{| |}' needs one arrow to the values",
+            ),
+            (
+                "class \"ex:S\" as s\nusecase \"{| |}\" as r\ns -- \"*\" r : ex:p\nr --> s",
+                "'{| |}' needs the cardinality on its arrow",
+            ),
+            (
+                "class \"ex:S\" as s\ns -- s : subject",
+                "'ex:S' needs one triple term for the lines",
+            ),
             ("class \"ex:S\" as s\nclass \"ex:S\" as t", "defined twice"),
         ] {
             let error = read(diagram).unwrap_err().to_string();

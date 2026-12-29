@@ -1205,9 +1205,11 @@ rudof convert -s company.shex -m shex -x uml -r svg --viz-engine graphviz -o com
 | Another choice or group of properties | A node `ONE OF` or `EACH OF` with a line to each member |
 | An inverse property | A name with the prefix `^` |
 | A SHACL property path | A name such as `:venue/:country` |
-| The reifiers of a property | Text after the cardinality, such as `{\| :source IRI \|} +` |
+| The reifiers of a line, if they are small and have no shapes | Text after the cardinality, such as `{\| :source IRI \|} +` |
+| Other reifiers | A node `{\| \|}` in the arrow of the property, with a dashed line to each reifier |
 | A constraint on a triple term | Text such as `<<( IRI :knows . )>>` |
-| A property of the non-asserted triples | A name with the prefix `NONASSERTED` |
+| A part of a triple term that has a shape | `.` in the text, and a line `subject`, `predicate` or `object` to the box of the shape |
+| A property of the non-asserted triples | A name with the prefix `NONASSERTED`. If it is an arrow, the line is dashed |
 | `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | Text after the cardinality, such as `lessThan=:end` |
 | The start shape | The text `start` with an arrow to the shape |
 | A reference to a shape that the schema does not have | A class with a dashed border |
@@ -1366,7 +1368,8 @@ The table of [From ShEx to UML](#from-shex-to-uml) also applies to this directio
 - PlantUML does not accept `:` in a name, so write each title in quotes with a short name: `class "ex:Book" as book`.
 - The text of a box, not its shape, selects the operator: `AND`, `OR`, `NOT`, `ONE OF` or `EACH OF`.
 - Use `--` between an operator and its operands, `-->` for a property, and `-|>` for `EXTENDS`.
-- The colors and the positions have no effect on the schema.
+- An arrow with reifiers has two parts: `a -- r : ex:p` and `r --> "*" b`, where `r` is a node with the title `{| |}`. The cardinality is on the second part. Each other line from `r` goes to a reifier, such as `r -- "+" c`.
+- The colors, the positions and the dashes have no effect on the schema. A non-asserted property needs the word `NONASSERTED`.
 
 The schema has the same constraints as the schema of the diagram, but it can have another order. In a shape, the lines of the box are before the links, because a diagram does not show the order between them. The diagrams do not have annotations, so the result does not have them.
 

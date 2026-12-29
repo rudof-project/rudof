@@ -308,7 +308,14 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector) -> Result<(), Render
                 .map(|label| format!(" : {label}"))
                 .unwrap_or_default();
             if let Some(decoration) = c.target_decoration() {
-                writeln!(writer, "{} {arrow} \"{decoration}\" {}{label}", c.source(), c.target())?;
+                let style = c.style().map(|style| format!(" {}", arrow_style_plantuml(style)));
+                let style = style.unwrap_or_default();
+                writeln!(
+                    writer,
+                    "{} {arrow} \"{decoration}\" {}{style}{label}",
+                    c.source(),
+                    c.target()
+                )?;
             } else if let Some(style) = c.style() {
                 writeln!(
                     writer,
@@ -325,12 +332,17 @@ fn write_connector<W: Write>(writer: &mut W, c: &Connector) -> Result<(), Render
     Ok(())
 }
 
+/// PlantUML does not accept `#` before a color in the style of an arrow.
+fn arrow_color(color: crate::Color) -> String {
+    color.name().trim_start_matches('#').to_lowercase()
+}
+
 fn arrow_style_plantuml(style: &ArrowStyle) -> String {
     format!(
         "#line:{};{}text:{}",
-        style.line_color().name().to_lowercase(),
+        arrow_color(style.line_color()),
         line_style_plantuml(style.line_thickness()),
-        style.text_color().name().to_lowercase()
+        arrow_color(style.text_color())
     )
 }
 
@@ -598,6 +610,29 @@ rectangle \":CERN\" as 1
         assert!(text.contains("0 .. 4\n"), "{text}");
         assert!(text.contains("4 ..> 2\n"), "{text}");
         assert!(text.contains("5 --> 4 : reifies"), "{text}");
+    }
+
+    #[test]
+    fn the_colors_of_an_arrow_do_not_have_a_hash() {
+        let style = ArrowStyle::default().with_line_color(Color::Rgb(0xC0, 0, 0));
+        assert_eq!(arrow_style_plantuml(&style), "#line:c00000;text:black");
+    }
+
+    #[test]
+    fn a_connector_can_have_a_decoration_and_a_style() {
+        let mut diagram = Diagram::new();
+        diagram.add_box(DiagramBox::new(BoxId::new(0), Shape::Rectangle, "A"));
+        let style = ArrowStyle::default().with_line_thickness(LineStyle::Dashed);
+        let connector = Connector::new(BoxId::new(0), BoxId::new(0), ConnectorKind::Association)
+            .with_target_decoration("*")
+            .with_label("p");
+        diagram.add_connector(connector.with_style(style));
+        let text = render_to_string(&diagram);
+        assert!(
+            text.contains("0 --> \"*\" 0 #line:black;line.dashed;text:black : p"),
+            "{text}"
+        );
+        assert_eq!(crate::read_plantuml(&text).unwrap().connectors().count(), 1);
     }
 
     #[test]

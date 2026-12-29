@@ -1,0 +1,32 @@
+@startuml
+' prefix ex: <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+allowmixing
+hide empty members
+hide circles
+class "ex:Person" as Person {
+ex:age xsd:integer {| ex:certainty xsd:decimal |}
+}
+class "ex:Contract" as Contract {
+ex:start xsd:date
+}
+usecase "{| |}" as knows
+usecase "{| |}" as worksFor
+rectangle source [
+ex:source IRI
+ex:since xsd:date ?
+]
+rectangle iri [
+IRI
+]
+rectangle bnode [
+BNODE
+]
+Person -- knows : ex:knows
+knows --> "*" Person
+knows -- "+" source
+Person -- worksFor : ex:worksFor
+worksFor --> iri
+worksFor -- Contract
+worksFor -- "*" bnode
+@enduml
