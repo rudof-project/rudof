@@ -13,6 +13,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ## [Unreleased]
 ### Added
 
+- `shacl`, `rudof_lib`, `rudof_cli`: node expressions can call the 77 [SPARQL functions](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions) of SHACL 1.2, such as `[ sparql:plus ( 38 4 ) ]`. Some functions read RDF 1.2 terms, such as `sparql:isTriple`, `sparql:subject`, `sparql:triple` and `sparql:langdir`. An argument without a value is unbound, and an error in an argument is an error of the expression, as the specification defines.
 - `shacl`, `rudof_lib`, `rudof_cli`: SHACL shapes support RDF 1.2 triple terms. `sh:nodeKind` accepts `sh:TripleTerm`, and `sh:hasValue` accepts triple terms, such as `sh:hasValue <<( :a :p :b )>>`.
 
 ### Changed

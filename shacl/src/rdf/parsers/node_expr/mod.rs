@@ -38,10 +38,10 @@ use rudof_rdf::rdf_core::vocabs::ShaclNodeExprVocab;
 use rudof_rdf::rdf_core::{FocusRDF, RDFError, Rdf};
 
 /// The outgoing arcs of the blank node a node expression is written on.
-type Neighs<RDF> = HashMap<<RDF as Rdf>::IRI, HashSet<<RDF as Rdf>::Term>>;
+pub(crate) type Neighs<RDF> = HashMap<<RDF as Rdf>::IRI, HashSet<<RDF as Rdf>::Term>>;
 
 /// The single value of `property`, if present.
-fn single<RDF: FocusRDF>(neighs: &Neighs<RDF>, property: &IriS) -> Result<Option<RDF::Term>, RDFError> {
+pub(crate) fn single<RDF: FocusRDF>(neighs: &Neighs<RDF>, property: &IriS) -> Result<Option<RDF::Term>, RDFError> {
     match values::<RDF>(neighs, property) {
         None => Ok(None),
         Some(terms) if terms.len() == 1 => Ok(terms.iter().next().cloned()),
@@ -66,7 +66,7 @@ fn optional_expr<RDF: FocusRDF>(
 }
 
 /// Parses a SHACL list of node expressions, starting at `head`.
-fn expr_list<RDF: FocusRDF>(
+pub(crate) fn expr_list<RDF: FocusRDF>(
     head: &RDF::Term,
     rdf: &mut RDF,
     depth: usize,
@@ -110,7 +110,7 @@ fn values<'a, RDF: FocusRDF>(neighs: &'a Neighs<RDF>, property: &IriS) -> Option
     neighs.get(&key)
 }
 
-fn to_object<RDF: FocusRDF>(term: &RDF::Term) -> Result<Object, RDFError> {
+pub(crate) fn to_object<RDF: FocusRDF>(term: &RDF::Term) -> Result<Object, RDFError> {
     term.clone()
         .try_into()
         .map_err(|_| RDFError::FailedTermToObjectError { term: term.to_string() })

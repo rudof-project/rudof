@@ -18,6 +18,9 @@ pub enum NodeExprEvalError {
     #[error("The {arg} argument of {expr} must evaluate to at most one node, but got {found}")]
     MultipleArgumentNodes { expr: String, arg: String, found: usize },
 
+    #[error("The SPARQL function {function} has an error for the arguments ({arguments})")]
+    SparqlFunction { function: String, arguments: String },
+
     #[error("Expected a numeric literal, but got: {0}")]
     NotNumeric(String),
 

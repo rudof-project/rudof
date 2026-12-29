@@ -130,7 +130,7 @@ fn bindings<'a, Rdf: NeighsRDF>(
 }
 
 /// SPARQL has no syntax for a given blank node, so a VALUES clause cannot bind one.
-fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<bool, IRError> {
+pub(crate) fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<bool, IRError> {
     for (_, term) in bindings {
         if matches!(Rdf::term_as_object(term)?, Object::BlankNode(_)) {
             return Ok(true);
@@ -140,7 +140,7 @@ fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<boo
 }
 
 /// A VALUES clause that binds each variable of `bindings` to its term.
-fn values_clause<T: Display>(bindings: &[(&str, &T)]) -> String {
+pub(crate) fn values_clause<T: Display>(bindings: &[(&str, &T)]) -> String {
     let names = bindings
         .iter()
         .map(|(n, _)| format!("?{n}"))

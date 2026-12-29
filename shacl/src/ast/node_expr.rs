@@ -1,3 +1,4 @@
+use crate::sparql_functions::SparqlFunction;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
@@ -81,6 +82,13 @@ pub enum ASTNodeExpr {
         shape: Box<ASTNodeExpr>,
     },
 
+    /// A function of SPARQL, such as `sparql:isTriple`, with as many arguments as it
+    /// [accepts](SparqlFunction::accepts).
+    Function {
+        function: SparqlFunction,
+        arguments: Vec<ASTNodeExpr>,
+    },
+
     // SHACL-SPARQL expressions
     /// `sh:select`: the bindings of the only variable a SPARQL SELECT query projects.
     Select {
@@ -158,6 +166,11 @@ impl Display for ASTNodeExpr {
             ASTNodeExpr::InstancesOf(i) => write!(f, "instancesOf({i})"),
             ASTNodeExpr::NodesMatching(n) => write!(f, "nodesMatching({n})"),
             ASTNodeExpr::ConformsToShape { node, shape } => write!(f, "conformsToShape({node}, {shape})"),
+            ASTNodeExpr::Function { function, arguments } => write!(
+                f,
+                "{function}({})",
+                arguments.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
+            ),
             ASTNodeExpr::Select { query, .. } => write!(f, "select({query})"),
             ASTNodeExpr::SparqlExpr { expr, .. } => write!(f, "sparqlExpr({expr})"),
         }

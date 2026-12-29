@@ -309,7 +309,7 @@ rudof supports two properties for this:
 Both properties need a predicate path.
 If the path of the shape is not a single predicate, rudof rejects the shapes graph.
 
-A node expression can be a constant, a `shnex:` expression or a SHACL-SPARQL expression.
+A node expression can be a constant, a `shnex:` expression, a SHACL-SPARQL expression or [a SPARQL function](#sparql-functions-in-node-expressions).
 `sh:select` runs a SPARQL `SELECT` query that projects one variable.
 `sh:sparqlExpr` computes the value of one SPARQL expression.
 In both, `$this` holds the focus node, and `sh:prefixes` gives the prefixes of the query.
@@ -368,6 +368,81 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl
 > [!NOTE]
 > The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
 > `$this` can be a blank node only if the data is in memory.
+
+## SPARQL functions in node expressions
+A node expression can also call [a function of SPARQL](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions).
+The property is the function, in the namespace `http://www.w3.org/ns/sparql#`.
+The object is the list of arguments, for example `[ sparql:plus ( 38 4 ) ]`.
+If the function has only one argument, you can write it without the list.
+Each argument is a node expression.
+
+rudof supports the 77 functions of the specification.
+Some of them read RDF 1.2 terms, such as `sparql:subject`, `sparql:predicate`, `sparql:object` and `sparql:langdir`.
+
+These are the shapes `examples/shacl/sparql_functions.ttl`:
+
+```turtle
+prefix :       <http://example.org/>
+prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix sh:     <http://www.w3.org/ns/shacl#>
+prefix shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+prefix sparql: <http://www.w3.org/ns/sparql#>
+
+# The reified triple must have the property :knows
+:Statement a sh:NodeShape ;
+  sh:targetSubjectsOf rdf:reifies ;
+  sh:property :reifies .
+
+:reifies a sh:PropertyShape ;
+  sh:path rdf:reifies ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:expression [
+    sparql:sameTerm ( [ sparql:predicate [ shnex:var "value" ] ] :knows )
+  ] .
+
+# The end is not before the start, if both exist
+:Period a sh:NodeShape ;
+  sh:targetSubjectsOf :start ;
+  sh:expression [
+    sparql:coalesce (
+      [ sparql:less-than-or-equal ( [ shnex:pathValues :start ] [ shnex:pathValues :end ] ) ]
+      true
+    )
+  ] .
+```
+
+This is the data `examples/shacl/sparql_functions_data.ttl`:
+
+```turtle
+prefix : <http://example.org/>
+
+:alice :knows :bob ~ :r1 {| :start 2001 ; :end 2010 |} .
+:alice :likes :dave ~ :r2 {| :start 2015 ; :end 2012 |} .
+:bob :knows :carol ~ :r3 {| :start 2020 |} .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/sparql_functions.ttl examples/shacl/sparql_functions_data.ttl -r compact
+╭──────────────┬──────┬──────────────────────────────────┬─────────────┬─────────────────────────┬──────────────╮
+│ Severity     │ Node │ Component                        │ Path        │ Value                   │ Source shape │
+├──────────────┼──────┼──────────────────────────────────┼─────────────┼─────────────────────────┼──────────────┤
+│ sh:Violation │ :r2  │ sh:ExpressionConstraintComponent │             │ :r2                     │ :Period      │
+├──────────────┼──────┼──────────────────────────────────┼─────────────┼─────────────────────────┼──────────────┤
+│ sh:Violation │ :r2  │ sh:ExpressionConstraintComponent │ rdf:reifies │ <<:alice :likes :dave>> │ :reifies     │
+╰──────────────┴──────┴──────────────────────────────────┴─────────────┴─────────────────────────┴──────────────╯
+```
+
+`:r2` has two errors.
+The property of its triple is `:likes`, and its end is before its start.
+`:r3` has no end, so `sparql:less-than-or-equal` has no value, and `sparql:coalesce` gives `true`.
+
+An argument without a value is unbound, as in SPARQL.
+Then the expression has no value, except for `sparql:bound`, `sparql:coalesce`, `sparql:if`, `sparql:logical-and` and `sparql:logical-or`.
+If a function has an error, such as `[ sparql:divide ( 1 0 ) ]`, the validation stops with an error.
+
+> [!NOTE]
+> Most functions run a SPARQL query, so they need data that answers SPARQL queries.
+> The functions about terms, the logical functions and the comparisons of integers work with any data.
 
 ## Inference rules before validation
 

@@ -26,6 +26,7 @@ use crate::rdf::parsers::node_expr::sum::sum;
 use crate::rdf::parsers::node_expr::var::var;
 use crate::rdf::parsers::node_expr::{Neighs, to_object};
 use crate::rdf::parsers::utils::take_steps;
+use crate::sparql_functions::sparql_function;
 use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::RDFNodeParse;
@@ -123,6 +124,8 @@ fn blank_node_expr<RDF: FocusRDF>(
     // A step per arc, so that a shared node expression with many other triples cannot multiply the work
     take_steps(term, steps, neighs.values().map(HashSet::len).sum())?;
     let expr_fns = [
+        // First, because it rejects any other property
+        sparql_function,
         empty,
         var,
         path_values,
