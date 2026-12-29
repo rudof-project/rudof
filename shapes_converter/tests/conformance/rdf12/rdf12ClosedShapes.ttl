@@ -1,0 +1,23 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# <Asserted>
+:good1 :name "Ana" .
+<< :good1 :age 23 >> :certainty 0.5 .
+:bad1  :name "Ana" ; :age 23 .
+
+# <NonAsserted>
+:good2 :name "Ana" ; :age 23 .
+:bad2  :name "Ana" .
+<< :bad2 :age 23 >> :certainty 0.5 .
+
+# <All>
+:good3 :name "Ana" .
+:bad3  :name "Ana" ; :age 23 .
+:bad4  :name "Ana" .
+<< :bad4 :age 23 >> :certainty 0.5 .

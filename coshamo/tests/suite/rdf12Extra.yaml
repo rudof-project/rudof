@@ -1,0 +1,12 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Strict:
+    properties:
+      nonAsserted :knows: { nodeKind: IRI, reifiers: { shape: { properties: { :certainty: { datatype: xsd:decimal } } } }, card: 1..* }
+  :Open:
+    expressions:
+      - { eachOf: [{ nonAsserted :knows: { nodeKind: IRI, reifiers: { shape: { properties: { :certainty: { datatype: xsd:decimal } } } }, card: 1..* } }, { nonAsserted :knows: { card: 0..* } }] }

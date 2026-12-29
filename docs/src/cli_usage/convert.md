@@ -1157,6 +1157,9 @@ rudof convert -s company.shex -m shex -x uml -r svg --viz-engine graphviz -o com
 | Another choice or group of properties | A node `ONE OF` or `EACH OF` with a line to each member |
 | An inverse property | A name with the prefix `^` |
 | A SHACL property path | A name such as `:venue/:country` |
+| The reifiers of a property | Text after the cardinality, such as `{\| :source IRI \|} +` |
+| A constraint on a triple term | Text such as `<<( IRI :knows . )>>` |
+| A property of the non-asserted triples | A name with the prefix `NONASSERTED` |
 | `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | Text after the cardinality, such as `lessThan=:end` |
 | The start shape | The text `start` with an arrow to the shape |
 | A reference to a shape that the schema does not have | A class with a dashed border |

@@ -1,5 +1,4 @@
-use crate::{Cardinality, OrderedSet, Path, Property, ValueConstraint};
-use rudof_iri::IriS;
+use crate::{Cardinality, OrderedSet, Path, Property, TripleTerm, ValueConstraint};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,6 +12,8 @@ use std::fmt::{Display, Formatter};
 /// its paths.
 ///
 /// The order of the members of a group is kept, but it is not part of the equality.
+// Most expressions are properties, so a box for them would not save memory
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TripleExpr {
     /// Some triples with a path. The cardinality of the property is their number.
@@ -65,7 +66,7 @@ impl Eq for TripleExpr {}
 impl TripleExpr {
     /// The group `(e1 ; e2 ; ...){cardinality}` in its simplest form.
     pub fn each_of(expressions: impl IntoIterator<Item = TripleExpr>, cardinality: Cardinality) -> Self {
-        let mut positions: BTreeMap<(Path, ValueConstraint), usize> = BTreeMap::new();
+        let mut positions: BTreeMap<(Path, ValueConstraint, ValueConstraint), usize> = BTreeMap::new();
         let mut result: Vec<TripleExpr> = Vec::new();
         for expression in expressions {
             let members = match expression {
@@ -76,7 +77,7 @@ impl TripleExpr {
                 match member {
                     TripleExpr::Property(path, property) => {
                         let position = *positions
-                            .entry((path.clone(), property.value().clone()))
+                            .entry((path.clone(), property.value().clone(), property.triple().clone()))
                             .or_insert(result.len());
                         if let Some(TripleExpr::Property(_, previous)) = result.get_mut(position) {
                             let total = previous.cardinality().plus(property.cardinality());
@@ -125,35 +126,35 @@ impl TripleExpr {
     /// does in ShEx.
     #[must_use]
     pub fn with_extra(self, path: Path) -> Self {
-        let others = others(&self.values_of(&path));
         // In ShEx, a value cannot be extra if it could match a constraint
-        if others == ValueConstraint::Any.negate() {
-            return self;
+        match others(&self.properties_of(&path)) {
+            Some(others) => {
+                let extra = TripleExpr::Property(path, others);
+                Self::each_of([self, extra], Cardinality::ONE)
+            },
+            None => self,
         }
-        let extra = TripleExpr::Property(path, Property::new(others, Cardinality::ANY));
-        Self::each_of([self, extra], Cardinality::ONE)
     }
 
     /// The opposite of [`Self::with_extra`]: the expression without its extra triples, and their
-    /// predicates. ShEx has no `EXTRA` for inverse paths.
-    pub fn split_extra(&self) -> (Self, BTreeSet<IriS>) {
+    /// paths. ShEx has no `EXTRA` for inverse paths.
+    pub fn split_extra(&self) -> (Self, BTreeSet<Path>) {
         let TripleExpr::EachOf(members, Cardinality::ONE) = self else {
             return (self.clone(), BTreeSet::new());
         };
         let is_extra = |member: &TripleExpr| match member {
             TripleExpr::Property(path, property)
-                if path.is_predicate() && property.cardinality() == Cardinality::ANY =>
+                if path.can_be_extra() && property.cardinality() == Cardinality::ANY =>
             {
                 let rest = members.iter().filter(|other| *other != member).cloned();
                 let rest = TripleExpr::EachOf(rest.collect(), Cardinality::ONE);
-                !rest.values_of(path).is_empty() && rest.with_extra(path.clone()) == *self
+                !rest.properties_of(path).is_empty() && rest.with_extra(path.clone()) == *self
             },
             _ => false,
         };
         let (extra, rest): (Vec<_>, Vec<_>) = members.iter().cloned().partition(is_extra);
-        let paths = extra.iter().flat_map(Self::paths);
-        let predicates = paths.filter_map(|path| path.predicate().cloned()).collect();
-        (Self::each_of(rest, Cardinality::ONE), predicates)
+        let paths = extra.iter().flat_map(Self::paths).collect();
+        (Self::each_of(rest, Cardinality::ONE), paths)
     }
 
     /// Adds the properties of the expression, without the extra triples. Their cardinalities are for
@@ -183,12 +184,11 @@ impl TripleExpr {
         }
     }
 
-    /// The constraints of the properties with a path.
-    fn values_of(&self, path: &Path) -> Vec<&ValueConstraint> {
+    fn properties_of(&self, path: &Path) -> Vec<&Property> {
         let properties = self.properties().into_iter();
         properties
             .filter(|(p, _)| *p == path)
-            .map(|(_, property)| property.value())
+            .map(|(_, property)| property)
             .collect()
     }
 
@@ -219,7 +219,7 @@ impl TripleExpr {
         }
     }
 
-    /// The parts of the expression that have no paths in common. A node has the triples of the
+    /// The parts of the expression that have no triples in common. A node has the triples of the
     /// expression if it has the triples of all its parts.
     pub(crate) fn independent_parts(self) -> Vec<TripleExpr> {
         let members = match self.simplify() {
@@ -231,8 +231,8 @@ impl TripleExpr {
         for (position, member) in members.into_iter().enumerate() {
             let mut paths = member.paths();
             let mut group = vec![(position, member)];
-            let (related, others): (Vec<_>, Vec<_>) =
-                parts.into_iter().partition(|(other, _)| !other.is_disjoint(&paths));
+            let is_related = |other: &BTreeSet<Path>| other.iter().any(|p| paths.iter().any(|path| p.overlaps(path)));
+            let (related, others): (Vec<_>, Vec<_>) = parts.into_iter().partition(|(other, _)| is_related(other));
             for (other, members) in related {
                 paths.extend(other);
                 group.extend(members);
@@ -267,9 +267,28 @@ impl TripleExpr {
     }
 }
 
-/// The values that satisfy none of the constraints.
-fn others(values: &[&ValueConstraint]) -> ValueConstraint {
-    ValueConstraint::or(values.iter().copied().cloned()).negate()
+/// Any number of triples that match none of the properties. `None` if every triple matches one.
+fn others(properties: &[&Property]) -> Option<Property> {
+    let nothing = ValueConstraint::Any.negate();
+    if properties.iter().all(|property| property.triple().is_any()) {
+        let value = ValueConstraint::or(properties.iter().map(|p| p.value().clone())).negate();
+        return (value != nothing).then(|| Property::new(value, Cardinality::ANY));
+    }
+    // A triple does not match if its value or its reifiers are wrong. The value is the object of
+    // the triple term.
+    let triples = properties.iter().map(|property| {
+        let object = match property.value() {
+            ValueConstraint::Any => ValueConstraint::Any,
+            value => ValueConstraint::from(TripleTerm {
+                object: value.clone(),
+                ..TripleTerm::default()
+            }),
+        };
+        ValueConstraint::and([object, property.triple().clone()])
+    });
+    let triple = ValueConstraint::or(triples).negate();
+    let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
+    (triple != nothing).then(|| any.with_triple(triple))
 }
 
 /// If the other properties with a path have no maximum, `:p IRI + ; :p NOT IRI *` is the same as
@@ -279,22 +298,23 @@ fn simplify_others(members: &mut [TripleExpr]) {
         let TripleExpr::Property(path, property) = &members[i] else {
             continue;
         };
-        if property.cardinality() != Cardinality::ANY || property.value().is_any() {
+        if property.cardinality() != Cardinality::ANY || property.constraints().iter().all(|c| c.is_any()) {
             continue;
         }
-        let mut values = Vec::new();
+        let mut same_path = Vec::new();
         let mut is_unbounded = true;
         for (j, member) in members.iter().enumerate() {
             match member {
                 TripleExpr::Property(p, other) if j != i && p == path => {
-                    values.push(other.value());
+                    same_path.push(other);
                     is_unbounded &= other.cardinality().max().is_none();
                 },
                 TripleExpr::Property(..) => {},
                 group => is_unbounded &= !group.paths().contains(path),
             }
         }
-        if is_unbounded && !values.is_empty() && others(&values) == *property.value() {
+        let is_rest = others(&same_path).is_some_and(|others| others.constraints() == property.constraints());
+        if is_unbounded && !same_path.is_empty() && is_rest {
             let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
             let any = any.with_annotations(property.annotations().clone());
             members[i] = TripleExpr::Property(path.clone(), any);
@@ -320,6 +340,7 @@ impl Display for TripleExpr {
 mod tests {
     use super::*;
     use crate::{NodeKind, Shape};
+    use rudof_iri::IriS;
 
     fn property(predicate: &str, node_kind: NodeKind, cardinality: &str) -> TripleExpr {
         let property = Property::new(ValueConstraint::NodeKind(node_kind), cardinality.parse().unwrap());

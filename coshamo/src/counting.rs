@@ -382,7 +382,12 @@ pub(crate) fn are_disjoint(a: &ValueConstraint, b: &ValueConstraint) -> bool {
             | (ValueConstraint::Stem(Stem::Language(stem)), ValueConstraint::Language(lang)) => !is_variant(lang, stem),
             (ValueConstraint::Language(_) | ValueConstraint::Stem(Stem::Language(_)), ValueConstraint::Datatype(d))
             | (ValueConstraint::Datatype(d), ValueConstraint::Language(_) | ValueConstraint::Stem(Stem::Language(_))) => {
-                d.as_str() != RdfVocab::RDF_LANG_STRING
+                ![RdfVocab::RDF_LANG_STRING, RdfVocab::RDF_DIR_LANG_STRING].contains(&d.as_str())
+            },
+            (ValueConstraint::Direction(a), ValueConstraint::Direction(b)) => a != b,
+            (ValueConstraint::Direction(_), ValueConstraint::Datatype(d))
+            | (ValueConstraint::Datatype(d), ValueConstraint::Direction(_)) => {
+                d.as_str() != RdfVocab::RDF_DIR_LANG_STRING
             },
             (a, b) => match (kinds(a), kinds(b)) {
                 (Some(a), Some(b)) => a.iter().zip(b).all(|(a, b)| !(*a && b)),
@@ -392,18 +397,22 @@ pub(crate) fn are_disjoint(a: &ValueConstraint, b: &ValueConstraint) -> bool {
     })
 }
 
-/// If the constraint accepts IRIs, blank nodes and literals.
-fn kinds(constraint: &ValueConstraint) -> Option<[bool; 3]> {
+/// If the constraint accepts IRIs, blank nodes, literals and triple terms.
+fn kinds(constraint: &ValueConstraint) -> Option<[bool; 4]> {
     match constraint {
-        ValueConstraint::Datatype(_) | ValueConstraint::Language(_) => Some([false, false, true]),
+        ValueConstraint::Datatype(_) | ValueConstraint::Language(_) | ValueConstraint::Direction(_) => {
+            Some([false, false, true, false])
+        },
+        ValueConstraint::TripleTerm(_) => Some([false, false, false, true]),
         ValueConstraint::Stem(stem) => kinds(&ValueConstraint::NodeKind(stem.node_kind())),
         ValueConstraint::NodeKind(node_kind) => Some(match node_kind {
-            NodeKind::Iri => [true, false, false],
-            NodeKind::BNode => [false, true, false],
-            NodeKind::Literal => [false, false, true],
-            NodeKind::NonLiteral => [true, true, false],
-            NodeKind::BNodeOrLiteral => [false, true, true],
-            NodeKind::IriOrLiteral => [true, false, true],
+            NodeKind::Iri => [true, false, false, false],
+            NodeKind::BNode => [false, true, false, false],
+            NodeKind::Literal => [false, false, true, false],
+            NodeKind::NonLiteral => [true, true, false, false],
+            NodeKind::BNodeOrLiteral => [false, true, true, false],
+            NodeKind::IriOrLiteral => [true, false, true, false],
+            NodeKind::TripleTerm => [false, false, false, true],
         }),
         _ => None,
     }
@@ -415,9 +424,11 @@ fn rejects(constraint: &ValueConstraint, value: &Value) -> bool {
         (ValueConstraint::Datatype(datatype), Value::Literal(literal)) => datatype != literal.datatype(),
         (ValueConstraint::Stem(stem), value) => !stem.accepts(value),
         (ValueConstraint::Language(lang), Value::Literal(literal)) => literal.lang() != Some(lang),
-        _ => kinds(constraint).is_some_and(|[iri, _, literal]| match value {
+        (ValueConstraint::Direction(direction), Value::Literal(literal)) => literal.direction() != Some(*direction),
+        _ => kinds(constraint).is_some_and(|[iri, _, literal, triple_term]| match value {
             Value::Iri(_) => !iri,
             Value::Literal(_) => !literal,
+            Value::TripleTerm(_) => !triple_term,
         }),
     }
 }

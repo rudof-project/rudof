@@ -1,5 +1,6 @@
 //! Conversions between CoShaMo and rdf-config.
 
+use crate::dctap::show_path_kind;
 use crate::{
     Annotations, Cardinality, CoShaMo, CoShaMoError, ConversionOptions, Literal, NodeKind, Obstacle, OrderedSet, Path,
     Property, Shape, ShapeLabel, TripleExpr, Value, ValueConstraint,
@@ -490,6 +491,9 @@ impl<'a> Writer<'a> {
         if shape.closed() {
             reasons.insert("CLOSED".to_owned());
         }
+        if shape.closed_non_asserted() {
+            reasons.insert("CLOSED for the non-asserted triples".to_owned());
+        }
         if !shape.extends().is_empty() {
             reasons.insert("EXTENDS".to_owned());
         }
@@ -568,12 +572,15 @@ impl<'a> Writer<'a> {
         if let Some(constraint) = property.set_constraints().first() {
             return Err(format!("the constraint {constraint}, in rdf:type"));
         }
+        if !property.triple().is_any() {
+            return Err("a constraint on the reifiers of the triples, in rdf:type".to_owned());
+        }
         let ValueConstraint::Values(values) = property.value() else {
             return Err(other());
         };
         let classes = values.iter().map(|value| match value {
             Value::Iri(iri) => Some(iri),
-            Value::Literal(_) => None,
+            Value::Literal(_) | Value::TripleTerm(_) => None,
         });
         let classes: Vec<_> = classes.collect::<Option<_>>().ok_or_else(other)?;
         if classes.is_empty() {
@@ -592,13 +599,11 @@ impl<'a> Writer<'a> {
 
     fn convert_property(&mut self, path: &Path, property: &Property) -> Obstructed<Predicate> {
         let Path::Predicate(predicate) = path else {
-            return Err(if path.is_inverse() {
-                "an inverse path"
-            } else {
-                "a property path"
-            }
-            .to_owned());
+            return Err(show_path_kind(path).to_owned());
         };
+        if !property.triple().is_any() {
+            return Err("a constraint on the reifiers of the triples".to_owned());
+        }
         if let Some(constraint) = property.set_constraints().first() {
             return Err(format!("the constraint {constraint}"));
         }
@@ -615,7 +620,7 @@ impl<'a> Writer<'a> {
                 .values(&RdfsVocab::rdfs_label())
                 .filter_map(|label| match label {
                     Value::Literal(label) => Some(snake_case(label.lexical_form())),
-                    Value::Iri(_) => None,
+                    Value::Iri(_) | Value::TripleTerm(_) => None,
                 })
                 .collect();
             // Objects with the same constraint have one name for each example
@@ -679,7 +684,7 @@ impl<'a> Writer<'a> {
             ValueConstraint::NodeKind(NodeKind::Iri) => {
                 let iris = examples.filter_map(|value| match value {
                     Value::Iri(iri) => Some(Scalar::String(self.show(iri))),
-                    Value::Literal(_) => None,
+                    Value::Literal(_) | Value::TripleTerm(_) => None,
                 });
                 or_default(iris, || Scalar::String("<http://example.org/example>".to_owned()))
             },
@@ -734,7 +739,10 @@ impl<'a> Writer<'a> {
         };
         scalar.unwrap_or_else(|| {
             Scalar::String(match literal.lang() {
-                Some(lang) => format!("\"{text}\"@{}", lang.as_str()),
+                Some(lang) => {
+                    let direction = literal.direction().map(|d| format!("--{d}")).unwrap_or_default();
+                    format!("\"{text}\"@{}{direction}", lang.as_str())
+                },
                 None => format!("\"{text}\"^^{}", self.show(literal.datatype())),
             })
         })

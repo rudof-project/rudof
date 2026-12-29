@@ -1,10 +1,10 @@
 use super::text::{Texts, cardinality};
 use super::{ShEx2UmlConfig, ShEx2UmlError};
 use coshamo::{
-    Annotations, Cardinality, CoShaMo, OrderedSet, Path, Property, Shape, ShapeLabel, TripleExpr, ValueConstraint,
+    Annotations, Cardinality, CoShaMo, NonAsserted, OrderedSet, Path, Property, Shape, ShapeLabel, TripleExpr,
+    ValueConstraint,
 };
 use prefixmap::PrefixMap;
-use rudof_iri::IriS;
 use rudof_viz::{
     BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, LineStyle, RenderError, StyleRule, StyleSheet,
     VizEngine, escape_markup,
@@ -22,6 +22,9 @@ pub(crate) const START: &str = "start";
 /// The first words of some lines of a class.
 pub(crate) const CLOSED: &str = "CLOSED";
 pub(crate) const EXTRA: &str = "EXTRA";
+pub(crate) const EXTENDS: &str = "EXTENDS";
+/// The word before the non-asserted triples, as in ShEx.
+pub(crate) const NON_ASSERTED: &str = "NONASSERTED";
 pub(crate) const TARGET_CLASS: &str = "TARGET CLASS";
 /// The stereotype of a shape that other shapes use, but that the model does not have.
 pub(crate) const UNDEFINED: &str = "undefined";
@@ -45,16 +48,21 @@ pub struct CoShaMo2Uml {
 
 /// The triples of a box: a shape without its constraint, or some triple expressions.
 #[derive(Default)]
-struct Body {
-    closed: bool,
-    extra: BTreeSet<IriS>,
-    extends: OrderedSet<ShapeLabel>,
-    expressions: Vec<TripleExpr>,
+pub(crate) struct Body {
+    pub closed: bool,
+    pub closed_non_asserted: bool,
+    pub extra: BTreeSet<Path>,
+    pub extends: OrderedSet<ShapeLabel>,
+    pub expressions: Vec<TripleExpr>,
 }
 
 impl Body {
     fn is_empty(&self) -> bool {
-        !self.closed && self.extra.is_empty() && self.extends.is_empty() && self.expressions.is_empty()
+        !self.closed
+            && !self.closed_non_asserted
+            && self.extra.is_empty()
+            && self.extends.is_empty()
+            && self.expressions.is_empty()
     }
 }
 
@@ -349,14 +357,8 @@ impl CoShaMo2Uml {
     fn add_body(&mut self, b: DiagramBox, mut flags: Vec<String>, constraints: &[ValueConstraint], body: &Body) {
         let id = b.id();
         let texts = self.texts();
-        if body.closed {
-            flags.push(texts.keyword(CLOSED));
-        }
-        if !body.extra.is_empty() {
-            let predicates = body.extra.iter().map(|predicate| texts.iri(predicate));
-            let line = std::iter::once(texts.keyword(EXTRA)).chain(predicates);
-            flags.push(line.collect::<Vec<_>>().join(" "));
-        }
+        flags.extend(texts.closed(body.closed, body.closed_non_asserted));
+        flags.extend(texts.extra(&body.extra));
         let constraints = constraints.iter().map(|c| texts.constraint(c)).collect();
         let (lines, others): (Vec<_>, Vec<_>) = body.expressions.iter().partition(|e| self.is_line(e));
         let lines = lines
@@ -429,7 +431,8 @@ impl CoShaMo2Uml {
         let texts = self.texts();
         let path = texts.path(path, self.label(property.annotations()));
         let constraints = property.set_constraints().iter().map(|c| texts.set_constraint(c));
-        let label: Vec<_> = std::iter::once(path).chain(constraints).collect();
+        let path = std::iter::once(path).chain(texts.reifiers(property));
+        let label: Vec<_> = path.chain(constraints).collect();
         let mut connector = Connector::new(source, target, ConnectorKind::Association).with_label(label.join(" "));
         if let Some(count) = cardinality(property.cardinality()) {
             connector = connector.with_target_decoration(count);
@@ -469,12 +472,13 @@ fn style_name(title: &str) -> String {
 
 /// The constraints on the node, and the shapes without them. Two constraints with a path in common
 /// are in different shapes, because the expressions of one shape match different triples.
-fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
+pub(crate) fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
     let constraints = shape.constraint().conjuncts().into_iter().cloned().collect();
     let mut bodies = Vec::new();
     for shape in shape.conjuncts() {
         let mut body = Body {
             closed: shape.closed(),
+            closed_non_asserted: shape.closed_non_asserted(),
             extends: shape.extends().clone(),
             ..Body::default()
         };
@@ -503,12 +507,19 @@ fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
                 });
             }
         }
-        if shape.closed() {
+        if shape.closed() || shape.closed_non_asserted() {
             // A closed shape has the paths of all its expressions
             let missing: BTreeSet<_> = others
                 .iter()
                 .flat_map(|body| body.expressions.iter().flat_map(TripleExpr::paths))
-                .filter(|path| path.is_predicate() && !paths.contains(path))
+                .filter(|path| match path {
+                    Path::Predicate(_) => shape.closed(),
+                    Path::NonAsserted(NonAsserted::Predicate(_) | NonAsserted::Except(_)) => {
+                        shape.closed_non_asserted()
+                    },
+                    _ => false,
+                })
+                .filter(|path| !paths.contains(path))
                 .collect();
             let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
             let missing = missing.into_iter();

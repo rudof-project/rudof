@@ -1,0 +1,20 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Asserted:
+    properties:
+      nonAsserted :knows: { values: [:carol] }
+    expressions:
+      - { eachOf: [{ :knows: { values: [:bob] } }, { :knows: { not: { values: [:bob] }, card: 0..* } }] }
+  :NonAsserted:
+    properties:
+      :knows: { values: [:bob] }
+    expressions:
+      - { eachOf: [{ nonAsserted :knows: { values: [:carol] } }, { nonAsserted :knows: { not: { values: [:carol] }, card: 0..* } }] }
+  :Both:
+    expressions:
+      - { eachOf: [{ :knows: { values: [:bob] } }, { :knows: { not: { values: [:bob] }, card: 0..* } }] }
+      - { eachOf: [{ nonAsserted :knows: { values: [:carol] } }, { nonAsserted :knows: { not: { values: [:carol] }, card: 0..* } }] }

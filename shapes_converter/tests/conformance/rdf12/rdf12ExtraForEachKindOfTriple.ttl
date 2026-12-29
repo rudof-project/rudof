@@ -1,0 +1,27 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# <Asserted>
+:good1 :knows :bob , :dave .
+<< :good1 :knows :carol >> :certainty 0.5 .
+:bad1  :knows :bob .
+<< :bad1 :knows :carol >> :certainty 0.5 .
+<< :bad1 :knows :erin >> :certainty 0.5 .
+
+# <NonAsserted>
+:good2 :knows :bob .
+<< :good2 :knows :carol >> :certainty 0.5 .
+<< :good2 :knows :erin >> :certainty 0.5 .
+:bad2  :knows :bob , :dave .
+<< :bad2 :knows :carol >> :certainty 0.5 .
+
+# <Both>
+:good3 :knows :bob , :dave .
+<< :good3 :knows :carol >> :certainty 0.5 .
+<< :good3 :knows :erin >> :certainty 0.5 .
+:bad3  :knows :bob , :dave .

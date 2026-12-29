@@ -1,7 +1,7 @@
 use crate::CoShaMoError;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
-use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Lang};
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, ConcreteLiteral, Lang};
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, XsdVocab};
 use serde::{Deserialize, Serialize};
 use std::fmt::{Display, Formatter};
@@ -11,6 +11,39 @@ use std::fmt::{Display, Formatter};
 pub enum Value {
     Iri(IriS),
     Literal(Literal),
+    TripleTerm(Box<TripleValue>),
+}
+
+/// A triple term without blank nodes: their labels have no meaning outside a document.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct TripleValue {
+    pub subject: IriS,
+    pub predicate: IriS,
+    pub object: Value,
+}
+
+impl From<TripleValue> for Value {
+    fn from(triple: TripleValue) -> Self {
+        Value::TripleTerm(Box::new(triple))
+    }
+}
+
+impl Value {
+    /// Writes the value as in Turtle. `iri` writes the IRIs.
+    pub fn to_turtle(&self, iri: &dyn Fn(&IriS) -> String) -> String {
+        match self {
+            Value::Iri(value) => iri(value),
+            Value::Literal(literal) => literal.to_turtle(iri),
+            Value::TripleTerm(triple) => {
+                let TripleValue {
+                    subject,
+                    predicate,
+                    object,
+                } = &**triple;
+                format!("<<( {} {} {} )>>", iri(subject), iri(predicate), object.to_turtle(iri))
+            },
+        }
+    }
 }
 
 /// An RDF literal that keeps its lexical form.
@@ -22,6 +55,8 @@ pub struct Literal {
     datatype: IriS,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     lang: Option<Lang>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    direction: Option<BaseDirection>,
 }
 
 impl Literal {
@@ -30,6 +65,7 @@ impl Literal {
             lexical_form: lexical_form.into(),
             datatype,
             lang: None,
+            direction: None,
         }
     }
 
@@ -42,7 +78,16 @@ impl Literal {
             lexical_form: lexical_form.into(),
             datatype: IriS::new_unchecked(RdfVocab::RDF_LANG_STRING),
             lang: Some(lang),
+            direction: None,
         }
+    }
+
+    /// The string with a base direction. It must have a language.
+    #[must_use]
+    fn with_direction(mut self, direction: BaseDirection) -> Self {
+        self.datatype = IriS::new_unchecked(RdfVocab::RDF_DIR_LANG_STRING);
+        self.direction = Some(direction);
+        self
     }
 
     pub fn lexical_form(&self) -> &str {
@@ -57,13 +102,19 @@ impl Literal {
         self.lang.as_ref()
     }
 
+    /// The base direction of a string in a language.
+    pub fn direction(&self) -> Option<BaseDirection> {
+        self.direction
+    }
+
     /// `prefixmap` resolves the datatype.
     pub(crate) fn from_concrete(literal: &ConcreteLiteral, prefixmap: &PrefixMap) -> Result<Self, CoShaMoError> {
-        if literal.direction().is_some() {
-            return Err(CoShaMoError::not_implemented("literals with a base direction"));
-        }
         if let Some(lang) = literal.lang() {
-            return Ok(Self::lang_string(literal.lexical_form(), lang));
+            let string = Self::lang_string(literal.lexical_form(), lang);
+            return Ok(match literal.direction() {
+                Some(direction) => string.with_direction(direction),
+                None => string,
+            });
         }
         let datatype = literal.datatype();
         let datatype = prefixmap
@@ -77,7 +128,10 @@ impl Literal {
 
     pub(crate) fn to_concrete(&self) -> ConcreteLiteral {
         match (&self.lang, self.datatype.as_str(), self.lexical_form()) {
-            (Some(lang), _, text) => ConcreteLiteral::lang_str(text, lang.clone()),
+            (Some(lang), _, text) => match self.direction {
+                Some(direction) => ConcreteLiteral::dir_lang_str(text, lang.clone(), direction),
+                None => ConcreteLiteral::lang_str(text, lang.clone()),
+            },
             (None, XsdVocab::XSD_STRING, text) => ConcreteLiteral::str(text),
             (None, XsdVocab::XSD_BOOLEAN, "true") => ConcreteLiteral::boolean(true),
             (None, XsdVocab::XSD_BOOLEAN, "false") => ConcreteLiteral::boolean(false),
@@ -130,7 +184,10 @@ impl Literal {
     pub(crate) fn to_quoted_turtle(&self, iri: impl Fn(&IriS) -> String) -> String {
         let text = format!("\"{}\"", escape(&self.lexical_form));
         match &self.lang {
-            Some(lang) => format!("{text}@{}", lang.as_str()),
+            Some(lang) => {
+                let direction = self.direction.map(|d| format!("--{d}")).unwrap_or_default();
+                format!("{text}@{}{direction}", lang.as_str())
+            },
             None if self.datatype.as_str() == XsdVocab::XSD_STRING => text,
             None => format!("{text}^^{}", iri(&self.datatype)),
         }
@@ -146,8 +203,21 @@ impl Literal {
         if suffix.is_empty() {
             Ok(Self::string(text))
         } else if let Some(lang) = suffix.strip_prefix('@') {
+            let (lang, direction) = match lang.split_once("--") {
+                Some((lang, direction)) => (lang, Some(direction)),
+                None => (lang, None),
+            };
             let lang = Lang::new(lang).map_err(|e| invalid(&e.to_string()))?;
-            Ok(Self::lang_string(text, lang))
+            let string = Self::lang_string(text, lang);
+            match direction {
+                Some(direction) => {
+                    let direction = direction
+                        .parse::<BaseDirection>()
+                        .map_err(|e| invalid(&e.to_string()))?;
+                    Ok(string.with_direction(direction))
+                },
+                None => Ok(string),
+            }
         } else if let Some(datatype) = suffix.strip_prefix("^^") {
             Ok(Self::new(text, iri(datatype)?))
         } else {
@@ -161,6 +231,7 @@ impl Display for Value {
         match self {
             Value::Iri(iri) => write!(f, "{iri}"),
             Value::Literal(literal) => write!(f, "{literal}"),
+            Value::TripleTerm(_) => f.write_str(&self.to_turtle(&|iri| format!("<{iri}>"))),
         }
     }
 }
@@ -252,6 +323,7 @@ mod tests {
             r#""a""#,
             r#""a \"b\" \\ \t\n\r\u0000 ñ 'c' @en""#,
             r#""a"@en-US"#,
+            r#""a"@ar--rtl"#,
             r#""1"^^<http://www.w3.org/2001/XMLSchema#byte>"#,
             r#""x"^^<http://www.w3.org/2001/XMLSchema#integer>"#,
             r#""1"^^<http://www.w3.org/2001/XMLSchema#boolean>"#,

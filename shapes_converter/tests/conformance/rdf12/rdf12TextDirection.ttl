@@ -1,0 +1,28 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# <Directed>
+:good1 :title "كتاب"@ar--rtl .
+:bad1  :title "كتاب"@ar .
+
+# <Undirected>
+:good2 :title "كتاب"@ar .
+:bad2  :title "كتاب"@ar--rtl .
+
+# <Arabic>
+:good3 :title "كتاب"@ar--rtl .
+:good4 :title "كتاب"@ar .
+:bad3  :title "ספר"@he--rtl .
+
+# <ArabicRtl>
+:good5 :title "كتاب"@ar--rtl .
+:bad4  :title "كتاب"@ar .
+
+# <AnyRtl>
+:good6 :title "ספר"@he--rtl .
+:bad5  :title "book"@en--ltr .

@@ -30,6 +30,28 @@ pub enum Path {
     OneOrMore(Box<Path>),
     /// `p?`. [`Path::zero_or_one`] builds it.
     ZeroOrOne(Box<Path>),
+    /// Triples that are not in the graph. It is not a part of other paths.
+    NonAsserted(NonAsserted),
+}
+
+/// The non-asserted triples of a focus node: the ones that have a reifier, but that are not in the
+/// graph. The other paths only see the triples of the graph.
+///
+/// Its text is `nonAsserted` and the predicate, its inverse, or a negated property set of SPARQL.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum NonAsserted {
+    /// The triples with the focus node as the subject. The values are the objects.
+    Predicate(IriS),
+    /// The triples with the focus node as the object. The values are the subjects.
+    Inverse(IriS),
+    /// `!(p|q)`: the triples with the focus node as the subject and any other predicate. `!()` is
+    /// any predicate. In contrast with `NONASSERTED .` of ShEx, it does not depend on the shape.
+    Except(OrderedSet<IriS>),
+}
+
+impl NonAsserted {
+    /// The first word of its text.
+    pub(crate) const KEYWORD: &str = "nonAsserted";
 }
 
 impl Path {
@@ -64,7 +86,7 @@ impl Path {
         }
     }
 
-    /// `^p` in its simplest form.
+    /// `^p` in its simplest form. [`NonAsserted::Except`] has no inverse, so it does not change.
     #[must_use]
     pub fn inverse(self) -> Self {
         match self {
@@ -75,6 +97,21 @@ impl Path {
             Path::ZeroOrMore(path) => Path::ZeroOrMore(Box::new(path.inverse())),
             Path::OneOrMore(path) => Path::OneOrMore(Box::new(path.inverse())),
             Path::ZeroOrOne(path) => Path::ZeroOrOne(Box::new(path.inverse())),
+            Path::NonAsserted(NonAsserted::Predicate(predicate)) => Path::NonAsserted(NonAsserted::Inverse(predicate)),
+            Path::NonAsserted(NonAsserted::Inverse(predicate)) => Path::NonAsserted(NonAsserted::Predicate(predicate)),
+            path @ Path::NonAsserted(NonAsserted::Except(_)) => path,
+        }
+    }
+
+    /// True if a triple can match both paths. A property path is only compared with an equal one.
+    pub(crate) fn overlaps(&self, other: &Path) -> bool {
+        match (self, other) {
+            (Path::NonAsserted(NonAsserted::Except(_)), Path::NonAsserted(NonAsserted::Except(_))) => true,
+            (Path::NonAsserted(NonAsserted::Predicate(p)), Path::NonAsserted(NonAsserted::Except(except)))
+            | (Path::NonAsserted(NonAsserted::Except(except)), Path::NonAsserted(NonAsserted::Predicate(p))) => {
+                !except.contains(p)
+            },
+            _ => self == other,
         }
     }
 
@@ -125,6 +162,11 @@ impl Path {
         matches!(self, Path::Inverse(_))
     }
 
+    /// True if ShEx has `EXTRA` for the path: the predicates, asserted or not.
+    pub(crate) fn can_be_extra(&self) -> bool {
+        matches!(self, Path::Predicate(_) | Path::NonAsserted(NonAsserted::Predicate(_)))
+    }
+
     /// Writes the path with the syntax of SPARQL. `iri` writes the predicates.
     pub fn to_sparql(&self, iri: &dyn Fn(&IriS) -> String) -> String {
         // `|` has the lowest precedence, then `/`, and then the others
@@ -147,6 +189,17 @@ impl Path {
             Path::ZeroOrMore(path) => format!("{}*", repeated(path)),
             Path::OneOrMore(path) => format!("{}+", repeated(path)),
             Path::ZeroOrOne(path) => format!("{}?", repeated(path)),
+            Path::NonAsserted(path) => {
+                let path = match path {
+                    NonAsserted::Predicate(predicate) => iri(predicate),
+                    NonAsserted::Inverse(predicate) => format!("^{}", iri(predicate)),
+                    NonAsserted::Except(others) => {
+                        let others: Vec<_> = others.iter().map(iri).collect();
+                        format!("!({})", others.join("|"))
+                    },
+                };
+                format!("{} {path}", NonAsserted::KEYWORD)
+            },
         }
     }
 
@@ -156,14 +209,27 @@ impl Path {
         source: &str,
         iri: &dyn Fn(&str) -> Result<IriS, E>,
     ) -> Result<Self, E> {
-        let mut parser = PathParser { rest: source, iri };
-        let path = parser.alternative()?;
+        let non_asserted = after_keyword(source);
+        let mut parser = PathParser {
+            rest: non_asserted.unwrap_or(source),
+            iri,
+        };
+        let path = match non_asserted {
+            Some(_) => Path::NonAsserted(parser.non_asserted()?),
+            None => parser.alternative()?,
+        };
         if parser.rest.is_empty() {
             Ok(path)
         } else {
             Err(parser.error())
         }
     }
+}
+
+/// The text after `nonAsserted `, if it starts with it.
+fn after_keyword(source: &str) -> Option<&str> {
+    let rest = source.strip_prefix(NonAsserted::KEYWORD)?;
+    rest.starts_with(char::is_whitespace).then(|| rest.trim_start())
 }
 
 /// The text that is not a path.
@@ -186,6 +252,28 @@ impl<E: From<PathSyntaxError>> PathParser<'_, E> {
         rest.is_some()
     }
 
+    /// The text after `nonAsserted`.
+    fn non_asserted(&mut self) -> Result<NonAsserted, E> {
+        if self.accept('!') {
+            if !self.accept('(') {
+                return Err(self.error());
+            }
+            let mut others = OrderedSet::new();
+            while !self.accept(')') {
+                if !others.is_empty() && !self.accept('|') {
+                    return Err(self.error());
+                }
+                others.insert(self.predicate()?);
+            }
+            return Ok(NonAsserted::Except(others));
+        }
+        Ok(if self.accept('^') {
+            NonAsserted::Inverse(self.predicate()?)
+        } else {
+            NonAsserted::Predicate(self.predicate()?)
+        })
+    }
+
     fn alternative(&mut self) -> Result<Path, E> {
         let mut paths = vec![self.sequence()?];
         while self.accept('|') {
@@ -202,6 +290,20 @@ impl<E: From<PathSyntaxError>> PathParser<'_, E> {
         Ok(Path::sequence(paths))
     }
 
+    fn predicate(&mut self) -> Result<IriS, E> {
+        let end = if self.rest.starts_with('<') {
+            self.rest.find('>').map(|end| end + 1)
+        } else {
+            self.rest.find(|c: char| c.is_whitespace() || "/|*+?()^".contains(c))
+        };
+        let (predicate, rest) = self.rest.split_at(end.unwrap_or(self.rest.len()));
+        if predicate.is_empty() {
+            return Err(self.error());
+        }
+        self.rest = rest.trim_start();
+        (self.iri)(predicate)
+    }
+
     fn element(&mut self) -> Result<Path, E> {
         if self.accept('^') {
             return Ok(self.element()?.inverse());
@@ -213,17 +315,7 @@ impl<E: From<PathSyntaxError>> PathParser<'_, E> {
             }
             path
         } else {
-            let end = if self.rest.starts_with('<') {
-                self.rest.find('>').map(|end| end + 1)
-            } else {
-                self.rest.find(|c: char| c.is_whitespace() || "/|*+?()^".contains(c))
-            };
-            let (predicate, rest) = self.rest.split_at(end.unwrap_or(self.rest.len()));
-            if predicate.is_empty() {
-                return Err(self.error());
-            }
-            self.rest = rest.trim_start();
-            Path::Predicate((self.iri)(predicate)?)
+            Path::Predicate(self.predicate()?)
         };
         loop {
             path = if self.accept('*') {
@@ -280,7 +372,7 @@ impl TryFrom<String> for Path {
     type Error = PathError;
 
     fn try_from(s: String) -> Result<Self, Self::Error> {
-        if !s.contains('<') {
+        if !s.contains('<') && after_keyword(&s).is_none() {
             return Ok(match s.strip_prefix('^') {
                 Some(iri) => Path::Inverse(IriS::from_str(iri)?),
                 None => Path::Predicate(IriS::from_str(&s)?),
@@ -345,6 +437,16 @@ mod tests {
             assert_eq!(write(&path), expected, "{text}");
             assert_eq!(super::tests::path(&write(&path)).unwrap(), path);
         }
+    }
+
+    #[test]
+    fn the_paths_of_non_asserted_triples_can_overlap() {
+        let overlap = |a: &str, b: &str| path(a).unwrap().overlaps(&path(b).unwrap());
+        assert!(overlap("nonAsserted ex:p", "nonAsserted !(ex:q)"));
+        assert!(overlap("nonAsserted !(ex:p)", "nonAsserted !(ex:q)"));
+        assert!(!overlap("nonAsserted !(ex:p)", "nonAsserted ex:p"));
+        assert!(!overlap("nonAsserted !()", "nonAsserted ^ex:p"));
+        assert!(!overlap("nonAsserted ex:p", "ex:p"));
     }
 
     #[test]

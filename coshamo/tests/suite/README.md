@@ -8,6 +8,8 @@ This test suite has the same structure as the [ShEx test suite](https://github.c
 | `<name>.yaml` | The CoShaMo model. |
 | `<name>.ttl` | The SHACL shapes graph. |
 
+The tests `rdf12*` are for the RDF 1.2 extension of ShEx. If SHACL cannot represent a schema yet, the test has no `.ttl` file. Its entry has the key `obstacle` with a part of the reason.
+
 ## Add a test
 
 1. Add the three files.
@@ -18,4 +20,4 @@ This test suite has the same structure as the [ShEx test suite](https://github.c
 
 ## License
 
-The `.shex` files are part of the ShEx test suite, except `1class.shex` and `1classRef1.shex`. See [`LICENSE-shexTest`](./LICENSE-shexTest).
+The `.shex` files are part of the ShEx test suite, except `1class.shex`, `1classRef1.shex` and `rdf12*.shex`. See [`LICENSE-shexTest`](./LICENSE-shexTest).

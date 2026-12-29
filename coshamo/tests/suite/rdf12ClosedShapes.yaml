@@ -1,0 +1,18 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Asserted:
+    closed: true
+    properties:
+      :name: { datatype: xsd:string }
+  :NonAsserted:
+    closed: nonAsserted
+    properties:
+      :name: { datatype: xsd:string }
+  :All:
+    closed: all
+    properties:
+      :name: { datatype: xsd:string }

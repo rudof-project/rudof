@@ -1,8 +1,10 @@
-use super::coshamo2uml::{AND, CLOSED, EACH_OF, EXTRA, NOT, ONE_OF, OR, START, TARGET_CLASS, UNDEFINED};
-use super::text::{NODE_KINDS, kind_name};
+use super::coshamo2uml::{
+    AND, CLOSED, EACH_OF, EXTENDS, EXTRA, NON_ASSERTED, NOT, ONE_OF, OR, START, TARGET_CLASS, UNDEFINED,
+};
+use super::text::{ASSERTED, NODE_KINDS, WITH, kind_name};
 use coshamo::{
-    Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Path, Pattern, Property, SetConstraint, Shape, ShapeLabel, Stem,
-    TripleExpr, Value, ValueConstraint,
+    Bound, Cardinality, CoShaMo, CoShaMoError, Facet, NonAsserted, Path, Pattern, Property, ReifierBlock,
+    SetConstraint, Shape, ShapeLabel, Stem, TripleExpr, TripleTerm, TripleValue, Value, ValueConstraint,
 };
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -81,6 +83,7 @@ type Visited = HashSet<BoxId>;
 #[derive(Default)]
 struct Content {
     closed: bool,
+    closed_non_asserted: bool,
     extra: Vec<Path>,
     target_classes: Vec<IriS>,
     extends: Vec<ShapeLabel>,
@@ -100,7 +103,10 @@ impl Content {
                 expression = expression.with_extra(predicate);
             }
         }
-        let mut shape = Shape::new().with_closed(self.closed).with_extends(self.extends);
+        let mut shape = Shape::new()
+            .with_closed(self.closed)
+            .with_closed_non_asserted(self.closed_non_asserted)
+            .with_extends(self.extends);
         shape.add_triple_expr(expression);
         shape.sort_properties(&paths);
         let constraints = std::iter::once(ValueConstraint::from(shape)).chain(self.constraints);
@@ -193,11 +199,14 @@ impl Reader<'_> {
         };
         let mut parser = self.parser(&text);
         let path = parser.path().map_err(error)?;
+        let triple = parser.reifiers(Property::default()).map_err(error)?;
         let constraints = parser.set_constraints().map_err(error)?;
         parser.end().map_err(error)?;
         let cardinality = self.decoration(c)?;
         let value = self.target(c, visited)?;
-        let property = Property::new(value, cardinality).with_set_constraints(constraints);
+        let property = Property::new(value, cardinality)
+            .with_triple(triple.triple().clone())
+            .with_set_constraints(constraints);
         Ok(TripleExpr::Property(path, property))
     }
 
@@ -257,7 +266,10 @@ impl Reader<'_> {
                 continue;
             }
             let content = self.content(member, visited)?;
-            let is_group = content.constraints.is_empty() && content.extends.is_empty() && !content.closed;
+            let is_group = content.constraints.is_empty()
+                && content.extends.is_empty()
+                && !content.closed
+                && !content.closed_non_asserted;
             if member.shape() == rudof_viz::Shape::Class || !is_group || !content.extra.is_empty() {
                 return Err(self.error(b, "can only have boxes with properties"));
             }
@@ -279,15 +291,10 @@ impl Reader<'_> {
         if line.is_empty() {
             return Ok(());
         }
-        if line == CLOSED {
-            content.closed = true;
-            return Ok(());
-        }
-        if let Some(names) = after(EXTRA) {
-            for name in names.split_whitespace() {
-                content.extra.push(self.iri(name)?.into());
-            }
-            return Ok(());
+        if after(CLOSED).is_some() || after(EXTRA).is_some() {
+            let mut parser = self.parser(line);
+            parser.flags(content)?;
+            return parser.end();
         }
         if let Some(names) = after(TARGET_CLASS) {
             for name in names.split_whitespace() {
@@ -312,7 +319,7 @@ impl Reader<'_> {
     fn iri(&self, name: &str) -> Result<IriS, String> {
         match Value::parse(name, self.prefixmap) {
             Ok(Value::Iri(iri)) => Ok(iri),
-            Ok(Value::Literal(_)) => Err(format!("{name} is not an IRI")),
+            Ok(_) => Err(format!("{name} is not an IRI")),
             Err(error) => Err(error.to_string()),
         }
     }
@@ -396,12 +403,76 @@ impl<'a> Parser<'a> {
         let name = self.name()?;
         match Value::parse(name, self.prefixmap) {
             Ok(Value::Iri(iri)) => Ok(iri),
-            Ok(Value::Literal(_)) => Err(format!("{name} is not an IRI")),
+            Ok(_) => Err(format!("{name} is not an IRI")),
             Err(error) => Err(error.to_string()),
         }
     }
 
+    /// The words before the braces of a shape: `CLOSED ALL`, `EXTRA NONASSERTED ex:p` and
+    /// `EXTENDS @ex:S`.
+    fn flags(&mut self, content: &mut Content) -> Parsed<()> {
+        loop {
+            if self.accept_word(CLOSED) {
+                let all = self.accept_word("ALL");
+                let non_asserted = all || self.accept_word(NON_ASSERTED);
+                content.closed |= all || !non_asserted;
+                content.closed_non_asserted |= non_asserted;
+            } else if self.accept_word(EXTRA) {
+                let non_asserted = self.accept_word(NON_ASSERTED);
+                let is_end = |rest: &str| {
+                    let next = rest.split_whitespace().next();
+                    next.is_none_or(|word| [CLOSED, EXTRA, EXTENDS].contains(&word) || word.starts_with('{'))
+                };
+                while !is_end(self.rest) {
+                    let predicate = self.iri()?;
+                    content.extra.push(if non_asserted {
+                        Path::NonAsserted(NonAsserted::Predicate(predicate))
+                    } else {
+                        predicate.into()
+                    });
+                }
+            } else if self.accept_word(EXTENDS) {
+                if !self.accept("@") {
+                    return Err(format!("expected '@' instead of '{}'", self.rest));
+                }
+                content.extends.push(self.label()?);
+            } else {
+                return Ok(());
+            }
+        }
+    }
+
+    /// The name of a shape, after `@`.
+    fn label(&mut self) -> Parsed<ShapeLabel> {
+        let name = self.name()?;
+        match name.strip_prefix("_:") {
+            Some(id) => Ok(ShapeLabel::BNode(id.to_owned())),
+            None => match Value::parse(name, self.prefixmap) {
+                Ok(Value::Iri(iri)) => Ok(ShapeLabel::Iri(iri)),
+                _ => Err(format!("{name} is not the name of a shape")),
+            },
+        }
+    }
+
     fn path(&mut self) -> Parsed<Path> {
+        if self.accept_word(NON_ASSERTED) {
+            let path = if self.accept("!(") {
+                let end = self.rest.find(')').ok_or("a list of predicates without its last ')'")?;
+                let predicates = self.skip(end).split('|').map(str::trim).filter(|name| !name.is_empty());
+                let predicates = predicates.map(|name| match Value::parse(name, self.prefixmap) {
+                    Ok(Value::Iri(iri)) => Ok(iri),
+                    _ => Err(format!("{name} is not an IRI")),
+                });
+                let predicates = predicates.collect::<Parsed<_>>()?;
+                self.accept(")");
+                NonAsserted::Except(predicates)
+            } else if self.accept("^") {
+                NonAsserted::Inverse(self.iri()?)
+            } else {
+                NonAsserted::Predicate(self.iri()?)
+            };
+            return Ok(Path::NonAsserted(path));
+        }
         let end = self.rest.find(char::is_whitespace).unwrap_or(self.rest.len());
         let path = self.skip(end);
         Path::parse(path, self.prefixmap).map_err(|error| error.to_string())
@@ -483,7 +554,8 @@ impl<'a> Parser<'a> {
                 self.constraint()?
             };
             let cardinality = self.cardinality();
-            let property = Property::new(value, cardinality).with_set_constraints(self.set_constraints()?);
+            let property = self.reifiers(Property::new(value, cardinality))?;
+            let property = property.with_set_constraints(self.set_constraints()?);
             return Ok(TripleExpr::Property(path, property));
         }
         self.accept("(");
@@ -504,6 +576,89 @@ impl<'a> Parser<'a> {
             Some("|") => TripleExpr::one_of(members, cardinality),
             _ => TripleExpr::each_of(members, cardinality),
         })
+    }
+
+    /// The blocks `{| ex:source IRI |} +`, or `WITH` and a constraint on the triple terms.
+    fn reifiers(&mut self, property: Property) -> Parsed<Property> {
+        if self.accept_word(WITH) {
+            return Ok(property.with_triple(self.operand()?));
+        }
+        let mut blocks = Vec::new();
+        while self.accept("{|") {
+            let start = self.rest;
+            // It can be a constraint, or the members of a shape
+            let reifier = match self.constraint() {
+                Ok(constraint) if self.accept("|}") => constraint,
+                _ => {
+                    self.rest = start;
+                    let mut content = Content::default();
+                    self.members("|}", &mut content)?;
+                    content.into_constraint()
+                },
+            };
+            blocks.push(ReifierBlock {
+                reifier,
+                cardinality: self.cardinality(),
+            });
+        }
+        Ok(property.with_reifiers(blocks))
+    }
+
+    /// The triple expressions of a shape, until `end`.
+    fn members(&mut self, end: &str, content: &mut Content) -> Parsed<()> {
+        while !self.accept(end) {
+            if !content.expressions.is_empty() && !self.accept(";") {
+                return Err(format!("expected '{end}' instead of '{}'", self.rest));
+            }
+            content.expressions.push(self.triple_expr()?);
+        }
+        Ok(())
+    }
+
+    /// `S P O )>>`
+    fn triple_term(&mut self, asserted: Option<bool>) -> Parsed<ValueConstraint> {
+        let subject = self.operand()?;
+        let predicate = if self.accept_word(".") {
+            ValueConstraint::Any
+        } else if self.rest.starts_with(['[', '(']) {
+            self.operand()?
+        } else {
+            ValueConstraint::Values([Value::Iri(self.iri()?)].into_iter().collect())
+        };
+        let object = self.operand()?;
+        if !self.accept(")>>") {
+            return Err(format!("expected ')>>' instead of '{}'", self.rest));
+        }
+        Ok(ValueConstraint::from(TripleTerm {
+            subject,
+            predicate,
+            object,
+            asserted,
+        }))
+    }
+
+    /// `ex:s ex:p ex:o )>>`
+    fn triple_value(&mut self) -> Parsed<Value> {
+        let (subject, predicate, object) = (self.iri()?, self.iri()?, self.value()?);
+        if !self.accept(")>>") {
+            return Err(format!("expected ')>>' instead of '{}'", self.rest));
+        }
+        Ok(Value::from(TripleValue {
+            subject,
+            predicate,
+            object,
+        }))
+    }
+
+    fn value(&mut self) -> Parsed<Value> {
+        if self.accept("<<(") {
+            return self.triple_value();
+        }
+        if self.rest.starts_with('"') {
+            return self.literal();
+        }
+        let name = self.name()?;
+        Value::parse(name, self.prefixmap).map_err(|error| error.to_string())
     }
 
     fn constraint(&mut self) -> Parsed<ValueConstraint> {
@@ -528,6 +683,27 @@ impl<'a> Parser<'a> {
         if self.accept_word(NOT) {
             return Ok(self.operand()?.negate());
         }
+        let is_shape = self.rest.starts_with("{ ")
+            || [CLOSED, EXTRA, EXTENDS]
+                .into_iter()
+                .any(|word| self.rest.strip_prefix(word).is_some_and(|rest| rest.starts_with(' ')));
+        if is_shape {
+            let mut content = Content::default();
+            self.flags(&mut content)?;
+            if !self.accept("{") {
+                return Err(format!("expected '{{' instead of '{}'", self.rest));
+            }
+            self.members("}", &mut content)?;
+            return Ok(content.into_constraint());
+        }
+        for (word, asserted) in [("", None), (ASSERTED, Some(true)), (NON_ASSERTED, Some(false))] {
+            let rest = self.rest.strip_prefix(word).unwrap_or_default().trim_start();
+            if rest.starts_with("<<(") {
+                self.rest = rest;
+                self.accept("<<(");
+                return self.triple_term(asserted);
+            }
+        }
         if self.accept("(") {
             let constraint = self.constraint()?;
             return if self.accept(")") {
@@ -543,14 +719,7 @@ impl<'a> Parser<'a> {
             return self.values();
         }
         if self.accept("@") {
-            let name = self.name()?;
-            return Ok(ValueConstraint::Ref(match name.strip_prefix("_:") {
-                Some(id) => ShapeLabel::BNode(id.to_owned()),
-                None => match Value::parse(name, self.prefixmap) {
-                    Ok(Value::Iri(iri)) => ShapeLabel::Iri(iri),
-                    _ => return Err(format!("{name} is not the name of a shape")),
-                },
-            }));
+            return Ok(ValueConstraint::Ref(self.label()?));
         }
         if self.accept_word("a") {
             return Ok(ValueConstraint::Class(self.iri()?));
@@ -573,6 +742,11 @@ impl<'a> Parser<'a> {
         while !self.accept("]") {
             if self.accept("@") {
                 let name = self.name()?;
+                if let Some(direction) = name.strip_prefix("--") {
+                    let direction = direction.parse().map_err(|error| format!("{error}"))?;
+                    alternatives.push(ValueConstraint::Direction(direction));
+                    continue;
+                }
                 let lang = Lang::new(name).map_err(|error| error.to_string())?;
                 alternatives.push(if self.accept("~") {
                     ValueConstraint::Stem(Stem::Language(lang))
@@ -581,12 +755,7 @@ impl<'a> Parser<'a> {
                 });
                 continue;
             }
-            let value = if self.rest.starts_with('"') {
-                self.literal()?
-            } else {
-                let name = self.name()?;
-                Value::parse(name, self.prefixmap).map_err(|error| error.to_string())?
-            };
+            let value = self.value()?;
             if !self.accept("~") {
                 values.push(value);
                 continue;
@@ -594,6 +763,7 @@ impl<'a> Parser<'a> {
             alternatives.push(ValueConstraint::Stem(match value {
                 Value::Iri(iri) => Stem::Iri(iri),
                 Value::Literal(literal) => Stem::Literal(literal.lexical_form().to_owned()),
+                Value::TripleTerm(_) => return Err("a triple term cannot be a stem".to_owned()),
             }));
         }
         if alternatives.is_empty() {
@@ -669,7 +839,7 @@ impl<'a> Parser<'a> {
         };
         match value {
             Value::Literal(literal) => facets.push(facet(Bound::new(literal))),
-            Value::Iri(iri) => return Err(format!("{iri} is not a literal")),
+            other => return Err(format!("{other} is not a literal")),
         }
         Ok(true)
     }
@@ -721,6 +891,51 @@ shapes:
         assert_eq!(
             coshamo.unwrap().shapes(),
             CoShaMo::from_yaml(expected).unwrap().shapes()
+        );
+    }
+
+    #[test]
+    fn the_features_of_rdf_1_2_can_be_written_by_hand() {
+        let body = "class ex:S {\nCLOSED ALL\nEXTRA ex:p NONASSERTED\n}";
+        assert!(read(body).is_err());
+        let coshamo = read(
+            "class ex:S {
+CLOSED ALL
+ex:knows IRI * {| ex:source IRI ; ex:date . ? |} + {| IRI |} ?
+NONASSERTED ex:says <<( IRI ex:p . )>>
+NONASSERTED ^ex:q ASSERTED <<( @ex:S [ ex:a ex:b ] TRIPLE )>>
+ex:v [ <<( ex:a ex:p \"b\" )>> ] WITH ( IRI OR { ex:r CLOSED NONASSERTED { ex:s . } } )
+}",
+        );
+        let expected = "
+prefixes: { ex: http://e.org/ }
+shapes:
+  ex:S:
+    closed: all
+    properties:
+      ex:knows:
+        nodeKind: IRI
+        card: 0..*
+        reifiers:
+          - { shape: { properties: { ex:source: { nodeKind: IRI }, ex:date: { card: 0..1 } } }, card: 1..* }
+          - { nodeKind: IRI, card: 0..1 }
+      nonAsserted ex:says: { tripleTerm: { subject: { nodeKind: IRI }, predicate: ex:p } }
+      nonAsserted ^ex:q:
+        tripleTerm:
+          asserted: true
+          subject: { shape: ex:S }
+          predicate: [ex:a, ex:b]
+          object: { nodeKind: TripleTerm }
+      ex:v:
+        values: ['<<( ex:a ex:p \"b\" )>>']
+        triple:
+          or:
+            - { nodeKind: IRI }
+            - { shape: { properties: { ex:r: { shape: { closed: nonAsserted, properties: { ex:s: {} } } } } } }
+";
+        assert_eq!(
+            coshamo.unwrap().to_yaml(),
+            CoShaMo::from_yaml(expected).unwrap().to_yaml()
         );
     }
 

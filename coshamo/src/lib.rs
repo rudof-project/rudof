@@ -12,6 +12,7 @@ mod ordered_set;
 mod path;
 #[cfg(feature = "rdf-config")]
 mod rdf_config;
+mod reifier;
 mod set_constraint;
 mod shacl;
 mod shex;
@@ -28,12 +29,13 @@ pub use facet::{Bound, Facet, Pattern};
 pub use model::{Cardinality, CoShaMo, NodeKind, Property, Shape, ShapeLabel, ValueConstraint};
 pub use options::ConversionOptions;
 pub use ordered_set::OrderedSet;
-pub use path::{Path, PathError};
+pub use path::{NonAsserted, Path, PathError};
 #[cfg(feature = "rdf-config")]
 pub use rdf_config::{RdfConfig2CoShaMo, coshamo2rdf_config};
+pub use reifier::{ReifierBlock, TripleTerm};
 pub use set_constraint::SetConstraint;
 pub use shacl::{Shacl2CoShaMo, coshamo2shacl};
 pub use shex::{CoShaMo2ShEx, ShEx2CoShaMo, coshamo2shex};
 pub use stem::Stem;
 pub use triple_expr::TripleExpr;
-pub use value::{Literal, Value};
+pub use value::{Literal, TripleValue, Value};

@@ -1,0 +1,22 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:a :knows :b .
+
+# <Checked>
+:good1 :says <<( :a :knows :b )>> .
+:bad1  :says <<( :c :knows :d )>> .
+
+# <Rumour>
+:good2 :says <<( :c :knows :d )>> .
+:bad2  :says <<( :a :knows :b )>> .
+
+# <Any>
+:good3 :says <<( :a :knows :b )>> .
+:good4 :says <<( :c :knows :d )>> .
+:bad3  :says <<( :a :likes :b )>> .

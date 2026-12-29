@@ -2,8 +2,8 @@
 
 use crate::facet::exact_length;
 use crate::{
-    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, Path, Pattern, Property, SetConstraint,
-    Shape, ShapeLabel, Stem, TripleExpr, Value, ValueConstraint,
+    Annotations, Bound, Cardinality, CoShaMo, CoShaMoError, Facet, Literal, NonAsserted, Path, Pattern, Property,
+    ReifierBlock, SetConstraint, Shape, ShapeLabel, Stem, TripleExpr, TripleTerm, TripleValue, Value, ValueConstraint,
 };
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
@@ -26,6 +26,9 @@ const SET_CONSTRAINT_KEYS: [&str; 6] = [
     "lessThan",
     "lessThanOrEquals",
 ];
+
+/// The constraints on the triples of a property.
+const TRIPLE_KEYS: [&str; 2] = ["reifiers", "triple"];
 
 const ANNOTATION_KEYS: [&str; 3] = ["label", "comment", "annotations"];
 
@@ -103,8 +106,8 @@ impl CoShaMo {
                 let classes = shape.target_classes().iter().map(|c| scalar(&names.qualify(c)));
                 writeln!(out, "    targetClass: {}", one_or_many(classes.collect()))?;
             }
-            if shape.closed() {
-                writeln!(out, "    closed: true")?;
+            if let Some(closed) = write_closed(shape) {
+                writeln!(out, "    {closed}")?;
             }
             let (before, after) = split_constraint(shape, &names);
             for field in before {
@@ -131,6 +134,16 @@ impl CoShaMo {
         }
         Ok(())
     }
+}
+
+fn write_closed(shape: &Shape) -> Option<String> {
+    let closed = match (shape.closed(), shape.closed_non_asserted()) {
+        (false, false) => return None,
+        (true, false) => "true",
+        (false, true) => "nonAsserted",
+        (true, true) => "all",
+    };
+    Some(format!("closed: {closed}"))
 }
 
 fn write_label(label: &ShapeLabel, names: &PrefixMap) -> String {
@@ -192,10 +205,7 @@ fn annotation_fields(annotations: &Annotations, names: &PrefixMap) -> Vec<String
         .predicates()
         .filter(|p| !text_annotations().iter().any(|(_, text)| text == *p))
         .map(|p| {
-            let values = annotations.values(p).map(|value| match value {
-                Value::Iri(iri) => scalar(&names.qualify(iri)),
-                Value::Literal(literal) => write_literal(literal, names),
-            });
+            let values = annotations.values(p).map(|value| write_value(value, names));
             format!("{}: {}", scalar(&names.qualify(p)), one_or_many(values.collect()))
         });
     let others: Vec<_> = others.collect();
@@ -226,6 +236,7 @@ fn write_annotation(value: &Value, names: &PrefixMap) -> String {
             }
         },
         Value::Literal(literal) => single_quoted(&literal.to_quoted_turtle(|iri| names.qualify(iri))),
+        Value::TripleTerm(_) => write_value(value, names),
     }
 }
 
@@ -240,6 +251,8 @@ fn read_annotations(fields: &Hash, name: &str, prefixmap: &PrefixMap) -> Result<
         {
             let value = if text.starts_with('"') {
                 Value::Literal(Literal::from_turtle(text, |iri| resolve_iri(iri, prefixmap))?)
+            } else if text.starts_with("<<(") {
+                Value::parse(text, prefixmap)?
             } else if text.starts_with('<') {
                 Value::Iri(resolve_iri(text, prefixmap)?)
             } else {
@@ -260,6 +273,23 @@ fn read_annotations(fields: &Hash, name: &str, prefixmap: &PrefixMap) -> Result<
 /// `ex:p: { nodeKind: IRI, card: 0..1 }`
 fn write_property(path: &Path, property: &Property, names: &PrefixMap) -> String {
     let mut fields = constraint_fields(property.value(), names);
+    match property.reifiers() {
+        Some(blocks) if blocks.is_empty() => {},
+        Some(blocks) => {
+            let blocks = blocks.iter().map(|block| {
+                let mut fields = constraint_fields(&block.reifier, names);
+                if block.cardinality != Cardinality::ONE {
+                    fields.push(format!("card: {}", block.cardinality));
+                }
+                flow_mapping(&fields)
+            });
+            fields.push(format!("reifiers: {}", one_or_many(blocks.collect())));
+        },
+        None => {
+            let triple = constraint_fields(property.triple(), names);
+            fields.push(format!("triple: {}", flow_mapping(&triple)));
+        },
+    }
     if property.cardinality() != Cardinality::ONE {
         fields.push(format!("card: {}", property.cardinality()));
     }
@@ -269,7 +299,14 @@ fn write_property(path: &Path, property: &Property, names: &PrefixMap) -> String
 }
 
 fn write_path(path: &Path, names: &PrefixMap) -> String {
-    scalar(&path.to_sparql(&|predicate| names.qualify(predicate)))
+    let text = path.to_sparql(&|predicate| names.qualify(predicate));
+    match path {
+        // A plain scalar can have spaces
+        Path::NonAsserted(NonAsserted::Predicate(_) | NonAsserted::Inverse(_)) if is_plain(&text.replace(' ', "")) => {
+            text
+        },
+        _ => scalar(&text),
+    }
 }
 
 /// `uniqueLang: true` and `equals: ex:q`
@@ -326,13 +363,10 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
     fields.extend(length.map(|n| ("length", vec![n.to_string()])));
     for conjunct in conjuncts {
         let (key, value) = match conjunct {
-            ValueConstraint::Values(values) => {
-                let values = values.iter().map(|value| match value {
-                    Value::Iri(iri) => scalar(&names.qualify(iri)),
-                    Value::Literal(literal) => write_literal(literal, names),
-                });
-                ("values", list(values.collect()))
-            },
+            ValueConstraint::Values(values) => (
+                "values",
+                list(values.iter().map(|value| write_value(value, names)).collect()),
+            ),
             ValueConstraint::Stem(Stem::Iri(iri)) => ("iriStem", scalar(&names.qualify(iri))),
             ValueConstraint::Stem(Stem::Literal(text)) => ("literalStem", write_text(text)),
             ValueConstraint::Stem(Stem::Language(lang)) => ("languageStem", scalar(lang.as_str())),
@@ -353,6 +387,8 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
                     ("and", format!("{{ or: {or} }}"))
                 }
             },
+            ValueConstraint::Direction(direction) => ("direction", direction.to_string()),
+            ValueConstraint::TripleTerm(triple_term) => ("tripleTerm", write_triple_term(triple_term, names)),
             ValueConstraint::Any | ValueConstraint::And(_) => continue,
         };
         match fields.iter_mut().find(|(k, _)| *k == key) {
@@ -364,6 +400,58 @@ fn constraint_fields(constraint: &ValueConstraint, names: &PrefixMap) -> Vec<Str
     fields
         .map(|(key, values)| format!("{key}: {}", one_or_many(values)))
         .collect()
+}
+
+/// `{ subject: { nodeKind: IRI }, predicate: ex:p, asserted: true }`
+fn write_triple_term(triple_term: &TripleTerm, names: &PrefixMap) -> String {
+    let mut fields = Vec::new();
+    for (key, part) in ["subject", "predicate", "object"].iter().zip(triple_term.parts()) {
+        match part {
+            ValueConstraint::Any => {},
+            ValueConstraint::Values(values) if *key == "predicate" && !values.is_empty() => {
+                let values = values.iter().map(|value| write_value(value, names));
+                fields.push(format!("{key}: {}", one_or_many(values.collect())));
+            },
+            part => fields.push(format!("{key}: {}", flow_mapping(&constraint_fields(part, names)))),
+        }
+    }
+    fields.extend(triple_term.asserted.map(|asserted| format!("asserted: {asserted}")));
+    flow_mapping(&fields)
+}
+
+fn read_triple_term(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<ValueConstraint> {
+    let context = format!("a triple term of {name}");
+    let Some(fields) = optional_mapping(yaml, &context)? else {
+        return Ok(TripleTerm::default().into());
+    };
+    let mut triple_term = TripleTerm::default();
+    for (key, value) in fields {
+        let constraint = || match optional_mapping(value, &context)? {
+            Some(fields) => read_constraint(fields, &[], name, prefixmap),
+            None => Ok(ValueConstraint::Any),
+        };
+        match string(key, "a key")? {
+            "subject" => triple_term.subject = constraint()?,
+            "object" => triple_term.object = constraint()?,
+            "predicate" => {
+                triple_term.predicate = match value {
+                    Yaml::Hash(_) | Yaml::Null => constraint()?,
+                    _ => {
+                        let values = one_or_more(value).iter().map(|value| read_value(value, prefixmap));
+                        ValueConstraint::Values(values.collect::<Result<_>>()?)
+                    },
+                }
+            },
+            "asserted" => {
+                let asserted = value
+                    .as_bool()
+                    .ok_or_else(|| CoShaMoError::invalid_document(format!("asserted is not a boolean in {context}")))?;
+                triple_term.asserted = Some(asserted);
+            },
+            other => return Err(unknown_key(other, &context)),
+        }
+    }
+    Ok(triple_term.into())
 }
 
 fn write_facet(facet: &Facet, names: &PrefixMap) -> (&'static str, String) {
@@ -404,9 +492,7 @@ fn write_text(text: &str) -> String {
 
 fn write_nested_shape(shape: &Shape, names: &PrefixMap) -> String {
     let mut fields = Vec::new();
-    if shape.closed() {
-        fields.push("closed: true".to_owned());
-    }
+    fields.extend(write_closed(shape));
     if !shape.extends().is_empty() {
         fields.push(write_extends(shape, names));
     }
@@ -450,10 +536,17 @@ fn read_shape(yaml: &Yaml, label: &str, prefixmap: &PrefixMap) -> Result<Shape> 
         return Ok(shape);
     };
     if let Some(closed) = fields.get(&Yaml::String("closed".to_owned())) {
-        let closed = closed
-            .as_bool()
-            .ok_or_else(|| CoShaMoError::invalid_document(format!("closed is not a boolean in {label}")))?;
-        shape = shape.with_closed(closed);
+        let (asserted, non_asserted) = match (closed.as_bool(), closed.as_str()) {
+            (Some(closed), _) => (closed, false),
+            (_, Some("nonAsserted")) => (false, true),
+            (_, Some("all")) => (true, true),
+            _ => {
+                return Err(CoShaMoError::invalid_document(format!(
+                    "closed is not a boolean, nonAsserted or all in {label}"
+                )));
+            },
+        };
+        shape = shape.with_closed(asserted).with_closed_non_asserted(non_asserted);
     }
     if let Some(classes) = fields.get(&Yaml::String("targetClass".to_owned())) {
         let classes = strings(classes, "targetClass")?;
@@ -511,13 +604,37 @@ fn read_property(yaml: &Yaml, name: &str, prefixmap: &PrefixMap) -> Result<Prope
     let Some(fields) = optional_mapping(yaml, name)? else {
         return Ok(Property::default());
     };
-    let other_keys = [["card"].as_slice(), &SET_CONSTRAINT_KEYS, &ANNOTATION_KEYS].concat();
-    Ok(Property::new(
+    let other_keys = [
+        ["card"].as_slice(),
+        &TRIPLE_KEYS,
+        &SET_CONSTRAINT_KEYS,
+        &ANNOTATION_KEYS,
+    ]
+    .concat();
+    let mut property = Property::new(
         read_constraint(fields, &other_keys, name, prefixmap)?,
         read_cardinality(fields)?,
-    )
-    .with_set_constraints(read_set_constraints(fields, name, prefixmap)?)
-    .with_annotations(read_annotations(fields, name, prefixmap)?))
+    );
+    if let Some(triple) = fields.get(&Yaml::String("triple".to_owned())) {
+        let triple = mapping(triple, &format!("triple of {name}"))?;
+        property = property.with_triple(read_constraint(triple, &[], name, prefixmap)?);
+    }
+    if let Some(blocks) = fields.get(&Yaml::String("reifiers".to_owned())) {
+        let blocks = one_or_more(blocks).iter().map(|block| {
+            let context = format!("a block of reifiers of {name}");
+            let Some(fields) = optional_mapping(block, &context)? else {
+                return Ok(ReifierBlock::default());
+            };
+            Ok(ReifierBlock {
+                reifier: read_constraint(fields, &["card"], &context, prefixmap)?,
+                cardinality: read_cardinality(fields)?,
+            })
+        });
+        property = property.with_reifiers(blocks.collect::<Result<Vec<_>>>()?);
+    }
+    Ok(property
+        .with_set_constraints(read_set_constraints(fields, name, prefixmap)?)
+        .with_annotations(read_annotations(fields, name, prefixmap)?))
 }
 
 fn read_set_constraints(fields: &Hash, name: &str, prefixmap: &PrefixMap) -> Result<Vec<SetConstraint>> {
@@ -585,7 +702,7 @@ fn read_triple_expr(yaml: &Yaml, shape: &str, prefixmap: &PrefixMap) -> Result<T
             "card" => {},
             "eachOf" => members.push(TripleExpr::each_of(read_members("eachOf")?, Cardinality::ONE)),
             "oneOf" => members.push(TripleExpr::one_of(read_members("oneOf")?, Cardinality::ONE)),
-            name if name.contains(':') => {
+            name if name.contains(':') || name.starts_with(NonAsserted::KEYWORD) => {
                 let property = read_property(value, name, prefixmap)?;
                 if let Some(constraint) = property.set_constraints().first() {
                     return Err(CoShaMoError::invalid_document(format!(
@@ -625,7 +742,7 @@ fn read_constraint(fields: &Hash, other_keys: &[&str], name: &str, prefixmap: &P
             .iter()
             .map(|bound| match read_value(bound, prefixmap)? {
                 Value::Literal(literal) => Ok(facet(Bound::new(literal)).into()),
-                Value::Iri(_) => Err(CoShaMoError::invalid_document(format!(
+                Value::Iri(_) | Value::TripleTerm(_) => Err(CoShaMoError::invalid_document(format!(
                     "{key} is not a literal in {name}"
                 ))),
             });
@@ -686,6 +803,19 @@ fn read_constraint(fields: &Hash, other_keys: &[&str], name: &str, prefixmap: &P
             "language" => {
                 for lang in strings(value, "language")? {
                     values.push(ValueConstraint::Language(read_lang(lang, name)?));
+                }
+            },
+            "direction" => {
+                for direction in strings(value, "direction")? {
+                    let direction = direction
+                        .parse()
+                        .map_err(|e| CoShaMoError::invalid_document(format!("{e} in {name}")))?;
+                    values.push(ValueConstraint::Direction(direction));
+                }
+            },
+            "tripleTerm" => {
+                for triple_term in one_or_more(value) {
+                    values.push(read_triple_term(triple_term, name, prefixmap)?);
                 }
             },
             "length" => {
@@ -755,6 +885,8 @@ fn read_value(yaml: &Yaml, prefixmap: &PrefixMap) -> Result<Value> {
             return if source.starts_with('"') {
                 let literal = Literal::from_turtle(source, |iri| resolve_iri(iri, prefixmap))?;
                 Ok(Value::Literal(literal))
+            } else if source.starts_with("<<(") {
+                Value::parse(source, prefixmap)
             } else {
                 Ok(Value::Iri(resolve_iri(source, prefixmap)?))
             };
@@ -773,8 +905,20 @@ impl Path {
 }
 
 impl Value {
-    /// Reads `ex:v`, `<iri>`, or a literal as in Turtle.
+    /// Reads `ex:v`, `<iri>`, a literal, or a triple term `<<( ex:s ex:p ex:o )>>` as in Turtle.
     pub fn parse(source: &str, prefixmap: &PrefixMap) -> Result<Self> {
+        if let Some(parts) = source.strip_prefix("<<(") {
+            let invalid = || CoShaMoError::invalid_document(format!("invalid triple term {source}"));
+            let parts = parts.strip_suffix(")>>").ok_or_else(invalid)?.trim();
+            // An IRI has no spaces, and the object is the rest
+            let (subject, parts) = parts.split_once(char::is_whitespace).ok_or_else(invalid)?;
+            let (predicate, object) = parts.trim_start().split_once(char::is_whitespace).ok_or_else(invalid)?;
+            return Ok(Value::from(TripleValue {
+                subject: resolve_iri(subject, prefixmap)?,
+                predicate: resolve_iri(predicate, prefixmap)?,
+                object: Value::parse(object.trim_start(), prefixmap)?,
+            }));
+        }
         if source.starts_with('"') {
             let literal = Literal::from_turtle(source, |iri| resolve_iri(iri, prefixmap))?;
             return Ok(Value::Literal(literal));
@@ -783,6 +927,14 @@ impl Value {
             Some(datatype) => Ok(Value::Literal(Literal::new(source, datatype))),
             None => Ok(Value::Iri(resolve_iri(source, prefixmap)?)),
         }
+    }
+}
+
+fn write_value(value: &Value, names: &PrefixMap) -> String {
+    match value {
+        Value::Iri(iri) => scalar(&names.qualify(iri)),
+        Value::Literal(literal) => write_literal(literal, names),
+        Value::TripleTerm(_) => single_quoted(&value.to_turtle(&|iri| names.qualify(iri))),
     }
 }
 
@@ -913,10 +1065,14 @@ fn parse_iri(iri: &str) -> Result<IriS> {
 /// Quotes a string only if it is not a valid plain scalar in every YAML context.
 ///
 /// yaml-rust2 has an emitter, but it quotes every string with a colon, such as `ex:name`.
-fn scalar(s: &str) -> String {
+/// True if the text needs no quotes, and it has a prefix or an IRI.
+fn is_plain(s: &str) -> bool {
     let plain_start = |c: char| c.is_alphanumeric() || matches!(c, '_' | '<' | '^');
     let plain_char = |c: char| c.is_alphanumeric() || "_-.:/#<>~%?=&+@!$*;()^".contains(c);
-    let plain = s.contains(':') && s.starts_with(plain_start) && !s.ends_with(':') && s.chars().all(plain_char);
+    s.contains(':') && s.starts_with(plain_start) && !s.ends_with(':') && s.chars().all(plain_char)
+}
+
+fn scalar(s: &str) -> String {
     let is_word = !s.is_empty()
         && s.starts_with(|c: char| c.is_ascii_alphabetic())
         && s.chars().all(|c| c.is_ascii_alphanumeric())
@@ -924,7 +1080,7 @@ fn scalar(s: &str) -> String {
             s.to_ascii_lowercase().as_str(),
             "true" | "false" | "null" | "yes" | "no" | "on" | "off" | "y" | "n" | "inf" | "nan" | "infinity"
         );
-    if plain || is_word {
+    if is_plain(s) || is_word {
         s.to_owned()
     } else {
         format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
@@ -987,12 +1143,20 @@ shapes: { ex:S: { properties: { <http://e.org/a/b>: {}, '<http://e.org/c>|<http:
             "\"5\"",
             "\"a\\n\"@en",
             "\"1\"^^ex:d",
+            "\"a\"@ar--rtl",
+            "<<( ex:a ex:p 1 )>>",
+            "<<( ex:a ex:p <<( ex:b ex:q \"a b\"@en )>> )>>",
         ] {
-            let written = match Value::parse(text, &names).unwrap() {
-                Value::Iri(iri) => names.qualify(&iri),
-                Value::Literal(literal) => literal.to_turtle(|iri| names.qualify(iri)),
-            };
-            assert_eq!(written, text);
+            let value = Value::parse(text, &names).unwrap();
+            assert_eq!(value.to_turtle(&|iri| names.qualify(iri)), text);
+        }
+        for text in [
+            "<<( ex:a ex:p )>>",
+            "<<( ex:a ex:p ex:o",
+            "<<( \"a\" ex:p ex:o )>>",
+            "\"a\"@en--up",
+        ] {
+            assert!(Value::parse(text, &names).is_err(), "{text}");
         }
         assert!(Value::parse("5a", &names).is_err());
         assert_eq!(

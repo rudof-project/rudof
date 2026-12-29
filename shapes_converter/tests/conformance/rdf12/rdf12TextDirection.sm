@@ -1,0 +1,11 @@
+<http://a.example/good1>@<http://a.example/Directed>,
+<http://a.example/bad1>@<http://a.example/Directed>,
+<http://a.example/good2>@<http://a.example/Undirected>,
+<http://a.example/bad2>@<http://a.example/Undirected>,
+<http://a.example/good3>@<http://a.example/Arabic>,
+<http://a.example/good4>@<http://a.example/Arabic>,
+<http://a.example/bad3>@<http://a.example/Arabic>,
+<http://a.example/good5>@<http://a.example/ArabicRtl>,
+<http://a.example/bad4>@<http://a.example/ArabicRtl>,
+<http://a.example/good6>@<http://a.example/AnyRtl>,
+<http://a.example/bad5>@<http://a.example/AnyRtl>

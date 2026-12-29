@@ -2,6 +2,7 @@
 //!
 //! - ShEx to SHACL: the schema becomes a shapes graph, and the shape map becomes targets.
 //! - SHACL to ShEx: the shapes graph becomes a schema, and its targets become a shape map.
+//! - ShEx to CoShaMo: the schema becomes a CoShaMo document, and then a schema again.
 //!
 //! In both directions, the same nodes must fail before and after the conversion. The tests come
 //! from `tests/conformance/manifest.jsonld` and from the ShEx and SHACL test suites, which are git
@@ -212,6 +213,21 @@ mod run {
                 let (schema, shapemap) = shacl_to_shex(&shapes)?.ok_or_else(unsupported)?;
                 check(
                     "Converted back to ShEx",
+                    &validate_shex(&schema, &shapemap, &data)?,
+                    &expected,
+                )
+            },
+            // The features of RDF 1.2, which rudof cannot convert to SHACL yet
+            Some("ShExToCoShaMo") => {
+                let source = IriS::new_unchecked("http://example.org/");
+                let schema = ShExParser::parse(&read_file(&path("schema")), None, &source)?;
+                let shapemap = ShapeMapParser::parse(&read_file(&path("shapemap")), &None, &None, &None, &None)?;
+                check("ShEx", &validate_shex(&schema, &shapemap, &data)?, &expected)?;
+                let coshamo = ShEx2CoShaMo::new(options()).convert(&schema)?;
+                let coshamo = CoShaMo::from_yaml(&coshamo.to_yaml())?;
+                let schema = coshamo2shex(&coshamo)?;
+                check(
+                    "Converted to CoShaMo and back",
                     &validate_shex(&schema, &shapemap, &data)?,
                     &expected,
                 )

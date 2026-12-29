@@ -1,0 +1,14 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Person:
+    properties:
+      :name: { datatype: xsd:string, reifiers: { shape: :Provenance } }
+      :age: { datatype: xsd:integer, reifiers: { shape: :Provenance } }
+  :Provenance:
+    properties:
+      :accordingTo: { nodeKind: IRI }
+      :date: { datatype: xsd:date, card: 0..1 }

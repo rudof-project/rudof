@@ -1,0 +1,12 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Report:
+    properties:
+      rdf:reifies: { shape: :Network, card: 1..* }
+      :accordingTo: { nodeKind: IRI }
+  :Network:
+    or: [{ tripleTerm: { subject: { nodeKind: IRI }, predicate: :knows, object: { nodeKind: IRI } } }, { tripleTerm: { subject: { nodeKind: IRI }, predicate: :color, object: { values: [:red, :blue] } } }]

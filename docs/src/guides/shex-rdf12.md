@@ -160,9 +160,34 @@ A shape map can select a triple term, for example `<<( :bob :knows :carol )>>@:F
 { FOCUS rdf:reifies <<( _ :knows _ )>> }@:Statement
 ```
 
+## Conversions
+
+`rudof convert` can convert a schema with these features to [CoShaMo](../cli_usage/convert.md#coshamo) and to a UML diagram, and back to ShEx:
+
+```sh
+$ rudof convert -m shex -s examples/rdf12/shex/friends.shex -x coshamo
+prefixes:
+  "": http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ":Person":
+    properties:
+      ":name": { nodeKind: Literal }
+      ":knows": { shape: ":Person", reifiers: { shape: { properties: { ":source": { nodeKind: IRI }, ":since": { datatype: xsd:date, card: 0..1 } } } }, card: 0..* }
+  ":Candidate":
+    properties:
+      nonAsserted :worksFor: { nodeKind: IRI, reifiers: { shape: { properties: { ":source": { nodeKind: IRI } } } } }
+  ":Friendship":
+    tripleTerm: { subject: { shape: ":Person" }, predicate: ":knows", object: { shape: ":Person" } }
+```
+
+The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-12) describes the keys for RDF 1.2.
+
 ## Limits
 
-- The other languages of `rudof`, such as SHACL, do not have these features. The conversion of a schema that uses them gives an error.
+- The conversion to SHACL supports `TRIPLE` and the triple terms in value sets. The other features give an error.
+- DCTAP and rdf-config do not have these features. The conversion gives an error.
+- The conversion to SPARQL gives an error for `NONASSERTED`. It ignores the reifiers.
 - To find the reifiers, `rudof` reads all the `rdf:reifies` triples of the data one time. This can be slow with a large endpoint. `rudof` does it only if the schema has reifier blocks or `NONASSERTED`.
 
 ## See also

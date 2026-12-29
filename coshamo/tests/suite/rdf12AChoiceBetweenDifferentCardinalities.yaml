@@ -1,0 +1,15 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Person:
+    expressions:
+      - { eachOf: [{ :knows: { nodeKind: IRI, reifiers: { shape: :Reviewed }, card: 0..* } }, { :knows: { nodeKind: IRI, reifiers: { shape: :Extracted, card: 2..* }, card: 0..* } }] }
+  :Reviewed:
+    properties:
+      :reviewedBy: { nodeKind: IRI }
+  :Extracted:
+    properties:
+      :extractedFrom: { nodeKind: IRI }

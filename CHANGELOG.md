@@ -16,6 +16,9 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`, `rudof_lib`, `rudof_cli`: node expressions can call the 77 [SPARQL functions](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions) of SHACL 1.2, such as `[ sparql:plus ( 38 4 ) ]`. Some functions read RDF 1.2 terms, such as `sparql:isTriple`, `sparql:subject`, `sparql:triple` and `sparql:langdir`. An argument without a value is unbound, and an error in an argument is an error of the expression, as the specification defines.
 - `shacl`, `rudof_lib`, `rudof_cli`: SHACL shapes support RDF 1.2 triple terms. `sh:nodeKind` accepts `sh:TripleTerm`, and `sh:hasValue` accepts triple terms, such as `sh:hasValue <<( :a :p :b )>>`.
 
+- `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the CoShaMo model supports the RDF 1.2 features of ShEx: constraints on triple terms, on the reifiers of a triple, on non-asserted triples and on base directions. The YAML syntax has the new keys `tripleTerm`, `reifiers`, `triple` and `direction`, the paths `nonAsserted ex:p`, and the values `nonAsserted` and `all` of `closed`. The conversions between ShEx, CoShaMo and UML diagrams keep these features. HTML pages show them. The conversion to SHACL returns an error for most of them.
+- `shapes_comparator`: the comparison of two shapes includes the constraints on the reifiers of a triple.
+
 ### Changed
 
 - `rudof_rdf`: `oxigraph` is an optional dependency on all platforms, and the `sparql` feature turns it on. Before, a native build always had it. Now `rudof_rdf` and `shacl` do not depend on `oxigraph` if you use `default-features = false` ([#1033](https://github.com/rudof-project/rudof/issues/1033)).

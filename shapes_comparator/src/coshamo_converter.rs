@@ -84,6 +84,7 @@ fn has_shapes(constraint: &ValueConstraint) -> bool {
         ValueConstraint::Ref(_) | ValueConstraint::Shape(_) => true,
         ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => constraints.iter().any(has_shapes),
         ValueConstraint::Not(constraint) => has_shapes(constraint),
+        ValueConstraint::TripleTerm(triple_term) => triple_term.parts().into_iter().any(has_shapes),
         ValueConstraint::Any
         | ValueConstraint::Datatype(_)
         | ValueConstraint::NodeKind(_)
@@ -91,6 +92,7 @@ fn has_shapes(constraint: &ValueConstraint) -> bool {
         | ValueConstraint::Values(_)
         | ValueConstraint::Stem(_)
         | ValueConstraint::Language(_)
+        | ValueConstraint::Direction(_)
         | ValueConstraint::Facet(_) => false,
     }
 }
@@ -265,6 +267,25 @@ mod tests {
         assert_eq!(names(&shaco, "equal_properties"), [":any", ":kind", ":same"]);
         assert!(names(&shaco, "different_constraints").is_empty());
         assert_eq!(names(&shaco, "different_cardinalities"), [":both"]);
+    }
+
+    #[test]
+    fn different_reifiers_are_different_constraints() {
+        let shape = |source: &str| converter().populate_from_shex(&shex(source), S).unwrap();
+        let with_reifiers = shape(":S { :p IRI {| :source IRI |} ; :q . }");
+        let shaco = ShaCo::compare(&with_reifiers, &shape(":S { :p IRI ; :q . }"));
+        let shaco = serde_json::to_value(shaco).unwrap();
+        let has = |shaco: &serde_json::Value, key: &str, name: &str| {
+            shaco[key][format!("http://example.org/{name}")].is_object()
+        };
+        assert!(
+            has(&shaco, "different_constraints", "p") && !has(&shaco, "equal_properties", "p"),
+            "{shaco}"
+        );
+        assert!(has(&shaco, "equal_properties", "q"), "{shaco}");
+        let shaco = ShaCo::compare(&with_reifiers, &with_reifiers);
+        let shaco = serde_json::to_value(shaco).unwrap();
+        assert!(has(&shaco, "equal_properties", "p"), "{shaco}");
     }
 
     #[test]

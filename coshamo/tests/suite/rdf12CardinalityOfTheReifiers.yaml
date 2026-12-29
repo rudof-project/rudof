@@ -1,0 +1,15 @@
+prefixes:
+  "": http://a.example/
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :One:
+    properties:
+      :knows: { nodeKind: IRI, reifiers: { shape: { properties: { :accordingTo: { nodeKind: IRI } } } } }
+  :Some:
+    properties:
+      :knows: { nodeKind: IRI, reifiers: { shape: { properties: { :accordingTo: { nodeKind: IRI } } }, card: 1..* } }
+  :All:
+    properties:
+      :knows: { nodeKind: IRI, reifiers: { shape: { properties: { :accordingTo: { nodeKind: IRI } } }, card: 0..* } }
