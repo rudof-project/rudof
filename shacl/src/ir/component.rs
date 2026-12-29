@@ -191,6 +191,7 @@ impl IRComponent {
                     NodeKind::BNodeOrIri => ShaclVocab::sh_blank_node_or_iri_ref(),
                     NodeKind::BNodeOrLit => ShaclVocab::sh_blank_node_or_literal_ref(),
                     NodeKind::IriOrLit => ShaclVocab::sh_iri_or_literal_ref(),
+                    NodeKind::TripleTerm => ShaclVocab::sh_triple_term_ref(),
                 };
                 register_iri(iri, ShaclVocab::sh_node_kind(), id, graph)
             },

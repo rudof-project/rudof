@@ -157,9 +157,6 @@ test = "shacl12::urn:x-shacl-test:/core/property/minListLength-001"
 reason = "sh:minListLength is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/nodeKind-002"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/reifierShape-001"
 reason = "sh:reifierShape reports the reifier shape's own violations, not one sh:ReifierShapeConstraintComponent result"
 

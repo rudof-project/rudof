@@ -23,6 +23,7 @@ vocab_term!(ShaclVocab, SH_BLANK_NODE_OR_IRI, "BlankNodeOrIRI");
 vocab_term!(ShaclVocab, SH_BLANK_NODE_OR_LITERAL, "BlankNodeOrLiteral");
 vocab_term!(ShaclVocab, SH_LITERAL, "Literal");
 vocab_term!(ShaclVocab, SH_IRI_OR_LITERAL, "IRIOrLiteral");
+vocab_term!(ShaclVocab, SH_TRIPLE_TERM, "TripleTerm"); // SHACL 1.2
 
 // Severity
 vocab_term!(ShaclVocab, SH_INFO, "Info");

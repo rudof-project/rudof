@@ -11,9 +11,17 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
+### Added
+
+- `shacl`, `rudof_lib`, `rudof_cli`: SHACL shapes support RDF 1.2 triple terms. `sh:nodeKind` accepts `sh:TripleTerm`, and `sh:hasValue` accepts triple terms, such as `sh:hasValue <<( :a :p :b )>>`.
+
 ### Changed
 
 - `rudof_rdf`: `oxigraph` is an optional dependency on all platforms, and the `sparql` feature turns it on. Before, a native build always had it. Now `rudof_rdf` and `shacl` do not depend on `oxigraph` if you use `default-features = false` ([#1033](https://github.com/rudof-project/rudof/issues/1033)).
+
+### Fixed
+
+- `shacl`: the shapes that rudof writes keep `sh:reifierShape` and `sh:reificationRequired`. Before, the writer removed them.
 
 ## 0.3.54
 ### Added

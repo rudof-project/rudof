@@ -31,6 +31,7 @@ fn term_to_node_kind<RDF: Rdf>(term: RDF::Term) -> Result<NodeKind, ShaclParserE
         ShaclVocab::SH_BLANK_NODE_OR_IRI => Ok(NodeKind::BNodeOrIri),
         ShaclVocab::SH_BLANK_NODE_OR_LITERAL => Ok(NodeKind::BNodeOrLit),
         ShaclVocab::SH_IRI_OR_LITERAL => Ok(NodeKind::IriOrLit),
+        ShaclVocab::SH_TRIPLE_TERM => Ok(NodeKind::TripleTerm),
         _ => Err(ShaclParserError::UnknownNodeKind(term_name)),
     }
 }

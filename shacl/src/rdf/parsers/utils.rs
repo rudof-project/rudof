@@ -50,6 +50,10 @@ pub(crate) fn term_to_value<RDF: Rdf>(term: &RDF::Term, msg: &str) -> Result<Val
             literal: literal.to_string(),
         })?;
         Ok(Value::Literal(slit))
+    } else if term.is_triple() {
+        let triple =
+            RDF::term_as_object(term).map_err(|_| RDFError::FailedTermToObjectError { term: term.to_string() })?;
+        Ok(Value::TripleTerm(triple))
     } else {
         Err(RDFError::DefaultError {
             msg: format!("Unexpected term in {msg}: {term}"),

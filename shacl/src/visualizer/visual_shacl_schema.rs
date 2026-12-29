@@ -495,6 +495,7 @@ fn node_kind_text(kind: &NodeKind) -> &'static str {
         NodeKind::BNodeOrIri => "BlankNodeOrIRI",
         NodeKind::BNodeOrLit => "BlankNodeOrLiteral",
         NodeKind::IriOrLit => "IRIOrLiteral",
+        NodeKind::TripleTerm => "TripleTerm",
     }
 }
 

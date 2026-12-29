@@ -373,7 +373,7 @@ impl Shacl2CoShaMo {
                 | IRComponent::HasValue(_)
                 | IRComponent::QualifiedValueShape(_) => continue,
                 IRComponent::Datatype(d) => ValueConstraint::Datatype(d.datatype().clone()),
-                IRComponent::NodeKind(nk) => ValueConstraint::NodeKind(nk.node_kind().into()),
+                IRComponent::NodeKind(nk) => ValueConstraint::NodeKind(convert_node_kind(nk.node_kind())?),
                 IRComponent::In(set) => ValueConstraint::Values(convert_values(set.values())?),
                 IRComponent::LanguageIn(component) => {
                     let langs = component.langs().iter().map(convert_language_range);
@@ -1248,17 +1248,16 @@ impl From<&ShapeLabel> for Object {
     }
 }
 
-impl From<&shacl::types::NodeKind> for NodeKind {
-    fn from(node_kind: &shacl::types::NodeKind) -> Self {
-        match node_kind {
-            shacl::types::NodeKind::Iri => NodeKind::Iri,
-            shacl::types::NodeKind::BNode => NodeKind::BNode,
-            shacl::types::NodeKind::Lit => NodeKind::Literal,
-            shacl::types::NodeKind::BNodeOrIri => NodeKind::NonLiteral,
-            shacl::types::NodeKind::BNodeOrLit => NodeKind::BNodeOrLiteral,
-            shacl::types::NodeKind::IriOrLit => NodeKind::IriOrLiteral,
-        }
-    }
+fn convert_node_kind(node_kind: &shacl::types::NodeKind) -> Result<NodeKind> {
+    Ok(match node_kind {
+        shacl::types::NodeKind::Iri => NodeKind::Iri,
+        shacl::types::NodeKind::BNode => NodeKind::BNode,
+        shacl::types::NodeKind::Lit => NodeKind::Literal,
+        shacl::types::NodeKind::BNodeOrIri => NodeKind::NonLiteral,
+        shacl::types::NodeKind::BNodeOrLit => NodeKind::BNodeOrLiteral,
+        shacl::types::NodeKind::IriOrLit => NodeKind::IriOrLiteral,
+        shacl::types::NodeKind::TripleTerm => return Err(CoShaMoError::not_implemented("sh:nodeKind sh:TripleTerm")),
+    })
 }
 
 impl From<NodeKind> for shacl::types::NodeKind {
