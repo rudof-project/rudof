@@ -11,11 +11,32 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
+
+## 0.3.54
 ### Added
-- `shex_ast`, `rudof_lib`, `rudof_cli`: the ShExC, ShExJ and ShExR parsers and writers support ShEx for RDF 1.2. The new constructs are the triple term constraints `<<( S P O )>>`, `TRIPLE` and `<< S P O ~ R >>`, the reifier blocks `{| ... |}`, `ASSERTED`, `NONASSERTED`, `CLOSED NONASSERTED`, `CLOSED ALL`, triple terms as values, and base directions such as `@ar--rtl` ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+
+- `shex_ast`, `rudof_lib`, `rudof_cli`: the ShExC, ShExJ and ShExR parsers and writers support ShEx for RDF 1.2. 
+  The new constructs are the triple term constraints `<<( S P O )>>`, `TRIPLE` and `<< S P O ~ R >>`, the reifier blocks `{| ... |}`, `ASSERTED`, `NONASSERTED`, `CLOSED NONASSERTED`, `CLOSED ALL`, triple terms as values, and base directions such as `@ar--rtl` ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `shex_validation`, `shex_ast`, `rudof_lib`, `rudof_cli`: the validation with ShEx supports the constructs for RDF 1.2. A new test suite checks it, with the schemas in ShExC and in ShExJ. The schema is an error if it does not satisfy the new requirements, for example a negation in a cycle through a reifier block ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `shex_ast`, `rudof_lib`, `rudof_cli`: a shape map can select triple terms, such as `<<( :a :p :b )>>@:S`. A triple pattern can contain triple terms with wildcards, such as `{ FOCUS rdf:reifies <<( _ :p _ )>> }`, and blank nodes ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `rudof_rdf`: `Object::parse` reads literals and triple terms. Before, a literal stopped rudof ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+
+### Changed
+
+- `shex_validation`: `EXTRA` also applies to the incoming triples, as in shex.js. For example, `EXTRA :p { ^:p [ :a ] }` accepts other incoming `:p` triples ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `shex_ast`: `TripleExpr::TripleConstraint` has the new fields `non_asserted` and `reifiers`, and its `predicate` is optional. `ShapeExpr` and `ObjectValue` have new variants for triple terms. The variants of `LanguageExclusion` have a base direction ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `shex_ast`: a schema with a negation in a cycle through `EXTENDS` is an error, such as `:S EXTENDS @:T { :q NOT @:T }`. A node conforms to `:T` if it conforms to `:S`, so the result of such a schema is not defined ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+
+### Fixed
+
+- `shex_validation`: `EXTENDS` accepts more nodes that conform. An `AND` part of a shape that another shape extends ignores the properties that it does not mention, if it is not closed. `EXTRA` in a shape with `EXTENDS` accepts the values that do not conform to a referenced shape ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `rudof_rdf`, `shex_ast`: the results show a triple term as `<<( s p o )>>`, with prefixes. Before, they showed `<< s p o >>`, which is a reifier in Turtle ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `shex_ast`: the ShExJ writer adds `"type": "SemAct"` to the semantic actions. A `LiteralStemRange` without `exclusions` in ShExJ is an error, not a panic ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+- `shex_ast`: the ShExC writer adds a space between two `EXTRA`. Before, a schema with several `EXTRA` could have an incorrect text ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
+
+
+## 0.3.53
+### Added
 - `coshamo`, `shapes_converter`: a ShEx schema with triple terms, reifiers or `NONASSERTED` gives an error that names the construct, because the model does not have it ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `coshamo`: the CoShaMo model has the start shape of a ShEx schema. It is the key `start` in the YAML syntax, and `CoShaMo::start` returns it. The conversions from ShEx and to ShEx keep it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`: the conversions keep the order of the properties, the values and the operands of `OR` and `AND`. Before, a property in `EXTRA`, a repeated predicate or a choice was after the other properties, and the values and the operands were in alphabetical order. The diagrams, the HTML pages, ShEx, DCTAP and rdf-config have the order of the source. The YAML syntax has the new key `order` for the shapes that need it ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
@@ -27,22 +48,18 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_viz`: new shapes for operators and for boxes without a title, connectors without an arrow, and texts with colors. A color can be a number such as `#E97132`. `read_plantuml` reads the class diagrams that rudof writes ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`: `Shape::conjuncts` returns the shapes of a conjunction as the source wrote them. `Path::parse` and `Value::parse` read the text of a path and of a value ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_lib`, `rudof convert` and the Python, WebAssembly and Emacs bindings: `uml` is a new input mode, with the format `plantuml`. It converts the UML diagrams of rudof to the other languages ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+
 ### Fixed
-- `shex_validation`: `EXTENDS` accepts more nodes that conform. An `AND` part of a shape that another shape extends ignores the properties that it does not mention, if it is not closed. `EXTRA` in a shape with `EXTENDS` accepts the values that do not conform to a referenced shape ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
-- `rudof_rdf`, `shex_ast`: the results show a triple term as `<<( s p o )>>`, with prefixes. Before, they showed `<< s p o >>`, which is a reifier in Turtle ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
-- `shex_ast`: the ShExJ writer adds `"type": "SemAct"` to the semantic actions. A `LiteralStemRange` without `exclusions` in ShExJ is an error, not a panic ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
-- `shex_ast`: the ShExC writer adds a space between two `EXTRA`. Before, a schema with several `EXTRA` could have an incorrect text ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - The release has the Windows binary again. Its build uses the prebuilt LadybugDB library ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+
 ### Changed
-- `shex_validation`: `EXTRA` also applies to the incoming triples, as in shex.js. For example, `EXTRA :p { ^:p [ :a ] }` accepts other incoming `:p` triples ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
-- `shex_ast`: `TripleExpr::TripleConstraint` has the new fields `non_asserted` and `reifiers`, and its `predicate` is optional. `ShapeExpr` and `ObjectValue` have new variants for triple terms. The variants of `LanguageExclusion` have a base direction ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
-- `shex_ast`: a schema with a negation in a cycle through `EXTENDS` is an error, such as `:S EXTENDS @:T { :q NOT @:T }`. A node conforms to `:T` if it conforms to `:S`, so the result of such a schema is not defined ([#1031](https://github.com/rudof-project/rudof/issues/1031)).
 - `coshamo`: `sh:order` is not an unsupported feature in the conversion from SHACL to CoShaMo. The sets of the model, such as the ones of `ValueConstraint::Or` and `Shape::expressions`, are an `OrderedSet`. `Shape::members` returns the properties and the triple expressions together, in their order ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `coshamo`, `shapes_converter`: a schema with `start` is not an error in the conversion from ShEx to CoShaMo. The other languages do not have a start shape. A start shape without a label is an obstacle in the conversions to them ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: `CoShaMo2Sparql` uses the start shape of the model if the caller gives no shape ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: in the UML diagrams, only `EXTENDS` is a generalization. `:Employee @:Person AND { ... }` has a node `AND`. In the HTML pages, `:Person` is a constraint of `:Employee`, not a parent ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: the lines of the UML diagrams are similar to ShEx, for example `:name xsd:string ?`. The node kinds are in uppercase ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `rudof_viz`: `Color::name` returns a `Cow<str>` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
+
 ### Removed
 - `coshamo`: `ShEx2CoShaMo::add_start`. Use `CoShaMo::start` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: the types `Uml`, `UmlClass`, `UmlComponent` and the other types of that model. `CoShaMo2Uml::diagram` returns a `rudof_viz::Diagram` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
@@ -94,10 +111,9 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`: `html` data also gives the RDF of the RDFa in the page. By default, rudof merges the microdata and the RDFa in one graph. The `[rdf] html_extraction` key of the configuration selects the RDF to read. The `--html-extract` option, `LoadDataBuilder::with_html_extraction`, the `html_extraction` argument of `read_data` in Python and the `html_extraction` parameter of the MCP tool override it for one load ([#984](https://github.com/rudof-project/rudof/issues/984)).
 - `rudof_rdf`: `XsdVocab` has the `xsd:time`, `xsd:gYearMonth`, `xsd:gYear` and `xsd:duration` datatypes ([#983](https://github.com/rudof-project/rudof/issues/983)).
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`, `pyrudof`, `rudof_wasm`, `emacs-rudof`: the `html` data format reads the RDF of the microdata in HTML pages. Validation, queries and the other data commands use this data in the same way as other RDF data. This also works in `rudof shell`. When rudof dereferences a URI that returns `text/html`, it reads the microdata of the page ([#983](https://github.com/rudof-project/rudof/issues/983)).
-
-
 - `rudof_rdf`, `sparql_service`: the new `query_select_prebound` method of `QueryRDF` runs a SELECT query with variables pre-bound to terms, blank nodes included. In-memory graphs support it. It returns `None` for SPARQL endpoints and for `RdfData` with endpoints ([#891](https://github.com/rudof-project/rudof/issues/891)).
 - Releases have a binary for Linux on aarch64, `rudof_X.Y.Z_aarch64_linux_gnu`, next to the x86_64 one.
+
 ### Fixed
 - `rudof_cli`, `rudof_mcp`: crates.io gets the new versions of these crates again. The last ones were 0.3.42, because `rudof_mcp` had a dependency without a version ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
 - `shapes_converter`: the creation time in the HTML pages shows the month. Before, the text was `2026-&m-26` ([#1025](https://github.com/rudof-project/rudof/issues/1025)).
