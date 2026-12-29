@@ -1,2 +1,0 @@
-Cycle1ExtendsNegationReifier
-Cycle1ExtendsNegationTripleTerm

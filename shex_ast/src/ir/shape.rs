@@ -143,6 +143,9 @@ impl Shape {
     /// The constructs of RDF 1.2 have no such schemas in use, so they follow the
     /// specification: below `EXTRA`, a reference in a reifier block and the value
     /// of a `NONASSERTED` triple constraint are negated.
+    ///
+    /// A shape also refers to the shapes that it extends, and they refer to it: a
+    /// node conforms to a shape if it conforms to one of its extensions.
     pub fn add_edges(&self, source: ShapeLabelIdx, graph: &mut DependencyGraph, pos_neg: PosNeg) {
         for (_component, pred, cond) in self.expr.components() {
             let is_extra = if pred.is_wildcard() {
@@ -159,6 +162,10 @@ impl Shape {
             for r in cond_reifier_shapes(&cond) {
                 graph.add_edge(source, r, below_extra);
             }
+        }
+        for e in &self.extends {
+            graph.add_edge(source, *e, PosNeg::pos());
+            graph.add_edge(*e, source, PosNeg::pos());
         }
     }
 
