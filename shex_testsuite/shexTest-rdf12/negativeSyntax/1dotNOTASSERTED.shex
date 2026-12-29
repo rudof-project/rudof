@@ -1,0 +1,3 @@
+<http://a.example/S1> {
+  NOT ASSERTED <http://a.example/p1> .
+}

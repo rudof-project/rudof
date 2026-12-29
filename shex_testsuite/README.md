@@ -12,6 +12,22 @@ The test suite is a git submodule in `shex_testsuite/shexTest`. Run this command
 git submodule update --init --recursive
 ```
 
+## Tests for RDF 1.2
+
+The folder `shex_testsuite/shexTest-rdf12` contains tests for the RDF 1.2 features of ShEx: triple terms, reifiers, triples that are not asserted, and base directions. The [README](shexTest-rdf12/README.md) of that folder describes them. These tests are not a submodule.
+
+Run them with this command:
+
+```sh
+cargo test -p shex_testsuite --test rdf12_suite
+```
+
+The files in `shex_testsuite/tests/rdf12` list the tests that fail now. The command reports an error if a different test fails, or if a test in the list passes. Update the lists after a change:
+
+```sh
+UPDATE_BASELINE=1 cargo test -p shex_testsuite --test rdf12_suite
+```
+
 ## Usage
 
 Run the validation tests. With no options, the runner uses `shex_testsuite/shexTest/validation/manifest.jsonld` and prints a summary:

@@ -1,0 +1,9 @@
+<http://a.example/S1> {
+  <http://a.example/p1> <<( @<http://a.example/S2> . . )>>
+}
+ABSTRACT <http://a.example/S2> {
+  <http://a.example/p3> .
+}
+<http://a.example/S3> EXTENDS @<http://a.example/S2> {
+  <http://a.example/p4> .
+}

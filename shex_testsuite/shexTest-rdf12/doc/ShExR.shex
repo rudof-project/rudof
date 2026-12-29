@@ -1,0 +1,265 @@
+PREFIX sx: <http://www.w3.org/ns/shex#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+BASE <http://www.w3.org/ns/shex>
+start=@<#Schema>
+
+<#Schema> CLOSED {
+  a [sx:Schema] ;
+  sx:imports @<#IriList1Plus> ? ;
+  sx:startActs @<#SemActList1Plus> ? ;
+  sx:start @<#shapeDeclOrExpr> ? ;
+  sx:shapes @<#ShapeDeclList1Plus> ?
+}
+
+<#shapeDeclOrExpr> @<#ShapeDecl> OR @<#shapeExpr>
+
+<#ShapeDecl> CLOSED {
+  a [sx:ShapeDecl] ;
+  sx:abstract [true false] ? ;
+  sx:shapeExpr @<#shapeExpr>
+}
+
+<#shapeExpr> @<#ShapeOr> OR @<#ShapeAnd> OR @<#ShapeNot> OR @<#NodeConstraint> OR @<#Shape> OR @<#ShapeExternal>
+             OR @<#TripleTermConstraint>
+
+<#ShapeOr> CLOSED {
+  a [sx:ShapeOr] ;
+  sx:shapeExprs @<#shapeDeclOrExprList2Plus>
+}
+
+<#ShapeAnd> CLOSED {
+  a [sx:ShapeAnd] ;
+  sx:shapeExprs @<#shapeDeclOrExprList2Plus>
+}
+
+<#ShapeNot> CLOSED {
+  a [sx:ShapeNot] ;
+  sx:shapeExpr @<#shapeDeclOrExpr>
+}
+
+<#NodeConstraint> CLOSED {
+  a [sx:NodeConstraint] ;
+  sx:nodeKind [sx:iri sx:bnode sx:literal sx:nonliteral] ? ;
+  sx:datatype IRI ? ;
+  &<#xsFacets> ;
+  sx:values @<#valueSetValueList1Plus> ? ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#Shape> CLOSED {
+  a [sx:Shape] ;
+  sx:extends @<#shapeDeclOrExprList1Plus>? ;
+  sx:closed [true false] ? ;
+  sx:closedNonAsserted [true false] ? ;
+  sx:extra IRI * ;
+  sx:extraNonAsserted IRI * ;
+  sx:expression @<#tripleExpression> ? ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#ShapeExternal> CLOSED {
+  a [sx:ShapeExternal]
+}
+
+<#TripleTermConstraint> CLOSED {
+  a [sx:TripleTermConstraint] ;
+  sx:asserted [true false] ? ;
+  sx:subject @<#shapeDeclOrExpr> ? ;
+  sx:predicate (IRI OR @<#NodeConstraint>) ? ;
+  sx:object @<#shapeDeclOrExpr> ? ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#SemAct> CLOSED {
+  a [sx:SemAct] ;
+  sx:name IRI ;
+  sx:code xsd:string ?
+}
+
+<#Annotation> CLOSED {
+  a [sx:Annotation] ;
+  sx:predicate IRI ;
+  sx:object @<#objectValue> OR @<#TripleTermValue>
+}
+
+<#facet_holder> { # hold labeled productions
+  $<#xsFacets> ( &<#stringFacet> | &<#numericFacet> ) * ;
+  $<#stringFacet> (
+      sx:length xsd:integer
+    | sx:minlength xsd:integer
+    | sx:maxlength xsd:integer
+    | sx:pattern xsd:string ; sx:flags xsd:string ?
+  ) ;
+  $<#numericFacet> (
+      sx:mininclusive   @<#numericLiteral>
+    | sx:minexclusive   @<#numericLiteral>
+    | sx:maxinclusive   @<#numericLiteral>
+    | sx:maxexclusive   @<#numericLiteral>
+    | sx:totaldigits    xsd:integer
+    | sx:fractiondigits xsd:integer
+  )
+}
+<#numericLiteral> xsd:integer OR xsd:decimal OR xsd:double
+
+<#valueSetValue> @<#objectValue> OR @<#IriStem> OR @<#IriStemRange>
+                               OR @<#LiteralStem> OR @<#LiteralStemRange>
+                OR @<#Language> OR @<#LanguageStem> OR @<#LanguageStemRange>
+                OR @<#TripleTermValue>
+<#objectValue> IRI OR LITERAL # rdf:langString breaks on Annotation.object
+
+<#IriStem> CLOSED { a [sx:IriStem] ; sx:stem xsd:string }
+<#IriStemRange> CLOSED {
+  a [sx:IriStemRange] ;
+  sx:stem xsd:string OR @<#Wildcard> ;
+  sx:exclusion @<#IriStemExclusionList1Plus>
+}
+
+<#LiteralStem> CLOSED { a [sx:LiteralStem] ; sx:stem xsd:string }
+<#LiteralStemRange> CLOSED {
+  a [sx:LiteralStemRange] ;
+  sx:stem xsd:string OR @<#Wildcard> ;
+  sx:exclusion @<#LiteralStemExclusionList1Plus>
+}
+
+<#Language> CLOSED {
+  a [sx:Language] ;
+  sx:languageTag xsd:string ;
+  sx:baseDirection ["ltr" "rtl"] ?
+}
+<#LanguageStem> CLOSED {
+  a [sx:LanguageStem] ;
+  sx:stem xsd:string ;
+  sx:baseDirection ["ltr" "rtl"] ?
+}
+<#LanguageStemRange> CLOSED {
+  a [sx:LanguageStemRange] ;
+  sx:stem xsd:string OR @<#Wildcard> ;
+  sx:baseDirection ["ltr" "rtl"] ? ;
+  sx:exclusion @<#LanguageStemExclusionList1Plus>
+}
+
+<#TripleTermValue> CLOSED {
+  a [sx:TripleTermValue] ;
+  sx:subject IRI ;
+  sx:predicate IRI ;
+  sx:object @<#objectValue> OR @<#TripleTermValue>
+}
+
+<#Wildcard> BNODE CLOSED {
+  a [sx:Wildcard]
+}
+
+<#tripleExpression>
+     @<#NotYetResolvedInclusion>
+  OR @<#TripleConstraint>
+  OR @<#OneOf>
+  OR @<#EachOf>
+
+<#NotYetResolvedInclusion> CLOSED {} # will have 1 incoming, 0 outgoing arcs
+
+<#OneOf> CLOSED {
+  a [sx:OneOf] ;
+  sx:min xsd:integer ? ;
+  sx:max xsd:integer ? ;
+  sx:expressions @<#tripleExpressionList2Plus> ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#EachOf> CLOSED {
+  a [sx:EachOf] ;
+  sx:min xsd:integer ? ;
+  sx:max xsd:integer ? ;
+  sx:expressions @<#tripleExpressionList2Plus> ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#TripleConstraint> CLOSED {
+  a [sx:TripleConstraint] ;
+  sx:inverse [true false] ? ;
+  sx:nonAsserted [true false] ? ;
+  sx:min xsd:integer ? ;
+  sx:max xsd:integer ? ;
+  sx:predicate IRI ? ; # absent only in a NONASSERTED wildcard
+  sx:valueExpr @<#shapeDeclOrExpr> ? ;
+  sx:reifiers @<#ReifierConstraintList1Plus> ? ;
+  sx:semActs @<#SemActList1Plus> ? ;
+  sx:annotation @<#AnnotationList1Plus> ?
+}
+
+<#ReifierConstraint> CLOSED {
+  a [sx:ReifierConstraint] ;
+  sx:min xsd:integer ? ;
+  sx:max xsd:integer ? ;
+  sx:shapeExpr @<#shapeDeclOrExpr> ?
+}
+
+# RDF Lists
+
+<#tripleExpressionList2Plus> CLOSED {
+  rdf:first @<#tripleExpression> ;
+  rdf:rest @<#tripleExpressionList1Plus>
+}
+<#tripleExpressionList1Plus> CLOSED {
+  rdf:first @<#tripleExpression> ;
+  rdf:rest  [rdf:nil] OR @<#tripleExpressionList1Plus>
+}
+
+<#IriList1Plus> CLOSED {
+  rdf:first IRI ;
+  rdf:rest  [rdf:nil] OR @<#IriList1Plus>
+}
+
+<#SemActList1Plus> CLOSED {
+  rdf:first @<#SemAct> ;
+  rdf:rest  [rdf:nil] OR @<#SemActList1Plus>
+}
+
+<#ShapeDeclList1Plus> CLOSED {
+  rdf:first @<#ShapeDecl> ;
+  rdf:rest  [rdf:nil] OR @<#ShapeDeclList1Plus>
+}
+
+<#shapeDeclOrExprList2Plus> CLOSED {
+  rdf:first @<#shapeDeclOrExpr> ;
+  rdf:rest  @<#shapeDeclOrExprList1Plus>
+}
+<#shapeDeclOrExprList1Plus> CLOSED {
+  rdf:first @<#shapeDeclOrExpr> ;
+  rdf:rest  [rdf:nil] OR @<#shapeDeclOrExprList1Plus>
+}
+
+<#valueSetValueList1Plus> CLOSED {
+  rdf:first @<#valueSetValue> ;
+  rdf:rest  [rdf:nil] OR @<#valueSetValueList1Plus>
+}
+
+<#ReifierConstraintList1Plus> CLOSED {
+  rdf:first @<#ReifierConstraint> ;
+  rdf:rest  [rdf:nil] OR @<#ReifierConstraintList1Plus>
+}
+
+<#AnnotationList1Plus> CLOSED {
+  rdf:first @<#Annotation> ;
+  rdf:rest  [rdf:nil] OR @<#AnnotationList1Plus>
+}
+
+<#IriStemExclusionList1Plus> CLOSED {
+  rdf:first IRI OR @<#IriStem> ;
+  rdf:rest  [rdf:nil] OR @<#IriStemExclusionList1Plus>
+}
+
+<#LiteralStemExclusionList1Plus> CLOSED {
+  rdf:first xsd:string OR @<#LiteralStem> ;
+  rdf:rest  [rdf:nil] OR @<#LiteralStemExclusionList1Plus>
+}
+
+<#LanguageStemExclusionList1Plus> CLOSED {
+  rdf:first xsd:string OR @<#Language> OR @<#LanguageStem> ;
+  rdf:rest  [rdf:nil] OR @<#LanguageStemExclusionList1Plus>
+}

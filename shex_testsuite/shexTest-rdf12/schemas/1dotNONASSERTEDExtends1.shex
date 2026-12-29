@@ -1,0 +1,6 @@
+<http://a.example/S1> EXTENDS @<http://a.example/S2> {
+  <http://a.example/p4> .
+}
+<http://a.example/S2> {
+  NONASSERTED <http://a.example/p1> .
+}

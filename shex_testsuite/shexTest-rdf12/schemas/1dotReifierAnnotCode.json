@@ -1,0 +1,45 @@
+{
+  "@context": "http://www.w3.org/ns/shex.jsonld",
+  "type": "Schema",
+  "shapes": [
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S1",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p1",
+          "reifiers": [
+            {
+              "type": "ReifierConstraint",
+              "shapeExpr": {
+                "type": "Shape",
+                "expression": {
+                  "type": "TripleConstraint",
+                  "predicate": "http://a.example/p2"
+                }
+              }
+            }
+          ],
+          "annotations": [
+            {
+              "type": "Annotation",
+              "predicate": "http://a.example/annot",
+              "object": {
+                "value": "a"
+              }
+            }
+          ],
+          "semActs": [
+            {
+              "type": "SemAct",
+              "name": "http://shex.io/extensions/Test/",
+              "code": " print(\"x\") "
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

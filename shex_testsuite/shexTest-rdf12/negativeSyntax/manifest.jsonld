@@ -1,0 +1,454 @@
+{
+  "@context": [
+    "../context.jsonld"
+  ],
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "rdfs:comment": "ShEx negative syntax tests",
+      "entries": [
+        {
+          "@id": "#1tripleTermTwoParts",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermTwoParts",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermTwoParts.shex"
+        },
+        {
+          "@id": "#1tripleTermFourParts",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermFourParts",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermFourParts.shex"
+        },
+        {
+          "@id": "#1tripleTermUnterminated",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermUnterminated",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermUnterminated.shex"
+        },
+        {
+          "@id": "#1tripleTermWrongClose",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermWrongClose",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermWrongClose.shex"
+        },
+        {
+          "@id": "#1tripleTermWithReifier",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermWithReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermWithReifier.shex"
+        },
+        {
+          "@id": "#1tripleTermKeywordWithReifier",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermKeywordWithReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermKeywordWithReifier.shex"
+        },
+        {
+          "@id": "#1tripleTermPredicateRef",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermPredicateRef",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateRef.shex"
+        },
+        {
+          "@id": "#1tripleTermPredicateNodeKind",
+          "@type": "sht:NegativeSyntax",
+          "name": "1tripleTermPredicateNodeKind",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateNodeKind.shex"
+        },
+        {
+          "@id": "#1val1tripleTermBnode",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1tripleTermBnode",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermBnode.shex"
+        },
+        {
+          "@id": "#1val1tripleTermdot",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1tripleTermdot",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermdot.shex"
+        },
+        {
+          "@id": "#1val1tripleTermLiteralSubject",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1tripleTermLiteralSubject",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermLiteralSubject.shex"
+        },
+        {
+          "@id": "#1val1tripleTermStem",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1tripleTermStem",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermStem.shex"
+        },
+        {
+          "@id": "#1reifiedTripleSubjectNoSpace",
+          "@type": "sht:NegativeSyntax",
+          "name": "1reifiedTripleSubjectNoSpace",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleSubjectNoSpace.shex"
+        },
+        {
+          "@id": "#1reifiedTripleTwoReifiers",
+          "@type": "sht:NegativeSyntax",
+          "name": "1reifiedTripleTwoReifiers",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleTwoReifiers.shex"
+        },
+        {
+          "@id": "#1val1reifiedTriple",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1reifiedTriple",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1reifiedTriple.shex"
+        },
+        {
+          "@id": "#1dotReifierUnterminated",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierUnterminated",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierUnterminated.shex"
+        },
+        {
+          "@id": "#1dotReifieropenIRIclose",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifieropenIRIclose",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifieropenIRIclose.shex"
+        },
+        {
+          "@id": "#1dotReifierOutsideNOT",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierOutsideNOT",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOutsideNOT.shex"
+        },
+        {
+          "@id": "#1dotReifierOutsideOR",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierOutsideOR",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOutsideOR.shex"
+        },
+        {
+          "@id": "#1dotReifierOutsideOneOf",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierOutsideOneOf",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOutsideOneOf.shex"
+        },
+        {
+          "@id": "#1dotReifierBeforeCard",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierBeforeCard",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierBeforeCard.shex"
+        },
+        {
+          "@id": "#1dotAnnotBeforeReifier",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotAnnotBeforeReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnotBeforeReifier.shex"
+        },
+        {
+          "@id": "#open1dotcloseReifier",
+          "@type": "sht:NegativeSyntax",
+          "name": "open1dotcloseReifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "open1dotcloseReifier.shex"
+        },
+        {
+          "@id": "#0Reifier",
+          "@type": "sht:NegativeSyntax",
+          "name": "0Reifier",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "0Reifier.shex"
+        },
+        {
+          "@id": "#1dotNONASSERTEDOpt",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotNONASSERTEDOpt",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDOpt.shex"
+        },
+        {
+          "@id": "#1dotExtraNONASSERTEDOpt1",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotExtraNONASSERTEDOpt1",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtraNONASSERTEDOpt1.shex"
+        },
+        {
+          "@id": "#1dotExtraNONASSERTED0",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotExtraNONASSERTED0",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtraNONASSERTED0.shex"
+        },
+        {
+          "@id": "#1dotExtrainverseNONASSERTED1",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotExtrainverseNONASSERTED1",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtrainverseNONASSERTED1.shex"
+        },
+        {
+          "@id": "#1dotinverseNONASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotinverseNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotinverseNONASSERTED.shex"
+        },
+        {
+          "@id": "#1dotReifierNONASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotReifierNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierNONASSERTED.shex"
+        },
+        {
+          "@id": "#1dotNOTASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotNOTASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNOTASSERTED.shex"
+        },
+        {
+          "@id": "#1wildcard",
+          "@type": "sht:NegativeSyntax",
+          "name": "1wildcard",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcard.shex"
+        },
+        {
+          "@id": "#1wildcardASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1wildcardASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardASSERTED.shex"
+        },
+        {
+          "@id": "#1wildcardinverseNONASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1wildcardinverseNONASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardinverseNONASSERTED.shex"
+        },
+        {
+          "@id": "#1dotNONASSERTEDopen2close",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotNONASSERTEDopen2close",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDopen2close.shex"
+        },
+        {
+          "@id": "#1dotClosedASSERTED",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotClosedASSERTED",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedASSERTED.shex"
+        },
+        {
+          "@id": "#1dotNONASSERTEDClosed",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotNONASSERTEDClosed",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDClosed.shex"
+        },
+        {
+          "@id": "#1val1languageDirectionUnknown",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1languageDirectionUnknown",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageDirectionUnknown.shex"
+        },
+        {
+          "@id": "#1val1languageDirectionUppercase",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1languageDirectionUppercase",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageDirectionUppercase.shex"
+        },
+        {
+          "@id": "#1val1literalDirectionUppercase",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1literalDirectionUppercase",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1literalDirectionUppercase.shex"
+        },
+        {
+          "@id": "#1val1languageDirectionEmpty",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1languageDirectionEmpty",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageDirectionEmpty.shex"
+        },
+        {
+          "@id": "#1val1literalDirectionNoLanguage",
+          "@type": "sht:NegativeSyntax",
+          "name": "1val1literalDirectionNoLanguage",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1literalDirectionNoLanguage.shex"
+        },
+        {
+          "@id": "#1dotAnnottripleTermdot",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotAnnottripleTermdot",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnottripleTermdot.shex"
+        },
+        {
+          "@id": "#1dotAnnotreifiedTriple",
+          "@type": "sht:NegativeSyntax",
+          "name": "1dotAnnotreifiedTriple",
+          "trait": [
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnotreifiedTriple.shex"
+        }
+      ]
+    }
+  ]
+}

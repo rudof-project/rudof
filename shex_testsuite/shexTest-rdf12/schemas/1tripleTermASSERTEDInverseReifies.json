@@ -1,0 +1,41 @@
+{
+  "@context": "http://www.w3.org/ns/shex.jsonld",
+  "type": "Schema",
+  "shapes": [
+    {
+      "type": "ShapeDecl",
+      "id": "http://a.example/S1",
+      "shapeExpr": {
+        "type": "Shape",
+        "expression": {
+          "type": "TripleConstraint",
+          "predicate": "http://a.example/p1",
+          "valueExpr": {
+            "type": "ShapeAnd",
+            "shapeExprs": [
+              {
+                "type": "TripleTermConstraint",
+                "asserted": true
+              },
+              {
+                "type": "Shape",
+                "expression": {
+                  "type": "TripleConstraint",
+                  "inverse": true,
+                  "predicate": "http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies",
+                  "valueExpr": {
+                    "type": "Shape",
+                    "expression": {
+                      "type": "TripleConstraint",
+                      "predicate": "http://a.example/p3"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

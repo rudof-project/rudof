@@ -1,0 +1,362 @@
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl/test-suite#> .
+@prefix sx:     <https://shexspec.github.io/shexTest/ns#> .
+
+<> a mf:Manifest ;
+    rdfs:comment "ShEx negative syntax tests for RDF 1.2" ;
+    mf:entries (
+        <#1tripleTermTwoParts>
+        <#1tripleTermFourParts>
+        <#1tripleTermUnterminated>
+        <#1tripleTermWrongClose>
+        <#1tripleTermWithReifier>
+        <#1tripleTermKeywordWithReifier>
+        <#1tripleTermPredicateRef>
+        <#1tripleTermPredicateNodeKind>
+        <#1val1tripleTermBnode>
+        <#1val1tripleTermdot>
+        <#1val1tripleTermLiteralSubject>
+        <#1val1tripleTermStem>
+        <#1reifiedTripleSubjectNoSpace>
+        <#1reifiedTripleTwoReifiers>
+        <#1val1reifiedTriple>
+        <#1dotReifierUnterminated>
+        <#1dotReifieropenIRIclose>
+        <#1dotReifierOutsideNOT>
+        <#1dotReifierOutsideOR>
+        <#1dotReifierOutsideOneOf>
+        <#1dotReifierBeforeCard>
+        <#1dotAnnotBeforeReifier>
+        <#open1dotcloseReifier>
+        <#0Reifier>
+        <#1dotNONASSERTEDOpt>
+        <#1dotExtraNONASSERTEDOpt1>
+        <#1dotExtraNONASSERTED0>
+        <#1dotExtrainverseNONASSERTED1>
+        <#1dotinverseNONASSERTED>
+        <#1dotReifierNONASSERTED>
+        <#1dotNOTASSERTED>
+        <#1wildcard>
+        <#1wildcardASSERTED>
+        <#1wildcardinverseNONASSERTED>
+        <#1dotNONASSERTEDopen2close>
+        <#1dotClosedASSERTED>
+        <#1dotNONASSERTEDClosed>
+        <#1val1languageDirectionUnknown>
+        <#1val1languageDirectionUppercase>
+        <#1val1literalDirectionUppercase>
+        <#1val1languageDirectionEmpty>
+        <#1val1literalDirectionNoLanguage>
+        <#1dotAnnottripleTermdot>
+        <#1dotAnnotreifiedTriple>
+    ) .
+
+<#1tripleTermTwoParts> a sht:NegativeSyntax ;
+  mf:name "1tripleTermTwoParts" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermTwoParts.shex> ;
+  .
+
+<#1tripleTermFourParts> a sht:NegativeSyntax ;
+  mf:name "1tripleTermFourParts" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermFourParts.shex> ;
+  .
+
+<#1tripleTermUnterminated> a sht:NegativeSyntax ;
+  mf:name "1tripleTermUnterminated" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermUnterminated.shex> ;
+  .
+
+<#1tripleTermWrongClose> a sht:NegativeSyntax ;
+  mf:name "1tripleTermWrongClose" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermWrongClose.shex> ;
+  .
+
+<#1tripleTermWithReifier> a sht:NegativeSyntax ;
+  mf:name "1tripleTermWithReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermWithReifier.shex> ;
+  .
+
+<#1tripleTermKeywordWithReifier> a sht:NegativeSyntax ;
+  mf:name "1tripleTermKeywordWithReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermKeywordWithReifier.shex> ;
+  .
+
+<#1tripleTermPredicateRef> a sht:NegativeSyntax ;
+  mf:name "1tripleTermPredicateRef" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermPredicateRef.shex> ;
+  .
+
+<#1tripleTermPredicateNodeKind> a sht:NegativeSyntax ;
+  mf:name "1tripleTermPredicateNodeKind" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1tripleTermPredicateNodeKind.shex> ;
+  .
+
+<#1val1tripleTermBnode> a sht:NegativeSyntax ;
+  mf:name "1val1tripleTermBnode" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1tripleTermBnode.shex> ;
+  .
+
+<#1val1tripleTermdot> a sht:NegativeSyntax ;
+  mf:name "1val1tripleTermdot" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1tripleTermdot.shex> ;
+  .
+
+<#1val1tripleTermLiteralSubject> a sht:NegativeSyntax ;
+  mf:name "1val1tripleTermLiteralSubject" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1tripleTermLiteralSubject.shex> ;
+  .
+
+<#1val1tripleTermStem> a sht:NegativeSyntax ;
+  mf:name "1val1tripleTermStem" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1tripleTermStem.shex> ;
+  .
+
+<#1reifiedTripleSubjectNoSpace> a sht:NegativeSyntax ;
+  mf:name "1reifiedTripleSubjectNoSpace" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1reifiedTripleSubjectNoSpace.shex> ;
+  .
+
+<#1reifiedTripleTwoReifiers> a sht:NegativeSyntax ;
+  mf:name "1reifiedTripleTwoReifiers" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1reifiedTripleTwoReifiers.shex> ;
+  .
+
+<#1val1reifiedTriple> a sht:NegativeSyntax ;
+  mf:name "1val1reifiedTriple" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1reifiedTriple.shex> ;
+  .
+
+<#1dotReifierUnterminated> a sht:NegativeSyntax ;
+  mf:name "1dotReifierUnterminated" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierUnterminated.shex> ;
+  .
+
+<#1dotReifieropenIRIclose> a sht:NegativeSyntax ;
+  mf:name "1dotReifieropenIRIclose" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifieropenIRIclose.shex> ;
+  .
+
+<#1dotReifierOutsideNOT> a sht:NegativeSyntax ;
+  mf:name "1dotReifierOutsideNOT" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierOutsideNOT.shex> ;
+  .
+
+<#1dotReifierOutsideOR> a sht:NegativeSyntax ;
+  mf:name "1dotReifierOutsideOR" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierOutsideOR.shex> ;
+  .
+
+<#1dotReifierOutsideOneOf> a sht:NegativeSyntax ;
+  mf:name "1dotReifierOutsideOneOf" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierOutsideOneOf.shex> ;
+  .
+
+<#1dotReifierBeforeCard> a sht:NegativeSyntax ;
+  mf:name "1dotReifierBeforeCard" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierBeforeCard.shex> ;
+  .
+
+<#1dotAnnotBeforeReifier> a sht:NegativeSyntax ;
+  mf:name "1dotAnnotBeforeReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotAnnotBeforeReifier.shex> ;
+  .
+
+<#open1dotcloseReifier> a sht:NegativeSyntax ;
+  mf:name "open1dotcloseReifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <open1dotcloseReifier.shex> ;
+  .
+
+<#0Reifier> a sht:NegativeSyntax ;
+  mf:name "0Reifier" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <0Reifier.shex> ;
+  .
+
+<#1dotNONASSERTEDOpt> a sht:NegativeSyntax ;
+  mf:name "1dotNONASSERTEDOpt" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotNONASSERTEDOpt.shex> ;
+  .
+
+<#1dotExtraNONASSERTEDOpt1> a sht:NegativeSyntax ;
+  mf:name "1dotExtraNONASSERTEDOpt1" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotExtraNONASSERTEDOpt1.shex> ;
+  .
+
+<#1dotExtraNONASSERTED0> a sht:NegativeSyntax ;
+  mf:name "1dotExtraNONASSERTED0" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotExtraNONASSERTED0.shex> ;
+  .
+
+<#1dotExtrainverseNONASSERTED1> a sht:NegativeSyntax ;
+  mf:name "1dotExtrainverseNONASSERTED1" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotExtrainverseNONASSERTED1.shex> ;
+  .
+
+<#1dotinverseNONASSERTED> a sht:NegativeSyntax ;
+  mf:name "1dotinverseNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotinverseNONASSERTED.shex> ;
+  .
+
+<#1dotReifierNONASSERTED> a sht:NegativeSyntax ;
+  mf:name "1dotReifierNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotReifierNONASSERTED.shex> ;
+  .
+
+<#1dotNOTASSERTED> a sht:NegativeSyntax ;
+  mf:name "1dotNOTASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotNOTASSERTED.shex> ;
+  .
+
+<#1wildcard> a sht:NegativeSyntax ;
+  mf:name "1wildcard" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1wildcard.shex> ;
+  .
+
+<#1wildcardASSERTED> a sht:NegativeSyntax ;
+  mf:name "1wildcardASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1wildcardASSERTED.shex> ;
+  .
+
+<#1wildcardinverseNONASSERTED> a sht:NegativeSyntax ;
+  mf:name "1wildcardinverseNONASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1wildcardinverseNONASSERTED.shex> ;
+  .
+
+<#1dotNONASSERTEDopen2close> a sht:NegativeSyntax ;
+  mf:name "1dotNONASSERTEDopen2close" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotNONASSERTEDopen2close.shex> ;
+  .
+
+<#1dotClosedASSERTED> a sht:NegativeSyntax ;
+  mf:name "1dotClosedASSERTED" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotClosedASSERTED.shex> ;
+  .
+
+<#1dotNONASSERTEDClosed> a sht:NegativeSyntax ;
+  mf:name "1dotNONASSERTEDClosed" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotNONASSERTEDClosed.shex> ;
+  .
+
+<#1val1languageDirectionUnknown> a sht:NegativeSyntax ;
+  mf:name "1val1languageDirectionUnknown" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1languageDirectionUnknown.shex> ;
+  .
+
+<#1val1languageDirectionUppercase> a sht:NegativeSyntax ;
+  mf:name "1val1languageDirectionUppercase" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1languageDirectionUppercase.shex> ;
+  .
+
+<#1val1literalDirectionUppercase> a sht:NegativeSyntax ;
+  mf:name "1val1literalDirectionUppercase" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1literalDirectionUppercase.shex> ;
+  .
+
+<#1val1languageDirectionEmpty> a sht:NegativeSyntax ;
+  mf:name "1val1languageDirectionEmpty" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1languageDirectionEmpty.shex> ;
+  .
+
+<#1val1literalDirectionNoLanguage> a sht:NegativeSyntax ;
+  mf:name "1val1literalDirectionNoLanguage" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1val1literalDirectionNoLanguage.shex> ;
+  .
+
+<#1dotAnnottripleTermdot> a sht:NegativeSyntax ;
+  mf:name "1dotAnnottripleTermdot" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotAnnottripleTermdot.shex> ;
+  .
+
+<#1dotAnnotreifiedTriple> a sht:NegativeSyntax ;
+  mf:name "1dotAnnotreifiedTriple" ;
+  mf:status mf:Proposed ;
+  sht:trait sht:RDF12 ;
+  sx:shex <1dotAnnotreifiedTriple.shex> ;
+  .

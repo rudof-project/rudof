@@ -68,13 +68,13 @@ struct NegativeStructureEntry {
     status: String,
     shex: String,
     #[serde(rename = "startRow")]
-    start_row: u32,
+    start_row: Option<u32>,
     #[serde(rename = "startColumn")]
-    start_column: u32,
+    start_column: Option<u32>,
     #[serde(rename = "endRow")]
-    end_row: u32,
+    end_row: Option<u32>,
     #[serde(rename = "endColumn")]
-    end_column: u32,
+    end_column: Option<u32>,
 }
 
 impl NegativeStructureEntry {

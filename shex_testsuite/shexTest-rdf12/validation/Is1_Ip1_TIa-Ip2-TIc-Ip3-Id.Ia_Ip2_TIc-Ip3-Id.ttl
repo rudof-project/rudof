@@ -1,0 +1,2 @@
+<http://a.example/s1> <http://a.example/p1> <<( <http://a.example/a> <http://a.example/p2> <<( <http://a.example/c> <http://a.example/p3> <http://a.example/d> )>> )>> .
+<http://a.example/a> <http://a.example/p2> <<( <http://a.example/c> <http://a.example/p3> <http://a.example/d> )>> .

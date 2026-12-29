@@ -1,0 +1,3352 @@
+{
+  "@context": [
+    "../context.jsonld"
+  ],
+  "@graph": [
+    {
+      "@id": "",
+      "@type": "mf:Manifest",
+      "rdfs:comment": "ShEx representation tests",
+      "entries": [
+        {
+          "@id": "#1tripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTerm",
+          "trait": [
+            "RDF12",
+            "TriplePattern",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTerm.shex",
+          "json": "1tripleTerm.json",
+          "ttl": "1tripleTerm.ttl"
+        },
+        {
+          "@id": "#1tripleTermdot",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermdot",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermdot.shex",
+          "json": "1tripleTermdot.json",
+          "ttl": "1tripleTermdot.ttl"
+        },
+        {
+          "@id": "#1tripleTermKeyworddot",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermKeyworddot",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermKeyworddot.shex",
+          "json": "1tripleTermKeyworddot.json",
+          "ttl": "1tripleTermKeyworddot.ttl"
+        },
+        {
+          "@id": "#1tripleTermKeywordLowercase",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermKeywordLowercase",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermKeywordLowercase.shex",
+          "json": "1tripleTermKeywordLowercase.json",
+          "ttl": "1tripleTermKeywordLowercase.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicate",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicate",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicate.shex",
+          "json": "1tripleTermPredicate.json",
+          "ttl": "1tripleTermPredicate.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicateKeyword",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicateKeyword",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateKeyword.shex",
+          "json": "1tripleTermPredicateKeyword.json",
+          "ttl": "1tripleTermPredicateKeyword.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicateA",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicateA",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateA.shex",
+          "json": "1tripleTermPredicateA.json",
+          "ttl": "1tripleTermPredicateA.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicatePNAME",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicatePNAME",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicatePNAME.shex",
+          "json": "1tripleTermPredicatePNAME.json",
+          "ttl": "1tripleTermPredicatePNAME.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicatevs",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicatevs",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicatevs.shex",
+          "json": "1tripleTermPredicatevs.json",
+          "ttl": "1tripleTermPredicatevs.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicateiriStem",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicateiriStem",
+          "trait": [
+            "RDF12",
+            "Stem",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateiriStem.shex",
+          "json": "1tripleTermPredicateiriStem.json",
+          "ttl": "1tripleTermPredicateiriStem.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicateiriStemMinusiri",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicateiriStemMinusiri",
+          "trait": [
+            "RDF12",
+            "Stem",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicateiriStemMinusiri.shex",
+          "json": "1tripleTermPredicateiriStemMinusiri.json",
+          "ttl": "1tripleTermPredicateiriStemMinusiri.ttl"
+        },
+        {
+          "@id": "#1tripleTermPredicatedotMinusiri",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermPredicatedotMinusiri",
+          "trait": [
+            "RDF12",
+            "Stem",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermPredicatedotMinusiri.shex",
+          "json": "1tripleTermPredicatedotMinusiri.json",
+          "ttl": "1tripleTermPredicatedotMinusiri.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectIRI",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectIRI",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectIRI.shex",
+          "json": "1tripleTermSubjectIRI.json",
+          "ttl": "1tripleTermSubjectIRI.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectBNODE",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectBNODE",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectBNODE.shex",
+          "json": "1tripleTermSubjectBNODE.json",
+          "ttl": "1tripleTermSubjectBNODE.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectvs",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectvs",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectvs.shex",
+          "json": "1tripleTermSubjectvs.json",
+          "ttl": "1tripleTermSubjectvs.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectIRI",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectIRI",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectIRI.shex",
+          "json": "1tripleTermObjectIRI.json",
+          "ttl": "1tripleTermObjectIRI.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectBNODE",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectBNODE",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectBNODE.shex",
+          "json": "1tripleTermObjectBNODE.json",
+          "ttl": "1tripleTermObjectBNODE.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectLITERAL",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectLITERAL",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectLITERAL.shex",
+          "json": "1tripleTermObjectLITERAL.json",
+          "ttl": "1tripleTermObjectLITERAL.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectdatatype",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectdatatype",
+          "trait": [
+            "Datatype",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectdatatype.shex",
+          "json": "1tripleTermObjectdatatype.json",
+          "ttl": "1tripleTermObjectdatatype.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectdatatypeMininclusiveINTEGER",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectdatatypeMininclusiveINTEGER",
+          "trait": [
+            "ComparatorFacet",
+            "Datatype",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectdatatypeMininclusiveINTEGER.shex",
+          "json": "1tripleTermObjectdatatypeMininclusiveINTEGER.json",
+          "ttl": "1tripleTermObjectdatatypeMininclusiveINTEGER.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectvs",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectvs",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectvs.shex",
+          "json": "1tripleTermObjectvs.json",
+          "ttl": "1tripleTermObjectvs.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectdatatypeNotValue",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectdatatypeNotValue",
+          "trait": [
+            "Datatype",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectdatatypeNotValue.shex",
+          "json": "1tripleTermObjectdatatypeNotValue.json",
+          "ttl": "1tripleTermObjectdatatypeNotValue.ttl"
+        },
+        {
+          "@id": "#1tripleTerm3NC",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTerm3NC",
+          "trait": [
+            "Datatype",
+            "NodeKind",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTerm3NC.shex",
+          "json": "1tripleTerm3NC.json",
+          "ttl": "1tripleTerm3NC.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectRef",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectRef.shex",
+          "json": "1tripleTermSubjectRef.json",
+          "ttl": "1tripleTermSubjectRef.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectRef",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectRef.shex",
+          "json": "1tripleTermObjectRef.json",
+          "ttl": "1tripleTermObjectRef.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectObjectRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectObjectRef",
+          "trait": [
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectObjectRef.shex",
+          "json": "1tripleTermSubjectObjectRef.json",
+          "ttl": "1tripleTermSubjectObjectRef.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectRefIRI",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectRefIRI",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectRefIRI.shex",
+          "json": "1tripleTermSubjectRefIRI.json",
+          "ttl": "1tripleTermSubjectRefIRI.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectShape",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectShape",
+          "trait": [
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectShape.shex",
+          "json": "1tripleTermObjectShape.json",
+          "ttl": "1tripleTermObjectShape.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectOR",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectOR",
+          "trait": [
+            "OrValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectOR.shex",
+          "json": "1tripleTermObjectOR.json",
+          "ttl": "1tripleTermObjectOR.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectAND",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectAND",
+          "trait": [
+            "AndValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectAND.shex",
+          "json": "1tripleTermObjectAND.json",
+          "ttl": "1tripleTermObjectAND.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectNOT",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectNOT",
+          "trait": [
+            "NotValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectNOT.shex",
+          "json": "1tripleTermObjectNOT.json",
+          "ttl": "1tripleTermObjectNOT.ttl"
+        },
+        {
+          "@id": "#1tripleTermNested",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermNested",
+          "trait": [
+            "NestedTripleTerm",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermNested.shex",
+          "json": "1tripleTermNested.json",
+          "ttl": "1tripleTermNested.ttl"
+        },
+        {
+          "@id": "#1tripleTermNested3",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermNested3",
+          "trait": [
+            "NestedTripleTerm",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermNested3.shex",
+          "json": "1tripleTermNested3.json",
+          "ttl": "1tripleTermNested3.ttl"
+        },
+        {
+          "@id": "#1tripleTermRecursive",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermRecursive",
+          "trait": [
+            "NestedTripleTerm",
+            "RDF12",
+            "RecursiveData",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermRecursive.shex",
+          "json": "1tripleTermRecursive.json",
+          "ttl": "1tripleTermRecursive.ttl"
+        },
+        {
+          "@id": "#1tripleTermCircular",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermCircular",
+          "trait": [
+            "RDF12",
+            "RecursiveData",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermCircular.shex",
+          "json": "1tripleTermCircular.json",
+          "ttl": "1tripleTermCircular.ttl"
+        },
+        {
+          "@id": "#1tripleTermBnodeCoref",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermBnodeCoref",
+          "trait": [
+            "BNodeCoreference",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermBnodeCoref.shex",
+          "json": "1tripleTermBnodeCoref.json",
+          "ttl": "1tripleTermBnodeCoref.ttl"
+        },
+        {
+          "@id": "#1tripleTermANDNOT",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermANDNOT",
+          "trait": [
+            "AndValueExpression",
+            "NotValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermANDNOT.shex",
+          "json": "1tripleTermANDNOT.json",
+          "ttl": "1tripleTermANDNOT.ttl"
+        },
+        {
+          "@id": "#1tripleTermOR",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermOR",
+          "trait": [
+            "OrValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermOR.shex",
+          "json": "1tripleTermOR.json",
+          "ttl": "1tripleTermOR.ttl"
+        },
+        {
+          "@id": "#1NOTtripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1NOTtripleTerm",
+          "trait": [
+            "NotValueExpression",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1NOTtripleTerm.shex",
+          "json": "1NOTtripleTerm.json",
+          "ttl": "1NOTtripleTerm.ttl"
+        },
+        {
+          "@id": "#1tripleTermInverse",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermInverse",
+          "trait": [
+            "AndValueExpression",
+            "Inverse",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermInverse.shex",
+          "json": "1tripleTermInverse.json",
+          "ttl": "1tripleTermInverse.ttl"
+        },
+        {
+          "@id": "#1tripleTermCard2",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermCard2",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermCard2.shex",
+          "json": "1tripleTermCard2.json",
+          "ttl": "1tripleTermCard2.ttl"
+        },
+        {
+          "@id": "#1tripleTermCardStar",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermCardStar",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermCardStar.shex",
+          "json": "1tripleTermCardStar.json",
+          "ttl": "1tripleTermCardStar.ttl"
+        },
+        {
+          "@id": "#1tripleTermExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermExtra1",
+          "trait": [
+            "Extra",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermExtra1.shex",
+          "json": "1tripleTermExtra1.json",
+          "ttl": "1tripleTermExtra1.ttl"
+        },
+        {
+          "@id": "#1tripleTermClosed",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermClosed",
+          "trait": [
+            "Closed",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermClosed.shex",
+          "json": "1tripleTermClosed.json",
+          "ttl": "1tripleTermClosed.ttl"
+        },
+        {
+          "@id": "#2tripleTermPredicates",
+          "@type": "sht:RepresentationTest",
+          "name": "2tripleTermPredicates",
+          "trait": [
+            "EachOf",
+            "RDF12",
+            "RepeatedPredicate",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2tripleTermPredicates.shex",
+          "json": "2tripleTermPredicates.json",
+          "ttl": "2tripleTermPredicates.ttl"
+        },
+        {
+          "@id": "#1tripleTermAnnotCode",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermAnnotCode",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "SemanticAction",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermAnnotCode.shex",
+          "json": "1tripleTermAnnotCode.json",
+          "ttl": "1tripleTermAnnotCode.ttl"
+        },
+        {
+          "@id": "#focustripleTerm-via-ref",
+          "@type": "sht:RepresentationTest",
+          "name": "focustripleTerm-via-ref",
+          "trait": [
+            "FocusConstraint",
+            "RDF12",
+            "ShapeReference",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "focustripleTerm-via-ref.shex",
+          "json": "focustripleTerm-via-ref.json",
+          "ttl": "focustripleTerm-via-ref.ttl"
+        },
+        {
+          "@id": "#starttripleTermRef",
+          "@type": "sht:RepresentationTest",
+          "name": "starttripleTermRef",
+          "trait": [
+            "RDF12",
+            "Start",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "starttripleTermRef.shex",
+          "json": "starttripleTermRef.json",
+          "ttl": "starttripleTermRef.ttl"
+        },
+        {
+          "@id": "#1val1tripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTerm",
+          "trait": [
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTerm.shex",
+          "json": "1val1tripleTerm.json",
+          "ttl": "1val1tripleTerm.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermA",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermA",
+          "trait": [
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermA.shex",
+          "json": "1val1tripleTermA.json",
+          "ttl": "1val1tripleTermA.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermINTEGER",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermINTEGER",
+          "trait": [
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermINTEGER.shex",
+          "json": "1val1tripleTermINTEGER.json",
+          "ttl": "1val1tripleTermINTEGER.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermLANGTAG",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermLANGTAG",
+          "trait": [
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermLANGTAG.shex",
+          "json": "1val1tripleTermLANGTAG.json",
+          "ttl": "1val1tripleTermLANGTAG.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermLANG_DIR",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermLANG_DIR",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermLANG_DIR.shex",
+          "json": "1val1tripleTermLANG_DIR.json",
+          "ttl": "1val1tripleTermLANG_DIR.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermNested",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermNested",
+          "trait": [
+            "NestedTripleTerm",
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermNested.shex",
+          "json": "1val1tripleTermNested.json",
+          "ttl": "1val1tripleTermNested.ttl"
+        },
+        {
+          "@id": "#1val2tripleTermiri",
+          "@type": "sht:RepresentationTest",
+          "name": "1val2tripleTermiri",
+          "trait": [
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val2tripleTermiri.shex",
+          "json": "1val2tripleTermiri.json",
+          "ttl": "1val2tripleTermiri.ttl"
+        },
+        {
+          "@id": "#1val1tripleTermCardPlus",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1tripleTermCardPlus",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "TripleTermValue",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1tripleTermCardPlus.shex",
+          "json": "1val1tripleTermCardPlus.json",
+          "ttl": "1val1tripleTermCardPlus.ttl"
+        },
+        {
+          "@id": "#1reifies",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifies",
+          "trait": [
+            "RDF12",
+            "Reifier",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifies.shex",
+          "json": "1reifies.json",
+          "ttl": "1reifies.ttl"
+        },
+        {
+          "@id": "#1reifiesCardPlus",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiesCardPlus",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "Reifier",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiesCardPlus.shex",
+          "json": "1reifiesCardPlus.json",
+          "ttl": "1reifiesCardPlus.ttl"
+        },
+        {
+          "@id": "#1reifiedTriple",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTriple",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTriple.shex",
+          "json": "1reifiedTriple.json",
+          "ttl": "1reifiedTriple.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierdot",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierdot",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierdot.shex",
+          "json": "1reifiedTripleReifierdot.json",
+          "ttl": "1reifiedTripleReifierdot.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierShape",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierShape",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierShape.shex",
+          "json": "1reifiedTripleReifierShape.json",
+          "ttl": "1reifiedTripleReifierShape.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierRef",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierRef.shex",
+          "json": "1reifiedTripleReifierRef.json",
+          "ttl": "1reifiedTripleReifierRef.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierIRI",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierIRI",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierIRI.shex",
+          "json": "1reifiedTripleReifierIRI.json",
+          "ttl": "1reifiedTripleReifierIRI.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleExpanded",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleExpanded",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleExpanded.shex",
+          "json": "1reifiedTripleExpanded.json",
+          "ttl": "1reifiedTripleExpanded.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleRecursive",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleRecursive",
+          "trait": [
+            "RDF12",
+            "RecursiveData",
+            "ReifiedTriple",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleRecursive.shex",
+          "json": "1reifiedTripleRecursive.json",
+          "ttl": "1reifiedTripleRecursive.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierClosed",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierClosed",
+          "trait": [
+            "Closed",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierClosed.shex",
+          "json": "1reifiedTripleReifierClosed.json",
+          "ttl": "1reifiedTripleReifierClosed.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleReifierClosedReifies",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleReifierClosedReifies",
+          "trait": [
+            "Closed",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleReifierClosedReifies.shex",
+          "json": "1reifiedTripleReifierClosedReifies.json",
+          "ttl": "1reifiedTripleReifierClosedReifies.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleSubjectSpace",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleSubjectSpace",
+          "trait": [
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleSubjectSpace.shex",
+          "json": "1reifiedTripleSubjectSpace.json",
+          "ttl": "1reifiedTripleSubjectSpace.ttl"
+        },
+        {
+          "@id": "#1tripleTermInverseReifies",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermInverseReifies",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "Reifier",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermInverseReifies.shex",
+          "json": "1tripleTermInverseReifies.json",
+          "ttl": "1tripleTermInverseReifies.ttl"
+        },
+        {
+          "@id": "#1dotReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifier",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifier.shex",
+          "json": "1dotReifier.json",
+          "ttl": "1dotReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierdot",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierdot",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierdot.shex",
+          "json": "1dotReifierdot.json",
+          "ttl": "1dotReifierdot.ttl"
+        },
+        {
+          "@id": "#1dotReifierTE",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierTE",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierTE.shex",
+          "json": "1dotReifierTE.json",
+          "ttl": "1dotReifierTE.ttl"
+        },
+        {
+          "@id": "#1dotReifierShape",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierShape",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierShape.shex",
+          "json": "1dotReifierShape.json",
+          "ttl": "1dotReifierShape.ttl"
+        },
+        {
+          "@id": "#1dotReifierRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierRef",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierRef.shex",
+          "json": "1dotReifierRef.json",
+          "ttl": "1dotReifierRef.ttl"
+        },
+        {
+          "@id": "#1dotReifierTE2Each",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierTE2Each",
+          "trait": [
+            "EachOf",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierTE2Each.shex",
+          "json": "1dotReifierTE2Each.json",
+          "ttl": "1dotReifierTE2Each.ttl"
+        },
+        {
+          "@id": "#1dotReifierTEopen1Orclose",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierTEopen1Orclose",
+          "trait": [
+            "OneOf",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierTEopen1Orclose.shex",
+          "json": "1dotReifierTEopen1Orclose.json",
+          "ttl": "1dotReifierTEopen1Orclose.ttl"
+        },
+        {
+          "@id": "#1dotReifierTEinverse",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierTEinverse",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierTEinverse.shex",
+          "json": "1dotReifierTEinverse.json",
+          "ttl": "1dotReifierTEinverse.ttl"
+        },
+        {
+          "@id": "#1dotReifierTEA",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierTEA",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierTEA.shex",
+          "json": "1dotReifierTEA.json",
+          "ttl": "1dotReifierTEA.ttl"
+        },
+        {
+          "@id": "#1dotReifierIRI",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierIRI",
+          "trait": [
+            "NodeKind",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierIRI.shex",
+          "json": "1dotReifierIRI.json",
+          "ttl": "1dotReifierIRI.ttl"
+        },
+        {
+          "@id": "#1dotReifiervs",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifiervs",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifiervs.shex",
+          "json": "1dotReifiervs.json",
+          "ttl": "1dotReifiervs.ttl"
+        },
+        {
+          "@id": "#1dotReifierReifiedTripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierReifiedTripleTerm",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierReifiedTripleTerm.shex",
+          "json": "1dotReifierReifiedTripleTerm.json",
+          "ttl": "1dotReifierReifiedTripleTerm.ttl"
+        },
+        {
+          "@id": "#1dotReifierCardOpt",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCardOpt",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCardOpt.shex",
+          "json": "1dotReifierCardOpt.json",
+          "ttl": "1dotReifierCardOpt.ttl"
+        },
+        {
+          "@id": "#1dotReifierCardPlus",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCardPlus",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCardPlus.shex",
+          "json": "1dotReifierCardPlus.json",
+          "ttl": "1dotReifierCardPlus.ttl"
+        },
+        {
+          "@id": "#1dotReifierCardStar",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCardStar",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCardStar.shex",
+          "json": "1dotReifierCardStar.json",
+          "ttl": "1dotReifierCardStar.ttl"
+        },
+        {
+          "@id": "#1dotReifierCard0",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCard0",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCard0.shex",
+          "json": "1dotReifierCard0.json",
+          "ttl": "1dotReifierCard0.ttl"
+        },
+        {
+          "@id": "#1dotReifierCard2",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCard2",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCard2.shex",
+          "json": "1dotReifierCard2.json",
+          "ttl": "1dotReifierCard2.ttl"
+        },
+        {
+          "@id": "#1dotReifierCard12",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCard12",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCard12.shex",
+          "json": "1dotReifierCard12.json",
+          "ttl": "1dotReifierCard12.ttl"
+        },
+        {
+          "@id": "#1dotReifierCard2Star",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierCard2Star",
+          "trait": [
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierCard2Star.shex",
+          "json": "1dotReifierCard2Star.json",
+          "ttl": "1dotReifierCard2Star.ttl"
+        },
+        {
+          "@id": "#1cardStarReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1cardStarReifier",
+          "trait": [
+            "DotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1cardStarReifier.shex",
+          "json": "1cardStarReifier.json",
+          "ttl": "1cardStarReifier.ttl"
+        },
+        {
+          "@id": "#1card2ReifierCardPlus",
+          "@type": "sht:RepresentationTest",
+          "name": "1card2ReifierCardPlus",
+          "trait": [
+            "DotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1card2ReifierCardPlus.shex",
+          "json": "1card2ReifierCardPlus.json",
+          "ttl": "1card2ReifierCardPlus.ttl"
+        },
+        {
+          "@id": "#1dot2Reifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dot2Reifier",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dot2Reifier.shex",
+          "json": "1dot2Reifier.json",
+          "ttl": "1dot2Reifier.ttl"
+        },
+        {
+          "@id": "#1dot2ReifierOverlap",
+          "@type": "sht:RepresentationTest",
+          "name": "1dot2ReifierOverlap",
+          "trait": [
+            "Exhaustive",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dot2ReifierOverlap.shex",
+          "json": "1dot2ReifierOverlap.json",
+          "ttl": "1dot2ReifierOverlap.ttl"
+        },
+        {
+          "@id": "#1dot3ReifierOverlap",
+          "@type": "sht:RepresentationTest",
+          "name": "1dot3ReifierOverlap",
+          "trait": [
+            "Exhaustive",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dot3ReifierOverlap.shex",
+          "json": "1dot3ReifierOverlap.json",
+          "ttl": "1dot3ReifierOverlap.ttl"
+        },
+        {
+          "@id": "#1dotReifierOthers",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierOthers",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOthers.shex",
+          "json": "1dotReifierOthers.json",
+          "ttl": "1dotReifierOthers.ttl"
+        },
+        {
+          "@id": "#1dotReifierNOT",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierNOT",
+          "trait": [
+            "NotValueExpression",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierNOT.shex",
+          "json": "1dotReifierNOT.json",
+          "ttl": "1dotReifierNOT.ttl"
+        },
+        {
+          "@id": "#1dotReifierAND",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierAND",
+          "trait": [
+            "AndValueExpression",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierAND.shex",
+          "json": "1dotReifierAND.json",
+          "ttl": "1dotReifierAND.ttl"
+        },
+        {
+          "@id": "#1dotReifierOR",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierOR",
+          "trait": [
+            "OrValueExpression",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOR.shex",
+          "json": "1dotReifierOR.json",
+          "ttl": "1dotReifierOR.ttl"
+        },
+        {
+          "@id": "#1dotReifierIRIANDShape",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierIRIANDShape",
+          "trait": [
+            "AndValueExpression",
+            "NodeKind",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierIRIANDShape.shex",
+          "json": "1dotReifierIRIANDShape.json",
+          "ttl": "1dotReifierIRIANDShape.ttl"
+        },
+        {
+          "@id": "#1dotReifierIRIShape",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierIRIShape",
+          "trait": [
+            "AndValueExpression",
+            "NodeKind",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierIRIShape.shex",
+          "json": "1dotReifierIRIShape.json",
+          "ttl": "1dotReifierIRIShape.ttl"
+        },
+        {
+          "@id": "#1dotReifierNested",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierNested",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierNested.shex",
+          "json": "1dotReifierNested.json",
+          "ttl": "1dotReifierNested.ttl"
+        },
+        {
+          "@id": "#1dotReifierOneOfCard",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierOneOfCard",
+          "trait": [
+            "OneOf",
+            "RDF12",
+            "ReifierConstraint",
+            "RepeatedOneOf"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierOneOfCard.shex",
+          "json": "1dotReifierOneOfCard.json",
+          "ttl": "1dotReifierOneOfCard.ttl"
+        },
+        {
+          "@id": "#2dotReifierRepeated",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotReifierRepeated",
+          "trait": [
+            "EachOf",
+            "RDF12",
+            "ReifierConstraint",
+            "RepeatedPredicate"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotReifierRepeated.shex",
+          "json": "2dotReifierRepeated.json",
+          "ttl": "2dotReifierRepeated.ttl"
+        },
+        {
+          "@id": "#2dotReifierOther",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotReifierOther",
+          "trait": [
+            "EachOf",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotReifierOther.shex",
+          "json": "2dotReifierOther.json",
+          "ttl": "2dotReifierOther.ttl"
+        },
+        {
+          "@id": "#1vsReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1vsReifier",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1vsReifier.shex",
+          "json": "1vsReifier.json",
+          "ttl": "1vsReifier.ttl"
+        },
+        {
+          "@id": "#1literalReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1literalReifier",
+          "trait": [
+            "Datatype",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1literalReifier.shex",
+          "json": "1literalReifier.json",
+          "ttl": "1literalReifier.ttl"
+        },
+        {
+          "@id": "#1tripleTermReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermReifier",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermReifier.shex",
+          "json": "1tripleTermReifier.json",
+          "ttl": "1tripleTermReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierShared",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierShared",
+          "trait": [
+            "DotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierShared.shex",
+          "json": "1dotReifierShared.json",
+          "ttl": "1dotReifierShared.ttl"
+        },
+        {
+          "@id": "#1inversedotReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifier",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifier.shex",
+          "json": "1inversedotReifier.json",
+          "ttl": "1inversedotReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtra1",
+          "trait": [
+            "Extra",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtra1.shex",
+          "json": "1dotReifierExtra1.json",
+          "ttl": "1dotReifierExtra1.ttl"
+        },
+        {
+          "@id": "#1dotReifierClosed",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierClosed",
+          "trait": [
+            "Closed",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierClosed.shex",
+          "json": "1dotReifierClosed.json",
+          "ttl": "1dotReifierClosed.ttl"
+        },
+        {
+          "@id": "#1dotReifierClosedReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierClosedReifier",
+          "trait": [
+            "Closed",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierClosedReifier.shex",
+          "json": "1dotReifierClosedReifier.json",
+          "ttl": "1dotReifierClosedReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierRecursive",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierRecursive",
+          "trait": [
+            "RDF12",
+            "RecursiveData",
+            "ReifierConstraint",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierRecursive.shex",
+          "json": "1dotReifierRecursive.json",
+          "ttl": "1dotReifierRecursive.ttl"
+        },
+        {
+          "@id": "#1dotReifierInclude",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierInclude",
+          "trait": [
+            "Include",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierInclude.shex",
+          "json": "1dotReifierInclude.json",
+          "ttl": "1dotReifierInclude.ttl"
+        },
+        {
+          "@id": "#1dotReifierAnnotCode",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierAnnotCode",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "ReifierConstraint",
+            "SemanticAction"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierAnnotCode.shex",
+          "json": "1dotReifierAnnotCode.json",
+          "ttl": "1dotReifierAnnotCode.ttl"
+        },
+        {
+          "@id": "#1dotReifierAnnot",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierAnnot",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierAnnot.shex",
+          "json": "1dotReifierAnnot.json",
+          "ttl": "1dotReifierAnnot.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtends1",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtends1.shex",
+          "json": "1dotReifierExtends1.json",
+          "ttl": "1dotReifierExtends1.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtendsReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtendsReifier",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "ReifierConstraint",
+            "RepeatedPredicate"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtendsReifier.shex",
+          "json": "1dotReifierExtendsReifier.json",
+          "ttl": "1dotReifierExtendsReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierRefExtended",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierRefExtended",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "ReifierConstraint",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierRefExtended.shex",
+          "json": "1dotReifierRefExtended.json",
+          "ttl": "1dotReifierRefExtended.ttl"
+        },
+        {
+          "@id": "#1dotReifierIMPORTRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierIMPORTRef",
+          "trait": [
+            "Import",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierIMPORTRef.shex",
+          "json": "1dotReifierIMPORTRef.json",
+          "ttl": "1dotReifierIMPORTRef.ttl"
+        },
+        {
+          "@id": "#1dotReifierImported",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierImported",
+          "trait": [
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierImported.shex",
+          "json": "1dotReifierImported.json",
+          "ttl": "1dotReifierImported.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTED.shex",
+          "json": "1dotNONASSERTED.json",
+          "ttl": "1dotNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDLowercase",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDLowercase",
+          "trait": [
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDLowercase.shex",
+          "json": "1dotNONASSERTEDLowercase.json",
+          "ttl": "1dotNONASSERTEDLowercase.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDvs",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDvs",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDvs.shex",
+          "json": "1dotNONASSERTEDvs.json",
+          "ttl": "1dotNONASSERTEDvs.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDRef",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDRef",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDRef.shex",
+          "json": "1dotNONASSERTEDRef.json",
+          "ttl": "1dotNONASSERTEDRef.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDCardStar",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDCardStar",
+          "trait": [
+            "DotCardinality",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDCardStar.shex",
+          "json": "1dotNONASSERTEDCardStar.json",
+          "ttl": "1dotNONASSERTEDCardStar.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDCard0",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDCard0",
+          "trait": [
+            "DotCardinality",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDCard0.shex",
+          "json": "1dotNONASSERTEDCard0.json",
+          "ttl": "1dotNONASSERTEDCard0.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDReifier",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDReifier.shex",
+          "json": "1dotNONASSERTEDReifier.json",
+          "ttl": "1dotNONASSERTEDReifier.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDReifierCardStar",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDReifierCardStar",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDReifierCardStar.shex",
+          "json": "1dotNONASSERTEDReifierCardStar.json",
+          "ttl": "1dotNONASSERTEDReifierCardStar.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTED",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTED.shex",
+          "json": "1inversedotNONASSERTED.json",
+          "ttl": "1inversedotNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTEDClosed",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTEDClosed",
+          "trait": [
+            "Closed",
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTEDClosed.shex",
+          "json": "1inversedotNONASSERTEDClosed.json",
+          "ttl": "1inversedotNONASSERTEDClosed.ttl"
+        },
+        {
+          "@id": "#1dotASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotASSERTED.shex",
+          "json": "1dotASSERTED.json",
+          "ttl": "1dotASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotASSERTEDOpt",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotASSERTEDOpt",
+          "trait": [
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotASSERTEDOpt.shex",
+          "json": "1dotASSERTEDOpt.json",
+          "ttl": "1dotASSERTEDOpt.ttl"
+        },
+        {
+          "@id": "#1dotASSERTEDOptCardStar",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotASSERTEDOptCardStar",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotASSERTEDOptCardStar.shex",
+          "json": "1dotASSERTEDOptCardStar.json",
+          "ttl": "1dotASSERTEDOptCardStar.ttl"
+        },
+        {
+          "@id": "#1dotASSERTEDOptExpanded",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotASSERTEDOptExpanded",
+          "trait": [
+            "NonAsserted",
+            "OneOf",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotASSERTEDOptExpanded.shex",
+          "json": "1dotASSERTEDOptExpanded.json",
+          "ttl": "1dotASSERTEDOptExpanded.ttl"
+        },
+        {
+          "@id": "#1inversedotASSERTEDOpt",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotASSERTEDOpt",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotASSERTEDOpt.shex",
+          "json": "1inversedotASSERTEDOpt.json",
+          "ttl": "1inversedotASSERTEDOpt.ttl"
+        },
+        {
+          "@id": "#2dotNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotNONASSERTED",
+          "trait": [
+            "EachOf",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotNONASSERTED.shex",
+          "json": "2dotNONASSERTED.json",
+          "ttl": "2dotNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtra1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtra1.shex",
+          "json": "1dotNONASSERTEDExtra1.json",
+          "ttl": "1dotNONASSERTEDExtra1.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtraNONASSERTED1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtraNONASSERTED1.shex",
+          "json": "1dotNONASSERTEDExtraNONASSERTED1.json",
+          "ttl": "1dotNONASSERTEDExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1dotExtraASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotExtraASSERTED1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtraASSERTED1.shex",
+          "json": "1dotExtraASSERTED1.json",
+          "ttl": "1dotExtraASSERTED1.ttl"
+        },
+        {
+          "@id": "#2dotNONASSERTEDExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotNONASSERTEDExtra1",
+          "trait": [
+            "EachOf",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotNONASSERTEDExtra1.shex",
+          "json": "2dotNONASSERTEDExtra1.json",
+          "ttl": "2dotNONASSERTEDExtra1.ttl"
+        },
+        {
+          "@id": "#2dotNONASSERTEDExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotNONASSERTEDExtraNONASSERTED1",
+          "trait": [
+            "EachOf",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotNONASSERTEDExtraNONASSERTED1.shex",
+          "json": "2dotNONASSERTEDExtraNONASSERTED1.json",
+          "ttl": "2dotNONASSERTEDExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#2dotNONASSERTEDExtraASSERTEDOpt1",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotNONASSERTEDExtraASSERTEDOpt1",
+          "trait": [
+            "EachOf",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotNONASSERTEDExtraASSERTEDOpt1.shex",
+          "json": "2dotNONASSERTEDExtraASSERTEDOpt1.json",
+          "ttl": "2dotNONASSERTEDExtraASSERTEDOpt1.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtraNONASSERTED2",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtraNONASSERTED2",
+          "trait": [
+            "EachOf",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtraNONASSERTED2.shex",
+          "json": "1dotNONASSERTEDExtraNONASSERTED2.json",
+          "ttl": "1dotNONASSERTEDExtraNONASSERTED2.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtra1ExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtra1ExtraNONASSERTED1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtra1ExtraNONASSERTED1.shex",
+          "json": "1dotNONASSERTEDExtra1ExtraNONASSERTED1.json",
+          "ttl": "1dotNONASSERTEDExtra1ExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDRefExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDRefExtra1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12",
+            "Recursion"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDRefExtra1.shex",
+          "json": "1dotNONASSERTEDRefExtra1.json",
+          "ttl": "1dotNONASSERTEDRefExtra1.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDReifierExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDReifierExtraNONASSERTED1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDReifierExtraNONASSERTED1.shex",
+          "json": "1dotNONASSERTEDReifierExtraNONASSERTED1.json",
+          "ttl": "1dotNONASSERTEDReifierExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtends1",
+          "trait": [
+            "Extends",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtends1.shex",
+          "json": "1dotNONASSERTEDExtends1.json",
+          "ttl": "1dotNONASSERTEDExtends1.ttl"
+        },
+        {
+          "@id": "#0ClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "0ClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "Empty",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "0ClosedNONASSERTED.shex",
+          "json": "0ClosedNONASSERTED.json",
+          "ttl": "0ClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedNONASSERTED.shex",
+          "json": "1dotClosedNONASSERTED.json",
+          "ttl": "1dotClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotClosedALL",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedALL",
+          "trait": [
+            "Closed",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedALL.shex",
+          "json": "1dotClosedALL.json",
+          "ttl": "1dotClosedALL.ttl"
+        },
+        {
+          "@id": "#1dotClosedClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedClosedNONASSERTED.shex",
+          "json": "1dotClosedClosedNONASSERTED.json",
+          "ttl": "1dotClosedClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDClosedNONASSERTED.shex",
+          "json": "1dotNONASSERTEDClosedNONASSERTED.json",
+          "ttl": "1dotNONASSERTEDClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotClosedNONASSERTEDExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedNONASSERTEDExtraNONASSERTED1",
+          "trait": [
+            "Closed",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedNONASSERTEDExtraNONASSERTED1.shex",
+          "json": "1dotClosedNONASSERTEDExtraNONASSERTED1.json",
+          "ttl": "1dotClosedNONASSERTEDExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1dotClosedNONASSERTEDExtraNONASSERTED2",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedNONASSERTEDExtraNONASSERTED2",
+          "trait": [
+            "Closed",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedNONASSERTEDExtraNONASSERTED2.shex",
+          "json": "1dotClosedNONASSERTEDExtraNONASSERTED2.json",
+          "ttl": "1dotClosedNONASSERTEDExtraNONASSERTED2.ttl"
+        },
+        {
+          "@id": "#1dotExtraNONASSERTED1Extends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotExtraNONASSERTED1Extends1",
+          "trait": [
+            "Extends",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtraNONASSERTED1Extends1.shex",
+          "json": "1dotExtraNONASSERTED1Extends1.json",
+          "ttl": "1dotExtraNONASSERTED1Extends1.ttl"
+        },
+        {
+          "@id": "#1dotExtendsExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotExtendsExtraNONASSERTED1",
+          "trait": [
+            "Extends",
+            "Extra",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotExtendsExtraNONASSERTED1.shex",
+          "json": "1dotExtendsExtraNONASSERTED1.json",
+          "ttl": "1dotExtendsExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTED.shex",
+          "json": "1wildcardNONASSERTED.json",
+          "ttl": "1wildcardNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDCard0",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDCard0",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDCard0.shex",
+          "json": "1wildcardNONASSERTEDCard0.json",
+          "ttl": "1wildcardNONASSERTEDCard0.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDReifier",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDReifier.shex",
+          "json": "1wildcardNONASSERTEDReifier.json",
+          "ttl": "1wildcardNONASSERTEDReifier.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTED1wildcard",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTED1wildcard",
+          "trait": [
+            "EachOf",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTED1wildcard.shex",
+          "json": "1dotNONASSERTED1wildcard.json",
+          "ttl": "1dotNONASSERTED1wildcard.ttl"
+        },
+        {
+          "@id": "#1dot1wildcardNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dot1wildcardNONASSERTED",
+          "trait": [
+            "EachOf",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dot1wildcardNONASSERTED.shex",
+          "json": "1dot1wildcardNONASSERTED.json",
+          "ttl": "1dot1wildcardNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDClosedNONASSERTED.shex",
+          "json": "1wildcardNONASSERTEDClosedNONASSERTED.json",
+          "ttl": "1wildcardNONASSERTEDClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDExtraNONASSERTED1",
+          "trait": [
+            "Extra",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDExtraNONASSERTED1.shex",
+          "json": "1wildcardNONASSERTEDExtraNONASSERTED1.json",
+          "ttl": "1wildcardNONASSERTEDExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1tripleTermASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermASSERTED.shex",
+          "json": "1tripleTermASSERTED.json",
+          "ttl": "1tripleTermASSERTED.ttl"
+        },
+        {
+          "@id": "#1tripleTermNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermNONASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermNONASSERTED.shex",
+          "json": "1tripleTermNONASSERTED.json",
+          "ttl": "1tripleTermNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1tripleTermKeywordASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermKeywordASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermKeywordASSERTED.shex",
+          "json": "1tripleTermKeywordASSERTED.json",
+          "ttl": "1tripleTermKeywordASSERTED.ttl"
+        },
+        {
+          "@id": "#1tripleTermNestedASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermNestedASSERTED",
+          "trait": [
+            "NestedTripleTerm",
+            "NonAsserted",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermNestedASSERTED.shex",
+          "json": "1tripleTermNestedASSERTED.json",
+          "ttl": "1tripleTermNestedASSERTED.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleASSERTED.shex",
+          "json": "1reifiedTripleASSERTED.json",
+          "ttl": "1reifiedTripleASSERTED.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleNONASSERTED",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleNONASSERTED.shex",
+          "json": "1reifiedTripleNONASSERTED.json",
+          "ttl": "1reifiedTripleNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotReifierNONASSERTEDTE",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierNONASSERTEDTE",
+          "trait": [
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierNONASSERTEDTE.shex",
+          "json": "1dotReifierNONASSERTEDTE.json",
+          "ttl": "1dotReifierNONASSERTEDTE.ttl"
+        },
+        {
+          "@id": "#1datatypedirLangString",
+          "@type": "sht:RepresentationTest",
+          "name": "1datatypedirLangString",
+          "trait": [
+            "BaseDirection",
+            "Datatype",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1datatypedirLangString.shex",
+          "json": "1datatypedirLangString.json",
+          "ttl": "1datatypedirLangString.ttl"
+        },
+        {
+          "@id": "#1val1literalLANG_DIR",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1literalLANG_DIR",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1literalLANG_DIR.shex",
+          "json": "1val1literalLANG_DIR.json",
+          "ttl": "1val1literalLANG_DIR.ttl"
+        },
+        {
+          "@id": "#1val1literalLONG2LANG_DIR",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1literalLONG2LANG_DIR",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1literalLONG2LANG_DIR.shex",
+          "json": "1val1literalLONG2LANG_DIR.json",
+          "ttl": "1val1literalLONG2LANG_DIR.ttl"
+        },
+        {
+          "@id": "#1val1literalLANGTAGnodirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1literalLANGTAGnodirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1literalLANGTAGnodirection.shex",
+          "json": "1val1literalLANGTAGnodirection.json",
+          "ttl": "1val1literalLANGTAGnodirection.ttl"
+        },
+        {
+          "@id": "#1val1languageDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageDirection.shex",
+          "json": "1val1languageDirection.json",
+          "ttl": "1val1languageDirection.ttl"
+        },
+        {
+          "@id": "#1val1languageNoDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageNoDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageNoDirection.shex",
+          "json": "1val1languageNoDirection.json",
+          "ttl": "1val1languageNoDirection.ttl"
+        },
+        {
+          "@id": "#1val1languageNoDirectionANDlangString",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageNoDirectionANDlangString",
+          "trait": [
+            "AndValueExpression",
+            "BaseDirection",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageNoDirectionANDlangString.shex",
+          "json": "1val1languageNoDirectionANDlangString.json",
+          "ttl": "1val1languageNoDirectionANDlangString.ttl"
+        },
+        {
+          "@id": "#1val1languageStemDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageStemDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageStemDirection.shex",
+          "json": "1val1languageStemDirection.json",
+          "ttl": "1val1languageStemDirection.ttl"
+        },
+        {
+          "@id": "#1val1emptylanguageStemDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1emptylanguageStemDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1emptylanguageStemDirection.shex",
+          "json": "1val1emptylanguageStemDirection.json",
+          "ttl": "1val1emptylanguageStemDirection.ttl"
+        },
+        {
+          "@id": "#1val1emptylanguageStemDirectionMinuslanguage",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1emptylanguageStemDirectionMinuslanguage",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1emptylanguageStemDirectionMinuslanguage.shex",
+          "json": "1val1emptylanguageStemDirectionMinuslanguage.json",
+          "ttl": "1val1emptylanguageStemDirectionMinuslanguage.ttl"
+        },
+        {
+          "@id": "#1val1languageStemMinuslanguageDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageStemMinuslanguageDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageStemMinuslanguageDirection.shex",
+          "json": "1val1languageStemMinuslanguageDirection.json",
+          "ttl": "1val1languageStemMinuslanguageDirection.ttl"
+        },
+        {
+          "@id": "#1val1languageStemMinuslanguageStemDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageStemMinuslanguageStemDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageStemMinuslanguageStemDirection.shex",
+          "json": "1val1languageStemMinuslanguageStemDirection.json",
+          "ttl": "1val1languageStemMinuslanguageStemDirection.ttl"
+        },
+        {
+          "@id": "#1val1languageStemMinusemptylanguageStemDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageStemMinusemptylanguageStemDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageStemMinusemptylanguageStemDirection.shex",
+          "json": "1val1languageStemMinusemptylanguageStemDirection.json",
+          "ttl": "1val1languageStemMinusemptylanguageStemDirection.ttl"
+        },
+        {
+          "@id": "#1val1dotMinuslanguageDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1dotMinuslanguageDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "Stem",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1dotMinuslanguageDirection.shex",
+          "json": "1val1dotMinuslanguageDirection.json",
+          "ttl": "1val1dotMinuslanguageDirection.ttl"
+        },
+        {
+          "@id": "#1tripleTermObjectlanguageDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermObjectlanguageDirection",
+          "trait": [
+            "BaseDirection",
+            "RDF12",
+            "TripleTerm",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermObjectlanguageDirection.shex",
+          "json": "1tripleTermObjectlanguageDirection.json",
+          "ttl": "1tripleTermObjectlanguageDirection.ttl"
+        },
+        {
+          "@id": "#1literalPatternDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "1literalPatternDirection",
+          "trait": [
+            "BaseDirection",
+            "PaternFacet",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1literalPatternDirection.shex",
+          "json": "1literalPatternDirection.json",
+          "ttl": "1literalPatternDirection.ttl"
+        },
+        {
+          "@id": "#1tripleTermExtends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermExtends1",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermExtends1.shex",
+          "json": "1tripleTermExtends1.json",
+          "ttl": "1tripleTermExtends1.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectRefExtended",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectRefExtended",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectRefExtended.shex",
+          "json": "1tripleTermSubjectRefExtended.json",
+          "ttl": "1tripleTermSubjectRefExtended.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectRefAbstract",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectRefAbstract",
+          "trait": [
+            "Abstract",
+            "Extends",
+            "RDF12",
+            "TripleTerm",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectRefAbstract.shex",
+          "json": "1tripleTermSubjectRefAbstract.json",
+          "ttl": "1tripleTermSubjectRefAbstract.ttl"
+        },
+        {
+          "@id": "#1dotReifierRefAbstract2",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierRefAbstract2",
+          "trait": [
+            "Abstract",
+            "Extends",
+            "RDF12",
+            "ReifierConstraint",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierRefAbstract2.shex",
+          "json": "1dotReifierRefAbstract2.json",
+          "ttl": "1dotReifierRefAbstract2.ttl"
+        },
+        {
+          "@id": "#1dotReifierInlineExtends",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierInlineExtends",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierInlineExtends.shex",
+          "json": "1dotReifierInlineExtends.json",
+          "ttl": "1dotReifierInlineExtends.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtendsANDReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtendsANDReifier",
+          "trait": [
+            "AndValueExpression",
+            "Extends",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtendsANDReifier.shex",
+          "json": "1dotReifierExtendsANDReifier.json",
+          "ttl": "1dotReifierExtendsANDReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtends2ANDReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtends2ANDReifier",
+          "trait": [
+            "AndValueExpression",
+            "Extends",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtends2ANDReifier.shex",
+          "json": "1dotReifierExtends2ANDReifier.json",
+          "ttl": "1dotReifierExtends2ANDReifier.ttl"
+        },
+        {
+          "@id": "#1dotReifierExtendsDiamond",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotReifierExtendsDiamond",
+          "trait": [
+            "Extends",
+            "ExtendsDiamond",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotReifierExtendsDiamond.shex",
+          "json": "1dotReifierExtendsDiamond.json",
+          "ttl": "1dotReifierExtendsDiamond.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleExtended",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleExtended",
+          "trait": [
+            "Extends",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleExtended.shex",
+          "json": "1reifiedTripleExtended.json",
+          "ttl": "1reifiedTripleExtended.ttl"
+        },
+        {
+          "@id": "#2dotNONASSERTEDExtends",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotNONASSERTEDExtends",
+          "trait": [
+            "Extends",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotNONASSERTEDExtends.shex",
+          "json": "2dotNONASSERTEDExtends.json",
+          "ttl": "2dotNONASSERTEDExtends.ttl"
+        },
+        {
+          "@id": "#1dotASSERTEDOptExtends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotASSERTEDOptExtends1",
+          "trait": [
+            "Extends",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotASSERTEDOptExtends1.shex",
+          "json": "1dotASSERTEDOptExtends1.json",
+          "ttl": "1dotASSERTEDOptExtends1.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDExtendsdot",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDExtendsdot",
+          "trait": [
+            "Extends",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDExtendsdot.shex",
+          "json": "1wildcardNONASSERTEDExtendsdot.json",
+          "ttl": "1wildcardNONASSERTEDExtendsdot.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtendswildcard",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtendswildcard",
+          "trait": [
+            "Extends",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtendswildcard.shex",
+          "json": "1dotNONASSERTEDExtendswildcard.json",
+          "ttl": "1dotNONASSERTEDExtendswildcard.ttl"
+        },
+        {
+          "@id": "#2wildcardNONASSERTEDExtends",
+          "@type": "sht:RepresentationTest",
+          "name": "2wildcardNONASSERTEDExtends",
+          "trait": [
+            "Exhaustive",
+            "Extends",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2wildcardNONASSERTEDExtends.shex",
+          "json": "2wildcardNONASSERTEDExtends.json",
+          "ttl": "2wildcardNONASSERTEDExtends.ttl"
+        },
+        {
+          "@id": "#1dotNONASSERTEDExtendsClosedNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotNONASSERTEDExtendsClosedNONASSERTED",
+          "trait": [
+            "Closed",
+            "Extends",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotNONASSERTEDExtendsClosedNONASSERTED.shex",
+          "json": "1dotNONASSERTEDExtendsClosedNONASSERTED.json",
+          "ttl": "1dotNONASSERTEDExtendsClosedNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1dotClosedALLExtended",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotClosedALLExtended",
+          "trait": [
+            "Closed",
+            "Extends",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotClosedALLExtended.shex",
+          "json": "1dotClosedALLExtended.json",
+          "ttl": "1dotClosedALLExtended.ttl"
+        },
+        {
+          "@id": "#1wildcardNONASSERTEDExtendsANDwildcard",
+          "@type": "sht:RepresentationTest",
+          "name": "1wildcardNONASSERTEDExtendsANDwildcard",
+          "trait": [
+            "AndValueExpression",
+            "Extends",
+            "NonAsserted",
+            "RDF12",
+            "Wildcard"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1wildcardNONASSERTEDExtendsANDwildcard.shex",
+          "json": "1wildcardNONASSERTEDExtendsANDwildcard.json",
+          "ttl": "1wildcardNONASSERTEDExtendsANDwildcard.ttl"
+        },
+        {
+          "@id": "#1val1languageDirectionExtends",
+          "@type": "sht:RepresentationTest",
+          "name": "1val1languageDirectionExtends",
+          "trait": [
+            "BaseDirection",
+            "Extends",
+            "RDF12",
+            "ValueSet"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1val1languageDirectionExtends.shex",
+          "json": "1val1languageDirectionExtends.json",
+          "ttl": "1val1languageDirectionExtends.ttl"
+        },
+        {
+          "@id": "#1inversedotCardStarReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotCardStarReifier",
+          "trait": [
+            "DotCardinality",
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotCardStarReifier.shex",
+          "json": "1inversedotCardStarReifier.json",
+          "ttl": "1inversedotCardStarReifier.ttl"
+        },
+        {
+          "@id": "#1inversedotReifierCard2",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifierCard2",
+          "trait": [
+            "Inverse",
+            "NonDotCardinality",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifierCard2.shex",
+          "json": "1inversedotReifierCard2.json",
+          "ttl": "1inversedotReifierCard2.ttl"
+        },
+        {
+          "@id": "#1inversedotReifierTEinverse",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifierTEinverse",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifierTEinverse.shex",
+          "json": "1inversedotReifierTEinverse.json",
+          "ttl": "1inversedotReifierTEinverse.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTEDReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTEDReifier",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTEDReifier.shex",
+          "json": "1inversedotNONASSERTEDReifier.json",
+          "ttl": "1inversedotNONASSERTEDReifier.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTEDCard0",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTEDCard0",
+          "trait": [
+            "DotCardinality",
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTEDCard0.shex",
+          "json": "1inversedotNONASSERTEDCard0.json",
+          "ttl": "1inversedotNONASSERTEDCard0.ttl"
+        },
+        {
+          "@id": "#1inversedotASSERTEDOptCardStarReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotASSERTEDOptCardStarReifier",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotASSERTEDOptCardStarReifier.shex",
+          "json": "1inversedotASSERTEDOptCardStarReifier.json",
+          "ttl": "1inversedotASSERTEDOptCardStarReifier.ttl"
+        },
+        {
+          "@id": "#2dotinverseNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotinverseNONASSERTED",
+          "trait": [
+            "EachOf",
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotinverseNONASSERTED.shex",
+          "json": "2dotinverseNONASSERTED.json",
+          "ttl": "2dotinverseNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1inversedotClosedALL",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotClosedALL",
+          "trait": [
+            "Closed",
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotClosedALL.shex",
+          "json": "1inversedotClosedALL.json",
+          "ttl": "1inversedotClosedALL.ttl"
+        },
+        {
+          "@id": "#1inversedotReifierExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifierExtra1",
+          "trait": [
+            "Extra",
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifierExtra1.shex",
+          "json": "1inversedotReifierExtra1.json",
+          "ttl": "1inversedotReifierExtra1.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTEDExtraNONASSERTED1",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTEDExtraNONASSERTED1",
+          "trait": [
+            "Extra",
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTEDExtraNONASSERTED1.shex",
+          "json": "1inversedotNONASSERTEDExtraNONASSERTED1.json",
+          "ttl": "1inversedotNONASSERTEDExtraNONASSERTED1.ttl"
+        },
+        {
+          "@id": "#1inversedotNONASSERTEDExtra1",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotNONASSERTEDExtra1",
+          "trait": [
+            "Extra",
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotNONASSERTEDExtra1.shex",
+          "json": "1inversedotNONASSERTEDExtra1.json",
+          "ttl": "1inversedotNONASSERTEDExtra1.ttl"
+        },
+        {
+          "@id": "#2dotinverseReifier",
+          "@type": "sht:RepresentationTest",
+          "name": "2dotinverseReifier",
+          "trait": [
+            "EachOf",
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2dotinverseReifier.shex",
+          "json": "2dotinverseReifier.json",
+          "ttl": "2dotinverseReifier.ttl"
+        },
+        {
+          "@id": "#1inversetripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversetripleTerm",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversetripleTerm.shex",
+          "json": "1inversetripleTerm.json",
+          "ttl": "1inversetripleTerm.ttl"
+        },
+        {
+          "@id": "#1tripleTermSubjectShapeinverse",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermSubjectShapeinverse",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermSubjectShapeinverse.shex",
+          "json": "1tripleTermSubjectShapeinverse.json",
+          "ttl": "1tripleTermSubjectShapeinverse.ttl"
+        },
+        {
+          "@id": "#1tripleTermInverseCard2",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermInverseCard2",
+          "trait": [
+            "Inverse",
+            "NonDotCardinality",
+            "RDF12",
+            "Reifier",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermInverseCard2.shex",
+          "json": "1tripleTermInverseCard2.json",
+          "ttl": "1tripleTermInverseCard2.ttl"
+        },
+        {
+          "@id": "#1tripleTermInverseNONASSERTED",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermInverseNONASSERTED",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermInverseNONASSERTED.shex",
+          "json": "1tripleTermInverseNONASSERTED.json",
+          "ttl": "1tripleTermInverseNONASSERTED.ttl"
+        },
+        {
+          "@id": "#1tripleTermASSERTEDInverseReifies",
+          "@type": "sht:RepresentationTest",
+          "name": "1tripleTermASSERTEDInverseReifies",
+          "trait": [
+            "Inverse",
+            "NonAsserted",
+            "RDF12",
+            "Reifier",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1tripleTermASSERTEDInverseReifies.shex",
+          "json": "1tripleTermASSERTEDInverseReifies.json",
+          "ttl": "1tripleTermASSERTEDInverseReifies.ttl"
+        },
+        {
+          "@id": "#1reifiedTripleObjectSelf",
+          "@type": "sht:RepresentationTest",
+          "name": "1reifiedTripleObjectSelf",
+          "trait": [
+            "Inverse",
+            "RDF12",
+            "ReifiedTriple"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1reifiedTripleObjectSelf.shex",
+          "json": "1reifiedTripleObjectSelf.json",
+          "ttl": "1reifiedTripleObjectSelf.ttl"
+        },
+        {
+          "@id": "#1inversedotReifierExtends1",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifierExtends1",
+          "trait": [
+            "Extends",
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifierExtends1.shex",
+          "json": "1inversedotReifierExtends1.json",
+          "ttl": "1inversedotReifierExtends1.ttl"
+        },
+        {
+          "@id": "#2inversedotNONASSERTEDExtends",
+          "@type": "sht:RepresentationTest",
+          "name": "2inversedotNONASSERTEDExtends",
+          "trait": [
+            "Extends",
+            "Inverse",
+            "NonAsserted",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "2inversedotNONASSERTEDExtends.shex",
+          "json": "2inversedotNONASSERTEDExtends.json",
+          "ttl": "2inversedotNONASSERTEDExtends.ttl"
+        },
+        {
+          "@id": "#1inversedotReifierRefExtended",
+          "@type": "sht:RepresentationTest",
+          "name": "1inversedotReifierRefExtended",
+          "trait": [
+            "Extends",
+            "Inverse",
+            "RDF12",
+            "ReifierConstraint",
+            "ValueReference"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1inversedotReifierRefExtended.shex",
+          "json": "1inversedotReifierRefExtended.json",
+          "ttl": "1inversedotReifierRefExtended.ttl"
+        },
+        {
+          "@id": "#1dotAnnottripleTermPNAME",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotAnnottripleTermPNAME",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "TripleTermValue"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnottripleTermPNAME.shex",
+          "json": "1dotAnnottripleTermPNAME.json",
+          "ttl": "1dotAnnottripleTermPNAME.ttl"
+        },
+        {
+          "@id": "#1dotAnnottripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotAnnottripleTerm",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "TripleTermValue"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnottripleTerm.shex",
+          "json": "1dotAnnottripleTerm.json",
+          "ttl": "1dotAnnottripleTerm.ttl"
+        },
+        {
+          "@id": "#1dotAnnottripleTermNested",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotAnnottripleTermNested",
+          "trait": [
+            "Annotation",
+            "NestedTripleTerm",
+            "RDF12",
+            "TripleTermValue"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnottripleTermNested.shex",
+          "json": "1dotAnnottripleTermNested.json",
+          "ttl": "1dotAnnottripleTermNested.ttl"
+        },
+        {
+          "@id": "#1dotAnnotLANG_DIR",
+          "@type": "sht:RepresentationTest",
+          "name": "1dotAnnotLANG_DIR",
+          "trait": [
+            "Annotation",
+            "BaseDirection",
+            "RDF12"
+          ],
+          "status": "mf:Proposed",
+          "shex": "1dotAnnotLANG_DIR.shex",
+          "json": "1dotAnnotLANG_DIR.json",
+          "ttl": "1dotAnnotLANG_DIR.ttl"
+        },
+        {
+          "@id": "#focustripleTermAnnotCode",
+          "@type": "sht:RepresentationTest",
+          "name": "focustripleTermAnnotCode",
+          "trait": [
+            "Annotation",
+            "RDF12",
+            "SemanticAction",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "focustripleTermAnnotCode.shex",
+          "json": "focustripleTermAnnotCode.json",
+          "ttl": "focustripleTermAnnotCode.ttl"
+        },
+        {
+          "@id": "#focustripleTerm",
+          "@type": "sht:RepresentationTest",
+          "name": "focustripleTerm",
+          "trait": [
+            "FocusConstraint",
+            "RDF12",
+            "ShapeMap",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "focustripleTerm.shex",
+          "json": "focustripleTerm.json",
+          "ttl": "focustripleTerm.ttl"
+        },
+        {
+          "@id": "#focustripleTermInverse",
+          "@type": "sht:RepresentationTest",
+          "name": "focustripleTermInverse",
+          "trait": [
+            "FocusConstraint",
+            "Inverse",
+            "RDF12",
+            "ShapeMap",
+            "TripleTerm"
+          ],
+          "status": "mf:Proposed",
+          "shex": "focustripleTermInverse.shex",
+          "json": "focustripleTermInverse.json",
+          "ttl": "focustripleTermInverse.ttl"
+        },
+        {
+          "@id": "#focusvslanguageDirection",
+          "@type": "sht:RepresentationTest",
+          "name": "focusvslanguageDirection",
+          "trait": [
+            "BaseDirection",
+            "FocusConstraint",
+            "RDF12",
+            "ShapeMap"
+          ],
+          "status": "mf:Proposed",
+          "shex": "focusvslanguageDirection.shex",
+          "json": "focusvslanguageDirection.json",
+          "ttl": "focusvslanguageDirection.ttl"
+        }
+      ]
+    }
+  ]
+}

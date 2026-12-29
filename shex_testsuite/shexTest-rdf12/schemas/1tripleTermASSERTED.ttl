@@ -1,0 +1,14 @@
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX sx: <http://www.w3.org/ns/shex#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://a.example/S1> a sx:ShapeDecl;
+  sx:shapeExpr [ a sx:Shape;
+    sx:expression [ a sx:TripleConstraint;
+      sx:predicate <http://a.example/p1>;
+      sx:valueExpr [ a sx:TripleTermConstraint;
+        sx:asserted true;
+        sx:predicate <http://a.example/p2> ] ] ] .
+
+[] a sx:Schema;
+  sx:shapes ( <http://a.example/S1> ) .
