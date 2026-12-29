@@ -1,5 +1,10 @@
 use rudof_iri::IriS;
-use rudof_rdf::rdf_core::term::literal::Lang;
+use rudof_rdf::rdf_core::term::{
+    Object,
+    literal::{BaseDirection, Lang},
+};
+
+use super::value_set_value::{LangOrWildcard, show_direction, tagged};
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 use std::fmt::Display;
@@ -37,15 +42,40 @@ impl Display for IriExclusion {
 
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Serialize, Deserialize)]
 pub enum LanguageExclusion {
-    Language(Lang),
-    LanguageStem(Lang),
+    Language {
+        language_tag: Lang,
+        base_direction: Option<BaseDirection>,
+    },
+    LanguageStem {
+        stem: LangOrWildcard,
+        base_direction: Option<BaseDirection>,
+    },
+}
+
+impl LanguageExclusion {
+    pub(crate) fn excludes(&self, object: &Object) -> bool {
+        match self {
+            LanguageExclusion::Language {
+                language_tag,
+                base_direction,
+            } => tagged(object, *base_direction).is_some_and(|lang| lang == language_tag),
+            LanguageExclusion::LanguageStem { stem, base_direction } => {
+                tagged(object, *base_direction).is_some_and(|lang| stem.matches(lang))
+            },
+        }
+    }
 }
 
 impl Display for LanguageExclusion {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            LanguageExclusion::Language(lang) => write!(f, "@{lang}"),
-            LanguageExclusion::LanguageStem(stem) => write!(f, "{stem}~"),
+            LanguageExclusion::Language {
+                language_tag,
+                base_direction,
+            } => write!(f, "@{language_tag}{}", show_direction(*base_direction)),
+            LanguageExclusion::LanguageStem { stem, base_direction } => {
+                write!(f, "{stem}{}~", show_direction(*base_direction))
+            },
         }
     }
 }
@@ -109,7 +139,10 @@ impl Exclusion {
                 Exclusion::LanguageExclusion(le) => lang_excs.push(le),
                 Exclusion::Untyped(s) => {
                     let lang = Lang::new(s.as_str()).map_err(|_e| SomeNoIriExclusion { exc: exc_clone })?;
-                    lang_excs.push(LanguageExclusion::Language(lang))
+                    lang_excs.push(LanguageExclusion::Language {
+                        language_tag: lang,
+                        base_direction: None,
+                    })
                 },
                 other => return Err(SomeNoIriExclusion { exc: other }),
             }

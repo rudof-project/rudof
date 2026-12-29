@@ -8,6 +8,7 @@ use crate::ValidatorErrors;
 use crate::atom;
 use crate::no_match_reason::{ConstraintRef, NoMatchReason};
 use crate::ref_typing::RefTyping;
+use crate::reified::{self, ReifiedTriples};
 use crate::typing::{ObservableTyping, Typing, ValidationResult};
 use crate::validator_error::*;
 use either::Either;
@@ -19,7 +20,7 @@ use rudof_iri::iri;
 use rudof_rdf::rdf_core::{
     NeighsRDF,
     query::QueryRDF,
-    term::{BlankNode, Iri as _, Object},
+    term::{BlankNode, Iri as _, IriOrBlankNode, Object},
 };
 use shex_ast::Expr;
 use shex_ast::Node;
@@ -29,16 +30,19 @@ use shex_ast::ast::cond_kind::CondKind;
 use shex_ast::ir::extend_alternative::ExtendAlternative;
 use shex_ast::ir::external_resolver::{DispatchOutcome, ExternalResolveCtx};
 use shex_ast::ir::preds::Preds;
+use shex_ast::ir::reifier_block;
 use shex_ast::ir::schema_ir::SchemaIR;
 use shex_ast::ir::sem_act::SemAct;
 use shex_ast::ir::semantic_action_context::SemanticActionContext;
-use shex_ast::ir::shape::Shape;
+use shex_ast::ir::shape::{Shape, cond_reifier_blocks};
 use shex_ast::ir::shape_expr::ShapeExpr;
 use shex_ast::ir::shape_expr_info::ShapeExprInfo;
+use shex_ast::ir::triple_term::{TripleTermExpr, TripleTermPredicate};
+use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::hash_map::Entry;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tracing::debug;
 use tracing::trace;
 
@@ -73,6 +77,9 @@ pub struct Engine {
     /// The distinct triples read, kept only when an invalid sink is installed
     /// (see `record_read`). Behind a mutex because reads happen through `&self`.
     read_log: Arc<Mutex<IndexSet<oxrdf::Triple>>>,
+    /// The reifiers and the non-asserted triples of the graph, read the first time that the
+    /// schema needs them.
+    reified: OnceLock<Arc<ReifiedTriples>>,
 }
 
 impl Engine {
@@ -88,6 +95,7 @@ impl Engine {
             hyp_deps: HashSet::new(),
             provisional: HashMap::new(),
             read_log: Arc::default(),
+            reified: OnceLock::new(),
         }
     }
 
@@ -320,15 +328,28 @@ impl Engine {
             // and the neighbours of `node` are `(pred, node1)`
             let references = se.references(schema);
             // trace!("References in shape expr: {:?}", references);
-            let preds = references.keys().cloned().collect::<Vec<_>>();
-            let (neighs, _) = self.neighs(node, preds, rdf)?;
+            let reifier_references = match schema.reifier_shapes() {
+                Some(_) => se.reifier_references(schema),
+                None => HashMap::new(),
+            };
+            let preds: HashSet<Pred> = references.keys().chain(reifier_references.keys()).cloned().collect();
+            let (neighs, _) = self.neighs(node, preds.into_iter().collect(), rdf)?;
             for (pred, neigh_node) in neighs {
-                if let Some(idx_list) = references.get(&pred) {
-                    for idx in idx_list {
-                        dep.insert((neigh_node.clone(), *idx));
+                dep.extend(refs_of(&references, &pred).map(|idx| (neigh_node.clone(), idx)));
+                let mut reifier_shapes = refs_of(&reifier_references, &pred).peekable();
+                if reifier_shapes.peek().is_some()
+                    && let Some(term) = reified::triple_term(node, &pred, &neigh_node)
+                {
+                    let reified = self.reified(rdf)?;
+                    for idx in reifier_shapes {
+                        dep.extend(reified.reifiers(&term).iter().map(|r| (r.clone(), idx)));
                     }
-                } else {
-                    /*debug!("No references found for predicate {pred}");*/
+                }
+            }
+            // The parts of a triple term, for the constraints on the triple terms of a base
+            if let Object::Triple { subject, object, .. } = node.as_object() {
+                for tt in se.triple_terms(schema) {
+                    dep.extend(triple_term_parts(tt, subject, object).map(|(_, part, idx)| (part, idx)));
                 }
             }
             /*trace!(
@@ -689,6 +710,11 @@ impl Engine {
                 }])),
             },
             ShapeExpr::Ref { idx } => self.prove_component(node, idx, hyp, schema, rdf),
+            ShapeExpr::TripleTerm(tt) => {
+                Self::check_node_triple_term(self, node, se, tt, schema, rdf, |engine, part, idx| {
+                    engine.prove_component(part, idx, hyp, schema, rdf)
+                })
+            },
             _ => unreachable!("check_node_connective called on a non-connective shape expression"),
         }
     }
@@ -726,6 +752,97 @@ impl Engine {
                 errors: ValidatorErrors::new(without_nested_references(errors)),
             }),
         }
+    }
+
+    /// Checks `node` against a constraint on a triple term. `check_part` checks its subject and its
+    /// object against their shapes. It can need a mutable engine, to prove them, or not, to look
+    /// for them in a typing.
+    fn check_node_triple_term<E, R>(
+        engine: &mut E,
+        node: &Node,
+        se: &ShapeExpr,
+        tt: &TripleTermExpr,
+        schema: &SchemaIR,
+        rdf: &R,
+        mut check_part: impl FnMut(&mut E, &Node, &ShapeLabelIdx) -> Result<ValidationResult>,
+    ) -> Result<ValidationResult>
+    where
+        E: Borrow<Self>,
+        R: NeighsRDF + QueryRDF,
+    {
+        let mismatch = |cause: String| {
+            fail(ValidatorError::TripleTermError {
+                shape_expr: Box::new(se.clone()),
+                node: Box::new(node.clone()),
+                cause,
+            })
+        };
+        let Object::Triple {
+            subject,
+            predicate,
+            object,
+        } = node.as_object()
+        else {
+            return mismatch("it is not a triple term".to_owned());
+        };
+        let predicate_node = Node::iri(predicate.clone());
+        let registry = schema.semantic_actions_registry_arc();
+        match &tt.predicate {
+            None => {},
+            Some(TripleTermPredicate::Iri(expected)) if expected == predicate => {},
+            Some(TripleTermPredicate::Iri(_)) => {
+                return mismatch(format!("its predicate is {}", schema.prefixmap().qualify(predicate)));
+            },
+            Some(TripleTermPredicate::Values(nc)) => {
+                let ctx = SemanticActionContext::subject(&predicate_node).with_registry(registry.clone());
+                if let Err(error) = nc.cond().matches(&predicate_node, &ctx) {
+                    return mismatch(format!("its predicate does not match: {error}"));
+                }
+            },
+        }
+        let arc = (Pred::new(predicate.clone(), true), Node::from((**object).clone()));
+        let subject_node = reified::subject_node(subject);
+        let mut asserted = None;
+        if let Some(expected) = tt.asserted {
+            let is_asserted = reified::is_asserted(node, rdf).map_err(|error| ValidatorError::SRDFError { error })?;
+            if is_asserted {
+                (*engine)
+                    .borrow()
+                    .record_read(&subject_node, std::slice::from_ref(&arc))?;
+            }
+            match (expected, is_asserted) {
+                (true, true) => asserted = Some((subject_node.clone(), arc.clone())),
+                (false, false) => {},
+                (true, false) => return mismatch("its triple is not in the graph".to_owned()),
+                (false, true) => return mismatch("its triple is in the graph".to_owned()),
+            }
+        }
+        let mut refs = Vec::new();
+        for (part, value, idx) in triple_term_parts(tt, subject, object) {
+            match check_part(engine, &value, &idx)? {
+                Either::Right(_) => refs.push((value, idx)),
+                Either::Left(errors) => {
+                    return fail(ValidatorError::TripleTermPartError {
+                        shape_expr: Box::new(se.clone()),
+                        node: Box::new(node.clone()),
+                        part,
+                        errors: ValidatorErrors::new(errors),
+                    });
+                },
+            }
+        }
+        let ctx = SemanticActionContext::triple(&subject_node, &arc.0, &arc.1).with_registry(registry);
+        for action in &tt.actions {
+            if let Err(error) = action.matches(node, &ctx) {
+                return mismatch(error.to_string());
+            }
+        }
+        pass(Reason::TripleTerm {
+            node: node.clone(),
+            shape_expr: se.clone(),
+            refs,
+            asserted,
+        })
     }
 
     /// The components of a connective with their position, those that need no
@@ -886,6 +1003,8 @@ impl Engine {
                 }
             },
             ShapeExpr::Ref { idx } => self.check_node_ref(node, idx, typing),
+            // `check_node_connective` checks the triple terms
+            ShapeExpr::TripleTerm(_) => unreachable!("check_node_shape_expr called on a triple term constraint"),
             ShapeExpr::Empty => pass(Reason::Empty { node: node.clone() }),
         }
     }
@@ -922,22 +1041,15 @@ impl Engine {
         R: QueryRDF + NeighsRDF,
     {
         // trace!("check_node_shape: node = {node}, shape = {idx} [No extends]");
-        let extra_preds = shape.extra().clone();
         // EXTRA adds no predicates: it only has an effect on those of the triple expression.
         let candidate_preds = shape.preds();
         let (values, reminder) = self.neighs(node, candidate_preds.clone(), rdf)?;
-        let values_ctx = values
-            .iter()
-            .map(|(p, v)| {
-                (
-                    p.clone(),
-                    v.clone(),
-                    SemanticActionContext::triple(node, p, v).with_registry(schema.semantic_actions_registry_arc()),
-                )
-            })
+        let values_ctx = self
+            .with_contexts(node, values, schema, rdf, typing)?
+            .into_iter()
             .filter(|(pred, value, ctx)| {
                 // Strict predicates (not in EXTRA) always go into M^∈.
-                if !extra_preds.contains(pred) {
+                if !shape.is_extra(pred) {
                     return true;
                 }
                 // Lenient predicates (in EXTRA): only values that satisfy a leaf condition
@@ -945,10 +1057,10 @@ impl Engine {
                 matches_any_leaf(shape.triple_expr(), pred, value, ctx, typing)
             })
             .collect::<Vec<_>>();
-        if shape.is_closed() && !reminder.is_empty() {
+        if let Some(remainder) = self.closed_remainder(node, shape, &candidate_preds, reminder, rdf)? {
             return fail(ValidatorError::ClosedShapeWithRemainderPreds {
                 idx: *idx,
-                remainder: Preds::new(reminder),
+                remainder: Preds::new(remainder),
                 declared: Preds::new(candidate_preds),
             });
         }
@@ -975,7 +1087,8 @@ impl Engine {
         // See dev-docs/shex/feasibility-model.md §3-§4.
         let parent_alternatives: Vec<Vec<ExtendAlternative>> =
             shape.extends().iter().map(|e| schema.extend_alternatives(e)).collect();
-        if parent_alternatives.iter().any(|alts| alts.len() > 1) {
+        // A triple term constraint in a parent is a constraint of the selection too.
+        if parent_alternatives.iter().any(|alts| alts.len() > 1) || constrains_triple_terms(shape, schema) {
             return self.check_node_shape_extends_selections(
                 idx,
                 node,
@@ -987,7 +1100,6 @@ impl Engine {
             );
         }
 
-        let extra_preds = shape.extra().clone();
         let candidate_preds = Vec::from_iter(schema.get_preds_extends(idx));
         /*trace!(
             "Predicates in this shape with extends: [{}]",
@@ -995,14 +1107,14 @@ impl Engine {
         );*/
         let (values, reminder) = self.neighs(node, candidate_preds.clone(), rdf)?;
 
-        if shape.is_closed() && !reminder.is_empty() {
+        if let Some(remainder) = self.closed_remainder(node, shape, &candidate_preds, reminder, rdf)? {
             /*debug!(
                 "Closed shape {idx} with extends has remainder preds: [{}]",
                 reminder.iter().map(|p| p.to_string()).join(", ")
             );*/
             return fail(ValidatorError::ClosedShapeWithRemainderPreds {
                 idx: *idx,
-                remainder: Preds::new(reminder),
+                remainder: Preds::new(remainder),
                 declared: Preds::new(candidate_preds),
             });
         }
@@ -1026,7 +1138,7 @@ impl Engine {
         // the ancestor's own ancestors (its "split", following jena-shex).
         let mut triple_exprs: HashMap<Option<ShapeLabelIdx>, Vec<Expr>> = HashMap::new();
         triple_exprs.insert(None, vec![shape.triple_expr().clone()]);
-        let mut ancestor_constraints: Vec<(ShapeLabelIdx, Vec<ShapeLabelIdx>, Vec<Expr>)> = Vec::new();
+        let mut ancestor_constraints: Vec<(ShapeLabelIdx, Vec<ShapeLabelIdx>, Vec<Restriction>)> = Vec::new();
         for a in extends_closure(schema, shape.extends()) {
             if let Some((ncs, main, rest)) = schema.get_main_shape_constraints(&a) {
                 // The ancestors whose split parts this ancestor's constraints may see:
@@ -1038,7 +1150,7 @@ impl Engine {
                 if let Some(main_shape) = main {
                     triple_exprs.insert(Some(a), vec![main_shape.triple_expr().clone()]);
                 }
-                let mut constraint_tes: Vec<Expr> = Vec::new();
+                let mut constraint_tes: Vec<Restriction> = Vec::new();
                 let mut conjuncts_ok = true;
                 for se in &rest {
                     conjuncts_ok = conjuncts_ok
@@ -1077,16 +1189,8 @@ impl Engine {
                 ))
                 .join("\n")
         );*/
-        let values_ctx_raw: Vec<_> = values
-            .iter()
-            .map(|(p, v)| {
-                (
-                    p.clone(),
-                    v.clone(),
-                    SemanticActionContext::triple(node, p, v).with_registry(schema.semantic_actions_registry_arc()),
-                )
-            })
-            .collect();
+        let values = resolve_wildcard(values, triple_exprs.values().flatten());
+        let values_ctx_raw = self.with_contexts(node, values, schema, rdf, typing)?;
 
         // Collect every triple-expression reachable from the parent shapes through the full
         // extends / ShapeAnd / ShapeRef hierarchy.  This is needed to distinguish two cases:
@@ -1114,18 +1218,11 @@ impl Engine {
             .filter(|(pred, value, ctx)| {
                 // Keep if the triple satisfies at least one leaf-bucket condition
                 // (conservatively: Ref conditions count as matching for M^∈ placement).
-                let matches_leaf = triple_exprs.values().any(|rbes| {
-                    rbes.iter().any(|rbe| {
-                        rbe.components().any(|(_, key, cond)| {
-                            &key == pred && (cond_has_ref(&cond) || cond.matches(value, ctx).is_ok())
-                        })
-                    })
-                });
-                if matches_leaf {
+                if matches_any_bucket(triple_exprs.values().flatten(), shape, pred, value, ctx, typing) {
                     return true;
                 }
                 // EXTRA predicate with no satisfying leaf → goes into M^∉, exclude from partition.
-                if extra_preds.contains(pred) {
+                if shape.is_extra(pred) {
                     return false;
                 }
                 // Triple is not needed by any leaf bucket.
@@ -1267,8 +1364,8 @@ impl Engine {
                         }
                         for te in constraint_tes {
                             match check_exprs_neigh(
-                                std::slice::from_ref(te),
-                                &constraint_neighs,
+                                std::slice::from_ref(&te.expr),
+                                &restricted_neighs(&constraint_neighs, te),
                                 node,
                                 shape,
                                 idx,
@@ -1414,40 +1511,26 @@ impl Engine {
                 }
             }
         }
-        let extra_preds = shape.extra().clone();
 
         let (values, reminder) = self.neighs(node, candidate_preds.clone(), rdf)?;
-        if shape.is_closed() && !reminder.is_empty() {
+        if let Some(remainder) = self.closed_remainder(node, shape, &candidate_preds, reminder, rdf)? {
             return fail(ValidatorError::ClosedShapeWithRemainderPreds {
                 idx: *idx,
-                remainder: Preds::new(reminder),
+                remainder: Preds::new(remainder),
                 declared: Preds::new(candidate_preds),
             });
         }
 
-        let values_ctx: Vec<_> = values
-            .iter()
-            .map(|(p, v)| {
-                (
-                    p.clone(),
-                    v.clone(),
-                    SemanticActionContext::triple(node, p, v).with_registry(schema.semantic_actions_registry_arc()),
-                )
-            })
+        let values_ctx: Vec<_> = self
+            .with_contexts(node, values, schema, rdf, typing)?
+            .into_iter()
             .filter(|(pred, value, ctx)| {
-                let matches_leaf = bucket_exprs.values().any(|rbes| {
-                    rbes.iter().any(|rbe| {
-                        rbe.components().any(|(_, key, cond)| {
-                            &key == pred && (cond_has_ref(&cond) || cond.matches(value, ctx).is_ok())
-                        })
-                    })
-                });
-                if matches_leaf {
+                if matches_any_bucket(bucket_exprs.values().flatten(), shape, pred, value, ctx, typing) {
                     return true;
                 }
                 // EXTRA predicate with no satisfying leaf goes into M^∉; other non-matching
                 // triples stay so the partition correctly fails (forced assignment).
-                !extra_preds.contains(pred)
+                !shape.is_extra(pred)
             })
             .collect();
 
@@ -1472,7 +1555,7 @@ impl Engine {
         // conjuncts involve no triples and are checked against the node right away;
         // anything else (e.g. a NOT conjunct) keeps the whole-neighbourhood check.
         let mut reasons = Vec::new();
-        let mut split_constraints: Vec<(ShapeLabelIdx, &[ShapeLabelIdx], Vec<Expr>)> = Vec::new();
+        let mut split_constraints: Vec<(ShapeLabelIdx, &[ShapeLabelIdx], Vec<Restriction>)> = Vec::new();
         for c in sigma.constraints() {
             let mut tes = Vec::new();
             match try_split_constraint(schema, c.expr(), node, &mut tes) {
@@ -1568,8 +1651,8 @@ impl Engine {
                         }
                     }
                     for te in tes {
-                        match check_exprs_neigh(std::slice::from_ref(te), &constraint_neighs, node, shape, idx, typing)?
-                        {
+                        let neighs = restricted_neighs(&constraint_neighs, te);
+                        match check_exprs_neigh(std::slice::from_ref(&te.expr), &neighs, node, shape, idx, typing)? {
                             Either::Right(_) => {},
                             Either::Left(errs) => {
                                 errors_in_loop.push(ValidatorError::ShapeExtendsError {
@@ -1668,6 +1751,12 @@ impl Engine {
                 Ok(Either::Left(errors))
             },
             ShapeExpr::Ref { idx } => self.check_node_constraint_expr(idx, node, schema, rdf, typing),
+            ShapeExpr::TripleTerm(tt) => {
+                let mut engine = self;
+                Self::check_node_triple_term(&mut engine, node, &se, tt, schema, rdf, |engine, part, idx| {
+                    engine.check_node_ref(part, idx, typing)
+                })
+            },
             ShapeExpr::Empty => pass(Reason::Empty { node: node.clone() }),
             ShapeExpr::External {} => self.check_node_shape_expr(cidx, node, &se, schema, rdf, typing),
         }
@@ -1721,19 +1810,12 @@ impl Engine {
                 // only keep-or-exclude a triple wholesale, not split a run of them between
                 // the two buckets in the right proportions).
                 let overlaps_child_preds = shape.preds().iter().any(|p| main_preds.contains(p));
-                if !main_preds.is_empty() && no_shape_refs && !overlaps_child_preds {
+                // The wildcard of the ancestor skips the predicates that the child mentions, which
+                // are not known here.
+                let has_wildcard = main_preds.iter().any(Pred::is_wildcard);
+                if !main_preds.is_empty() && no_shape_refs && !overlaps_child_preds && !has_wildcard {
                     let (all_values, _) = self.neighs(node, main_preds, rdf)?;
-                    let all_values_ctx: Vec<_> = all_values
-                        .iter()
-                        .map(|(p, v)| {
-                            (
-                                p.clone(),
-                                v.clone(),
-                                SemanticActionContext::triple(node, p, v)
-                                    .with_registry(schema.semantic_actions_registry_arc()),
-                            )
-                        })
-                        .collect();
+                    let all_values_ctx = self.with_contexts(node, all_values, schema, rdf, typing)?;
                     // Keep only triples where the value satisfies some component's condition
                     let filtered: Vec<_> = all_values_ctx
                         .iter()
@@ -1900,7 +1982,10 @@ impl Engine {
     {
         let node_term = self.get_rdf_node(node, rdf);
 
-        let (outgoing_preds, incoming_preds): (Vec<_>, Vec<_>) = preds.iter().partition(|pred| pred.is_direct());
+        let (non_asserted_preds, asserted_preds): (Vec<&Pred>, Vec<&Pred>) =
+            preds.iter().partition(|pred| pred.is_non_asserted());
+        let (outgoing_preds, incoming_preds): (Vec<_>, Vec<_>) =
+            asserted_preds.into_iter().partition(|pred| pred.is_direct());
         let outgoing_iris: Vec<S::IRI> = outgoing_preds.iter().map(|p| p.iri().clone().into()).collect();
         let incoming_iris: Vec<S::IRI> = incoming_preds.iter().map(|p| p.iri().clone().into()).collect();
 
@@ -1939,7 +2024,111 @@ impl Engine {
         }
 
         self.record_read(node, &result)?;
+        if !non_asserted_preds.is_empty() {
+            let has_wildcard = non_asserted_preds.iter().any(|pred| pred.is_wildcard());
+            for (pred, value) in self.reified(rdf)?.non_asserted(node) {
+                let selected = if non_asserted_preds.contains(&pred) {
+                    pred.clone()
+                } else if has_wildcard && pred.is_direct() {
+                    pred.as_wildcard()
+                } else {
+                    continue;
+                };
+                // The graph doesn't have this triple: what was read is its reifiers
+                self.reifiers_of(node, &selected, value, rdf)?;
+                result.push((selected, value.clone()));
+            }
+        }
         Ok((result, reminder_preds))
+    }
+
+    /// The triples that make a closed shape fail: those of `reminder`, the asserted ones, with
+    /// `CLOSED`, and the non-asserted ones that no triple constraint mentions with
+    /// `CLOSED NONASSERTED`. `None` if the shape permits them.
+    fn closed_remainder<S>(
+        &self,
+        node: &Node,
+        shape: &Shape,
+        preds: &[Pred],
+        reminder: Vec<Pred>,
+        rdf: &S,
+    ) -> Result<Option<Vec<Pred>>>
+    where
+        S: NeighsRDF,
+    {
+        let mut remainder = if shape.is_closed() { reminder } else { Vec::new() };
+        if shape.is_closed_non_asserted() && !preds.iter().any(Pred::is_wildcard) {
+            for (pred, _) in self.reified(rdf)?.non_asserted(node) {
+                if pred.is_direct() && !preds.contains(pred) && !remainder.contains(pred) {
+                    remainder.push(pred.clone());
+                }
+            }
+        }
+        Ok((!remainder.is_empty()).then_some(remainder))
+    }
+
+    /// The reifiers of the graph, which are read only once.
+    fn reified<S>(&self, rdf: &S) -> Result<Arc<ReifiedTriples>>
+    where
+        S: NeighsRDF,
+    {
+        if let Some(reified) = self.reified.get() {
+            return Ok(reified.clone());
+        }
+        let reified = ReifiedTriples::read(rdf).map_err(|error| ValidatorError::SRDFError { error })?;
+        Ok(self.reified.get_or_init(|| Arc::new(reified)).clone())
+    }
+
+    /// The reifiers of the arc `(pred, value)` of `node`.
+    fn reifiers_of<S>(&self, node: &Node, pred: &Pred, value: &Node, rdf: &S) -> Result<Vec<Node>>
+    where
+        S: NeighsRDF,
+    {
+        let Some(term) = reified::triple_term(node, pred, value) else {
+            return Ok(Vec::new());
+        };
+        let reifiers = self.reified(rdf)?.reifiers(&term).to_vec();
+        self.record_read(&term, &reifier_arcs(&reifiers))?;
+        Ok(reifiers)
+    }
+
+    /// The arcs of `node` with the context of each one: its triple and, when a triple constraint
+    /// can ask for them, its reifiers with the shapes that they conform to.
+    fn with_contexts<S>(
+        &self,
+        node: &Node,
+        arcs: Vec<(Pred, Node)>,
+        schema: &SchemaIR,
+        rdf: &S,
+        typing: &RefTyping,
+    ) -> Result<Vec<(Pred, Node, SemanticActionContext)>>
+    where
+        S: NeighsRDF,
+    {
+        let registry = schema.semantic_actions_registry_arc();
+        let reifier_shapes = schema.reifier_shapes();
+        arcs.into_iter()
+            .map(|(pred, value)| {
+                let mut ctx = SemanticActionContext::triple(node, &pred, &value).with_registry(registry.clone());
+                if reifier_shapes.is_some() || pred.is_non_asserted() {
+                    let reifiers = self
+                        .reifiers_of(node, &pred, &value, rdf)?
+                        .into_iter()
+                        .map(|reifier| {
+                            let shapes = reifier_shapes
+                                .unwrap_or_default()
+                                .iter()
+                                .copied()
+                                .filter(|idx| typing.contains(&(reifier.clone(), *idx)))
+                                .collect();
+                            (reifier, shapes)
+                        })
+                        .collect();
+                    ctx = ctx.with_reifiers(reifiers);
+                }
+                Ok((pred, value, ctx))
+            })
+            .collect()
     }
 
     /// Pushes the arcs `neighs` read into the read sink, if one is installed:
@@ -2035,7 +2224,8 @@ fn sink_failed(error: String) -> ValidatorError {
 /// incoming one as `(value, pred, node)`.
 fn arcs_to_triples(node: &Node, arcs: &[(Pred, Node)]) -> Result<Vec<oxrdf::Triple>> {
     let mut triples = Vec::with_capacity(arcs.len());
-    for (pred, value) in arcs {
+    // The graph doesn't have the non-asserted triples
+    for (pred, value) in arcs.iter().filter(|(pred, _)| !pred.is_non_asserted()) {
         let (subject, object) = if pred.is_direct() { (node, value) } else { (value, node) };
         let subject: oxrdf::NamedOrBlankNode = subject
             .as_object()
@@ -2047,6 +2237,12 @@ fn arcs_to_triples(node: &Node, arcs: &[(Pred, Node)]) -> Result<Vec<oxrdf::Trip
         triples.push(oxrdf::Triple::new(subject, predicate, object));
     }
     Ok(triples)
+}
+
+/// The triples `reifier rdf:reifies term`, as arcs of `term`.
+fn reifier_arcs(reifiers: &[Node]) -> Vec<(Pred, Node)> {
+    let reifies = Pred::new(reified::rdf_reifies(), false);
+    reifiers.iter().map(|r| (reifies.clone(), r.clone())).collect()
 }
 
 fn push_triples(sink: &rudof_rdf_sink::TriplesSink, triples: impl IntoIterator<Item = oxrdf::Triple>) -> Result<()> {
@@ -2093,6 +2289,99 @@ impl Engine {
     }
 }
 
+/// The shapes that `references` has for an arc with the predicate `pred`. Which of the
+/// non-asserted triples the wildcard selects depends on the shape, so its shapes count for all of
+/// them.
+fn refs_of<'a>(
+    references: &'a HashMap<Pred, Vec<ShapeLabelIdx>>,
+    pred: &Pred,
+) -> impl Iterator<Item = ShapeLabelIdx> + use<'a> {
+    let wildcard = (pred.is_non_asserted() && !pred.is_wildcard())
+        .then(|| references.get(&Pred::wildcard()))
+        .flatten();
+    let own = references.get(pred);
+    own.into_iter().chain(wildcard).flatten().copied()
+}
+
+/// The subject and the object of a triple term, with the shapes that `tt` has for them.
+fn triple_term_parts(
+    tt: &TripleTermExpr,
+    subject: &IriOrBlankNode,
+    object: &Object,
+) -> impl Iterator<Item = (&'static str, Node, ShapeLabelIdx)> {
+    let subject = tt.subject.map(|idx| ("subject", reified::subject_node(subject), idx));
+    let object = tt.object.map(|idx| ("object", Node::from(object.clone()), idx));
+    subject.into_iter().chain(object)
+}
+
+/// Whether a base of `shape` has a constraint on a triple term, like in `{ } AND TRIPLE`.
+fn constrains_triple_terms(shape: &Shape, schema: &SchemaIR) -> bool {
+    shape
+        .extends()
+        .iter()
+        .filter_map(|e| schema.find_shape_idx(e))
+        .any(|info| !info.expr().triple_terms(schema).is_empty())
+}
+
+/// Gives to the wildcard the non-asserted triples that no expression of `exprs` mentions.
+///
+/// The predicates that a shape asks for include those of the `AND` parts of its bases. They only
+/// restrict the triples of the base, so they don't take a triple from the wildcard.
+fn resolve_wildcard<'a>(arcs: Vec<(Pred, Node)>, exprs: impl Iterator<Item = &'a Expr>) -> Vec<(Pred, Node)> {
+    let keys: HashSet<&Pred> = exprs.flat_map(Expr::keys).collect();
+    arcs.into_iter()
+        .map(|(pred, value)| (wildcard_unless_mentioned(pred, &keys), value))
+        .collect()
+}
+
+/// A shape in an `AND` part of a base, which only restricts the triples of the base.
+struct Restriction {
+    expr: Expr,
+    closed_non_asserted: bool,
+}
+
+impl Restriction {
+    fn new(shape: &Shape) -> Self {
+        Restriction {
+            expr: shape.triple_expr().clone(),
+            closed_non_asserted: shape.is_closed_non_asserted(),
+        }
+    }
+
+    /// Whether the restriction has no triple constraint for the non-asserted triples of `pred`, and
+    /// ignores them.
+    fn ignores(&self, pred: &Pred, keys: &HashSet<&Pred>) -> bool {
+        pred.is_non_asserted() && !keys.contains(pred) && !(self.closed_non_asserted && pred.is_direct())
+    }
+}
+
+/// The triples of a base that `restriction` checks. A triple that the wildcard of the base accepts can be one of
+/// `NONASSERTED :p` here.
+fn restricted_neighs(
+    neighs: &[(Pred, Node, SemanticActionContext)],
+    restriction: &Restriction,
+) -> Vec<(Pred, Node, SemanticActionContext)> {
+    let keys: HashSet<&Pred> = restriction.expr.keys().collect();
+    neighs
+        .iter()
+        .map(|(pred, value, ctx)| {
+            let pred = if pred.is_wildcard() {
+                Pred::non_asserted(pred.iri().clone(), true)
+            } else {
+                pred.clone()
+            };
+            (wildcard_unless_mentioned(pred, &keys), value.clone(), ctx.clone())
+        })
+        .filter(|(pred, _, _)| !restriction.ignores(pred, &keys))
+        .collect()
+}
+
+fn wildcard_unless_mentioned(pred: Pred, keys: &HashSet<&Pred>) -> Pred {
+    let by_wildcard =
+        pred.is_non_asserted() && pred.is_direct() && !keys.contains(&pred) && keys.contains(&Pred::wildcard());
+    if by_wildcard { pred.as_wildcard() } else { pred }
+}
+
 /// Recursively collects every `Expr` (triple-expression RbeTable) reachable from `idx` by
 /// traversing ShapeAnd components, ShapeRef references, and extends chains.  This gives the
 /// complete set of conditions declared anywhere in the shape hierarchy rooted at `idx`, which
@@ -2134,10 +2423,15 @@ fn collect_all_exprs_for_shape(
 /// or a conjunction of such.  `Some(false)` reports a NodeConstraint the node fails.
 /// `None` means the constraint is not split-validatable (e.g. a negation or a shape
 /// with its own extends) and must keep the whole-neighbourhood check.
-fn try_split_constraint(schema: &SchemaIR, cidx: &ShapeLabelIdx, node: &Node, out: &mut Vec<Expr>) -> Option<bool> {
+fn try_split_constraint(
+    schema: &SchemaIR,
+    cidx: &ShapeLabelIdx,
+    node: &Node,
+    out: &mut Vec<Restriction>,
+) -> Option<bool> {
     match schema.find_shape_idx(cidx).map(ShapeExprInfo::expr) {
         Some(ShapeExpr::Shape(s)) if s.extends().is_empty() => {
-            out.push(s.triple_expr().clone());
+            out.push(Restriction::new(s));
             Some(true)
         },
         Some(ShapeExpr::NodeConstraint(nc)) => {
@@ -2175,12 +2469,12 @@ fn collect_constraint_exprs(
     schema: &SchemaIR,
     se: &ShapeExpr,
     node: &Node,
-    out: &mut Vec<Expr>,
+    out: &mut Vec<Restriction>,
     visited: &mut HashSet<ShapeLabelIdx>,
 ) -> bool {
     match se {
         ShapeExpr::Shape(s) => {
-            out.push(s.triple_expr().clone());
+            out.push(Restriction::new(s));
             true
         },
         ShapeExpr::NodeConstraint(nc) => {
@@ -2198,7 +2492,7 @@ fn collect_constraint_exprs(
                     }
                 }
                 if let Some(m) = main {
-                    out.push(m.triple_expr().clone());
+                    out.push(Restriction::new(&m));
                 }
                 rest.iter()
                     .all(|r| collect_constraint_exprs(schema, r, node, out, visited))
@@ -2232,12 +2526,16 @@ fn extends_closure(schema: &SchemaIR, roots: &[ShapeLabelIdx]) -> Vec<ShapeLabel
     result
 }
 
-/// Whether `se` only combines other shapes (AND/OR/NOT/reference), so it can be
-/// checked without the neighbourhood of the node.
+/// Whether `se` only combines other shapes (AND/OR/NOT/reference), or is about the parts of a
+/// triple term, so it can be checked without the neighbourhood of the node.
 fn is_connective(se: &ShapeExpr) -> bool {
     matches!(
         se,
-        ShapeExpr::ShapeAnd { .. } | ShapeExpr::ShapeOr { .. } | ShapeExpr::ShapeNot { .. } | ShapeExpr::Ref { .. }
+        ShapeExpr::ShapeAnd { .. }
+            | ShapeExpr::ShapeOr { .. }
+            | ShapeExpr::ShapeNot { .. }
+            | ShapeExpr::Ref { .. }
+            | ShapeExpr::TripleTerm(_)
     )
 }
 
@@ -2300,10 +2598,43 @@ fn check_exprs_neigh(
     })
 }
 
-/// The arcs a successful match of a triple expression against `neighs` used: all of
-/// them, as the expression is matched against the whole bag.
-fn matched_arcs(neighs: &[(Pred, Node, SemanticActionContext)]) -> Vec<(Pred, Node)> {
-    neighs.iter().map(|(p, v, _)| (p.clone(), v.clone())).collect()
+/// What a successful match of a triple expression against `neighs` used: all the arcs, as the
+/// expression is matched against the whole bag, the shapes `refs` of their values, and the
+/// reifiers of the arcs that need them with the shapes of their blocks.
+fn matched(
+    expr: &Expr,
+    neighs: &[(Pred, Node, SemanticActionContext)],
+    node: &Node,
+    refs: Vec<(Node, ShapeLabelIdx)>,
+) -> Matched {
+    let mut matched = Matched {
+        arcs: neighs.iter().map(|(p, v, _)| (p.clone(), v.clone())).collect(),
+        refs,
+        reifiers: Vec::new(),
+    };
+    for (pred, value, ctx) in neighs.iter().filter(|(_, _, ctx)| !ctx.reifiers().is_empty()) {
+        let mut uses_reifiers = pred.is_non_asserted();
+        for (_, _, cond) in expr.components().filter(|(_, key, _)| key == pred) {
+            if let Some(blocks) = cond_reifier_blocks(&cond)
+                && cond.matches(value, ctx).is_ok()
+                && let Some(assigned) = reifier_block::assign(blocks, ctx.reifiers())
+            {
+                uses_reifiers = true;
+                for ((reifier, _), block) in ctx.reifiers().iter().zip(assigned) {
+                    matched
+                        .refs
+                        .extend(blocks[block].shape().map(|shape| (reifier.clone(), shape)));
+                }
+                break;
+            }
+        }
+        if uses_reifiers && let Some(term) = reified::triple_term(node, pred, value) {
+            matched
+                .reifiers
+                .extend(ctx.reifiers().iter().map(|(r, _)| (term.clone(), r.clone())));
+        }
+    }
+    matched
 }
 
 fn check_expr_neigh(
@@ -2406,10 +2737,12 @@ fn check_expr_neigh(
                             node: node.clone(),
                             shape: Box::new(shape.clone()),
                             idx: *idx,
-                            matched: Matched {
-                                arcs: matched_arcs(neighs),
-                                refs: pending_values.iter_vr().map(|(n, idx, _)| (n.clone(), *idx)).collect(),
-                            },
+                            matched: matched(
+                                expr,
+                                neighs,
+                                node,
+                                pending_values.iter_vr().map(|(n, idx, _)| (n.clone(), *idx)).collect(),
+                            ),
                         });
                     }
                     /*tracing::trace!(
@@ -2428,10 +2761,7 @@ fn check_expr_neigh(
                         node: node.clone(),
                         shape: Box::new(shape.clone()),
                         idx: *idx,
-                        matched: Matched {
-                            arcs: matched_arcs(neighs),
-                            refs: Vec::new(),
-                        },
+                        matched: matched(expr, neighs, node, Vec::new()),
                     });
                 }
             },
@@ -2610,6 +2940,28 @@ fn matches_any_leaf(expr: &Expr, pred: &Pred, value: &Node, ctx: &SemanticAction
         }
     }
     false
+}
+
+/// Whether a triple can go to one of the triple expressions `exprs` of a shape with `EXTENDS`.
+///
+/// A condition with a reference counts as a match, and the partition decides. But a triple of an
+/// `EXTRA NONASSERTED` predicate is permitted when it matches nothing, so there `typing` tells
+/// which references fail.
+fn matches_any_bucket<'a>(
+    mut exprs: impl Iterator<Item = &'a Expr>,
+    shape: &Shape,
+    pred: &Pred,
+    value: &Node,
+    ctx: &SemanticActionContext,
+    typing: &RefTyping,
+) -> bool {
+    if pred.is_non_asserted() && shape.is_extra(pred) {
+        return exprs.any(|expr| matches_any_leaf(expr, pred, value, ctx, typing));
+    }
+    exprs.any(|expr| {
+        expr.components()
+            .any(|(_, key, cond)| &key == pred && (cond_has_ref(&cond) || cond.matches(value, ctx).is_ok()))
+    })
 }
 
 #[cfg(test)]

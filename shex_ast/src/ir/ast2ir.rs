@@ -5,6 +5,7 @@ use crate::ir::external_resolver::ExternalShapeResolverRegistry;
 use crate::ir::map_action_extension::MapActionExtension;
 use crate::ir::map_state::MapState;
 use crate::ir::object_value::ObjectValue;
+use crate::ir::reifier_block::ReifierBlock;
 use crate::ir::schema_ir::SchemaIR;
 use crate::ir::sem_act::SemAct;
 use crate::ir::semantic_action_context::SemanticActionContext;
@@ -14,6 +15,7 @@ use crate::ir::shape_expr::ShapeExpr;
 use crate::ir::shape_expr_info::ShapeExprLocation;
 use crate::ir::shape_label::ShapeLabel;
 use crate::ir::test_action_extension::TestActionExtension;
+use crate::ir::triple_term::{TripleTermExpr, TripleTermPredicate};
 use crate::ir::value_set::ValueSet;
 use crate::{CResult, Cond, Expr, Node, Pred, ResolveMethod, ShExFormat, ShExParser, ir};
 use crate::{SchemaIRError, ShapeLabelIdx, ast, ast::Schema as SchemaAST};
@@ -41,9 +43,9 @@ use rbe::{Cardinality, SingleCond};
 use rbe::{Component, MatchCond, Max, Min, RbeStruct, RbeTable};
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
-use rudof_rdf::rdf_core::term::literal::BaseDirection;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::literal::NumericLiteral;
+use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
 use rudof_rdf::rdf_core::vocabs::XsdVocab;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -158,6 +160,7 @@ impl AST2IR {
         compiled_schema.set_imported_schemas(visited);
         compiled_schema.increment_total_shapes(local_shapes);
         compiled_schema.build_dependency_graph();
+        compiled_schema.collect_reifier_shapes();
         compiled_schema.build_inheritance_graph();
         let cycles = compiled_schema.extends_cycles();
         if !cycles.is_empty() {
@@ -168,6 +171,7 @@ impl AST2IR {
                 .join(", ");
             return Err(Box::new(SchemaIRError::ExtendsCycle { cycles }));
         }
+        compiled_schema.check_extensions()?;
         Ok(())
     }
 
@@ -394,12 +398,16 @@ impl AST2IR {
                 compiled_schema.replace_shape(idx, not_se.clone());
                 Ok(not_se)
             },
-            ASTShapeExpr::TripleTermConstraint(_) => Err(rdf12_not_supported("triple term constraint")),
+            ASTShapeExpr::TripleTermConstraint(ttc) => {
+                let tt = self.compile_triple_term(ttc, compiled_schema, source_iri, base)?;
+                Ok(ShapeExpr::TripleTerm(Box::new(tt)))
+            },
             ASTShapeExpr::Shape(shape) => {
-                if shape.is_closed_non_asserted() || shape.extra_non_asserted.is_some() {
-                    return Err(rdf12_not_supported("CLOSED or EXTRA for non-asserted triples"));
+                let prefixmap = compiled_schema.prefixmap();
+                let mut new_extra = self.cnv_extra(&shape.extra, &prefixmap)?;
+                for pred in self.cnv_extra(&shape.extra_non_asserted, &prefixmap)? {
+                    new_extra.push(Pred::non_asserted(pred.iri().clone(), true));
                 }
-                let new_extra = self.cnv_extra(&shape.extra, &compiled_schema.prefixmap())?;
                 let mut rbe_table: Expr = RbeTable::new();
                 rbe_table.set_owner(*idx);
                 if let Some(tew) = &shape.expression {
@@ -423,7 +431,8 @@ impl AST2IR {
                     Self::cnv_annotations(&shape.annotations),
                     preds,
                     extends,
-                );
+                )
+                .with_closed_non_asserted(shape.is_closed_non_asserted());
                 Ok(ShapeExpr::Shape(Box::new(shape)))
             },
             ASTShapeExpr::NodeConstraint(nc) => {
@@ -433,6 +442,87 @@ impl AST2IR {
             },
             ASTShapeExpr::External => Ok(ShapeExpr::External {}),
         }
+    }
+
+    /// Compiles `se` as an anonymous shape expression.
+    fn compile_anonymous(
+        &self,
+        se: &ASTShapeExpr,
+        compiled_schema: &mut SchemaIR,
+        source_iri: &IriS,
+        base: &Option<IriS>,
+    ) -> CResult<ShapeLabelIdx> {
+        if let ASTShapeExpr::Ref(label) = se {
+            return self.ref2idx(label, compiled_schema);
+        }
+        let idx = compiled_schema.new_index(source_iri);
+        let compiled = self.compile_shape_expr(se, &idx, compiled_schema, source_iri, base)?;
+        compiled_schema.replace_shape(&idx, compiled);
+        Ok(idx)
+    }
+
+    fn compile_triple_term(
+        &self,
+        ttc: &ast::TripleTermConstraint,
+        compiled_schema: &mut SchemaIR,
+        source_iri: &IriS,
+        base: &Option<IriS>,
+    ) -> CResult<TripleTermExpr> {
+        if !ttc.has_valid_predicate() {
+            return Err(Box::new(SchemaIRError::TripleTermPredicate));
+        }
+        if ttc.subject().is_some_and(never_a_subject) {
+            return Err(Box::new(SchemaIRError::TripleTermSubject));
+        }
+        let mut compile_part = |part: Option<&ASTShapeExpr>| {
+            part.map(|se| self.compile_anonymous(se, compiled_schema, source_iri, base))
+                .transpose()
+        };
+        let subject = compile_part(ttc.subject())?;
+        let object = compile_part(ttc.object())?;
+        let prefixmap = compiled_schema.prefixmap();
+        let predicate = match &ttc.predicate {
+            None => None,
+            Some(ast::TripleTermPredicate::IriRef(iri)) => {
+                Some(TripleTermPredicate::Iri(cnv_iri_ref(iri, &prefixmap)?))
+            },
+            Some(ast::TripleTermPredicate::Values(nc)) => {
+                let (cond, display) = self.cnv_node_constraint_with_sem_acts(nc, &prefixmap, base)?;
+                let nc = NodeConstraint::new(nc.clone(), cond, display);
+                Some(TripleTermPredicate::Values(Box::new(nc)))
+            },
+        };
+        let sem_acts = self.cnv_sem_actions(&ttc.sem_acts, &prefixmap)?;
+        Ok(TripleTermExpr {
+            asserted: ttc.asserted,
+            subject,
+            predicate,
+            object,
+            actions: self.sem_acts_to_conds(sem_acts.clone())?,
+            sem_acts,
+        })
+    }
+
+    fn compile_reifiers(
+        &self,
+        reifiers: &[ast::ReifierConstraint],
+        compiled_schema: &mut SchemaIR,
+        source_iri: &IriS,
+        base: &Option<IriS>,
+    ) -> CResult<Cond> {
+        let mut blocks = Vec::new();
+        for reifier in reifiers {
+            let shape = reifier
+                .shape_expr
+                .as_deref()
+                .map(|se| self.compile_anonymous(se, compiled_schema, source_iri, base))
+                .transpose()?;
+            blocks.push(ReifierBlock::new(shape, self.cnv_min_max(&reifier.min, &reifier.max)?));
+        }
+        let name = blocks.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
+        Ok(MatchCond::single(
+            SingleCond::new().with_name(&name).with_kind(CondKind::Reifiers(blocks)),
+        ))
     }
 
     fn cnv_node_constraint(
@@ -604,23 +694,27 @@ impl AST2IR {
                 sem_acts,
                 ..
             } => {
-                let Some(predicate) = predicate.as_ref().filter(|_| *non_asserted != Some(true)) else {
-                    return Err(rdf12_not_supported("NONASSERTED"));
-                };
-                if reifiers.is_some() {
-                    return Err(rdf12_not_supported("reifier constraint"));
-                }
                 let min = self.cnv_min(min)?;
                 let max = self.cnv_max(max)?;
-                let iri = Self::cnv_predicate(predicate, inverse)?;
+                let iri = Self::cnv_predicate(predicate.as_ref(), *inverse, *non_asserted)?;
                 let actions = self.cnv_sem_actions(sem_acts, &compiled_schema.prefixmap())?;
                 // Where an anonymous value expression is: in the component about to be added.
                 let location = current_table.owner().map(|shape| ShapeExprLocation::ValueExpr {
                     shape: *shape,
                     component: current_table.next_component(),
                 });
-                let (cond, _display) =
+                let (mut cond, _display) =
                     self.value_expr2match_cond(value_expr, actions, location, compiled_schema, source_iri, base)?;
+                if let Some(reifiers) = reifiers {
+                    let blocks = self.compile_reifiers(reifiers, compiled_schema, source_iri, base)?;
+                    cond = match cond {
+                        MatchCond::And(mut conds) => {
+                            conds.push(blocks);
+                            MatchCond::And(conds)
+                        },
+                        cond => MatchCond::and(vec![cond, blocks]),
+                    };
+                }
                 let component = current_table.add_component(iri, &cond);
                 // A labelled triple constraint is named by its label, `$label`.
                 if let (
@@ -673,12 +767,18 @@ impl AST2IR {
         Ok(SemAct::new(iri_s, sem_act.code()))
     }
 
-    fn cnv_predicate(predicate: &IriRef, inverse: &Option<bool>) -> CResult<Pred> {
-        let is_direct = match inverse {
-            None => true,
-            Some(inverse) => !inverse,
+    fn cnv_predicate(predicate: Option<&IriRef>, inverse: Option<bool>, non_asserted: Option<bool>) -> CResult<Pred> {
+        let is_direct = inverse != Some(true);
+        let is_non_asserted = non_asserted == Some(true);
+        let Some(predicate) = predicate else {
+            return match (is_non_asserted, is_direct) {
+                (false, _) => Err(Box::new(SchemaIRError::WildcardAsserted)),
+                (true, false) => Err(Box::new(SchemaIRError::WildcardInverse)),
+                (true, true) => Ok(Pred::wildcard()),
+            };
         };
         match predicate {
+            IriRef::Iri(iri) if is_non_asserted => Ok(Pred::non_asserted(iri.clone(), is_direct)),
             IriRef::Iri(iri) => Ok(Pred::new(iri.clone(), is_direct)),
             IriRef::Prefixed { prefix, local } => Err(Box::new(SchemaIRError::Internal {
                 msg: format!("Cannot convert prefixed {prefix}:{local} to predicate without context"),
@@ -750,7 +850,7 @@ impl AST2IR {
                     let idx = self.ref2idx(sref, compiled_schema)?;
                     Ok((mk_cond_ref(idx), format!("ShapeRef {sref}")))
                 },
-                ASTShapeExpr::Shape { .. } => {
+                ASTShapeExpr::Shape { .. } | ASTShapeExpr::TripleTermConstraint(_) => {
                     // TODO: avoid recompiling the same shape expression?
                     // I think this code should be reviewed....
                     let idx = compiled_schema.new_index(source_iri);
@@ -815,7 +915,6 @@ impl AST2IR {
                     trace!("Returning NOT cond with idx {idx_not}");
                     Ok((mk_cond_ref(idx_not), display))
                 },
-                ASTShapeExpr::TripleTermConstraint(_) => Err(rdf12_not_supported("triple term constraint")),
                 ASTShapeExpr::External => {
                     let idx_ext = compiled_schema.new_index(source_iri);
                     compiled_schema.replace_shape(&idx_ext, ShapeExpr::External {});
@@ -865,14 +964,12 @@ impl AST2IR {
                 .map(|te| self.get_preds_triple_expr(&te.te, visited_refs))
                 .collect::<CResult<Vec<Vec<Pred>>>>()
                 .map(|vss| vss.into_iter().flatten().collect()),
-            ASTTripleExpr::TripleConstraint { predicate, inverse, .. } => {
-                let Some(predicate) = predicate else {
-                    return Err(rdf12_not_supported("NONASSERTED"));
-                };
-                let pred = iri_ref2iri_s(predicate);
-                let is_direct = if let Some(inverse) = inverse { !inverse } else { true };
-                Ok(vec![Pred::new(pred, is_direct)])
-            },
+            ASTTripleExpr::TripleConstraint {
+                predicate,
+                inverse,
+                non_asserted,
+                ..
+            } => Ok(vec![Self::cnv_predicate(predicate.as_ref(), *inverse, *non_asserted)?]),
             ASTTripleExpr::Ref(r) => {
                 if visited_refs.contains(r) {
                     // Ignore already visited references while collecting predicates to avoid loops.
@@ -937,7 +1034,13 @@ impl AST2IR {
                 }
                 Ok(())
             },
-            ASTTripleExpr::TripleConstraint { id, .. } => self.register_triple_expr_label(id, triple_expr),
+            ASTTripleExpr::TripleConstraint { id, reifiers, .. } => {
+                self.register_triple_expr_label(id, triple_expr)?;
+                for se in reifiers.iter().flatten().filter_map(|r| r.shape_expr.as_deref()) {
+                    self.collect_triple_expr_labels_shape_expr(se)?;
+                }
+                Ok(())
+            },
             ASTTripleExpr::Ref(_) => Ok(()),
         }
     }
@@ -971,17 +1074,27 @@ impl AST2IR {
     }
 }
 
-fn rdf12_not_supported(feature: &str) -> Box<SchemaIRError> {
-    Box::new(SchemaIRError::Rdf12NotSupported {
-        feature: feature.to_owned(),
-    })
+/// Whether `se`, written as the subject of a triple term, can never match: the subject is never a
+/// literal or a triple term.
+fn never_a_subject(se: &ASTShapeExpr) -> bool {
+    match se {
+        ASTShapeExpr::TripleTermConstraint(_) => true,
+        ASTShapeExpr::NodeConstraint(nc) => {
+            matches!(nc.node_kind(), Some(ast::NodeKind::Literal))
+                || nc.datatype().is_some()
+                || nc.values().is_some_and(|values| !values.iter().any(accepts_iris))
+        },
+        _ => false,
+    }
 }
 
-fn no_base_direction(base_direction: Option<BaseDirection>) -> CResult<()> {
-    match base_direction {
-        None => Ok(()),
-        Some(_) => Err(rdf12_not_supported("base direction in a value set")),
-    }
+fn accepts_iris(value: &ASTValueSetValue) -> bool {
+    matches!(
+        value,
+        ASTValueSetValue::IriStem { .. }
+            | ASTValueSetValue::IriStemRange { .. }
+            | ASTValueSetValue::ObjectValue(ast::ObjectValue::IriRef(_))
+    )
 }
 
 fn iri_ref2iri_s(iri_ref: &IriRef) -> IriS {
@@ -1245,12 +1358,10 @@ fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetVal
         ASTValueSetValue::Language {
             language_tag,
             base_direction,
-        } => {
-            no_base_direction(*base_direction)?;
-            Ok(ValueSetValue::Language {
-                language_tag: language_tag.clone(),
-            })
-        },
+        } => Ok(ValueSetValue::Language {
+            language_tag: language_tag.clone(),
+            base_direction: *base_direction,
+        }),
         ASTValueSetValue::LiteralStem { stem, .. } => Ok(ValueSetValue::LiteralStem { stem: stem.to_string() }),
         ASTValueSetValue::LiteralStemRange { stem, exclusions } => {
             let stem = cnv_string_or_wildcard(stem)?;
@@ -1263,19 +1374,24 @@ fn cnv_value(v: &ASTValueSetValue, prefixmap: &PrefixMap) -> CResult<ValueSetVal
             Ok(ValueSetValue::IriStemRange { stem, exclusions })
         },
         ASTValueSetValue::LanguageStem { stem, base_direction } => {
-            no_base_direction(*base_direction)?;
             let stem = cnv_lang_or_wildcard(stem)?;
-            Ok(ValueSetValue::LanguageStem { stem })
+            Ok(ValueSetValue::LanguageStem {
+                stem,
+                base_direction: *base_direction,
+            })
         },
         ASTValueSetValue::LanguageStemRange {
             stem,
             base_direction,
             exclusions,
         } => {
-            no_base_direction(*base_direction)?;
             let stem = cnv_lang_or_wildcard(stem)?;
             let exclusions = cnv_lang_exclusions(exclusions)?;
-            Ok(ValueSetValue::LanguageStemRange { stem, exclusions })
+            Ok(ValueSetValue::LanguageStemRange {
+                stem,
+                base_direction: *base_direction,
+                exclusions,
+            })
         },
     }
 }
@@ -1417,17 +1533,14 @@ fn cnv_language_exclusion(le: &ASTLanguageExclusion) -> CResult<IRLanguageExclus
         ASTLanguageExclusion::Language {
             language_tag,
             base_direction,
-        } => {
-            no_base_direction(*base_direction)?;
-            Ok(IRLanguageExclusion::Language(language_tag.clone()))
-        },
-        ASTLanguageExclusion::LanguageStem { stem, base_direction } => {
-            no_base_direction(*base_direction)?;
-            match stem {
-                ASTLangOrWildcard::Lang(lang) => Ok(IRLanguageExclusion::LanguageStem(lang.clone())),
-                _ => Err(rdf12_not_supported("exclusion of all the languages")),
-            }
-        },
+        } => Ok(IRLanguageExclusion::Language {
+            language_tag: language_tag.clone(),
+            base_direction: *base_direction,
+        }),
+        ASTLanguageExclusion::LanguageStem { stem, base_direction } => Ok(IRLanguageExclusion::LanguageStem {
+            stem: cnv_lang_or_wildcard(stem)?,
+            base_direction: *base_direction,
+        }),
     }
 }
 
@@ -1438,8 +1551,23 @@ fn cnv_object_value(ov: &ast::ObjectValue, prefixmap: &PrefixMap) -> CResult<Obj
             Ok(ObjectValue::IriRef(iri))
         },
         ast::ObjectValue::Literal(lit) => Ok(ObjectValue::ObjectLiteral(cnv_literal(lit))),
-        ast::ObjectValue::TripleTerm(_) => Err(rdf12_not_supported("triple term in a value set")),
+        ast::ObjectValue::TripleTerm(value) => Ok(ObjectValue::TripleTerm(Box::new(cnv_triple_term_value(
+            value, prefixmap,
+        )?))),
     }
+}
+
+fn cnv_triple_term_value(value: &ast::TripleTermValue, prefixmap: &PrefixMap) -> CResult<Object> {
+    let object = match cnv_object_value(&value.object, prefixmap)? {
+        ObjectValue::IriRef(iri) => Object::Iri(iri),
+        ObjectValue::ObjectLiteral(lit) => Object::Literal(lit),
+        ObjectValue::TripleTerm(term) => *term,
+    };
+    Ok(Object::Triple {
+        subject: Box::new(IriOrBlankNode::Iri(cnv_iri_ref(&value.subject, prefixmap)?)),
+        predicate: cnv_iri_ref(&value.predicate, prefixmap)?,
+        object: Box::new(object),
+    })
 }
 
 /// The data has checked literals, for example `"a"^^xsd:string` is a string. Without the same

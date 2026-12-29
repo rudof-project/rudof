@@ -1,5 +1,6 @@
 use crate::shapemap::Pattern;
 use crate::shapemap::SHACLPathRef;
+use crate::shapemap::TripleTermPattern;
 use crate::shapemap::{Association, NodeSelector, ShapeSelector, query_shape_map::QueryShapeMap};
 use crate::{keyword, pp_label, pp_object_value};
 use colored::*;
@@ -181,6 +182,7 @@ where
         match ns {
             NodeSelector::Node(v) => pp_object_value(v, self.doc, &self.nodes_prefixmap),
             NodeSelector::BNode(label) => self.doc.text(format!("_:{label}")),
+            NodeSelector::TripleTerm(term) => self.pp_triple_term_pattern(term),
             NodeSelector::TriplePattern { subject, path, object } => self
                 .doc
                 .text("{")
@@ -218,9 +220,24 @@ where
     pub fn pp_pattern(&self, pat: &Pattern) -> DocBuilder<'a, Arena<'a, A>, A> {
         match pat {
             Pattern::Node(value) => pp_object_value(value, self.doc, &self.nodes_prefixmap),
+            Pattern::BNode(label) => self.doc.text(format!("_:{label}")),
+            Pattern::TripleTerm(pattern) => self.pp_triple_term_pattern(pattern),
             Pattern::Wildcard => self.doc.text("_"),
             Pattern::Focus => self.keyword("FOCUS"),
         }
+    }
+
+    fn pp_triple_term_pattern(&self, pattern: &TripleTermPattern) -> DocBuilder<'a, Arena<'a, A>, A> {
+        self.doc
+            .text("<<(")
+            .append(self.space())
+            .append(self.pp_pattern(&pattern.subject))
+            .append(self.space())
+            .append(self.pp_iri_ref(&pattern.predicate, &self.nodes_prefixmap))
+            .append(self.space())
+            .append(self.pp_pattern(&pattern.object))
+            .append(self.space())
+            .append(self.doc.text(")>>"))
     }
 
     fn pp_iri_ref(&self, value: &IriRef, prefixmap: &PrefixMap) -> DocBuilder<'a, Arena<'a, A>, A> {
@@ -276,6 +293,9 @@ mod tests {
             "\"a\"^^<http://e.org/dt>@<http://e.org/S>, \"a\"^^<http://www.w3.org/2001/XMLSchema#integer>@<http://e.org/S>",
             "1.5E0@<http://e.org/S>, \"1\"^^<http://www.w3.org/2001/XMLSchema#byte>@<http://e.org/S>",
             "{ FOCUS <http://e.org/p> true }@<http://e.org/S>, { FOCUS <http://e.org/p> \"a\"^^<http://e.org/dt> }@<http://e.org/S>",
+            "<<( <http://e.org/a> <http://e.org/p> \"x\"@ar--rtl )>>@<http://e.org/S>",
+            "<<( _:a <http://e.org/p> <<( _:b <http://e.org/q> 1 )>> )>>@<http://e.org/S>",
+            "{ FOCUS <http://e.org/p> <<( _ <http://e.org/q> <<( _:b <http://e.org/r> _ )>> )>> }@<http://e.org/S>",
         ] {
             let parse = |s: &str| {
                 ShapeMapParser::parse(s, &None, &None, &None, &None).unwrap_or_else(|e| panic!("{source}\n{s}\n{e}"))

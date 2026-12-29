@@ -393,8 +393,8 @@ fn ok() -> Result<(), Box<ShapemapError>> {
 
 fn show_node(node: &Node, prefixmap: &PrefixMap) -> String {
     match node.as_object() {
-        Object::Iri(iri) => prefixmap.qualify(iri),
-        _ => format!("{node}"),
+        Object::Iri(_) | Object::Triple { .. } => node.show_qualified(prefixmap),
+        Object::BlankNode(_) | Object::Literal(_) => format!("{node}"),
     }
 }
 

@@ -195,6 +195,10 @@ These options also work in the [shell](shell.md). There, this command uses the d
 rudof> shex-validate -m map.sm --statistics --valid valid.ttl --invalid invalid.ttl
 ```
 
+### Validate RDF 1.2 data
+
+A ShEx schema can have constraints about triple terms, reifiers and base directions. Refer to [ShEx for RDF 1.2](../guides/shex-rdf12.md).
+
 ## Precompiled schemas
 For workloads that validate against the same schema many times the AST to IR compilation step can be
 done once and cached to a file. See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)

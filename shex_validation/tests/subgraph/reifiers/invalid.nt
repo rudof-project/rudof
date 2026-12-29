@@ -1,0 +1,2 @@
+<http://example.org/eve> <http://example.org/knows> <http://example.org/bob> .
+<http://example.org/r3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( <http://example.org/eve> <http://example.org/knows> <http://example.org/bob> )>> .

@@ -1,0 +1,6 @@
+<http://example.org/alice> <http://example.org/knows> <http://example.org/bob> .
+<http://example.org/bob> <http://example.org/name> "Bob" .
+<http://example.org/r1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( <http://example.org/alice> <http://example.org/knows> <http://example.org/bob> )>> .
+<http://example.org/r1> <http://example.org/source> <http://example.org/web> .
+<http://example.org/r2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( <http://example.org/dave> <http://example.org/worksFor> <http://example.org/acme> )>> .
+<http://example.org/r2> <http://example.org/source> <http://example.org/web> .

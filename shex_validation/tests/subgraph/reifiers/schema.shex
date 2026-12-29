@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+:Person { :knows . {| :source . |} }
+:Candidate { NONASSERTED :worksFor . {| :source . |} }
+:Friendship ASSERTED <<( IRI :knows @:Friend )>>
+:Friend { :name . }

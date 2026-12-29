@@ -1,0 +1,1 @@
+:alice@:Person, :dave@:Candidate, :eve@:Person, <<( :alice :knows :bob )>>@:Friendship

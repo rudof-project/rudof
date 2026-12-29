@@ -1,7 +1,11 @@
 use crate::{
     CResult, Node, Pred, SchemaIRError, ShapeLabelIdx,
     ast::NodeKind,
-    ir::{semantic_action_context::SemanticActionContext, value_set::ValueSet},
+    ir::{
+        reifier_block::{self, ReifierBlock},
+        semantic_action_context::SemanticActionContext,
+        value_set::ValueSet,
+    },
 };
 use prefixmap::{IriRef, PrefixMap};
 use rbe::{MatchKind, Pending, RbeError};
@@ -46,6 +50,9 @@ pub enum CondKind {
         name: IriS,
         code: Option<String>,
     },
+    /// The blocks `{| ... |}` of a triple constraint. This condition is about the reifiers of the
+    /// triple, which are in the `SemanticActionContext`, and not about its value.
+    Reifiers(Vec<ReifierBlock>),
 }
 
 impl MatchKind<Pred, Node, ShapeLabelIdx, SemanticActionContext> for CondKind {
@@ -127,6 +134,10 @@ impl MatchKind<Pred, Node, ShapeLabelIdx, SemanticActionContext> for CondKind {
                 None => error(format!(
                     "Semantic action {name}: no SemanticActionsRegistry attached to context"
                 )),
+            },
+            CondKind::Reifiers(blocks) => match reifier_block::assign(blocks, ctx.reifiers()) {
+                Some(_) => empty(),
+                None => error(reifier_block::explain(blocks, ctx.reifiers())),
             },
         }
     }
@@ -289,7 +300,16 @@ fn check_literal_datatype(sliteral: &ConcreteLiteral, expected: &IriS, node: &No
     }
 }
 
+/// A triple term has no length, so it satisfies no facet.
+fn no_triple_term(node: &Node) -> CResult<()> {
+    match node.as_object() {
+        Object::Triple { .. } => Err(Box::new(SchemaIRError::FacetTripleTerm { node: node.clone() })),
+        _ => Ok(()),
+    }
+}
+
 pub(crate) fn check_node_length(node: &Node, len: usize) -> CResult<()> {
+    no_triple_term(node)?;
     debug!("check_node_length: {node:?} length: {len}");
     let node_length = node.length();
     if node_length == len {
@@ -457,6 +477,7 @@ pub(crate) fn check_node_max_inclusive(node: &Node, max: NumericLiteral) -> CRes
 }
 
 pub(crate) fn check_node_min_length(node: &Node, len: usize) -> CResult<()> {
+    no_triple_term(node)?;
     let node_length = node.length();
     if node_length >= len {
         Ok(())
@@ -470,6 +491,7 @@ pub(crate) fn check_node_min_length(node: &Node, len: usize) -> CResult<()> {
 }
 
 pub(crate) fn check_node_max_length(node: &Node, len: usize) -> CResult<()> {
+    no_triple_term(node)?;
     let node_length = node.length();
     if node_length <= len {
         Ok(())

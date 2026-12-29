@@ -104,6 +104,7 @@ fn target(selector: &NodeSelector, prefixmap: &PrefixMap) -> Result<IRTarget, Ta
             .ok_or_else(unsupported),
         // A blank node of the shapes graph is not a node of the data, and SHACL 1.0 has no triple terms
         NodeSelector::Node(ObjectValue::TripleTerm(_))
+        | NodeSelector::TripleTerm(_)
         | NodeSelector::BNode(_)
         | NodeSelector::TriplePattern { .. }
         | NodeSelector::Generic { .. } => Err(unsupported()),

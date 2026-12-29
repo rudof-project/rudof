@@ -1,7 +1,7 @@
 //! The term parser reads the RDF 1.2 Turtle syntax of an object, so what it accepts is
 //! what a caller can write wherever rudof takes a term as text.
 
-use crate::rdf_core::term::parse_term;
+use crate::rdf_core::term::{Object, parse_term};
 use oxrdf::{BaseDirection, BlankNode, Literal, NamedNode, Term, Triple, vocab::xsd};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
@@ -170,5 +170,23 @@ fn test_text_that_is_not_a_term_is_refused() {
             "{text} gave {}",
             error(text)
         );
+    }
+}
+
+#[test]
+fn an_object_is_read_from_text() {
+    let object = |text: &str| Object::parse(text, Some("http://example.org/"));
+    for (text, expected) in [
+        (r#""x"@ar--rtl"#, r#""x"@ar--rtl"#),
+        (
+            "<<( <a> <p> _:b )>>",
+            "<<( <http://example.org/a> <http://example.org/p> _:b )>>",
+        ),
+    ] {
+        let expected = parse_term(expected, None, &PrefixMap::new()).unwrap();
+        assert_eq!(oxrdf::Term::from(object(text).unwrap()), expected);
+    }
+    for text in [r#""x"#, "<<( <a> <p> )>>"] {
+        assert!(object(text).is_err(), "{text}");
     }
 }

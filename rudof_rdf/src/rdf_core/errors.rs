@@ -45,6 +45,10 @@ pub enum RDFError {
     #[error("RDF error parsing iri {iri}: {error}")]
     ParsingIri { iri: String, error: String },
 
+    /// Failed to parse a literal or a triple term.
+    #[error("RDF error parsing a term: {error}")]
+    ParsingTerm { error: String },
+
     // ========================================================================
     // Conversion Errors
     // ========================================================================

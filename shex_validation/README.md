@@ -32,6 +32,7 @@ See the [API reference](https://docs.rs/shex_validation) for all public types an
 
 - The `engine` module runs the validation. It uses the `rbe` crate to match the triples of a node against the triple expressions of a shape. It caches the results with the `rudof_typing` crate.
 - The `partition`, `k_partitions` and `class_partitions` modules implement the partition search for `EXTENDS`. The [feasibility model](https://github.com/rudof-project/rudof/blob/master/dev-docs/shex/feasibility-model.md) design document describes it.
+- The `reified` module reads the reifiers of the graph, for [ShEx for RDF 1.2](https://rudof-project.github.io/rudof/guides/shex-rdf12.html). The validator uses it only if the schema has reifier blocks or `NONASSERTED`.
 - The validator can send the triples that it reads, and the valid and invalid subgraphs, to [`rudof_rdf_sink`](https://crates.io/crates/rudof_rdf_sink) sinks.
 
 ## License

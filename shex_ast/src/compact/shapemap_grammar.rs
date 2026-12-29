@@ -1,4 +1,4 @@
-use crate::shapemap::{NodeSelector, Pattern, SHACLPathRef, ShapeSelector};
+use crate::shapemap::{NodeSelector, Pattern, SHACLPathRef, ShapeSelector, TripleTermPattern};
 use crate::{
     IRes, ParseError, Span,
     compact::grammar::{map_error, tag_no_case_tws, token_tws, tws0},
@@ -11,7 +11,7 @@ use nom::{
     Parser,
     branch::alt,
     character::complete::char,
-    combinator::{all_consuming, map, opt},
+    combinator::{all_consuming, map, opt, verify},
     multi::many0,
 };
 use prefixmap::IriRef;
@@ -78,7 +78,14 @@ pub(crate) fn node_selector<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, NodeSelect
 }
 
 fn object_term(i: Span<'_>) -> IRes<'_, NodeSelector> {
-    alt((subject_term, literal_selector)).parse(i)
+    alt((
+        subject_term,
+        literal_selector,
+        map(triple_term_pattern(term), |term| {
+            NodeSelector::TripleTerm(Box::new(term))
+        }),
+    ))
+    .parse(i)
 }
 
 fn object_value<'a>() -> impl FnMut(Span<'a>) -> IRes<'a, ObjectValue> {
@@ -96,10 +103,61 @@ fn triple_pattern_inner(i: Span<'_>) -> IRes<'_, NodeSelector> {
 
 fn node_or_wildcard(i: Span<'_>) -> IRes<'_, Pattern> {
     alt((
-        map(object_value(), Pattern::Node),
+        simple_term,
+        map(triple_term_pattern(node_or_wildcard), |pattern| {
+            Pattern::TripleTerm(Box::new(pattern))
+        }),
         map(token_tws("_"), |_| Pattern::wildcard()),
     ))
     .parse(i)
+}
+
+/// `objectTerm ::= subjectTerm | literal | tripleTerm`
+fn term(i: Span<'_>) -> IRes<'_, Pattern> {
+    alt((
+        simple_term,
+        map(triple_term_pattern(term), |term| Pattern::TripleTerm(Box::new(term))),
+    ))
+    .parse(i)
+}
+
+fn simple_term(i: Span<'_>) -> IRes<'_, Pattern> {
+    alt((
+        map(blank_node, |bnode| Pattern::BNode(bnode.value().to_owned())),
+        map(object_value(), Pattern::Node),
+    ))
+    .parse(i)
+}
+
+/// `<<( subject predicate object )>>`, where `part` reads the subject and the object. The subject
+/// cannot be a literal or a triple term.
+fn triple_term_pattern<'a>(
+    part: fn(Span<'a>) -> IRes<'a, Pattern>,
+) -> impl FnMut(Span<'a>) -> IRes<'a, TripleTermPattern> {
+    move |i| {
+        let is_subject =
+            |pattern: &Pattern| !matches!(pattern, Pattern::Node(ObjectValue::Literal(_)) | Pattern::TripleTerm(_));
+        let (i, (_, (), subject, (), predicate, (), object, (), _)) = (
+            token_tws("<<("),
+            tws0,
+            verify(part, is_subject),
+            tws0,
+            predicate,
+            tws0,
+            part,
+            tws0,
+            tag(")>>"),
+        )
+            .parse(i)?;
+        Ok((
+            i,
+            TripleTermPattern {
+                subject,
+                predicate,
+                object,
+            },
+        ))
+    }
 }
 
 fn focus_object(i: Span<'_>) -> IRes<'_, NodeSelector> {
@@ -261,6 +319,20 @@ mod tests {
             Pattern::prefixed("", "Person"),
         );
         assert_eq!(value, expected);
+    }
+
+    #[test]
+    fn the_subject_of_a_triple_term_is_an_iri_or_a_blank_node() {
+        for subject in ["1", "<<( :a :p :b )>>"] {
+            for selector in [
+                format!("<<( {subject} :p :b )>>"),
+                format!("{{ FOCUS :q <<( {subject} :p _ )>> }}"),
+            ] {
+                assert!(node_selector()(Span::new(&selector)).is_err(), "{selector}");
+            }
+        }
+        // Only a pattern has wildcards
+        assert!(node_selector()(Span::new("<<( _ :p :b )>>")).is_err());
     }
 
     #[test]

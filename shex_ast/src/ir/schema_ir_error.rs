@@ -181,8 +181,28 @@ pub enum SchemaIRError {
     #[error("Not implemented yet: {msg}")]
     Todo { msg: String },
 
-    #[error("Validation does not support this RDF 1.2 feature yet: {feature}")]
-    Rdf12NotSupported { feature: String },
+    #[error("A triple term satisfies no facet: {node}")]
+    FacetTripleTerm { node: Node },
+
+    #[error("A triple constraint without a predicate must be NONASSERTED")]
+    WildcardAsserted,
+
+    #[error("A NONASSERTED triple constraint without a predicate can't be inverse")]
+    WildcardInverse,
+
+    #[error("The predicate of a triple term constraint must be an IRI or a value set of IRIs and IRI stems")]
+    TripleTermPredicate,
+
+    #[error("The subject of a triple term is never a literal or a triple term, but its constraint requires one")]
+    TripleTermSubject,
+
+    #[error("Shape {shape} extends a triple term constraint")]
+    ExtendsTripleTerm { shape: String },
+
+    #[error(
+        "Shape {shape} constrains {predicate} after AND, but the shapes that it extends have no triple constraint for it"
+    )]
+    ExtensionPredicate { shape: String, predicate: String },
 
     #[error("Can't convert prefixed name {prefix}:{local} to shape label")]
     IriRef2ShapeLabelError { prefix: String, local: String },

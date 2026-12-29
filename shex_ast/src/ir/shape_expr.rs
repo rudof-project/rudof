@@ -3,7 +3,9 @@ use serde::{Deserialize, Serialize};
 use super::{
     dependency_graph::{DependencyGraph, PosNeg},
     node_constraint::NodeConstraint,
-    shape::Shape,
+    shape::{Shape, cond_reifier_shapes},
+    shape_expr_info::ShapeExprInfo,
+    triple_term::TripleTermExpr,
 };
 use crate::{Expr, Pred, ShapeLabelIdx, ir::schema_ir::SchemaIR};
 use std::{
@@ -25,6 +27,7 @@ pub enum ShapeExpr {
     },
     NodeConstraint(Box<NodeConstraint>),
     Shape(Box<Shape>),
+    TripleTerm(Box<TripleTermExpr>),
     External {},
     Ref {
         idx: ShapeLabelIdx,
@@ -43,8 +46,12 @@ impl ShapeExpr {
         match self {
             ShapeExpr::ShapeOr { exprs, .. } | ShapeExpr::ShapeAnd { exprs, .. } => exprs.to_vec(),
             ShapeExpr::ShapeNot { expr, .. } => vec![*expr],
-            ShapeExpr::NodeConstraint(_) | ShapeExpr::External {} | ShapeExpr::Empty => vec![],
-            ShapeExpr::Shape(_s) => vec![],
+            // The parts of a triple term are other terms
+            ShapeExpr::NodeConstraint(_)
+            | ShapeExpr::External {}
+            | ShapeExpr::Empty
+            | ShapeExpr::Shape(_)
+            | ShapeExpr::TripleTerm(_) => vec![],
             ShapeExpr::Ref { idx } => vec![*idx],
         }
     }
@@ -65,7 +72,7 @@ impl ShapeExpr {
             .unwrap_or_default() */
             ShapeExpr::NodeConstraint(_nc) => vec![],
             ShapeExpr::Shape(s) => vec![s.triple_expr().clone()],
-            ShapeExpr::External {} | ShapeExpr::Empty => vec![],
+            ShapeExpr::TripleTerm(_) | ShapeExpr::External {} | ShapeExpr::Empty => vec![],
             ShapeExpr::Ref { idx } => {
                 let info = schema.find_shape_idx(idx).unwrap();
                 info.expr().get_triple_exprs(schema)
@@ -140,8 +147,56 @@ impl ShapeExpr {
                 }
                 map
             },
-            ShapeExpr::External {} | ShapeExpr::Empty => HashMap::new(),
+            ShapeExpr::TripleTerm(_) | ShapeExpr::External {} | ShapeExpr::Empty => HashMap::new(),
         }
+    }
+
+    /// Calls `f` with this shape expression and with each one that is about the same node: its
+    /// operands, the shapes that it refers to and the ones that it extends.
+    pub fn for_each_on_node<'a>(&'a self, schema: &'a SchemaIR, f: &mut dyn FnMut(&'a ShapeExpr)) {
+        let mut visited = HashSet::new();
+        let mut pending = vec![self];
+        while let Some(se) = pending.pop() {
+            f(se);
+            let next = match se {
+                ShapeExpr::Shape(shape) => shape.extends().clone(),
+                _ => se.direct_references(),
+            };
+            pending.extend(
+                next.into_iter()
+                    .filter(|idx| visited.insert(*idx))
+                    .filter_map(|idx| schema.find_shape_idx(&idx))
+                    .map(ShapeExprInfo::expr),
+            );
+        }
+    }
+
+    /// The shapes of the reifier blocks of the triple constraints on the node, by the predicate of
+    /// the triple constraint.
+    pub fn reifier_references(&self, schema: &SchemaIR) -> HashMap<Pred, Vec<ShapeLabelIdx>> {
+        let mut result: HashMap<Pred, Vec<ShapeLabelIdx>> = HashMap::new();
+        self.for_each_on_node(schema, &mut |se| {
+            if let ShapeExpr::Shape(shape) = se {
+                for (_, pred, cond) in shape.triple_expr().components() {
+                    let shapes = cond_reifier_shapes(&cond);
+                    if !shapes.is_empty() {
+                        result.entry(pred).or_default().extend(shapes);
+                    }
+                }
+            }
+        });
+        result
+    }
+
+    /// The constraints on the node that ask for a triple term.
+    pub fn triple_terms<'a>(&'a self, schema: &'a SchemaIR) -> Vec<&'a TripleTermExpr> {
+        let mut result = Vec::new();
+        self.for_each_on_node(schema, &mut |se| {
+            if let ShapeExpr::TripleTerm(tt) = se {
+                result.push(&**tt);
+            }
+        });
+        result
     }
 
     /// Get the predicates used in this shape expression.
@@ -180,7 +235,7 @@ impl ShapeExpr {
                 preds.extend(s.preds());
             },
             ShapeExpr::Ref { idx } => visit(idx, &mut preds),
-            ShapeExpr::External {} | ShapeExpr::Empty => {},
+            ShapeExpr::TripleTerm(_) | ShapeExpr::External {} | ShapeExpr::Empty => {},
         }
         preds
     }
@@ -220,6 +275,11 @@ impl ShapeExpr {
             ShapeExpr::Shape(s) => s.add_edges(source, graph, pos_neg),
             ShapeExpr::Ref { idx } => {
                 graph.add_edge(source, *idx, pos_neg);
+            },
+            ShapeExpr::TripleTerm(tt) => {
+                for idx in tt.references() {
+                    graph.add_edge(source, idx, pos_neg);
+                }
             },
             ShapeExpr::NodeConstraint(_) | ShapeExpr::External {} | ShapeExpr::Empty => {},
         }
@@ -270,6 +330,7 @@ impl Display for ShapeExpr {
             ShapeExpr::ShapeNot { expr, .. } => write!(f, "NOT {expr}"),
             ShapeExpr::NodeConstraint(nc) => write!(f, "{nc}"),
             ShapeExpr::Shape(shape) => write!(f, "{shape}"),
+            ShapeExpr::TripleTerm(tt) => write!(f, "{tt}"),
             ShapeExpr::External {} => write!(f, "External"),
             ShapeExpr::Ref { idx } => write!(f, "@{idx}"),
             ShapeExpr::Empty => write!(f, "<Empty>"),

@@ -20,6 +20,8 @@ rudof> shapemap -m examples/user.sm
 
 With `-r json`, the result is the ShapeMap in JSON, with its node and shape prefix maps. With no `-m`, the command shows the ShapeMap that is already loaded.
 
+A ShapeMap can also select RDF 1.2 triple terms. Refer to [ShEx for RDF 1.2](../guides/shex-rdf12.md#shape-maps).
+
 To validate with a ShapeMap, pass it to [`shex-validate`](./shex_validate.md) or [`validate`](./validate.md) with `--shapemap`.
 
 ## Options
