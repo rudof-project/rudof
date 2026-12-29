@@ -125,11 +125,6 @@ jobs:
                 # If we're running on debian-based system.
                 apt update -y && apt-get install -y --fix-missing libssl-dev openssl pkg-config
             fi
-      - name: Upload wheels
-        uses: actions/upload-artifact@v7
-        with:
-          name: wheels-linux-${{ matrix.target }}
-          path: bindings/python/dist
       - name: Install Built Wheel
         run: python3 -m pip install -vv pyrudof --find-links=bindings/python/dist --no-index
       - name: Test Built Wheel
@@ -137,6 +132,12 @@ jobs:
           python3 -m pip install "pytest~=8.0"
           python3 -m pytest
         working-directory: bindings/python
+      # After the tests, because the release job publishes all the uploaded files.
+      - name: Upload wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheels-linux-${{ matrix.target }}
+          path: bindings/python/dist
 
   windows:
     runs-on: Windows-2022
@@ -193,11 +194,6 @@ jobs:
           python3 -m delvewheel repair --add-path "C:\Program Files\OpenSSL\bin" -w bindings/python/dist-repaired $wheel.FullName
           Remove-Item $wheel.FullName
           Move-Item bindings/python/dist-repaired\*.whl bindings/python/dist\
-      - name: Upload wheels
-        uses: actions/upload-artifact@v7
-        with:
-          name: wheels-windows-${{ matrix.target }}
-          path: bindings/python/dist
       - name: Install Built Wheel
         run: python3 -m pip install -vv pyrudof --find-links=bindings/python/dist --no-index
       - name: List pyrudof.pyd's DLL dependencies
@@ -216,6 +212,12 @@ jobs:
           python3 -m pip install "pytest~=8.0"
           python3 -m pytest
         working-directory: bindings/python
+      # After the tests, because the release job publishes all the uploaded files.
+      - name: Upload wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheels-windows-${{ matrix.target }}
+          path: bindings/python/dist
 
   macos:
     runs-on: ${{ matrix.vm }}
@@ -255,11 +257,6 @@ jobs:
           target: ${{ matrix.target }}
           args: --release --out dist
           sccache: 'true'
-      - name: Upload wheels
-        uses: actions/upload-artifact@v7
-        with:
-          name: wheels-macos-${{ matrix.target }}
-          path: bindings/python/dist
       - name: Install Built Wheel
         run: python3 -m pip install -vv pyrudof --find-links=bindings/python/dist --no-index
       - name: Test Built Wheel
@@ -267,6 +264,12 @@ jobs:
           python3 -m pip install "pytest~=8.0"
           python3 -m pytest
         working-directory: bindings/python
+      # After the tests, because the release job publishes all the uploaded files.
+      - name: Upload wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheels-macos-${{ matrix.target }}
+          path: bindings/python/dist
 
   sdist:
     runs-on: ubuntu-latest
@@ -283,11 +286,6 @@ jobs:
           working-directory: bindings/python
           command: sdist
           args: --out dist
-      - name: Upload sdist
-        uses: actions/upload-artifact@v7
-        with:
-          name: wheels-sdist
-          path: bindings/python/dist
       - name: Install Built sdist
         run: python3 -m pip install -vv bindings/python/dist/pyrudof-*.tar.gz
       - name: Test Built sdist
@@ -295,10 +293,18 @@ jobs:
           python3 -m pip install "pytest~=8.0"
           python3 -m pytest
         working-directory: bindings/python
+      # After the tests, because the release job publishes all the uploaded files.
+      - name: Upload sdist
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheels-sdist
+          path: bindings/python/dist
 
   release:
     name: Release
-    if: github.event.action == 'published'
+    # Publish the packages that pass, also if a platform fails. To add a missing
+    # one, re-run the failed jobs: `--skip-existing` skips the published ones.
+    if: ${{ !cancelled() && github.event.action == 'published' && needs.python-checks.result == 'success' }}
     runs-on: ubuntu-latest
     needs: [python-checks, linux, macos, windows, sdist]
     steps:
