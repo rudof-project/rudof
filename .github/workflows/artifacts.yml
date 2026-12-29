@@ -35,14 +35,14 @@ jobs:
       - name: Build the release version of `rudof` for ${{ matrix.target }}
         run: cargo build --release
       - name: Upload the generated Artifact for it to be stored in its corresponding release (${{ matrix.target }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_${{ matrix.target }}_linux_gnu
           path: target/release/${{ vars.BINARY_NAME }}
       - name: Rename the binary according to the version and architecture
         run: mv target/release/${{ vars.BINARY_NAME }} ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_${{ matrix.target }}_linux_gnu
       - name: Upload the generated binaries to their corresponding release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_${{ matrix.target }}_linux_gnu
@@ -73,12 +73,12 @@ jobs:
           cd completions
           zip -r ../${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_completions.zip .
       - name: Upload the generated Artifact for it to be stored in its corresponding release (completions)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_completions
           path: completions/
       - name: Upload the generated completion scripts to their corresponding release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_completions.zip
 
@@ -116,13 +116,13 @@ jobs:
         run: cargo build --release --target aarch64-apple-darwin
       - name: Upload the generated Artifact (x86_64)
         if: matrix.target == 'x86_64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_x86_64_apple
           path: target/release/${{ vars.BINARY_NAME }}
       - name: Upload the generated Artifact (aarch64)
         if: matrix.target == 'aarch64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_aarch64_apple
           path: target/aarch64-apple-darwin/release/${{ vars.BINARY_NAME }}
@@ -134,12 +134,12 @@ jobs:
         run: mv target/aarch64-apple-darwin/release/${{ vars.BINARY_NAME }} ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_aarch64_apple
       - name: Upload the generated binaries to their corresponding release (x86_64)
         if: matrix.target == 'x86_64'
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_x86_64_apple
       - name: Upload the generated binaries to their corresponding release (aarch64)
         if: matrix.target == 'aarch64'
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_aarch64_apple
 
@@ -209,14 +209,14 @@ jobs:
       - name: Build the release version of `rudof` for the x86 architecture
         run: cargo build --release
       - name: Upload the generated Artifact for it to be stored in its corresponding release (x86)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_x86_64_windows_msvc
           path: target/release/${{ vars.BINARY_NAME }}.exe
       - name: Rename the binary according to the version and architecture
         run: mv target/release/${{ vars.BINARY_NAME }}.exe ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_x86_64_windows_msvc.exe
       - name: Upload the generated binary to its corresponding release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_x86_64_windows_msvc.exe
 
@@ -236,14 +236,14 @@ jobs:
       - name: Build the .deb file using cargo deb
         run: cargo deb
       - name: Upload the .deb Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}
           path: target/debian/*.deb
       - name: Rename the binary according to the version and architecture
         run: mv target/debian/*.deb ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_amd64.deb
       - name: Upload the generated binary to its corresponding release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_amd64.deb
 
@@ -265,14 +265,14 @@ jobs:
       - name: Generate the .rpm package using cargo-generate-rpm
         run: cargo generate-rpm -p rudof_cli
       - name: Upload the .rpm Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ vars.BINARY_NAME }}_x86_64_rpm
           path: target/generate-rpm/*.rpm
       - name: Rename the RPM according to the version and architecture
         run: mv target/generate-rpm/*.rpm ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_x86_64.rpm
       - name: Upload the generated RPM to its corresponding release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ vars.BINARY_NAME }}_${{ github.event.release.tag_name }}_x86_64.rpm
 
@@ -285,22 +285,22 @@ jobs:
       - name: Allow the workflow to access the files of the repository
         uses: actions/checkout@v5
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           push: true
           context: .
