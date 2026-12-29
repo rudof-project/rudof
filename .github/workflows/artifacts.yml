@@ -12,6 +12,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The build script of `lbug` downloads a prebuilt LadybugDB. Without a version it
+  # asks the GitHub API for the latest one, and this fails if the runner is over the
+  # rate limit. Keep it the same in artifacts.yml, ci.yml, python.yml and Dockerfile_rudof.
+  LBUG_VERSION: "0.24.1"
+
 jobs:
   linux:
     runs-on: ${{ matrix.vm }}
