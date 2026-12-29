@@ -219,6 +219,17 @@ shapes:
                 "{ expressions: [ { oneOf: [ { ex:p: {} }, { ex:q: {} } ] } ] }",
                 "alternatives",
             ),
+            ("{ closed: nonAsserted }", "CLOSED"),
+            ("{ properties: { nonAsserted ex:p: {} } }", "the non-asserted triples"),
+            ("{ properties: { ex:p: { reifiers: { nodeKind: IRI } } } }", "reifiers"),
+            (
+                "{ properties: { ex:p: { tripleTerm: { predicate: ex:q } } } }",
+                "the constraint <<(",
+            ),
+            (
+                "{ properties: { ex:p: { direction: rtl } } }",
+                "the constraint [ @--rtl ]",
+            ),
         ] {
             let coshamo = from_yaml(&format!("shapes: {{ ex:S: {shape}, ex:T: {{ closed: true }} }}"));
             let obstacles = coshamo.dctap_obstacles();

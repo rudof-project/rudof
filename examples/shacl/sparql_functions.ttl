@@ -1,0 +1,27 @@
+prefix :       <http://example.org/>
+prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix sh:     <http://www.w3.org/ns/shacl#>
+prefix shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+prefix sparql: <http://www.w3.org/ns/sparql#>
+
+# The reified triple must have the property :knows
+:Statement a sh:NodeShape ;
+  sh:targetSubjectsOf rdf:reifies ;
+  sh:property :reifies .
+
+:reifies a sh:PropertyShape ;
+  sh:path rdf:reifies ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:expression [
+    sparql:sameTerm ( [ sparql:predicate [ shnex:var "value" ] ] :knows )
+  ] .
+
+# The end is not before the start, if both exist
+:Period a sh:NodeShape ;
+  sh:targetSubjectsOf :start ;
+  sh:expression [
+    sparql:coalesce (
+      [ sparql:less-than-or-equal ( [ shnex:pathValues :start ] [ shnex:pathValues :end ] ) ]
+      true
+    )
+  ] .

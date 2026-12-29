@@ -3,7 +3,7 @@ mod tests {
     use crate::ast::{ASTComponent, ASTNodeExpr, ASTNodeShape, ASTShape};
     use crate::ir::{IRComponent, IRSchema, IRShape};
     use crate::rdf::{ShaclParser, ShaclWriter};
-    use crate::types::Target;
+    use crate::types::{NodeKind, Target};
     use rudof_iri::iri;
     use rudof_rdf::rdf_core::term::Object;
     use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
@@ -498,6 +498,29 @@ mod tests {
                 "{operator}"
             );
         }
+    }
+
+    #[test]
+    fn writes_the_constraints_for_rdf_1_2() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :S a sh:NodeShape ; sh:property :P . :R a sh:NodeShape ; sh:nodeKind sh:TripleTerm .
+            :P sh:path :p ; sh:reifierShape :R ; sh:reificationRequired true ; sh:in ( <<( :s :p :o )>> ) .";
+        let turtle = write(&compile(shapes));
+        let schema = compile(&turtle);
+        let shape = schema.get_shape(&Object::iri(iri!("http://example.org/P"))).unwrap();
+        let IRShape::PropertyShape(shape) = shape else {
+            panic!("{turtle}");
+        };
+        let reifiers = shape.reifier_info().unwrap_or_else(|| panic!("{turtle}"));
+        assert!(reifiers.reification_required());
+        let reifier = schema.get_shape_from_idx(&reifiers.reifier_shape()[0]).unwrap();
+        assert_eq!(reifier.id().to_string(), "http://example.org/R");
+        assert!(matches!(
+            reifier.components().as_slice(),
+            [IRComponent::NodeKind(kind)] if *kind.node_kind() == NodeKind::TripleTerm
+        ));
+        assert_eq!(in_values(&schema), in_values(&compile(shapes)));
+        assert_eq!(in_values(&schema).len(), 1);
     }
 
     fn write(schema: &IRSchema) -> String {

@@ -95,7 +95,7 @@ impl CoShaMo2Html {
             html_shape.set_constraint(&self.text(shape.constraint()));
         }
         for (path, property) in shape.property_ranges() {
-            let text = path.to_sparql(&|iri| self.prefixmap.qualify(iri));
+            let text = Texts::plain(&self.prefixmap).path(&path, None);
             let mut name = match path.predicate() {
                 Some(predicate) => self.iri_name(predicate).with_text(&text),
                 None => Name::new(&text, None, self.config.target_folder()),
@@ -117,10 +117,11 @@ impl CoShaMo2Html {
             constraints.retain(|c| !matches!(c, coshamo::ValueConstraint::NodeKind(_)));
         }
         let value = coshamo::ValueConstraint::and(constraints.into_iter().cloned());
-        if !property.set_constraints().is_empty() {
+        if !property.set_constraints().is_empty() || !property.triple().is_any() {
             let texts = Texts::plain(&self.prefixmap);
             let set_constraints = property.set_constraints().iter().map(|c| texts.set_constraint(c));
-            let text = std::iter::once(texts.constraint(&value)).chain(set_constraints);
+            let text = std::iter::once(texts.constraint(&value)).chain(texts.reifiers(property));
+            let text = text.chain(set_constraints);
             return Ok(ValueConstraint::Text(text.collect::<Vec<_>>().join(" ")));
         }
         Ok(match &value {

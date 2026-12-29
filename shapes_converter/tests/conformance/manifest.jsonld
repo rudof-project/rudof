@@ -829,6 +829,568 @@
             "http://example.org/s4",
             "http://example.org/s5"
           ]
+        },
+        {
+          "@id": "#rdf12AFirstExample",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AFirstExample",
+          "comment": "A constraint on a triple term",
+          "schema": "../../../coshamo/tests/suite/rdf12AFirstExample.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AFirstExample.ttl",
+          "shapemap": "rdf12/rdf12AFirstExample.sm",
+          "data": "rdf12/rdf12AFirstExample.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12TheThreeParts",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TheThreeParts",
+          "comment": "The parts of a triple term are optional",
+          "schema": "../../../coshamo/tests/suite/rdf12TheThreeParts.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TheThreeParts.ttl",
+          "shapemap": "rdf12/rdf12TheThreeParts.sm",
+          "data": "rdf12/rdf12TheThreeParts.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3"
+          ]
+        },
+        {
+          "@id": "#rdf12ReferencesToShapes",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ReferencesToShapes",
+          "comment": "References to shapes in a triple term",
+          "schema": "../../../coshamo/tests/suite/rdf12ReferencesToShapes.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ReferencesToShapes.ttl",
+          "shapemap": "rdf12/rdf12ReferencesToShapes.sm",
+          "data": "rdf12/rdf12ReferencesToShapes.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12BeCarefulWithIris",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12BeCarefulWithIris",
+          "comment": "An IRI is a datatype in the object of a triple term",
+          "schema": "../../../coshamo/tests/suite/rdf12BeCarefulWithIris.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12BeCarefulWithIris.ttl",
+          "shapemap": "rdf12/rdf12BeCarefulWithIris.sm",
+          "data": "rdf12/rdf12BeCarefulWithIris.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12ExactTripleTerms",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ExactTripleTerms",
+          "comment": "Triple terms in a value set",
+          "schema": "../../../coshamo/tests/suite/rdf12ExactTripleTerms.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ExactTripleTerms.ttl",
+          "shapemap": "rdf12/rdf12ExactTripleTerms.sm",
+          "data": "rdf12/rdf12ExactTripleTerms.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12NestedTripleTerms",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12NestedTripleTerms",
+          "comment": "A triple term inside another",
+          "schema": "../../../coshamo/tests/suite/rdf12NestedTripleTerms.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12NestedTripleTerms.ttl",
+          "shapemap": "rdf12/rdf12NestedTripleTerms.sm",
+          "data": "rdf12/rdf12NestedTripleTerms.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12StartFromTheReifier",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12StartFromTheReifier",
+          "comment": "A reifier with other properties",
+          "schema": "../../../coshamo/tests/suite/rdf12StartFromTheReifier.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12StartFromTheReifier.ttl",
+          "shapemap": "rdf12/rdf12StartFromTheReifier.sm",
+          "data": "rdf12/rdf12StartFromTheReifier.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12StartFromAProperty",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12StartFromAProperty",
+          "comment": "The value of a property is a reifier",
+          "schema": "../../../coshamo/tests/suite/rdf12StartFromAProperty.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12StartFromAProperty.ttl",
+          "shapemap": "rdf12/rdf12StartFromAProperty.sm",
+          "data": "rdf12/rdf12StartFromAProperty.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12StartFromTheAssertedTriple",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12StartFromTheAssertedTriple",
+          "comment": "One reifier for each triple",
+          "schema": "../../../coshamo/tests/suite/rdf12StartFromTheAssertedTriple.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12StartFromTheAssertedTriple.ttl",
+          "shapemap": "rdf12/rdf12StartFromTheAssertedTriple.sm",
+          "data": "rdf12/rdf12StartFromTheAssertedTriple.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12OneReifierOfSeveralTriples",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12OneReifierOfSeveralTriples",
+          "comment": "A choice between triple terms, as a shape with a label",
+          "schema": "../../../coshamo/tests/suite/rdf12OneReifierOfSeveralTriples.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12OneReifierOfSeveralTriples.ttl",
+          "shapemap": "rdf12/rdf12OneReifierOfSeveralTriples.sm",
+          "data": "rdf12/rdf12OneReifierOfSeveralTriples.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12OtherPropertiesThanRdfReifies",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12OtherPropertiesThanRdfReifies",
+          "comment": "Triple terms with different predicates",
+          "schema": "../../../coshamo/tests/suite/rdf12OtherPropertiesThanRdfReifies.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12OtherPropertiesThanRdfReifies.ttl",
+          "shapemap": "rdf12/rdf12OtherPropertiesThanRdfReifies.sm",
+          "data": "rdf12/rdf12OtherPropertiesThanRdfReifies.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12TheVocabularyOfTheProperties",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TheVocabularyOfTheProperties",
+          "comment": "The value rdf:reifies",
+          "schema": "../../../coshamo/tests/suite/rdf12TheVocabularyOfTheProperties.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TheVocabularyOfTheProperties.ttl",
+          "shapemap": "rdf12/rdf12TheVocabularyOfTheProperties.sm",
+          "data": "rdf12/rdf12TheVocabularyOfTheProperties.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12CardinalityOfTheReifiers",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12CardinalityOfTheReifiers",
+          "comment": "The number of reifiers of each triple",
+          "schema": "../../../coshamo/tests/suite/rdf12CardinalityOfTheReifiers.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12CardinalityOfTheReifiers.ttl",
+          "shapemap": "rdf12/rdf12CardinalityOfTheReifiers.sm",
+          "data": "rdf12/rdf12CardinalityOfTheReifiers.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3",
+            "http://a.example/bad4",
+            "http://a.example/bad5"
+          ]
+        },
+        {
+          "@id": "#rdf12TwoCardinalities",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TwoCardinalities",
+          "comment": "The cardinality of the triples and the one of the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12TwoCardinalities.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TwoCardinalities.ttl",
+          "shapemap": "rdf12/rdf12TwoCardinalities.sm",
+          "data": "rdf12/rdf12TwoCardinalities.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12SeveralBlocks",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12SeveralBlocks",
+          "comment": "Each reifier is in one block",
+          "schema": "../../../coshamo/tests/suite/rdf12SeveralBlocks.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12SeveralBlocks.ttl",
+          "shapemap": "rdf12/rdf12SeveralBlocks.sm",
+          "data": "rdf12/rdf12SeveralBlocks.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12OtherReifiers",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12OtherReifiers",
+          "comment": "A block that accepts any other reifier",
+          "schema": "../../../coshamo/tests/suite/rdf12OtherReifiers.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12OtherReifiers.ttl",
+          "shapemap": "rdf12/rdf12OtherReifiers.sm",
+          "data": "rdf12/rdf12OtherReifiers.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12AndInABlock",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AndInABlock",
+          "comment": "A conjunction of shapes for a reifier",
+          "schema": "../../../coshamo/tests/suite/rdf12AndInABlock.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AndInABlock.ttl",
+          "shapemap": "rdf12/rdf12AndInABlock.sm",
+          "data": "rdf12/rdf12AndInABlock.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12OrInABlock",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12OrInABlock",
+          "comment": "A disjunction of shapes for the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12OrInABlock.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12OrInABlock.ttl",
+          "shapemap": "rdf12/rdf12OrInABlock.sm",
+          "data": "rdf12/rdf12OrInABlock.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12NotInABlock",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12NotInABlock",
+          "comment": "A negated shape for the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12NotInABlock.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12NotInABlock.ttl",
+          "shapemap": "rdf12/rdf12NotInABlock.sm",
+          "data": "rdf12/rdf12NotInABlock.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12AChoiceBetweenDifferentCardinalities",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AChoiceBetweenDifferentCardinalities",
+          "comment": "Two constraints on the same triples, with different reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12AChoiceBetweenDifferentCardinalities.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AChoiceBetweenDifferentCardinalities.ttl",
+          "shapemap": "rdf12/rdf12AChoiceBetweenDifferentCardinalities.sm",
+          "data": "rdf12/rdf12AChoiceBetweenDifferentCardinalities.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12TheReifierItself",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TheReifierItself",
+          "comment": "The reifier is an IRI",
+          "schema": "../../../coshamo/tests/suite/rdf12TheReifierItself.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TheReifierItself.ttl",
+          "shapemap": "rdf12/rdf12TheReifierItself.sm",
+          "data": "rdf12/rdf12TheReifierItself.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12ASharedShapeForAnnotations",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ASharedShapeForAnnotations",
+          "comment": "Several properties with the same constraint on their reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12ASharedShapeForAnnotations.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ASharedShapeForAnnotations.ttl",
+          "shapemap": "rdf12/rdf12ASharedShapeForAnnotations.sm",
+          "data": "rdf12/rdf12ASharedShapeForAnnotations.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12TheMarkNonasserted",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TheMarkNonasserted",
+          "comment": "Asserted triples, non-asserted ones, or both",
+          "schema": "../../../coshamo/tests/suite/rdf12TheMarkNonasserted.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TheMarkNonasserted.ttl",
+          "shapemap": "rdf12/rdf12TheMarkNonasserted.sm",
+          "data": "rdf12/rdf12TheMarkNonasserted.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3",
+            "http://a.example/bad4"
+          ]
+        },
+        {
+          "@id": "#rdf12DifferentRulesForTheTwoKinds",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12DifferentRulesForTheTwoKinds",
+          "comment": "A predicate with a constraint for each kind of triple",
+          "schema": "../../../coshamo/tests/suite/rdf12DifferentRulesForTheTwoKinds.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12DifferentRulesForTheTwoKinds.ttl",
+          "shapemap": "rdf12/rdf12DifferentRulesForTheTwoKinds.sm",
+          "data": "rdf12/rdf12DifferentRulesForTheTwoKinds.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12ClosedShapes",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ClosedShapes",
+          "comment": "A closed shape for each kind of triple",
+          "schema": "../../../coshamo/tests/suite/rdf12ClosedShapes.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ClosedShapes.ttl",
+          "shapemap": "rdf12/rdf12ClosedShapes.sm",
+          "data": "rdf12/rdf12ClosedShapes.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3",
+            "http://a.example/bad4"
+          ]
+        },
+        {
+          "@id": "#rdf12ClosedWithSomePermittedTriples",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ClosedWithSomePermittedTriples",
+          "comment": "A closed shape that permits a non-asserted triple",
+          "schema": "../../../coshamo/tests/suite/rdf12ClosedWithSomePermittedTriples.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ClosedWithSomePermittedTriples.ttl",
+          "shapemap": "rdf12/rdf12ClosedWithSomePermittedTriples.sm",
+          "data": "rdf12/rdf12ClosedWithSomePermittedTriples.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12AnyProperty",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AnyProperty",
+          "comment": "A constraint on all the non-asserted triples",
+          "schema": "../../../coshamo/tests/suite/rdf12AnyProperty.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AnyProperty.ttl",
+          "shapemap": "rdf12/rdf12AnyProperty.sm",
+          "data": "rdf12/rdf12AnyProperty.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12AnyOtherProperty",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AnyOtherProperty",
+          "comment": "The wildcard does not have the predicates of the shape",
+          "schema": "../../../coshamo/tests/suite/rdf12AnyOtherProperty.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AnyOtherProperty.ttl",
+          "shapemap": "rdf12/rdf12AnyOtherProperty.sm",
+          "data": "rdf12/rdf12AnyOtherProperty.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12Extra",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12Extra",
+          "comment": "EXTRA for the non-asserted triples",
+          "schema": "../../../coshamo/tests/suite/rdf12Extra.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12Extra.ttl",
+          "shapemap": "rdf12/rdf12Extra.sm",
+          "data": "rdf12/rdf12Extra.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12ExtraForEachKindOfTriple",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ExtraForEachKindOfTriple",
+          "comment": "EXTRA for one kind of triple, or for both",
+          "schema": "../../../coshamo/tests/suite/rdf12ExtraForEachKindOfTriple.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ExtraForEachKindOfTriple.ttl",
+          "shapemap": "rdf12/rdf12ExtraForEachKindOfTriple.sm",
+          "data": "rdf12/rdf12ExtraForEachKindOfTriple.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3"
+          ]
+        },
+        {
+          "@id": "#rdf12AssertedTripleTerms",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AssertedTripleTerms",
+          "comment": "Triple terms that the graph asserts, or that it does not",
+          "schema": "../../../coshamo/tests/suite/rdf12AssertedTripleTerms.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AssertedTripleTerms.ttl",
+          "shapemap": "rdf12/rdf12AssertedTripleTerms.sm",
+          "data": "rdf12/rdf12AssertedTripleTerms.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3"
+          ]
+        },
+        {
+          "@id": "#rdf12AddConstraintsToAShape",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AddConstraintsToAShape",
+          "comment": "An extension with a constraint on the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12AddConstraintsToAShape.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AddConstraintsToAShape.ttl",
+          "shapemap": "rdf12/rdf12AddConstraintsToAShape.sm",
+          "data": "rdf12/rdf12AddConstraintsToAShape.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12MakeABlockStricter",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12MakeABlockStricter",
+          "comment": "A conjunction after an extension, with one more constraint on the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12MakeABlockStricter.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12MakeABlockStricter.ttl",
+          "shapemap": "rdf12/rdf12MakeABlockStricter.sm",
+          "data": "rdf12/rdf12MakeABlockStricter.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12TheWildcardAndTheBases",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TheWildcardAndTheBases",
+          "comment": "The wildcard does not have the predicates of the extended shape",
+          "schema": "../../../coshamo/tests/suite/rdf12TheWildcardAndTheBases.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TheWildcardAndTheBases.ttl",
+          "shapemap": "rdf12/rdf12TheWildcardAndTheBases.sm",
+          "data": "rdf12/rdf12TheWildcardAndTheBases.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12AReifierAsABase",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12AReifierAsABase",
+          "comment": "An extension of a reifier",
+          "schema": "../../../coshamo/tests/suite/rdf12AReifierAsABase.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12AReifierAsABase.ttl",
+          "shapemap": "rdf12/rdf12AReifierAsABase.sm",
+          "data": "rdf12/rdf12AReifierAsABase.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12ReifiersOfIncomingTriples",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12ReifiersOfIncomingTriples",
+          "comment": "The reifiers of an inverse path",
+          "schema": "../../../coshamo/tests/suite/rdf12ReifiersOfIncomingTriples.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12ReifiersOfIncomingTriples.ttl",
+          "shapemap": "rdf12/rdf12ReifiersOfIncomingTriples.sm",
+          "data": "rdf12/rdf12ReifiersOfIncomingTriples.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12IncomingTriplesThatAreNotAsserted",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12IncomingTriplesThatAreNotAsserted",
+          "comment": "Non-asserted triples with the node as the object",
+          "schema": "../../../coshamo/tests/suite/rdf12IncomingTriplesThatAreNotAsserted.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12IncomingTriplesThatAreNotAsserted.ttl",
+          "shapemap": "rdf12/rdf12IncomingTriplesThatAreNotAsserted.sm",
+          "data": "rdf12/rdf12IncomingTriplesThatAreNotAsserted.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2"
+          ]
+        },
+        {
+          "@id": "#rdf12FromATripleTerm",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12FromATripleTerm",
+          "comment": "The reifiers of a triple term are the values of an inverse path",
+          "schema": "../../../coshamo/tests/suite/rdf12FromATripleTerm.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12FromATripleTerm.ttl",
+          "shapemap": "rdf12/rdf12FromATripleTerm.sm",
+          "data": "rdf12/rdf12FromATripleTerm.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12TextDirection",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12TextDirection",
+          "comment": "Languages with a base direction",
+          "schema": "../../../coshamo/tests/suite/rdf12TextDirection.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12TextDirection.ttl",
+          "shapemap": "rdf12/rdf12TextDirection.sm",
+          "data": "rdf12/rdf12TextDirection.ttl",
+          "nonConformant": [
+            "http://a.example/bad1",
+            "http://a.example/bad2",
+            "http://a.example/bad3",
+            "http://a.example/bad4",
+            "http://a.example/bad5"
+          ]
+        },
+        {
+          "@id": "#rdf12Recursion",
+          "@type": "ShExToShaclOnly",
+          "name": "rdf12Recursion",
+          "comment": "A recursive shape with a constraint on the reifiers",
+          "schema": "../../../coshamo/tests/suite/rdf12Recursion.shex",
+          "shacl": "../../../coshamo/tests/suite/rdf12Recursion.ttl",
+          "shapemap": "rdf12/rdf12Recursion.sm",
+          "data": "rdf12/rdf12Recursion.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
+        },
+        {
+          "@id": "#rdf12OnlyShex",
+          "@type": "ShExToCoShaMo",
+          "name": "rdf12OnlyShex",
+          "comment": "A recursive shape for triple terms of any depth",
+          "schema": "../../../coshamo/tests/suite/rdf12OnlyShex.shex",
+          "shapemap": "rdf12/rdf12OnlyShex.sm",
+          "data": "rdf12/rdf12OnlyShex.ttl",
+          "nonConformant": [
+            "http://a.example/bad1"
+          ]
         }
       ]
     }

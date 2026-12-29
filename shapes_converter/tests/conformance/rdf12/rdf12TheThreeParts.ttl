@@ -1,0 +1,19 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# <Any>
+:good1 :says <<( :bob :knows :carol )>> .
+:bad1  :says :bob .
+
+# <Either>
+:good2 :says <<( :bob :likes :carol )>> .
+:bad2  :says <<( :bob :age 23 )>> .
+
+# <HasAge>
+:good3 :says <<( :bob :age 23 )>> .
+:bad3  :says <<( :bob :knows :carol )>> .

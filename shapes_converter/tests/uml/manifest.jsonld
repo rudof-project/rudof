@@ -180,6 +180,30 @@
           "comment": "The start shape can be an expression",
           "coshamo": "start.yaml",
           "uml": "start.puml"
+        },
+        {
+          "@id": "#reifiers",
+          "@type": "DiagramTest",
+          "name": "reifiers",
+          "comment": "The reifiers of an arrow are boxes, as the association classes of UML",
+          "coshamo": "reifiers.yaml",
+          "uml": "reifiers.puml"
+        },
+        {
+          "@id": "#non-asserted",
+          "@type": "DiagramTest",
+          "name": "non-asserted",
+          "comment": "The non-asserted triples and their reifiers",
+          "coshamo": "non-asserted.yaml",
+          "uml": "non-asserted.puml"
+        },
+        {
+          "@id": "#triple-terms",
+          "@type": "DiagramTest",
+          "name": "triple-terms",
+          "comment": "The shapes of a triple term have lines from its box",
+          "coshamo": "triple-terms.yaml",
+          "uml": "triple-terms.puml"
         }
       ]
     }

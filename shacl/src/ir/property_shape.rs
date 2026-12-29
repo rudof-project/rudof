@@ -358,6 +358,21 @@ impl IRPropertyShape {
                 .map_err(IRError::add_triple::<RDF>)
         })?;
 
+        if let Some(reifier_info) = &self.reifier_info {
+            for idx in reifier_info.reifier_shape() {
+                let shape = shapes_map.get(idx).ok_or(IRError::ShapeNotFound(*idx))?;
+                graph
+                    .add_triple(id.clone(), ShaclVocab::sh_reifier_shape(), shape.id().clone())
+                    .map_err(IRError::add_triple::<RDF>)?;
+            }
+            if reifier_info.reification_required() {
+                let required: RDF::Literal = true.into();
+                graph
+                    .add_triple(id.clone(), ShaclVocab::sh_reification_required(), required)
+                    .map_err(IRError::add_triple::<RDF>)?;
+            }
+        }
+
         if let Some(severity) = &self.severity {
             graph
                 .add_triple::<_, _, IriS>(id.clone(), ShaclVocab::sh_severity(), severity.clone().into())

@@ -31,6 +31,10 @@ The crate has two validation engines. `ShaclValidationMode` selects one of them:
 
 The `rules` module runs the [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/) of a shapes graph on in-memory data. `rules::infer` returns the inferred triples. `rules::infer_with` runs only the rules of some rule sets. `rules::entail` adds the inferred triples to the data graph. If the shapes graph has `sh:entailment sh:RulesEntailment`, call `entail` before the validation. Triple rules work without features. SPARQL rules need the `sparql` feature.
 
+### SPARQL functions
+
+The `sparql_functions` module evaluates the [SPARQL functions](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions) of node expressions, such as `[ sparql:plus ( 38 4 ) ]`. Rust code evaluates the functions about terms, the logical functions and the comparisons of integers. The other functions run a SPARQL query, so they need the `sparql` feature.
+
 ## Documentation
 
 See the [API reference](https://docs.rs/shacl) for all public types and functions.
@@ -43,6 +47,7 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `rdf` | Reads and writes shapes graphs as RDF. |
 | `ir` | The compiled internal representation that the validator uses. |
 | `validator` | The two engines, the validation report and the subgraph tracking. |
+| `sparql_functions` | The SPARQL functions of node expressions: table, parser and evaluation. |
 | `rules` | Runs the inference rules of a shapes graph. |
 | `visualizer` | Draws a shapes graph as a class diagram. |
 | `types` | Shared types. |

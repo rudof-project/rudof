@@ -11,7 +11,7 @@ mod component;
 pub mod components;
 pub mod dg;
 pub(crate) mod error;
-mod node_expr;
+pub(crate) mod node_expr;
 mod node_expr_register;
 pub mod node_exprs;
 mod node_shape;
@@ -75,6 +75,7 @@ fn convert_value(value: Value) -> Result<Object, IRError> {
     let out = match value {
         Value::Iri(iri_ref) => Object::Iri(convert_iri_ref(iri_ref)?),
         Value::Literal(lit) => Object::literal(lit),
+        Value::TripleTerm(triple) => triple,
     };
 
     Ok(out)

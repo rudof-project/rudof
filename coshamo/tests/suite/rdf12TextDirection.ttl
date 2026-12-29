@@ -1,0 +1,31 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Directed a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:dirLangString ] .
+
+:Undirected a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ] .
+
+:Arabic a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :InArabic ] .
+
+:ArabicRtl a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :InArabic , :RightToLeft ] .
+
+:AnyRtl a sh:NodeShape ;
+  sh:property [ sh:path :title ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :RightToLeft ] .
+
+:InArabic a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:hasLang [ shnex:var "focusNode" ] ]
+    [ sparql:equals ( [ sparql:lcase ( [ sparql:lang [ shnex:var "focusNode" ] ] ) ] "ar" ) ]
+    false ) ] .
+:RightToLeft a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:hasLangdir [ shnex:var "focusNode" ] ]
+    [ sparql:equals ( [ sparql:langdir [ shnex:var "focusNode" ] ] "rtl" ) ]
+    false ) ] .

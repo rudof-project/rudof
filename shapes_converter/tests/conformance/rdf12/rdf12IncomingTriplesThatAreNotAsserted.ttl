@@ -1,0 +1,16 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# <Asserted>
+:ana :knows :good1 .
+<< :ana :knows :bad1 >> :certainty 0.5 .
+
+# <Mixed>
+<< :ana :knows :good2 >> :certainty 0.5 .
+<< :good2 :knows :bob >> :certainty 0.5 .
+<< :ana :knows :bad2 >> :certainty 0.5 .

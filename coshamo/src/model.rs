@@ -1,9 +1,11 @@
-use crate::{Annotations, CoShaMoError, Facet, Obstacle, OrderedSet, Path, SetConstraint, Stem, TripleExpr, Value};
+use crate::{
+    Annotations, CoShaMoError, Facet, Obstacle, OrderedSet, Path, SetConstraint, Stem, TripleExpr, TripleTerm, Value,
+};
 use indexmap::IndexMap;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_iri::error::IriSError;
-use rudof_rdf::rdf_core::term::literal::Lang;
+use rudof_rdf::rdf_core::term::literal::{BaseDirection, Lang};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -82,11 +84,7 @@ impl CoShaMo {
         fn visit<'a>(constraint: &'a ValueConstraint, labels: &mut BTreeSet<&'a ShapeLabel>) {
             match constraint {
                 ValueConstraint::Shape(shape) => visit_shape(shape, labels),
-                ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => {
-                    constraints.iter().for_each(|c| visit(c, labels));
-                },
-                ValueConstraint::Not(constraint) => visit(constraint, labels),
-                _ => {},
+                other => other.operands().into_iter().for_each(|c| visit(c, labels)),
             }
         }
         fn visit_shape<'a>(shape: &'a Shape, labels: &mut BTreeSet<&'a ShapeLabel>) {
@@ -97,7 +95,10 @@ impl CoShaMo {
                 .properties
                 .values()
                 .chain(expressions.map(|(_, property)| property));
-            properties.for_each(|property| visit(&property.value, labels));
+            properties.for_each(|property| {
+                visit(&property.value, labels);
+                visit(&property.triple, labels);
+            });
         }
         let mut labels = BTreeSet::new();
         self.shapes.values().for_each(|shape| visit_shape(shape, &mut labels));
@@ -119,6 +120,8 @@ pub struct Shape {
     expressions: OrderedSet<TripleExpr>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     closed: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    closed_non_asserted: bool,
     #[serde(skip_serializing_if = "ValueConstraint::is_any")]
     constraint: ValueConstraint,
     #[serde(skip_serializing_if = "OrderedSet::is_empty")]
@@ -253,6 +256,12 @@ impl Shape {
         properties
     }
 
+    /// The properties, and the ones inside the triple expressions.
+    pub(crate) fn triple_properties(&self) -> impl Iterator<Item = (&Path, &Property)> {
+        let expressions = self.expressions.iter().flat_map(TripleExpr::properties);
+        self.properties.iter().chain(expressions)
+    }
+
     fn and_property(&mut self, path: Path, property: Property) {
         let property = match self.properties.get(&path) {
             Some(previous) => previous.clone().and(property),
@@ -284,6 +293,23 @@ impl Shape {
     /// [`Self::expressions`]. The predicates inside a property path do not count, as in SHACL.
     pub fn closed(&self) -> bool {
         self.closed
+    }
+
+    #[must_use]
+    pub fn with_closed_non_asserted(mut self, closed: bool) -> Self {
+        self.closed_non_asserted = closed;
+        self.joined.clear();
+        self
+    }
+
+    /// Same as [`Self::closed`], but for the [non-asserted](crate::NonAsserted) triples. The two
+    /// are independent: a closed shape permits any non-asserted triple.
+    pub fn closed_non_asserted(&self) -> bool {
+        self.closed_non_asserted
+    }
+
+    pub(crate) fn is_closed_for_some_triples(&self) -> bool {
+        self.closed || self.closed_non_asserted
     }
 
     #[must_use]
@@ -322,7 +348,7 @@ impl Shape {
 
     /// An open shape without `extends` is the conjunction of its properties.
     fn can_be_merged(&self) -> bool {
-        !self.closed && self.extends.is_empty()
+        !self.is_closed_for_some_triples() && self.extends.is_empty()
     }
 
     /// Changes the [order](Self::order): first `paths`, and then the others.
@@ -352,6 +378,7 @@ impl Ord for Shape {
                 properties,
                 &shape.expressions,
                 shape.closed,
+                shape.closed_non_asserted,
                 &shape.constraint,
                 &shape.target_classes,
                 &shape.extends,
@@ -375,6 +402,7 @@ impl From<Shape> for ValueConstraint {
             properties,
             expressions,
             closed,
+            closed_non_asserted,
             constraint,
             extends,
             joined,
@@ -386,6 +414,7 @@ impl From<Shape> for ValueConstraint {
             properties,
             expressions,
             closed,
+            closed_non_asserted,
             extends,
             joined,
             order,
@@ -409,7 +438,10 @@ impl From<ValueConstraint> for Shape {
         });
         // A closed shape cannot be merged with the others
         // The result does not depend on the order of the conjuncts
-        let Some(host) = shapes.max_by_key(|s| (s.closed, !s.extends.is_empty(), *s)).cloned() else {
+        let Some(host) = shapes
+            .max_by_key(|s| (s.is_closed_for_some_triples(), !s.extends.is_empty(), *s))
+            .cloned()
+        else {
             return Shape::new().with_constraint(constraint);
         };
         let host = ValueConstraint::Shape(host);
@@ -434,6 +466,8 @@ impl From<ValueConstraint> for Shape {
 pub struct Property {
     value: ValueConstraint,
     cardinality: Cardinality,
+    #[serde(default, skip_serializing_if = "ValueConstraint::is_any")]
+    triple: ValueConstraint,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     set_constraints: BTreeSet<SetConstraint>,
     #[serde(default, skip_serializing_if = "Annotations::is_empty")]
@@ -443,7 +477,12 @@ pub struct Property {
 impl Ord for Property {
     fn cmp(&self, other: &Self) -> Ordering {
         fn key(property: &Property) -> impl Ord {
-            (&property.value, property.cardinality, &property.set_constraints)
+            (
+                &property.value,
+                property.cardinality,
+                &property.triple,
+                &property.set_constraints,
+            )
         }
         key(self).cmp(&key(other))
     }
@@ -468,6 +507,7 @@ impl Property {
         Property {
             value,
             cardinality,
+            triple: ValueConstraint::Any,
             set_constraints: BTreeSet::new(),
             annotations: Annotations::default(),
         }
@@ -510,6 +550,24 @@ impl Property {
         self.cardinality
     }
 
+    #[must_use]
+    pub fn with_triple(mut self, triple: ValueConstraint) -> Self {
+        self.triple = triple;
+        self
+    }
+
+    /// What the triple term of each triple must satisfy. It is usually about its reifiers: see
+    /// [`Self::reifiers`]. The path must be a predicate or its inverse, or
+    /// [non-asserted](crate::NonAsserted), because other paths have no triple.
+    pub fn triple(&self) -> &ValueConstraint {
+        &self.triple
+    }
+
+    /// The constraints on each value: [`Self::value`] and [`Self::triple`].
+    pub(crate) fn constraints(&self) -> [&ValueConstraint; 2] {
+        [&self.value, &self.triple]
+    }
+
     /// The property that satisfies both properties.
     #[must_use]
     pub fn and(mut self, other: Property) -> Property {
@@ -523,6 +581,7 @@ impl Property {
         Property {
             value: ValueConstraint::and([self.value, other.value]),
             cardinality: Cardinality::new(c1.min.max(c2.min), max),
+            triple: ValueConstraint::and([self.triple, other.triple]),
             set_constraints: self.set_constraints,
             annotations: self.annotations,
         }
@@ -532,6 +591,12 @@ impl Property {
 impl Display for Property {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} {}", self.value, self.cardinality)?;
+        match self.reifiers() {
+            Some(blocks) => blocks
+                .iter()
+                .try_for_each(|block| write!(f, " {{| {} |}} {}", block.reifier, block.cardinality))?,
+            None => write!(f, " with a triple term {}", self.triple)?,
+        }
         let mut constraints = self.set_constraints.iter();
         constraints.try_for_each(|constraint| write!(f, " {constraint}"))
     }
@@ -552,7 +617,11 @@ pub enum ValueConstraint {
     Stem(Stem),
     /// A string in exactly this language: `en` does not include `en-US`. SHACL does not have it.
     Language(Lang),
+    /// A string with exactly this base direction.
+    Direction(BaseDirection),
     Facet(Facet),
+    /// A triple term. `ValueConstraint::from` builds it from a [`TripleTerm`].
+    TripleTerm(Box<TripleTerm>),
     /// All the constraints. [`ValueConstraint::and`] builds it.
     And(OrderedSet<ValueConstraint>),
     /// At least one of the constraints. [`ValueConstraint::or`] builds it.
@@ -722,6 +791,16 @@ impl ValueConstraint {
         *self == ValueConstraint::Any
     }
 
+    /// The constraints inside this one, except the ones of a [`Shape`].
+    pub(crate) fn operands(&self) -> Vec<&ValueConstraint> {
+        match self {
+            ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => constraints.iter().collect(),
+            ValueConstraint::Not(constraint) => vec![constraint],
+            ValueConstraint::TripleTerm(triple_term) => triple_term.parts().to_vec(),
+            _ => Vec::new(),
+        }
+    }
+
     /// The constraints that a value must satisfy. None of them is `Any` or `And`, and
     /// [`ValueConstraint::and`] leaves at most one `Values` and one open `Shape`.
     pub fn conjuncts(&self) -> Vec<&ValueConstraint> {
@@ -748,7 +827,9 @@ impl Display for ValueConstraint {
             },
             ValueConstraint::Stem(stem) => write!(f, "{stem}"),
             ValueConstraint::Language(lang) => write!(f, "[ @{lang} ]"),
+            ValueConstraint::Direction(direction) => write!(f, "[ @--{direction} ]"),
             ValueConstraint::Facet(facet) => write!(f, "{facet}"),
+            ValueConstraint::TripleTerm(triple_term) => write!(f, "{triple_term}"),
             ValueConstraint::And(constraints) => {
                 let constraints = constraints.iter().map(|c| match c {
                     ValueConstraint::Or(_) => format!("({c})"),
@@ -765,8 +846,11 @@ impl Display for ValueConstraint {
                 _ => write!(f, "NOT {constraint}"),
             },
             ValueConstraint::Shape(shape) => {
-                if shape.closed {
-                    write!(f, "CLOSED ")?;
+                match (shape.closed, shape.closed_non_asserted) {
+                    (false, false) => {},
+                    (true, false) => write!(f, "CLOSED ")?,
+                    (false, true) => write!(f, "CLOSED NONASSERTED ")?,
+                    (true, true) => write!(f, "CLOSED ALL ")?,
                 }
                 for label in &shape.extends {
                     write!(f, "EXTENDS @{label} ")?;
@@ -794,16 +878,19 @@ pub enum NodeKind {
     BNodeOrLiteral,
     #[serde(rename = "IRIOrLiteral")]
     IriOrLiteral,
+    /// A triple term. The other node kinds do not accept it.
+    TripleTerm,
 }
 
 impl NodeKind {
-    const ALL: [NodeKind; 6] = [
+    const ALL: [NodeKind; 7] = [
         NodeKind::Iri,
         NodeKind::BNode,
         NodeKind::Literal,
         NodeKind::NonLiteral,
         NodeKind::BNodeOrLiteral,
         NodeKind::IriOrLiteral,
+        NodeKind::TripleTerm,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -814,6 +901,7 @@ impl NodeKind {
             NodeKind::NonLiteral => "NonLiteral",
             NodeKind::BNodeOrLiteral => "BNodeOrLiteral",
             NodeKind::IriOrLiteral => "IRIOrLiteral",
+            NodeKind::TripleTerm => "TripleTerm",
         }
     }
 }

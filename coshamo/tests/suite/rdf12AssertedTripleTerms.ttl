@@ -1,0 +1,34 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Checked a sh:NodeShape ;
+  sh:property [ sh:path :says ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:node [ sh:and ( :KnowsTerm :AssertedKnows ) ] ] .
+
+:Rumour a sh:NodeShape ;
+  sh:property [ sh:path :says ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:node [ sh:and ( :KnowsTerm [ sh:not :AssertedKnows ] ) ] ] .
+
+:Any a sh:NodeShape ;
+  sh:property [ sh:path :says ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :KnowsTerm ] .
+
+:KnowsTerm a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ sparql:logical-and (
+      [ sparql:isIRI [ sparql:subject [ shnex:var "focusNode" ] ] ]
+      [ sparql:logical-and (
+        [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :knows ) ]
+        [ sparql:isIRI [ sparql:object [ shnex:var "focusNode" ] ] ] ) ] ) ]
+    false ) ] .
+
+:AssertedKnows a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ shnex:exists [ shnex:intersection (
+      [ shnex:focusNode [ sparql:subject [ shnex:var "focusNode" ] ] ; shnex:pathValues :knows ]
+      [ sparql:object [ shnex:var "focusNode" ] ] ) ] ]
+    false ) ] .

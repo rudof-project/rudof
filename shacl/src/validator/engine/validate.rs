@@ -8,7 +8,7 @@ use crate::validator::nodes::FocusNodes;
 use crate::validator::recursion::cut_outcome;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use crate::validator::subgraph::SubgraphTracker;
-use rudof_rdf::rdf_core::term::Object;
+use rudof_rdf::rdf_core::term::{Object, Triple};
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf, SHACLPath};
 use std::collections::HashMap;
@@ -230,6 +230,13 @@ impl IRShape {
             component_outcome.extend(outcome);
         }
 
+        if let Some(reifier_info) = self.reifier_info() {
+            let outcome = validate_reifiers(self, store, runner, reifier_info, &uncached_focus_nodes, shapes_graph)?;
+            let outcome = kept(outcome, runner);
+            check_max_results(self, &mut held, &outcome, runner)?;
+            component_outcome.extend(outcome);
+        }
+
         // After validating the constraints of the current shape, validate any nested
         // property shapes.
         //
@@ -246,10 +253,8 @@ impl IRShape {
         // invocations for the same pair return the cached outcome, correctly producing
         // one violation entry per path that led to the offending node.
         //
-        // A nested call can itself reassign the *reported* focus node further down
-        // (most notably a reifier-shape check, whose violations correctly report the
-        // reifier node as their focus, not the node whose property is being reified).
-        // So the outcome returned by `shape.validate` can't be safely re-bucketed below
+        // The violations of a nested property shape are about the value nodes, not about the
+        // focus node of this shape. So the outcome returned by `shape.validate` can't be safely re-bucketed below
         // by matching each violation's own `focus_node()` against `orig` — instead we
         // attribute the *entire* returned outcome to `orig`, since that's exactly the
         // node this loop iteration validated on this shape's behalf.
@@ -266,21 +271,6 @@ impl IRShape {
                     check_max_results(self, &mut held, &nested, runner)?;
                     outcome.extend(nested);
                 }
-            }
-        }
-
-        if let Some(reifier_info) = self.reifier_info() {
-            let reification_by_focus = validate_reifiers(
-                self,
-                store,
-                runner,
-                source_shape,
-                reifier_info,
-                &uncached_focus_nodes,
-                shapes_graph,
-            )?;
-            for (node_object, reif_outcome) in reification_by_focus {
-                nested_by_focus.entry(node_object).or_default().extend(reif_outcome);
             }
         }
 
@@ -314,12 +304,12 @@ impl IRShape {
                 }
             }
 
-            // Nested property-shape / reifier-shape outcomes are attributed
+            // Nested property-shape outcomes are attributed
             // directly to the node this frame validated them on behalf of
             // (see comment above `nested_by_focus`), not by matching
             // `focus_node()` — their own violations may correctly report a
             // different, more specific node (e.g. a value node reached via a
-            // path, or a reifier node) as their focus, which would otherwise
+            // path) as their focus, which would otherwise
             // never match a key here and get silently dropped from this
             // node's bucket, wrongly making it look like it conforms.
             for (node_object, nested_outcome) in &nested_by_focus {
@@ -355,7 +345,7 @@ impl IRShape {
 
         // Merge cached outcome with newly computed outcome
         cached_outcome.extend(new_outcome);
-        // Counted whole, with the cut references, reifier shapes and shape-level evidences
+        // Counted whole, with the cut references and shape-level evidences
         check_max_results(self, &mut 0, &cached_outcome, runner)?;
         Ok(cached_outcome)
     }
@@ -436,65 +426,80 @@ fn get_active_focus_nodes<RDF: NeighsRDF + Debug>(
     Ok(FocusNodes::from_iter(active?))
 }
 
-/// Validates the reifier(s) of each of `focus_nodes`' relevant triples,
-/// keyed by that *outer* focus node rather than by the reifier node itself.
-/// The inner [`ValidationResult`]s/[`Evidence`]s correctly report the
-/// reifier node as their own SHACL focus node (per spec), but the caller
-/// (`IRShape::validate`) buckets outcomes by the focus nodes it knows about
-/// — the outer ones — so this mapping is what lets a reifier-shape
-/// violation flip the outer node's conformance instead of being dropped.
+/// Validates the reifiers of the triples of each focus node. A result is about the focus node and
+/// the object of the triple, and the results for the reifier itself are its details.
+///
+/// <https://www.w3.org/TR/shacl12-core/#ReifierShapeConstraintComponent>
 fn validate_reifiers<RDF: NeighsRDF + Debug>(
     shape: &IRShape,
     store: &RDF,
     runner: &mut dyn Engine<RDF>,
-    source_shape: Option<&IRShape>,
     reifier_info: &ReifierInfo,
     focus_nodes: &FocusNodes<RDF>,
     shapes_graph: &IRSchema,
-) -> Result<HashMap<Object, ValidationOutcome>, ValidationError> {
-    let mut by_focus: HashMap<Object, ValidationOutcome> = HashMap::new();
+) -> Result<ValidationOutcome, ValidationError> {
+    let mut outcome = ValidationOutcome::new();
+    let component = Object::iri(ShaclVocab::sh_reifier_shape_constraint_component());
+    let path = SHACLPath::iri(reifier_info.predicate().clone());
+    let predicate: RDF::IRI = reifier_info.predicate().clone().into();
 
     for node in focus_nodes.iter() {
-        let node_object = RDF::term_as_object(node)?;
-        let outcome = by_focus.entry(node_object).or_default();
+        // A literal is the subject of no triple, so it has no reifiers
+        let Ok(subject) = RDF::term_as_subject(node) else {
+            continue;
+        };
+        let focus = RDF::term_as_object(node)?;
+        let triples = store
+            .triples_with_subject_predicate(&subject, &predicate)
+            .map_err(ValidationError::new_graph_error::<RDF>)?;
 
-        for reifier_shape in reifier_info.reifier_shape() {
-            let pred = reifier_info.predicate();
-            let pred_iri: RDF::IRI = pred.clone().into();
-            // A literal is the subject of no triple, so it has no reifiers
-            let Ok(subject) = RDF::term_as_subject(node) else {
-                continue;
+        for triple in triples {
+            let value = RDF::term_as_object(triple.obj())?;
+            let violation = |message: String| {
+                ValidationResult::new(focus.clone(), component.clone(), shape.severity().clone())
+                    .with_path(Some(path.clone()))
+                    .with_value(Some(value.clone()))
+                    .with_source(Some(shape.id().clone()))
+                    .with_message(MessageMap::from(message))
             };
-            let triples = store
-                .triples_with_subject_predicate(&subject, &pred_iri)
-                .map_err(ValidationError::new_graph_error::<RDF>)?;
+            let reifiers = store
+                .reifiers_of_triple(&triple)
+                .map_err(ValidationError::new_graph_error::<RDF>)?
+                .collect::<Vec<_>>();
 
-            for triple in triples {
-                let reifier_subjects = store
-                    .reifiers_of_triple(&triple)
-                    .map_err(ValidationError::new_graph_error::<RDF>)?
-                    .collect::<Vec<_>>();
-                if reifier_subjects.is_empty() && reifier_info.reification_required() {
-                    let vr_single = ValidationResult::new(
-                        shape.id().clone(),
-                        Object::iri(ShaclVocab::sh_reifier_shape_constraint_component()),
-                        shape.severity().clone(),
-                    )
-                    .with_message(MessageMap::from(
-                        "Reification required but no reifier found for triple {triple} with predicate {pred}",
-                    ))
-                    .with_path(Some(SHACLPath::iri(pred.clone())))
-                    .with_source(source_shape.map(IRShape::id).cloned());
-                    outcome.push_violation(vr_single);
+            for idx in reifier_info.reifier_shape() {
+                if reifiers.is_empty() && reifier_info.reification_required() {
+                    outcome.push_violation(violation(format!(
+                        "Shape {}: the triple with value {value} has no reifier (sh:reificationRequired)",
+                        shape.id()
+                    )));
                     continue;
                 }
-                let reifier_shape = shapes_graph.get_shape_from_idx_e(reifier_shape)?;
-                for reifier in &reifier_subjects {
-                    let reifier = FocusNodes::single(RDF::subject_as_term(reifier));
-                    outcome.extend(reifier_shape.validate(store, runner, Some(&reifier), Some(shape), shapes_graph)?);
+                let reifier_shape = shapes_graph.get_shape_from_idx_e(idx)?;
+                for reifier in &reifiers {
+                    let nodes = FocusNodes::single(RDF::subject_as_term(reifier));
+                    let inner = reifier_shape.validate(store, runner, Some(&nodes), Some(shape), shapes_graph)?;
+                    if inner.conforms() {
+                        outcome.push_evidence(
+                            Evidence::new(focus.clone(), component.clone())
+                                .with_path(Some(path.clone()))
+                                .with_value(Some(value.clone()))
+                                .with_source(Some(shape.id().clone())),
+                        );
+                        continue;
+                    }
+                    let message = format!(
+                        "Shape {}: the reifier {reifier} of the triple with value {value} does not conform to node \
+                         shape {} (sh:reifierShape)",
+                        shape.id(),
+                        reifier_shape.id()
+                    );
+                    let (violations, _) = inner.into_parts();
+                    let details = violations.into_iter().map(ValidationResult::without_details).collect();
+                    outcome.push_violation(violation(message).with_details(details));
                 }
             }
         }
     }
-    Ok(by_focus)
+    Ok(outcome)
 }

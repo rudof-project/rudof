@@ -27,6 +27,11 @@ pub struct Entry {
     pub coshamo_from_shacl: Option<PathBuf>,
     /// A part of the reason why SHACL cannot represent the schema.
     pub obstacle: Option<String>,
+    /// A part of the error if the SHACL file has no conversion to the model.
+    // Only `conversions.rs` uses it
+    #[allow(dead_code)]
+    #[serde(rename = "fromShaclObstacle")]
+    pub from_shacl_obstacle: Option<String>,
 }
 
 /// The tests, with their files resolved against the folder of the manifest.

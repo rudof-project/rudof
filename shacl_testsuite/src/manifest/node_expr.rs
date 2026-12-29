@@ -5,6 +5,7 @@ use rudof_rdf::rdf_core::term::Triple;
 use rudof_rdf::rdf_core::vocabs::{RdfsVocab, ShaclTestVocab, TestManifestVocab};
 use rudof_rdf::rdf_core::{Any, NeighsRDF};
 use shacl::ast::ASTNodeExpr;
+use shacl::error::IRError;
 use shacl::ir::{IRNodeExpr, IRSchema};
 use shacl::rdf::ShaclParser;
 use shacl::validator::RecursionSemantics;
@@ -21,7 +22,8 @@ pub struct NodeExprTest {
     pub fnode: Option<Term>,
     pub scope: HashMap<String, Term>,
     pub ignore_order: bool,
-    pub expected: Vec<Term>,
+    /// The output nodes, or `None` if the evaluation must be a failure
+    pub expected: Option<Vec<Term>>,
 }
 
 impl ManifestEntry for NodeExprTest {
@@ -52,8 +54,9 @@ impl ManifestEntry for NodeExprTest {
         }
 
         let expected = match manifest.value(&entry, &TestManifestVocab::mf_result().into())? {
-            None => Vec::new(),
-            Some(res) => manifest.list(res)?,
+            None => Some(Vec::new()),
+            Some(Term::NamedNode(res)) if res.as_str() == ShaclTestVocab::SHT_FAILURE => None,
+            Some(res) => Some(manifest.list(res)?),
         };
 
         Ok(Self {
@@ -68,9 +71,12 @@ impl ManifestEntry for NodeExprTest {
 }
 
 impl NodeExprManifest {
-    /// Parses, compiles and evaluates test's node expressions
-    pub fn evaluate(&self, test: &NodeExprTest) -> Result<Vec<Term>, TestSuiteError> {
-        let store = self.graph().store();
+    /// Parses, compiles and evaluates test's node expressions. The inner result is a failure of the
+    /// evaluation.
+    pub fn evaluate(&self, test: &NodeExprTest) -> Result<Result<Vec<Term>, IRError>, TestSuiteError> {
+        // The SPARQL functions run queries
+        let mut store = self.graph().store().clone();
+        store.check_store().map_err(Box::new)?;
         let mut parser = ShaclParser::new(store.clone());
         let ast = parser.parse()?;
         let expr: ASTNodeExpr = parser.parse_node_expr(&test.node_expr)?;
@@ -84,10 +90,6 @@ impl NodeExprManifest {
 
         let mut engine = NativeEngine::new(RecursionSemantics::default());
 
-        let values = expr
-            .evaluate(store, &focus, &test.scope, &mut engine, &ir)
-            .map_err(|e| TestSuiteError::Validation(e.to_string()))?;
-
-        Ok(values)
+        Ok(expr.evaluate(&store, &focus, &test.scope, &mut engine, &ir))
     }
 }

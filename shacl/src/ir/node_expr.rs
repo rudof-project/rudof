@@ -8,6 +8,7 @@ use crate::ir::node_exprs::{
     Select, SparqlExpr, Sum, TripleTerm, Var,
 };
 use crate::ir::{IRSchema, ShapeLabelIdx, add_shape_edge, convert_iri_ref};
+use crate::sparql_functions::Function;
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
 use rudof_rdf::rdf_core::vocabs::{ShaclNodeExprVocab, ShaclVocab};
@@ -19,8 +20,8 @@ use std::ops::Deref;
 /// Expressions evaluated for one focus node.
 const MAX_EVAL_STEPS: usize = 1_000_000;
 
-/// The node a shape-taking node expression refers its shape by, as a shape id.
-fn shape_id(node: IriOrBlankNode) -> Object {
+/// An IRI or a blank node as an object, for example to find a shape by its id.
+pub(crate) fn node_as_object(node: IriOrBlankNode) -> Object {
     match node {
         IriOrBlankNode::Iri(iri) => Object::iri(iri),
         IriOrBlankNode::BlankNode(label) => Object::bnode(label),
@@ -67,6 +68,7 @@ pub enum IRNodeExpr {
     InstancesOf(InstancesOf),
     NodesMatching(NodesMatching),
     ConformsToShape(ConformsToShape),
+    Function(Function),
 
     // SHACL-SPARQL expressions
     Select(Select),
@@ -137,7 +139,7 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::Filter { nodes, filter_shape } => {
                 let n = IRNodeExpr::compile(nodes.as_ref(), ast, ir)?;
-                let f = ir.register_shape(&shape_id(filter_shape), None, ast)?;
+                let f = ir.register_shape(&node_as_object(filter_shape), None, ast)?;
                 Self::Filter(Filter::new(f, n))
             },
             ASTNodeExpr::Limit { nodes, limit } => {
@@ -160,12 +162,12 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::FindFirst { nodes, find_first } => {
                 let n = IRNodeExpr::compile(nodes.as_ref(), ast, ir)?;
-                let f = ir.register_shape(&shape_id(find_first), None, ast)?;
+                let f = ir.register_shape(&node_as_object(find_first), None, ast)?;
                 Self::FindFirst(FindFirst::new(f, n))
             },
             ASTNodeExpr::MatchAll { nodes, match_all } => {
                 let n = IRNodeExpr::compile(nodes.as_ref(), ast, ir)?;
-                let m = ir.register_shape(&shape_id(match_all), None, ast)?;
+                let m = ir.register_shape(&node_as_object(match_all), None, ast)?;
                 Self::MatchAll(MatchAll::new(m).with_nodes(Some(n)))
             },
             ASTNodeExpr::Count(count) => {
@@ -188,7 +190,7 @@ impl IRNodeExpr {
             ASTNodeExpr::SparqlExpr { expr, prefixes } => Self::SparqlExpr(SparqlExpr::new(expr, prefixes)),
             ASTNodeExpr::InstancesOf(instances) => Self::InstancesOf(InstancesOf::new(convert_iri_ref(instances)?)),
             ASTNodeExpr::NodesMatching(node) => {
-                let idx = ir.register_shape(&shape_id(node), None, ast)?;
+                let idx = ir.register_shape(&node_as_object(node), None, ast)?;
                 Self::NodesMatching(NodesMatching::new(idx))
             },
             ASTNodeExpr::ConformsToShape { node, shape } => {
@@ -196,6 +198,13 @@ impl IRNodeExpr {
                 // The shape is only known once the expression is evaluated, so it is resolved there
                 let s = IRNodeExpr::compile(shape.as_ref(), ast, ir)?;
                 Self::ConformsToShape(ConformsToShape::new(n, s))
+            },
+            ASTNodeExpr::Function { function, arguments } => {
+                let arguments = arguments
+                    .iter()
+                    .map(|argument| IRNodeExpr::compile(argument, ast, ir))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Self::Function(Function::new(function, arguments))
             },
         };
 
@@ -302,6 +311,7 @@ impl IRNodeExpr {
             IRNodeExpr::ConformsToShape(cts) => {
                 register.expr_list(ShaclNodeExprVocab::shnex_conforms_to_shape(), [cts.node(), cts.shape()])
             },
+            IRNodeExpr::Function(f) => register.expr_list(f.function().iri(), f.arguments()),
         }?;
 
         Ok(term)
@@ -354,6 +364,7 @@ impl IRNodeExpr {
             IRNodeExpr::Max(m) => vec![m.max()],
             IRNodeExpr::Sum(s) => vec![s.sum()],
             IRNodeExpr::ConformsToShape(cts) => vec![cts.node(), cts.shape()],
+            IRNodeExpr::Function(f) => f.arguments().iter().collect(),
         }
     }
 
@@ -418,6 +429,7 @@ impl IRNodeExpr {
             IRNodeExpr::Max(m) => m.max().reads_focus(),
             IRNodeExpr::Sum(s) => s.sum().reads_focus(),
             IRNodeExpr::ConformsToShape(cts) => cts.node().reads_focus() || cts.shape().reads_focus(),
+            IRNodeExpr::Function(f) => !f.is_deterministic() || f.arguments().iter().any(Self::reads_focus),
             // These take each of their nodes as the focus node of their shape or inner expression
             IRNodeExpr::Filter(f) => f.nodes().reads_focus(),
             IRNodeExpr::OrderBy(ob) => ob.nodes().reads_focus(),
@@ -463,6 +475,7 @@ impl IRNodeExpr {
             IRNodeExpr::InstancesOf(io) => io.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::NodesMatching(nm) => nm.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::ConformsToShape(cts) => cts.evaluate(store, focus, scope, runner, ir),
+            IRNodeExpr::Function(f) => f.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::Select(sel) => sel.evaluate(store, focus, scope, runner, ir),
             IRNodeExpr::SparqlExpr(se) => se.evaluate(store, focus, scope, runner, ir),
         }?;
@@ -509,6 +522,7 @@ impl Display for IRNodeExpr {
             IRNodeExpr::InstancesOf(io) => write!(f, "{io}"),
             IRNodeExpr::NodesMatching(nm) => write!(f, "{nm}"),
             IRNodeExpr::ConformsToShape(cts) => write!(f, "{cts}"),
+            IRNodeExpr::Function(func) => write!(f, "{func}"),
             IRNodeExpr::Select(sel) => write!(f, "{sel}"),
             IRNodeExpr::SparqlExpr(se) => write!(f, "{se}"),
         }

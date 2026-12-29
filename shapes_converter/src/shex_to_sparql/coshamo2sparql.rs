@@ -53,7 +53,7 @@ impl<'a> QueryBuilder<'a> {
         for label in shape.extends() {
             self.add_shape(label)?;
         }
-        self.add_properties(shape);
+        self.add_properties(shape)?;
         self.add_constraint(shape.constraint())
     }
 
@@ -61,7 +61,7 @@ impl<'a> QueryBuilder<'a> {
         for constraint in constraint.conjuncts() {
             match constraint {
                 ValueConstraint::Ref(label) => self.add_shape(label)?,
-                ValueConstraint::Shape(shape) => self.add_properties(shape),
+                ValueConstraint::Shape(shape) => self.add_properties(shape)?,
                 other => return Err(ShEx2SparqlError::not_implemented(&format!("{other} in a shape"))),
             }
         }
@@ -69,8 +69,12 @@ impl<'a> QueryBuilder<'a> {
     }
 
     // TODO: use the cardinalities and the constraints on the values
-    fn add_properties(&mut self, shape: &Shape) {
+    fn add_properties(&mut self, shape: &Shape) -> Result<(), ShEx2SparqlError> {
         for (path, _) in shape.property_ranges() {
+            if let Path::NonAsserted(_) = path {
+                let msg = format!("the non-asserted triples of {path}");
+                return Err(ShEx2SparqlError::not_implemented(&msg));
+            }
             let value = self.variable(&path);
             self.patterns.push(if path.is_inverse() {
                 TriplePattern::new(&value, &path.inverse(), &self.this)
@@ -78,6 +82,7 @@ impl<'a> QueryBuilder<'a> {
                 TriplePattern::new(&self.this, &path, &value)
             });
         }
+        Ok(())
     }
 
     /// The local name of the predicate, if there is only one and it can be the name of a variable.
@@ -136,6 +141,13 @@ mod tests {
             query(&format!("start = {{ :s . }}\n{schema}"), None).unwrap(),
             "?this :s ?s ."
         );
+    }
+
+    #[test]
+    fn a_query_cannot_have_non_asserted_triples() {
+        let error = query(":S { NONASSERTED :p . }", None).unwrap_err();
+        assert!(error.contains("the non-asserted triples"), "{error}");
+        assert_eq!(query(":S { :p . {| :q . |} }", None).unwrap(), "?this :p ?p .");
     }
 
     #[test]

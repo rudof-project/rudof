@@ -1048,7 +1048,8 @@
           "comment": "An exact language: sh:languageIn also accepts its variants",
           "shex": "1val1language.shex",
           "coshamo": "1val1language.yaml",
-          "obstacle": "@fr"
+          "shacl": "1val1language.ttl",
+          "fromShaclObstacle": "sh:expression"
         },
         {
           "@id": "#1val1iriStemMinusiri3",
@@ -1102,7 +1103,8 @@
           "comment": "SHACL cannot exclude one exact language",
           "shex": "1val1languageStemMinuslanguage3.shex",
           "coshamo": "1val1languageStemMinuslanguage3.yaml",
-          "obstacle": "@fr-BE"
+          "shacl": "1val1languageStemMinuslanguage3.ttl",
+          "fromShaclObstacle": "sh:expression"
         },
         {
           "@id": "#1val1dotMinusiri3",
@@ -1192,7 +1194,8 @@
           "comment": "SHACL cannot exclude one exact language",
           "shex": "1val1dotMinuslanguage3.shex",
           "coshamo": "1val1dotMinuslanguage3.yaml",
-          "obstacle": "@fr-BE"
+          "shacl": "1val1dotMinuslanguage3.ttl",
+          "fromShaclObstacle": "sh:expression"
         },
         {
           "@id": "#1val1dotMinuslanguageStem3",
@@ -1210,7 +1213,8 @@
           "comment": "SHACL cannot exclude one exact language",
           "shex": "1val1emptylanguageStemMinuslanguage3.shex",
           "coshamo": "1val1emptylanguageStemMinuslanguage3.yaml",
-          "obstacle": "@fr-BE"
+          "shacl": "1val1emptylanguageStemMinuslanguage3.ttl",
+          "fromShaclObstacle": "sh:expression"
         },
         {
           "@id": "#1val1emptylanguageStemMinuslanguageStem3",
@@ -1220,6 +1224,409 @@
           "shex": "1val1emptylanguageStemMinuslanguageStem3.shex",
           "coshamo": "1val1emptylanguageStemMinuslanguageStem3.yaml",
           "shacl": "1val1emptylanguageStemMinuslanguageStem3.ttl"
+        },
+        {
+          "@id": "#rdf12AFirstExample",
+          "@type": "ConversionTest",
+          "name": "rdf12AFirstExample",
+          "comment": "A constraint on a triple term",
+          "shex": "rdf12AFirstExample.shex",
+          "coshamo": "rdf12AFirstExample.yaml",
+          "shacl": "rdf12AFirstExample.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TheThreeParts",
+          "@type": "ConversionTest",
+          "name": "rdf12TheThreeParts",
+          "comment": "The parts of a triple term are optional",
+          "shex": "rdf12TheThreeParts.shex",
+          "coshamo": "rdf12TheThreeParts.yaml",
+          "shacl": "rdf12TheThreeParts.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ReferencesToShapes",
+          "@type": "ConversionTest",
+          "name": "rdf12ReferencesToShapes",
+          "comment": "References to shapes in a triple term",
+          "shex": "rdf12ReferencesToShapes.shex",
+          "coshamo": "rdf12ReferencesToShapes.yaml",
+          "shacl": "rdf12ReferencesToShapes.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12BeCarefulWithIris",
+          "@type": "ConversionTest",
+          "name": "rdf12BeCarefulWithIris",
+          "comment": "An IRI is a datatype in the object of a triple term",
+          "shex": "rdf12BeCarefulWithIris.shex",
+          "coshamo": "rdf12BeCarefulWithIris.yaml",
+          "shacl": "rdf12BeCarefulWithIris.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ExactTripleTerms",
+          "@type": "ConversionTest",
+          "name": "rdf12ExactTripleTerms",
+          "comment": "Triple terms in a value set",
+          "shex": "rdf12ExactTripleTerms.shex",
+          "coshamo": "rdf12ExactTripleTerms.yaml",
+          "shacl": "rdf12ExactTripleTerms.ttl"
+        },
+        {
+          "@id": "#rdf12NestedTripleTerms",
+          "@type": "ConversionTest",
+          "name": "rdf12NestedTripleTerms",
+          "comment": "A triple term inside another",
+          "shex": "rdf12NestedTripleTerms.shex",
+          "coshamo": "rdf12NestedTripleTerms.yaml",
+          "shacl": "rdf12NestedTripleTerms.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12StartFromTheReifier",
+          "@type": "ConversionTest",
+          "name": "rdf12StartFromTheReifier",
+          "comment": "A reifier with other properties",
+          "shex": "rdf12StartFromTheReifier.shex",
+          "coshamo": "rdf12StartFromTheReifier.yaml",
+          "shacl": "rdf12StartFromTheReifier.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12StartFromAProperty",
+          "@type": "ConversionTest",
+          "name": "rdf12StartFromAProperty",
+          "comment": "The value of a property is a reifier",
+          "shex": "rdf12StartFromAProperty.shex",
+          "coshamo": "rdf12StartFromAProperty.yaml",
+          "shacl": "rdf12StartFromAProperty.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12StartFromTheAssertedTriple",
+          "@type": "ConversionTest",
+          "name": "rdf12StartFromTheAssertedTriple",
+          "comment": "One reifier for each triple",
+          "shex": "rdf12StartFromTheAssertedTriple.shex",
+          "coshamo": "rdf12StartFromTheAssertedTriple.yaml",
+          "shacl": "rdf12StartFromTheAssertedTriple.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12OneReifierOfSeveralTriples",
+          "@type": "ConversionTest",
+          "name": "rdf12OneReifierOfSeveralTriples",
+          "comment": "A choice between triple terms, as a shape with a label",
+          "shex": "rdf12OneReifierOfSeveralTriples.shex",
+          "coshamo": "rdf12OneReifierOfSeveralTriples.yaml",
+          "shacl": "rdf12OneReifierOfSeveralTriples.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12OtherPropertiesThanRdfReifies",
+          "@type": "ConversionTest",
+          "name": "rdf12OtherPropertiesThanRdfReifies",
+          "comment": "Triple terms with different predicates",
+          "shex": "rdf12OtherPropertiesThanRdfReifies.shex",
+          "coshamo": "rdf12OtherPropertiesThanRdfReifies.yaml",
+          "shacl": "rdf12OtherPropertiesThanRdfReifies.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TheVocabularyOfTheProperties",
+          "@type": "ConversionTest",
+          "name": "rdf12TheVocabularyOfTheProperties",
+          "comment": "The value rdf:reifies",
+          "shex": "rdf12TheVocabularyOfTheProperties.shex",
+          "coshamo": "rdf12TheVocabularyOfTheProperties.yaml",
+          "shacl": "rdf12TheVocabularyOfTheProperties.ttl"
+        },
+        {
+          "@id": "#rdf12CardinalityOfTheReifiers",
+          "@type": "ConversionTest",
+          "name": "rdf12CardinalityOfTheReifiers",
+          "comment": "The number of reifiers of each triple",
+          "shex": "rdf12CardinalityOfTheReifiers.shex",
+          "coshamo": "rdf12CardinalityOfTheReifiers.yaml",
+          "shacl": "rdf12CardinalityOfTheReifiers.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TwoCardinalities",
+          "@type": "ConversionTest",
+          "name": "rdf12TwoCardinalities",
+          "comment": "The cardinality of the triples and the one of the reifiers",
+          "shex": "rdf12TwoCardinalities.shex",
+          "coshamo": "rdf12TwoCardinalities.yaml",
+          "shacl": "rdf12TwoCardinalities.ttl"
+        },
+        {
+          "@id": "#rdf12SeveralBlocks",
+          "@type": "ConversionTest",
+          "name": "rdf12SeveralBlocks",
+          "comment": "Each reifier is in one block",
+          "shex": "rdf12SeveralBlocks.shex",
+          "coshamo": "rdf12SeveralBlocks.yaml",
+          "shacl": "rdf12SeveralBlocks.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12OtherReifiers",
+          "@type": "ConversionTest",
+          "name": "rdf12OtherReifiers",
+          "comment": "A block that accepts any other reifier",
+          "shex": "rdf12OtherReifiers.shex",
+          "coshamo": "rdf12OtherReifiers.yaml",
+          "shacl": "rdf12OtherReifiers.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12AndInABlock",
+          "@type": "ConversionTest",
+          "name": "rdf12AndInABlock",
+          "comment": "A conjunction of shapes for a reifier",
+          "shex": "rdf12AndInABlock.shex",
+          "coshamo": "rdf12AndInABlock.yaml",
+          "shacl": "rdf12AndInABlock.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12OrInABlock",
+          "@type": "ConversionTest",
+          "name": "rdf12OrInABlock",
+          "comment": "A disjunction of shapes for the reifiers",
+          "shex": "rdf12OrInABlock.shex",
+          "coshamo": "rdf12OrInABlock.yaml",
+          "shacl": "rdf12OrInABlock.ttl"
+        },
+        {
+          "@id": "#rdf12NotInABlock",
+          "@type": "ConversionTest",
+          "name": "rdf12NotInABlock",
+          "comment": "A negated shape for the reifiers",
+          "shex": "rdf12NotInABlock.shex",
+          "coshamo": "rdf12NotInABlock.yaml",
+          "shacl": "rdf12NotInABlock.ttl"
+        },
+        {
+          "@id": "#rdf12AChoiceBetweenDifferentCardinalities",
+          "@type": "ConversionTest",
+          "name": "rdf12AChoiceBetweenDifferentCardinalities",
+          "comment": "Two constraints on the same triples, with different reifiers",
+          "shex": "rdf12AChoiceBetweenDifferentCardinalities.shex",
+          "coshamo": "rdf12AChoiceBetweenDifferentCardinalities.yaml",
+          "shacl": "rdf12AChoiceBetweenDifferentCardinalities.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TheReifierItself",
+          "@type": "ConversionTest",
+          "name": "rdf12TheReifierItself",
+          "comment": "The reifier is an IRI",
+          "shex": "rdf12TheReifierItself.shex",
+          "coshamo": "rdf12TheReifierItself.yaml",
+          "shacl": "rdf12TheReifierItself.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ASharedShapeForAnnotations",
+          "@type": "ConversionTest",
+          "name": "rdf12ASharedShapeForAnnotations",
+          "comment": "Several properties with the same constraint on their reifiers",
+          "shex": "rdf12ASharedShapeForAnnotations.shex",
+          "coshamo": "rdf12ASharedShapeForAnnotations.yaml",
+          "shacl": "rdf12ASharedShapeForAnnotations.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TheMarkNonasserted",
+          "@type": "ConversionTest",
+          "name": "rdf12TheMarkNonasserted",
+          "comment": "Asserted triples, non-asserted ones, or both",
+          "shex": "rdf12TheMarkNonasserted.shex",
+          "coshamo": "rdf12TheMarkNonasserted.yaml",
+          "shacl": "rdf12TheMarkNonasserted.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12DifferentRulesForTheTwoKinds",
+          "@type": "ConversionTest",
+          "name": "rdf12DifferentRulesForTheTwoKinds",
+          "comment": "A predicate with a constraint for each kind of triple",
+          "shex": "rdf12DifferentRulesForTheTwoKinds.shex",
+          "coshamo": "rdf12DifferentRulesForTheTwoKinds.yaml",
+          "shacl": "rdf12DifferentRulesForTheTwoKinds.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ClosedShapes",
+          "@type": "ConversionTest",
+          "name": "rdf12ClosedShapes",
+          "comment": "A closed shape for each kind of triple",
+          "shex": "rdf12ClosedShapes.shex",
+          "coshamo": "rdf12ClosedShapes.yaml",
+          "shacl": "rdf12ClosedShapes.ttl",
+          "fromShaclObstacle": "in a node shape"
+        },
+        {
+          "@id": "#rdf12ClosedWithSomePermittedTriples",
+          "@type": "ConversionTest",
+          "name": "rdf12ClosedWithSomePermittedTriples",
+          "comment": "A closed shape that permits a non-asserted triple",
+          "shex": "rdf12ClosedWithSomePermittedTriples.shex",
+          "coshamo": "rdf12ClosedWithSomePermittedTriples.yaml",
+          "shacl": "rdf12ClosedWithSomePermittedTriples.ttl",
+          "fromShaclObstacle": "in a node shape"
+        },
+        {
+          "@id": "#rdf12AnyProperty",
+          "@type": "ConversionTest",
+          "name": "rdf12AnyProperty",
+          "comment": "A constraint on all the non-asserted triples",
+          "shex": "rdf12AnyProperty.shex",
+          "coshamo": "rdf12AnyProperty.yaml",
+          "shacl": "rdf12AnyProperty.ttl",
+          "fromShaclObstacle": "in a node shape"
+        },
+        {
+          "@id": "#rdf12AnyOtherProperty",
+          "@type": "ConversionTest",
+          "name": "rdf12AnyOtherProperty",
+          "comment": "The wildcard does not have the predicates of the shape",
+          "shex": "rdf12AnyOtherProperty.shex",
+          "coshamo": "rdf12AnyOtherProperty.yaml",
+          "shacl": "rdf12AnyOtherProperty.ttl",
+          "fromShaclObstacle": "in a node shape"
+        },
+        {
+          "@id": "#rdf12Extra",
+          "@type": "ConversionTest",
+          "name": "rdf12Extra",
+          "comment": "EXTRA for the non-asserted triples",
+          "shex": "rdf12Extra.shex",
+          "coshamo": "rdf12Extra.yaml",
+          "shacl": "rdf12Extra.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ExtraForEachKindOfTriple",
+          "@type": "ConversionTest",
+          "name": "rdf12ExtraForEachKindOfTriple",
+          "comment": "EXTRA for one kind of triple, or for both",
+          "shex": "rdf12ExtraForEachKindOfTriple.shex",
+          "coshamo": "rdf12ExtraForEachKindOfTriple.yaml",
+          "shacl": "rdf12ExtraForEachKindOfTriple.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12AssertedTripleTerms",
+          "@type": "ConversionTest",
+          "name": "rdf12AssertedTripleTerms",
+          "comment": "Triple terms that the graph asserts, or that it does not",
+          "shex": "rdf12AssertedTripleTerms.shex",
+          "coshamo": "rdf12AssertedTripleTerms.yaml",
+          "shacl": "rdf12AssertedTripleTerms.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12AddConstraintsToAShape",
+          "@type": "ConversionTest",
+          "name": "rdf12AddConstraintsToAShape",
+          "comment": "An extension with a constraint on the reifiers",
+          "shex": "rdf12AddConstraintsToAShape.shex",
+          "coshamo": "rdf12AddConstraintsToAShape.yaml",
+          "shacl": "rdf12AddConstraintsToAShape.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12MakeABlockStricter",
+          "@type": "ConversionTest",
+          "name": "rdf12MakeABlockStricter",
+          "comment": "A conjunction after an extension, with one more constraint on the reifiers",
+          "shex": "rdf12MakeABlockStricter.shex",
+          "coshamo": "rdf12MakeABlockStricter.yaml",
+          "shacl": "rdf12MakeABlockStricter.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12TheWildcardAndTheBases",
+          "@type": "ConversionTest",
+          "name": "rdf12TheWildcardAndTheBases",
+          "comment": "The wildcard does not have the predicates of the extended shape",
+          "shex": "rdf12TheWildcardAndTheBases.shex",
+          "coshamo": "rdf12TheWildcardAndTheBases.yaml",
+          "shacl": "rdf12TheWildcardAndTheBases.ttl",
+          "fromShaclObstacle": "in a node shape"
+        },
+        {
+          "@id": "#rdf12AReifierAsABase",
+          "@type": "ConversionTest",
+          "name": "rdf12AReifierAsABase",
+          "comment": "An extension of a reifier",
+          "shex": "rdf12AReifierAsABase.shex",
+          "coshamo": "rdf12AReifierAsABase.yaml",
+          "shacl": "rdf12AReifierAsABase.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12ReifiersOfIncomingTriples",
+          "@type": "ConversionTest",
+          "name": "rdf12ReifiersOfIncomingTriples",
+          "comment": "The reifiers of an inverse path",
+          "shex": "rdf12ReifiersOfIncomingTriples.shex",
+          "coshamo": "rdf12ReifiersOfIncomingTriples.yaml",
+          "shacl": "rdf12ReifiersOfIncomingTriples.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12IncomingTriplesThatAreNotAsserted",
+          "@type": "ConversionTest",
+          "name": "rdf12IncomingTriplesThatAreNotAsserted",
+          "comment": "Non-asserted triples with the node as the object",
+          "shex": "rdf12IncomingTriplesThatAreNotAsserted.shex",
+          "coshamo": "rdf12IncomingTriplesThatAreNotAsserted.yaml",
+          "shacl": "rdf12IncomingTriplesThatAreNotAsserted.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12FromATripleTerm",
+          "@type": "ConversionTest",
+          "name": "rdf12FromATripleTerm",
+          "comment": "The reifiers of a triple term are the values of an inverse path",
+          "shex": "rdf12FromATripleTerm.shex",
+          "coshamo": "rdf12FromATripleTerm.yaml",
+          "shacl": "rdf12FromATripleTerm.ttl"
+        },
+        {
+          "@id": "#rdf12TextDirection",
+          "@type": "ConversionTest",
+          "name": "rdf12TextDirection",
+          "comment": "Languages with a base direction",
+          "shex": "rdf12TextDirection.shex",
+          "coshamo": "rdf12TextDirection.yaml",
+          "shacl": "rdf12TextDirection.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12Recursion",
+          "@type": "ConversionTest",
+          "name": "rdf12Recursion",
+          "comment": "A recursive shape with a constraint on the reifiers",
+          "shex": "rdf12Recursion.shex",
+          "coshamo": "rdf12Recursion.yaml",
+          "shacl": "rdf12Recursion.ttl",
+          "fromShaclObstacle": "sh:expression"
+        },
+        {
+          "@id": "#rdf12OnlyShex",
+          "@type": "ConversionTest",
+          "name": "rdf12OnlyShex",
+          "comment": "A recursive shape for triple terms of any depth",
+          "shex": "rdf12OnlyShex.shex",
+          "coshamo": "rdf12OnlyShex.yaml",
+          "obstacle": "a recursive reference to http://a.example/Chain"
         }
       ]
     }

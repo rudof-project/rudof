@@ -39,13 +39,22 @@ fn is_zero(cardinality: Cardinality) -> bool {
 }
 
 /// One property of each expression, with the number of values for it.
-type Alternative = BTreeMap<(Path, ValueConstraint), Cardinality>;
+type Alternative = BTreeMap<(Path, Constraints), Cardinality>;
+
+/// The constraint on the value, and the one on the triple.
+type Constraints = (ValueConstraint, ValueConstraint);
 
 /// The counts that represent the expression. One of the lists must hold.
 ///
 /// The error says why SHACL cannot represent the expression.
 pub(crate) fn translate(expression: &TripleExpr) -> Result<Vec<Vec<Count>>, String> {
     let paths = expression.paths();
+    let has_overlaps = paths.iter().any(|a| paths.iter().any(|b| a != b && a.overlaps(b)));
+    if has_overlaps {
+        return Err(format!(
+            "the triple expression {expression}, because several of its paths match the same triples"
+        ));
+    }
     let alternatives = alternatives(expression)?;
     if alternatives.len() > MAX_ALTERNATIVES {
         return Err(too_many(expression));
@@ -58,7 +67,7 @@ pub(crate) fn translate(expression: &TripleExpr) -> Result<Vec<Vec<Count>>, Stri
                 let properties: Vec<_> = alternative
                     .iter()
                     .filter(|((p, _), cardinality)| p == path && !is_zero(**cardinality))
-                    .map(|((_, value), cardinality)| (value, *cardinality))
+                    .map(|((_, constraints), cardinality)| (constraints, *cardinality))
                     .collect();
                 if properties.len() > MAX_REPETITIONS {
                     return Err(too_many(expression));
@@ -77,7 +86,7 @@ fn too_many(expression: &TripleExpr) -> String {
 fn alternatives(expression: &TripleExpr) -> Result<Vec<Alternative>, String> {
     let (alternatives, cardinality) = match expression {
         TripleExpr::Property(path, property) => {
-            let key = (path.clone(), property.value().clone());
+            let key = (path.clone(), (property.value().clone(), property.triple().clone()));
             return Ok(vec![Alternative::from([(key, property.cardinality())])]);
         },
         TripleExpr::EachOf(members, cardinality) => {
@@ -266,19 +275,49 @@ fn repeat_one(
 }
 
 /// The counts of the values of a path, if each one matches one of the properties.
-fn add_counts(path: &Path, properties: &[(&ValueConstraint, Cardinality)], counts: &mut Vec<Count>) {
-    let all = |value, cardinality| Count::All(path.clone(), Property::new(value, cardinality));
-    if let [(value, cardinality)] = properties {
-        counts.push(all((*value).clone(), *cardinality));
+fn add_counts(path: &Path, properties: &[(&Constraints, Cardinality)], counts: &mut Vec<Count>) {
+    if let [((value, triple), cardinality)] = properties {
+        let property = Property::new(value.clone(), *cardinality).with_triple(triple.clone());
+        counts.push(Count::All(path.clone(), property));
         return;
     }
+    // The properties are different in their values, in their triples, or in both. In the last case,
+    // the constraint is on the triple, which includes the value.
+    let first = properties
+        .first()
+        .map(|((value, _), _)| value.clone())
+        .unwrap_or_default();
+    let same_value = properties.iter().all(|((value, _), _)| *value == first);
+    let any_triple = properties.iter().all(|((_, triple), _)| triple.is_any());
+    let common = if same_value { first } else { ValueConstraint::Any };
+    let properties: Vec<(ValueConstraint, Cardinality)> = properties
+        .iter()
+        .map(|((value, triple), cardinality)| {
+            let constraint = match (any_triple, same_value) {
+                (true, _) => value.clone(),
+                (false, true) => triple.clone(),
+                (false, false) => Property::new(value.clone(), *cardinality)
+                    .with_triple(triple.clone())
+                    .triple_term(path),
+            };
+            (constraint, *cardinality)
+        })
+        .collect();
+    let to_property = |constraint, cardinality| {
+        if any_triple {
+            Property::new(constraint, cardinality)
+        } else {
+            Property::new(common.clone(), cardinality).with_triple(constraint)
+        }
+    };
+    let all = |constraint, cardinality| Count::All(path.clone(), to_property(constraint, cardinality));
     let sum = |set: &[usize]| {
         let zero = Cardinality::new(0, Some(0));
         set.iter().fold(zero, |sum, i| sum.plus(properties[*i].1))
     };
     let any_of = |set: &[usize]| ValueConstraint::or(set.iter().map(|i| properties[*i].0.clone()));
     let everything: Vec<usize> = (0..properties.len()).collect();
-    let overlaps = |i: usize, j: usize| i != j && !are_disjoint(properties[i].0, properties[j].0);
+    let overlaps = |i: usize, j: usize| i != j && !are_disjoint(&properties[i].0, &properties[j].0);
     let disjoint = everything.iter().all(|i| everything.iter().all(|j| !overlaps(*i, *j)));
     let exact = properties.iter().all(|&(_, c)| c.max() == Some(c.min()));
 
@@ -294,8 +333,8 @@ fn add_counts(path: &Path, properties: &[(&ValueConstraint, Cardinality)], count
         || disjoint
         || properties
             .iter()
-            .any(|&(value, c)| !value.is_any() && c.min() == total.min());
-    let is_redundant = value.is_any() && total.max().is_none() && has_minimum;
+            .any(|&(ref value, c)| !value.is_any() && c.min() == total.min());
+    let is_redundant = value.is_any() && (any_triple || common.is_any()) && total.max().is_none() && has_minimum;
     if !is_redundant {
         counts.push(all(value, total));
     }
@@ -309,7 +348,7 @@ fn add_counts(path: &Path, properties: &[(&ValueConstraint, Cardinality)], count
         let overlapping: Vec<_> = others.filter(|j| set.iter().any(|i| overlaps(*i, **j))).collect();
         let mut add = |value: ValueConstraint, min: u32, max: Option<u32>| {
             if min > 0 || max.is_some() {
-                let property = Property::new(value, Cardinality::new(min, max));
+                let property = to_property(value, Cardinality::new(min, max));
                 counts.push(Count::Qualified(path.clone(), property));
             }
         };
@@ -382,7 +421,17 @@ pub(crate) fn are_disjoint(a: &ValueConstraint, b: &ValueConstraint) -> bool {
             | (ValueConstraint::Stem(Stem::Language(stem)), ValueConstraint::Language(lang)) => !is_variant(lang, stem),
             (ValueConstraint::Language(_) | ValueConstraint::Stem(Stem::Language(_)), ValueConstraint::Datatype(d))
             | (ValueConstraint::Datatype(d), ValueConstraint::Language(_) | ValueConstraint::Stem(Stem::Language(_))) => {
-                d.as_str() != RdfVocab::RDF_LANG_STRING
+                ![RdfVocab::RDF_LANG_STRING, RdfVocab::RDF_DIR_LANG_STRING].contains(&d.as_str())
+            },
+            (ValueConstraint::Direction(a), ValueConstraint::Direction(b)) => a != b,
+            (ValueConstraint::TripleTerm(a), ValueConstraint::TripleTerm(b)) => {
+                let parts = a.parts().into_iter().zip(b.parts());
+                parts.into_iter().any(|(a, b)| are_disjoint(a, b))
+                    || a.asserted.zip(b.asserted).is_some_and(|(a, b)| a != b)
+            },
+            (ValueConstraint::Direction(_), ValueConstraint::Datatype(d))
+            | (ValueConstraint::Datatype(d), ValueConstraint::Direction(_)) => {
+                d.as_str() != RdfVocab::RDF_DIR_LANG_STRING
             },
             (a, b) => match (kinds(a), kinds(b)) {
                 (Some(a), Some(b)) => a.iter().zip(b).all(|(a, b)| !(*a && b)),
@@ -392,18 +441,22 @@ pub(crate) fn are_disjoint(a: &ValueConstraint, b: &ValueConstraint) -> bool {
     })
 }
 
-/// If the constraint accepts IRIs, blank nodes and literals.
-fn kinds(constraint: &ValueConstraint) -> Option<[bool; 3]> {
+/// If the constraint accepts IRIs, blank nodes, literals and triple terms.
+fn kinds(constraint: &ValueConstraint) -> Option<[bool; 4]> {
     match constraint {
-        ValueConstraint::Datatype(_) | ValueConstraint::Language(_) => Some([false, false, true]),
+        ValueConstraint::Datatype(_) | ValueConstraint::Language(_) | ValueConstraint::Direction(_) => {
+            Some([false, false, true, false])
+        },
+        ValueConstraint::TripleTerm(_) => Some([false, false, false, true]),
         ValueConstraint::Stem(stem) => kinds(&ValueConstraint::NodeKind(stem.node_kind())),
         ValueConstraint::NodeKind(node_kind) => Some(match node_kind {
-            NodeKind::Iri => [true, false, false],
-            NodeKind::BNode => [false, true, false],
-            NodeKind::Literal => [false, false, true],
-            NodeKind::NonLiteral => [true, true, false],
-            NodeKind::BNodeOrLiteral => [false, true, true],
-            NodeKind::IriOrLiteral => [true, false, true],
+            NodeKind::Iri => [true, false, false, false],
+            NodeKind::BNode => [false, true, false, false],
+            NodeKind::Literal => [false, false, true, false],
+            NodeKind::NonLiteral => [true, true, false, false],
+            NodeKind::BNodeOrLiteral => [false, true, true, false],
+            NodeKind::IriOrLiteral => [true, false, true, false],
+            NodeKind::TripleTerm => [false, false, false, true],
         }),
         _ => None,
     }
@@ -415,9 +468,11 @@ fn rejects(constraint: &ValueConstraint, value: &Value) -> bool {
         (ValueConstraint::Datatype(datatype), Value::Literal(literal)) => datatype != literal.datatype(),
         (ValueConstraint::Stem(stem), value) => !stem.accepts(value),
         (ValueConstraint::Language(lang), Value::Literal(literal)) => literal.lang() != Some(lang),
-        _ => kinds(constraint).is_some_and(|[iri, _, literal]| match value {
+        (ValueConstraint::Direction(direction), Value::Literal(literal)) => literal.direction() != Some(*direction),
+        _ => kinds(constraint).is_some_and(|[iri, _, literal, triple_term]| match value {
             Value::Iri(_) => !iri,
             Value::Literal(_) => !literal,
+            Value::TripleTerm(_) => !triple_term,
         }),
     }
 }

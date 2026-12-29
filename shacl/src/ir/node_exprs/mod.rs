@@ -52,6 +52,7 @@ pub use order_by::OrderBy;
 pub use path_values::PathValues;
 pub use remove::Remove;
 pub use sparql::{Select, SparqlExpr};
+pub(crate) use sparql::{has_blank_node, values_clause};
 pub use sum::Sum;
 pub use triple_term::TripleTerm;
 pub use var::Var;

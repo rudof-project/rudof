@@ -1,0 +1,14 @@
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person: {}
+  ex:Friendship:
+    tripleTerm: { subject: { shape: ex:Person }, predicate: ex:knows, object: { shape: ex:Person } }
+  ex:Claim:
+    properties:
+      ex:says: { tripleTerm: { subject: { shape: ex:Person }, predicate: ex:age, object: { datatype: xsd:integer }, asserted: false } }
+      ex:about: { tripleTerm: { predicate: ex:age } }
+      ex:title: { language: ar, direction: rtl }
+  ex:Nested:
+    tripleTerm: { subject: { not: { shape: ex:Person } }, predicate: ex:says, object: { tripleTerm: { object: { shape: ex:Person } } } }

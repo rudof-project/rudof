@@ -291,6 +291,8 @@ impl ShaclToUnified {
                     NodeKind::BNodeOrIri => UnifiedNodeKind::BlankNodeOrIri,
                     NodeKind::BNodeOrLit => UnifiedNodeKind::BlankNodeOrLiteral,
                     NodeKind::IriOrLit => UnifiedNodeKind::IriOrLiteral,
+                    // The generator does not write triple terms
+                    NodeKind::TripleTerm => return false,
                 };
                 constraints.push(UnifiedConstraint::NodeKind(unified_nk));
                 true
@@ -344,13 +346,16 @@ impl ShaclToUnified {
                 true
             },
             ASTComponent::HasValue(value) => {
-                let unified_val = self.convert_value_to_unified_value(value);
+                let Some(unified_val) = self.convert_value_to_unified_value(value) else {
+                    return false;
+                };
                 constraints.push(UnifiedConstraint::HasValue(unified_val));
                 true
             },
             ASTComponent::In(values) => {
-                let unified_vals: Vec<UnifiedValue> =
-                    values.iter().map(|v| self.convert_value_to_unified_value(v)).collect();
+                let Some(unified_vals) = values.iter().map(|v| self.convert_value_to_unified_value(v)).collect() else {
+                    return false;
+                };
                 constraints.push(UnifiedConstraint::In(unified_vals));
                 true
             },
@@ -375,13 +380,14 @@ impl ShaclToUnified {
         UnifiedValue::Literal(literal.lexical_form().to_string(), Some(literal.datatype().to_string()))
     }
 
-    fn convert_value_to_unified_value(&self, value: &Value) -> UnifiedValue {
-        match value {
+    fn convert_value_to_unified_value(&self, value: &Value) -> Option<UnifiedValue> {
+        Some(match value {
             Value::Iri(iri) => UnifiedValue::Iri(iri.to_string()),
             Value::Literal(lit) => {
                 UnifiedValue::Literal(lit.lexical_form().to_string(), Some(lit.datatype().to_string()))
             },
-        }
+            Value::TripleTerm(_) => return None,
+        })
     }
 }
 

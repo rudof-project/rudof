@@ -448,6 +448,9 @@ impl<'a> TapWriter<'a> {
         if shape.closed() {
             reasons.push("CLOSED".to_owned());
         }
+        if shape.closed_non_asserted() {
+            reasons.push("CLOSED for the non-asserted triples".to_owned());
+        }
         if !shape.constraint().is_any() {
             reasons.push(format!("a constraint on the focus node: {}", shape.constraint()));
         }
@@ -488,13 +491,11 @@ impl<'a> TapWriter<'a> {
 
     fn convert_property(&self, path: &Path, property: &Property) -> Obstructed<TapStatement> {
         let Path::Predicate(predicate) = path else {
-            return Err(if path.is_inverse() {
-                "an inverse path"
-            } else {
-                "a property path"
-            }
-            .to_owned());
+            return Err(show_path_kind(path).to_owned());
         };
+        if !property.triple().is_any() {
+            return Err("a constraint on the reifiers of the triples".to_owned());
+        }
         if let Some(constraint) = property.set_constraints().first() {
             return Err(format!("the constraint {constraint}"));
         }
@@ -576,13 +577,14 @@ impl<'a> TapWriter<'a> {
                     return Err(format!("a value with a language: {literal}"));
                 },
                 Value::Literal(literal) => literal.lexical_form().to_owned(),
+                Value::TripleTerm(_) => return Err(format!("a triple term: {value}")),
             };
             if text.contains(['|', '\n', '\r']) || text.trim() != text || text.is_empty() {
                 return Err(format!("a value that a picklist cannot have: {value}"));
             }
             texts.push(dctap::Value::new(&text));
             datatypes.insert(match value {
-                Value::Iri(_) => None,
+                Value::Iri(_) | Value::TripleTerm(_) => None,
                 Value::Literal(literal) => Some(literal.datatype()),
             });
         }
@@ -686,7 +688,7 @@ impl<'a> Base<'a> {
         for constraint in constraints {
             match constraint {
                 ValueConstraint::Datatype(datatype) => base.datatypes.push(datatype),
-                ValueConstraint::NodeKind(node_kind) => {
+                ValueConstraint::NodeKind(node_kind) if *node_kind != NodeKind::TripleTerm => {
                     for node_type in to_node_types(*node_kind) {
                         if !base.node_types.contains(&node_type) {
                             base.node_types.push(node_type);
@@ -713,6 +715,7 @@ impl<'a> Base<'a> {
                 self.node_types.contains(&BasicNodeType::Literal)
                     && (self.datatypes.is_empty() || self.datatypes.contains(&literal.datatype()))
             },
+            Value::TripleTerm(_) => false,
         }
     }
 
@@ -735,6 +738,7 @@ fn to_node_types(node_kind: NodeKind) -> Vec<BasicNodeType> {
         NodeKind::NonLiteral => vec![Iri, BNode],
         NodeKind::BNodeOrLiteral => vec![BNode, Literal],
         NodeKind::IriOrLiteral => vec![Iri, Literal],
+        NodeKind::TripleTerm => Vec::new(),
     }
 }
 
@@ -775,6 +779,15 @@ fn to_number(bound: &Bound) -> Obstructed<Number> {
     number
         .filter(is_exact)
         .ok_or_else(|| format!("the bound {literal}, which is not a number of 64 bits"))
+}
+
+/// The kind of a path that is not a predicate.
+pub(crate) fn show_path_kind(path: &Path) -> &'static str {
+    match path {
+        Path::Inverse(_) => "an inverse path",
+        Path::NonAsserted(_) => "the non-asserted triples",
+        _ => "a property path",
+    }
 }
 
 fn show_unsupported(constraint: &ValueConstraint) -> String {

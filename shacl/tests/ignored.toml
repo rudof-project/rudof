@@ -157,20 +157,6 @@ test = "shacl12::urn:x-shacl-test:/core/property/minListLength-001"
 reason = "sh:minListLength is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/nodeKind-002"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/reifierShape-001"
-reason = "sh:reifierShape reports the reifier shape's own violations, not one sh:ReifierShapeConstraintComponent result"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/reifierShape-002"
-reason = "sh:reifierShape reports the reifier shape's own violations, not one sh:ReifierShapeConstraintComponent result"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/reifierShape-003"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/rootClass-001"
 
 [[ignored]]
@@ -272,21 +258,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/custom/namedParameter-nested"
 test = "shacl12::urn:x-shacl-test:/node-expr/custom/namedParameter-optional-parameter-missing"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/abs-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/abs-single-argument-expression"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/abs-single-argument-shorthand"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/bnode-isBlank"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/bound-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/ceil-example"
 
 [[ignored]]
@@ -294,9 +265,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-all-failing"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-all-unbound"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-ignores-later-failing-argument"
@@ -317,25 +285,7 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-skips-unbound
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-stops-before-multi-valued-argument"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/concat-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/contains-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/datatype-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/day-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/divide-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/encode-for-uri-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/equals-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/error-division-by-zero"
@@ -354,24 +304,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/error-type-error"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/floor-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/greater-than-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/greater-than-or-equal-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/hasLang-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/hasLangdir-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/hours-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-failing-else-selected"
@@ -398,51 +330,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-unbound-else-select
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-unbound-then-selected"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/iri-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isBlank-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isBlank-literal"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isIRI-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isLiteral-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isNumeric-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isTriple-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/isURI-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/lang-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/langMatches-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/langdir-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/lcase-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/less-than-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/less-than-or-equal-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-failing-and-false"
 
 [[ignored]]
@@ -456,12 +343,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-true-and-f
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-true-and-unbound"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-not-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-failing-or-true"
@@ -479,133 +360,13 @@ test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-true-or-fai
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-true-or-unbound"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/md5-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/minutes-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/month-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/multiply-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/not-equals-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/now-datatype"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/object-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/plus-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/predicate-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/rand-datatype"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/regex-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/replace-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/round-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sameTerm-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sameValue-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/seconds-example"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sha1-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sha256-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sha384-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/sha512-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/str-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strafter-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strbefore-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strdt-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strends-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strlang-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strlangdir-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strlen-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/strstarts-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/struuid-isLiteral"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/subject-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/substr-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/subtract-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/timezone-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/triple-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/tz-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/ucase-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/unary-minus-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/unary-plus-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/unbound-argument-no-value"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/uri-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/uuid-isURI"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/year-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex/failure-if-condition"

@@ -46,7 +46,7 @@ impl Annotations {
     pub fn text(&self, predicate: &IriS) -> Option<&str> {
         let literals = self.values(predicate).filter_map(|value| match value {
             Value::Literal(literal) => Some(literal),
-            Value::Iri(_) => None,
+            Value::Iri(_) | Value::TripleTerm(_) => None,
         });
         // The first one of the minimum
         literals

@@ -1,0 +1,25 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Wrong a sh:NodeShape ;
+  sh:property [ sh:path :says ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :WrongTerm ] .
+:WrongTerm a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ sparql:logical-and (
+      [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :knows ) ]
+      [ shnex:nodes [ sparql:object [ shnex:var "focusNode" ] ] ; shnex:matchAll [ sh:datatype :carol ] ] ) ]
+    false ) ] .
+
+:Right a sh:NodeShape ;
+  sh:property [ sh:path :says ; sh:minCount 1 ; sh:maxCount 1 ; sh:node :RightTerm ] .
+:RightTerm a sh:NodeShape ;
+  sh:expression [ sparql:if ( [ sparql:isTriple [ shnex:var "focusNode" ] ]
+    [ sparql:logical-and (
+      [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "focusNode" ] ] :knows ) ]
+      [ sparql:sameTerm ( [ sparql:object [ shnex:var "focusNode" ] ] :carol ) ] ) ]
+    false ) ] .

@@ -19,6 +19,7 @@ mod shacl;
 mod shacl_node_expression;
 mod shacl_test;
 mod shexr;
+mod sparql;
 mod test_manifest;
 mod xsd;
 
@@ -33,6 +34,7 @@ pub use shacl::ShaclVocab;
 pub use shacl_node_expression::ShaclNodeExprVocab;
 pub use shacl_test::ShaclTestVocab;
 pub use shexr::ShexRVocab;
+pub use sparql::SparqlVocab;
 pub use test_manifest::TestManifestVocab;
 pub use xsd::XsdVocab;
 

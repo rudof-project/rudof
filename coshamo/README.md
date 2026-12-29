@@ -42,6 +42,7 @@ assert_eq!(again.shapes(), coshamo.shapes());
 | --- | --- |
 | `CoShaMo` | The model: shapes by label. `from_yaml` and `to_yaml` read and write it. |
 | `Shape`, `Path`, `Property`, `TripleExpr`, `ValueConstraint`, `SetConstraint`, `Cardinality` | The parts of a model. |
+| `TripleTerm`, `ReifierBlock`, `NonAsserted`, `TripleValue` | The parts of a model for [RDF 1.2](#rdf-12). |
 | `ShEx2CoShaMo`, `CoShaMo2ShEx`, `coshamo2shex` | The conversions from and to ShEx. |
 | `Shacl2CoShaMo`, `coshamo2shacl` | The conversions from and to SHACL. |
 | `Dctap2CoShaMo`, `coshamo2dctap` | The conversions from and to DCTAP. They need the feature `dctap`, which is on by default. |
@@ -59,7 +60,7 @@ The document has the keys `prefixes`, `shapes` and [`start`](#the-start-shape). 
 | `properties` | A mapping from paths to constraints | Triple constraints | `sh:property` |
 | `expressions` | A list of triple expressions | Several triple constraints on a predicate, `\|` and groups | `sh:qualifiedValueShape`, `sh:hasValue`, `sh:or` |
 | `order` | A list of paths. See [The order](#the-order) | The order of the triple constraints | `sh:order` |
-| `closed` | `true` or `false` | `CLOSED` | `sh:closed` |
+| `closed` | `true` or `false`. See also [RDF 1.2](#rdf-12) | `CLOSED` | `sh:closed` |
 | `targetClass` | A class or a list of classes | Only with `CoShaMo2ShEx::with_target_class_constraints` | `sh:targetClass` |
 | `extends` | The label of a shape or a list of labels | `EXTENDS @ex:Person` | `sh:node`, if the shapes have different predicates |
 | `label`, `comment`, `annotations` | See [Annotations](#annotations) | `// rdfs:label "Person"` | `sh:name`, `sh:description` |
@@ -73,14 +74,14 @@ Each property has the key `card` and the keys of a constraint on its values. A s
 | Key | Value | ShEx | SHACL |
 | --- | --- | --- | --- |
 | `datatype` | A datatype | `xsd:string` | `sh:datatype` |
-| `nodeKind` | `IRI`, `BNode`, `Literal`, `NonLiteral`, `BNodeOrLiteral` or `IRIOrLiteral` | `IRI`, `BNODE`, `LITERAL`, `NONLITERAL` | `sh:nodeKind` |
+| `nodeKind` | `IRI`, `BNode`, `Literal`, `NonLiteral`, `BNodeOrLiteral`, `IRIOrLiteral` or `TripleTerm` | `IRI`, `BNODE`, `LITERAL`, `NONLITERAL`, `TRIPLE` | `sh:nodeKind` |
 | `class` | A class | `EXTRA a { a [ ex:Person ] }` | `sh:class` |
 | `shape` | The label of a shape, or a shape without a label | `@ex:Person`, `{ ex:p . }` | `sh:node` |
 | `values` | A list of values | `[ ex:a "b"@en 1 ]` | `sh:in` |
 | `iriStem` | The start of an IRI | `[ ex:a~ ]` | `sh:nodeKind sh:IRI` and `sh:pattern` |
 | `literalStem` | The start of a literal | `[ "a"~ ]` | `sh:nodeKind sh:Literal` and `sh:pattern` |
 | `languageStem` | A language and its variants | `[ @en~ ]` | `sh:languageIn` |
-| `language` | Exactly one language | `[ @en ]` | None |
+| `language` | Exactly one language | `[ @en ]` | [A node expression](#conversion-to-shacl) |
 | `minLength`, `maxLength` | A number | `MINLENGTH 2`, `MAXLENGTH 5` | `sh:minLength`, `sh:maxLength` |
 | `length` | A number | `LENGTH 5` | `sh:minLength` and `sh:maxLength` |
 | `pattern` | A regular expression | `/^a/` | `sh:pattern` |
@@ -266,9 +267,115 @@ These are the possible obstacles:
 - A shape refers to itself in a negation, or in a count with a maximum. The `shacl` crate rejects such a shapes graph.
 - The facets `TOTALDIGITS` and `FRACTIONDIGITS`.
 - `EXTENDS` between shapes with the same predicate or with a closed shape.
-- An exact language, such as `[ @en ]`. `sh:languageIn ( "en" )` also accepts `en-US`.
+- A shape refers to itself through a [node expression](#conversion-to-shacl).
+- A constraint on the triples of a property path.
 
 The conversion from SHACL finds repeated predicates again if no value can satisfy two of the constraints. In other cases, such as `oneOf`, it gives another model with the same meaning. `sh:qualifiedValueShape` is always a triple expression: `EXTRA ex:p { ex:p IRI {1,2} }` has one or two IRIs and any other values. `sh:hasValue ex:a` is `EXTRA ex:p { ex:p [ ex:a ] }`. If the property has no place for other values, for example with `sh:maxCount 1`, both are a constraint on all the values.
+
+## RDF 1.2
+
+The model has the features of the [RDF 1.2 extension of ShEx](https://rudof-project.github.io/rudof/guides/shex-rdf12.html). A *triple term* is a triple in the position of an object. A *reifier* is a node that describes a triple. A triple is *non-asserted* if the graph has a reifier for it, but not the triple itself.
+
+```rust
+use coshamo::{CoShaMo, coshamo2shex};
+
+let coshamo = CoShaMo::from_yaml(r#"
+prefixes:
+  ex: http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ex:Person:
+    properties:
+      ex:knows:
+        shape: ex:Person
+        card: 0..*
+        reifiers: { shape: { properties: { ex:source: { nodeKind: IRI } } }, card: 1..* }
+      nonAsserted ex:worksFor: { nodeKind: IRI, card: 0..1 }
+  ex:Friendship:
+    tripleTerm: { subject: { shape: ex:Person }, predicate: ex:knows, object: { shape: ex:Person } }
+"#)?;
+assert!(coshamo2shex(&coshamo).is_ok());
+# Ok::<(), coshamo::CoShaMoError>(())
+```
+
+### Triple terms
+
+The key `tripleTerm` is a constraint on the parts of a triple term. It can be in any constraint. Its value is a mapping with these keys, and all of them are optional:
+
+| Key | Value | ShEx |
+| --- | --- | --- |
+| `subject`, `object` | A constraint | `S` and `O` in `<<( S P O )>>` |
+| `predicate` | A predicate, a list of predicates or a constraint | `P` in `<<( S P O )>>` |
+| `asserted` | `true` if the graph must have the triple, `false` if it cannot have it | `ASSERTED`, `NONASSERTED` |
+
+Any triple term is `nodeKind: TripleTerm`. A value in `values` can also be a triple term, such as `'<<( ex:bob ex:knows ex:carol )>>'`.
+
+### Reifiers
+
+The key `reifiers` of a property describes the reifiers of each of its triples. It is a block or a list of blocks. A block has the keys of a constraint on the reifier, and `card`, the number of reifiers. The default is `1`.
+
+| YAML | ShEx |
+| --- | --- |
+| `reifiers: { shape: ex:Source, card: 1..* }` | `{\| @ex:Source \|} +` |
+| `reifiers: [{ shape: ex:Source }, { card: 0..* }]` | `{\| @ex:Source \|} {\| . \|} *` |
+
+Each reifier matches one block, as in ShEx. Without `reifiers`, a triple can have any reifiers.
+
+`reifiers` is a short form. The general key is `triple`. It is a constraint on the triple term of each triple of the property. The reifiers of a triple term are the values of its inverse path `^rdf:reifies`, so the first block of the table is the same as:
+
+```yaml
+ex:knows: { triple: { shape: { properties: { ^rdf:reifies: { shape: ex:Source, card: 1..* } } } } }
+```
+
+Thus the model does not need a special operator for reifiers. `Property::reifiers` returns the blocks if the constraint has this form. ShEx has no other constraints on a triple, and `CoShaMo::shex_obstacles` reports them.
+
+### Non-asserted triples
+
+A path can be about the non-asserted triples. It can be in `properties`, `expressions` and `order`:
+
+| Path | Triples | ShEx |
+| --- | --- | --- |
+| `nonAsserted ex:p` | The ones with the predicate `ex:p` | `NONASSERTED ex:p` |
+| `nonAsserted ^ex:p` | The ones that have the node as the object | `NONASSERTED ^ex:p` |
+| `nonAsserted !(ex:p\|ex:q)` | The ones with any other predicate | `NONASSERTED .` |
+
+In ShEx, the predicates that `NONASSERTED .` excludes are the ones that the shape mentions. In the model, the path has them, so it has the same meaning in any shape.
+
+`closed` has two more values. With `nonAsserted`, a node can only have the non-asserted triples of the shape. With `all`, this also applies to the other triples. They are `CLOSED NONASSERTED` and `CLOSED ALL` in ShEx.
+
+### Base directions
+
+The key `direction` is `ltr` or `rtl`. `[ @ar--rtl ]` is `language: ar, direction: rtl`. A literal can have a direction, such as `'"مرحبا"@ar--rtl'`.
+
+### Conversions
+
+The conversions between ShEx, CoShaMo and UML keep all these features. DCTAP and rdf-config have none of them.
+
+In ShEx, `NONASSERTED .` does not support `EXTRA NONASSERTED`. The model has no value for the triples that are extra for one predicate.
+
+### Conversion to SHACL
+
+The conversion uses SHACL Core if it can. For the other features, it uses the node expressions of SHACL 1.2:
+
+| Constraint | SHACL |
+| --- | --- |
+| Any triple term | `sh:nodeKind sh:TripleTerm` |
+| A triple term in `values` | `sh:in` |
+| One block of `reifiers` with the cardinality `0..*` | `sh:reifierShape` |
+| One block of `reifiers` with the cardinality `1..*` | `sh:reifierShape` and `sh:reificationRequired true` |
+| Other `reifiers` | `shnex:matchAll` on the triple terms of the node |
+| The parts of a triple term | `sparql:subject`, `sparql:predicate` and `sparql:object` |
+| `asserted`, for a known predicate | `shnex:pathValues` from the subject |
+| `asserted`, for any predicate | `sh:sparql` |
+| A `nonAsserted` path | `shnex:nodesMatching`, and `shnex:count` for the cardinality |
+| `language` | `sparql:lang` |
+| `direction` | `sparql:langdir` |
+
+SHACL validators do not support recursion through a node expression. Thus, a shape can refer to itself in the value of an asserted triple or in `sh:reifierShape`, but not in the other constraints of this table.
+
+`shnex:nodesMatching` tests all the nodes of the data for each focus node. This can be slow with large data.
+
+The conversion from SHACL reads `sh:reifierShape` and `sh:reificationRequired`. It does not read node expressions, so it returns an error for them.
 
 ## Features without a ShEx equivalent
 

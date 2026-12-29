@@ -160,9 +160,115 @@ A shape map can select a triple term, for example `<<( :bob :knows :carol )>>@:F
 { FOCUS rdf:reifies <<( _ :knows _ )>> }@:Statement
 ```
 
+## Conversions
+
+`rudof convert` can convert a schema with these features to [CoShaMo](../cli_usage/convert.md#coshamo) and to a UML diagram, and back to ShEx:
+
+```sh
+$ rudof convert -m shex -s examples/rdf12/shex/friends.shex -x coshamo
+prefixes:
+  "": http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  ":Person":
+    properties:
+      ":name": { nodeKind: Literal }
+      ":knows": { shape: ":Person", reifiers: { shape: { properties: { ":source": { nodeKind: IRI }, ":since": { datatype: xsd:date, card: 0..1 } } } }, card: 0..* }
+  ":Candidate":
+    properties:
+      nonAsserted :worksFor: { nodeKind: IRI, reifiers: { shape: { properties: { ":source": { nodeKind: IRI } } } } }
+  ":Friendship":
+    tripleTerm: { subject: { shape: ":Person" }, predicate: ":knows", object: { shape: ":Person" } }
+```
+
+The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-12) describes the keys for RDF 1.2.
+
+### To UML
+
+A UML diagram shows these features. For example, this is `claims.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person {
+  :name xsd:string ;
+  :age xsd:integer {| :certainty xsd:decimal |} ;
+  :knows @:Person * {| :source IRI ; :since xsd:date ? |} + ;
+  :worksFor @:Company ? {| @:Contract |} ;
+  NONASSERTED :worksFor @:Company *
+}
+
+:Company { :name xsd:string }
+
+:Contract { :start xsd:date }
+
+:Friendship <<( @:Person :knows @:Person )>>
+```
+
+This command draws the diagram:
+
+```sh
+rudof convert -s claims.shex -m shex -x uml -r svg --viz-engine graphviz -o claims.svg
+```
+
+![The diagram of the schema](../assets/img/uml_rdf12.svg)
+
+- An arrow with reifiers goes through a node `{| |}`, which is the triple. A dashed line joins this node to the box of each reifier. It is similar to an association class in UML.
+- An arrow for the non-asserted triples is dashed, and has the word `NONASSERTED`.
+- The lines `subject` and `object` join a triple term to its shapes.
+- Small reifiers without shapes are text in the box, such as `{| :certainty xsd:decimal |}`.
+
+[From ShEx to UML](../cli_usage/convert.md#from-shex-to-uml) describes all the parts of a diagram. `rudof` can also read the PlantUML text of a diagram, and convert it back to ShEx.
+
+### To SHACL
+
+`rudof convert` can also convert these features to SHACL. For example, `source.shex` has a reifier block:
+
+```shex
+PREFIX : <http://example.org/>
+
+:Person {
+  :knows IRI * {| :source IRI |} +
+}
+```
+
+If the reifiers of a triple are in one block with `*` or `+`, the result has `sh:reifierShape`:
+
+```sh
+$ rudof convert -m shex -s source.shex -x shacl -r turtle
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix : <http://example.org/> .
+:Person a sh:NodeShape ;
+	sh:property _:b0 .
+_:b0 sh:reifierShape _:b1 ;
+	sh:path :knows ;
+	a sh:PropertyShape ;
+	sh:reificationRequired true ;
+	sh:nodeKind sh:IRI .
+_:b1 a sh:NodeShape ;
+	sh:property _:b2 .
+_:b2 sh:minCount 1 ;
+	sh:path :source ;
+	a sh:PropertyShape ;
+	sh:nodeKind sh:IRI ;
+	sh:maxCount 1 .
+```
+
+`rudof` can convert this shapes graph back to ShEx.
+
+SHACL Core does not have the other features. For them, the result has [node expressions](https://www.w3.org/TR/shacl12-node-expr/) in `sh:expression`. A constraint on a non-asserted triple with any predicate also has `sh:sparql`. The validator must support these parts of SHACL 1.2. `rudof shacl-validate` supports them.
+
 ## Limits
 
-- The other languages of `rudof`, such as SHACL, do not have these features. The conversion of a schema that uses them gives an error.
+- In a conversion to SHACL, a shape cannot refer to itself through a node expression. For example, `:S { :says <<( . :p @:S )>> }` gives an error.
+- `rudof` cannot convert the node expressions of SHACL back to ShEx.
+- The conversions do not support `EXTRA NONASSERTED` in a shape with `NONASSERTED .`.
+- The SHACL shapes for `NONASSERTED` test all the nodes of the data for each focus node. This can be slow with large data.
+- DCTAP and rdf-config do not have these features. The conversion gives an error.
+- The conversion to SPARQL gives an error for `NONASSERTED`. It ignores the reifiers.
 - To find the reifiers, `rudof` reads all the `rdf:reifies` triples of the data one time. This can be slow with a large endpoint. `rudof` does it only if the schema has reifier blocks or `NONASSERTED`.
 
 ## See also

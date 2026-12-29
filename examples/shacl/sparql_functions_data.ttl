@@ -1,0 +1,5 @@
+prefix : <http://example.org/>
+
+:alice :knows :bob ~ :r1 {| :start 2001 ; :end 2010 |} .
+:alice :likes :dave ~ :r2 {| :start 2015 ; :end 2012 |} .
+:bob :knows :carol ~ :r3 {| :start 2020 |} .

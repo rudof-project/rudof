@@ -11,9 +11,27 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Removed
 -->
 ## [Unreleased]
+### Added
+
+- `shacl`, `rudof_lib`, `rudof_cli`: node expressions can call the 77 [SPARQL functions](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions) of SHACL 1.2, such as `[ sparql:plus ( 38 4 ) ]`. Some functions read RDF 1.2 terms, such as `sparql:isTriple`, `sparql:subject`, `sparql:triple` and `sparql:langdir`. An argument without a value is unbound, and an error in an argument is an error of the expression, as the specification defines.
+- `shacl`, `rudof_lib`, `rudof_cli`: SHACL shapes support RDF 1.2 triple terms. `sh:nodeKind` accepts `sh:TripleTerm`, and `sh:hasValue` accepts triple terms, such as `sh:hasValue <<( :a :p :b )>>`.
+
+- `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the CoShaMo model supports the RDF 1.2 features of ShEx: constraints on triple terms, on the reifiers of a triple, on non-asserted triples and on base directions. The YAML syntax has the new keys `tripleTerm`, `reifiers`, `triple` and `direction`, the paths `nonAsserted ex:p`, and the values `nonAsserted` and `all` of `closed`. The conversions between ShEx, CoShaMo and UML diagrams keep these features. HTML pages show them.
+- `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion from ShEx or CoShaMo to SHACL supports the RDF 1.2 features. The reifiers use `sh:reifierShape` and `sh:reificationRequired` if possible. The other features use the node expressions of SHACL 1.2, and `sh:sparql` for a triple with any predicate. Recursion through a node expression is an error.
+- `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion from SHACL supports `sh:reifierShape` and `sh:reificationRequired`. It returns an error for node expressions.
+- `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion to SHACL supports an exact language, such as `[ @en ]`, with a node expression.
+- `shapes_comparator`: the comparison of two shapes includes the constraints on the reifiers of a triple.
+- `shapes_converter`, `rudof_lib`, `rudof_cli`: the UML diagrams draw the RDF 1.2 features. An arrow with reifiers has a node `{| |}` with a dashed line to each reifier. The arrows of the non-asserted triples are dashed. The lines `subject`, `predicate` and `object` join a triple term to its shapes. rudof can also read these diagrams. The new table `[shex2uml.reifiers]` changes the look of the node.
+
 ### Changed
 
 - `rudof_rdf`: `oxigraph` is an optional dependency on all platforms, and the `sparql` feature turns it on. Before, a native build always had it. Now `rudof_rdf` and `shacl` do not depend on `oxigraph` if you use `default-features = false` ([#1033](https://github.com/rudof-project/rudof/issues/1033)).
+
+### Fixed
+
+- `rudof_viz`: PlantUML accepts the arrows that have a color such as `#C00000`. Before, it returned the error `No such color`.
+- `shacl`: the shapes that rudof writes keep `sh:reifierShape` and `sh:reificationRequired`. Before, the writer removed them.
+- `shacl`: a result of `sh:reifierShape` or `sh:reificationRequired` is about the focus node, with the object of the triple as `sh:value`. The results for the reifier are the `sh:detail` of the result. Before, the result was about the shape or the reifier, and the message had the text `{triple}`.
 
 ## 0.3.54
 ### Added

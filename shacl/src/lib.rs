@@ -5,6 +5,7 @@ pub mod ast;
 pub mod ir;
 pub mod rdf;
 pub mod rules;
+pub mod sparql_functions;
 pub mod types;
 pub mod validator;
 pub mod visualizer;

@@ -1,0 +1,7 @@
+<http://a.example/good1>@<http://a.example/Checked>,
+<http://a.example/bad1>@<http://a.example/Checked>,
+<http://a.example/good2>@<http://a.example/Rumour>,
+<http://a.example/bad2>@<http://a.example/Rumour>,
+<http://a.example/good3>@<http://a.example/Any>,
+<http://a.example/good4>@<http://a.example/Any>,
+<http://a.example/bad3>@<http://a.example/Any>

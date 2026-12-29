@@ -32,6 +32,9 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Nodekind {
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
         let nk_fn = |vn: &S::Term| {
+            if vn.is_triple() {
+                return *self.node_kind() != NodeKind::TripleTerm;
+            }
             match (vn.is_blank_node(), vn.is_iri(), vn.is_literal()) {
                 (true, false, false) => matches!(
                     self.node_kind(),
@@ -95,6 +98,11 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Node
             if vn.is_blank_node() {
                 let asserted = if allowed_bnode { "true" } else { "false" };
                 return Some(format!("ASK {{ FILTER({asserted}) }}"));
+            }
+            if vn.is_triple() {
+                // A query of SPARQL 1.1 cannot have a triple term
+                let is_expected = *self.node_kind() == NodeKind::TripleTerm;
+                return Some(format!("ASK {{ FILTER({is_expected}) }}"));
             }
             let vn_sparql = term_as_sparql::<S>(vn)?;
             let test = if vn.is_iri() {

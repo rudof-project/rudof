@@ -363,6 +363,14 @@ mod tests {
                 "expressions: [ { oneOf: [ { ex:p: {} }, { ex:q: {} } ] } ]",
                 "alternatives or a group with a cardinality: (:p _ 1 | :q _ 1) 1",
             ),
+            (
+                "properties: { nonAsserted ex:p: {} }",
+                "the non-asserted triples, in nonAsserted <:p>",
+            ),
+            (
+                "properties: { ex:p: { reifiers: { nodeKind: IRI } } }",
+                "a constraint on the reifiers of the triples, in :p",
+            ),
         ] {
             let coshamo = from_yaml(&format!("shapes: {{ ex:S: {{ {shape} }}, ex:T: {{}} }}"));
             let found = coshamo.rdf_config_obstacles();

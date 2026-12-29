@@ -1,13 +1,13 @@
 use super::text::{Texts, cardinality};
 use super::{ShEx2UmlConfig, ShEx2UmlError};
 use coshamo::{
-    Annotations, Cardinality, CoShaMo, OrderedSet, Path, Property, Shape, ShapeLabel, TripleExpr, ValueConstraint,
+    Annotations, Cardinality, CoShaMo, NonAsserted, OrderedSet, Path, Property, Shape, ShapeLabel, TripleExpr,
+    TripleTerm, ValueConstraint,
 };
 use prefixmap::PrefixMap;
-use rudof_iri::IriS;
 use rudof_viz::{
-    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, LineStyle, RenderError, StyleRule, StyleSheet,
-    VizEngine, escape_markup,
+    ArrowStyle, BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramScope, LineStyle, RenderError, StyleRule,
+    StyleSheet, VizEngine, escape_markup,
 };
 use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
@@ -18,10 +18,17 @@ pub(crate) const OR: &str = "OR";
 pub(crate) const NOT: &str = "NOT";
 pub(crate) const EACH_OF: &str = "EACH OF";
 pub(crate) const ONE_OF: &str = "ONE OF";
+/// The node of a triple that has reifiers.
+pub(crate) const REIFIERS: &str = "{| |}";
+/// The labels of the lines from a triple term to the constraints on its parts.
+pub(crate) const PARTS: [&str; 3] = ["subject", "predicate", "object"];
 pub(crate) const START: &str = "start";
 /// The first words of some lines of a class.
 pub(crate) const CLOSED: &str = "CLOSED";
 pub(crate) const EXTRA: &str = "EXTRA";
+pub(crate) const EXTENDS: &str = "EXTENDS";
+/// The word before the non-asserted triples, as in ShEx.
+pub(crate) const NON_ASSERTED: &str = "NONASSERTED";
 pub(crate) const TARGET_CLASS: &str = "TARGET CLASS";
 /// The stereotype of a shape that other shapes use, but that the model does not have.
 pub(crate) const UNDEFINED: &str = "undefined";
@@ -30,7 +37,8 @@ pub(crate) const UNDEFINED: &str = "undefined";
 ///
 /// A shape is a class. A property is a line of the class, or an arrow if its values have another
 /// shape. `AND`, `OR` and `NOT` are nodes with a line to each operand, but a small expression
-/// without shapes is text. See [`ShEx2UmlConfig`]. [`Uml2CoShaMo`](crate::Uml2CoShaMo) is the
+/// without shapes is text. See [`ShEx2UmlConfig`]. The reifiers of an arrow are boxes with a dashed
+/// line to it, as the association classes of UML. [`Uml2CoShaMo`](crate::Uml2CoShaMo) is the
 /// opposite conversion.
 pub struct CoShaMo2Uml {
     config: ShEx2UmlConfig,
@@ -45,16 +53,21 @@ pub struct CoShaMo2Uml {
 
 /// The triples of a box: a shape without its constraint, or some triple expressions.
 #[derive(Default)]
-struct Body {
-    closed: bool,
-    extra: BTreeSet<IriS>,
-    extends: OrderedSet<ShapeLabel>,
-    expressions: Vec<TripleExpr>,
+pub(crate) struct Body {
+    pub closed: bool,
+    pub closed_non_asserted: bool,
+    pub extra: BTreeSet<Path>,
+    pub extends: OrderedSet<ShapeLabel>,
+    pub expressions: Vec<TripleExpr>,
 }
 
 impl Body {
     fn is_empty(&self) -> bool {
-        !self.closed && self.extra.is_empty() && self.extends.is_empty() && self.expressions.is_empty()
+        !self.closed
+            && !self.closed_non_asserted
+            && self.extra.is_empty()
+            && self.extends.is_empty()
+            && self.expressions.is_empty()
     }
 }
 
@@ -224,6 +237,10 @@ impl CoShaMo2Uml {
             self.add_body(b, flags, &texts, &body);
             return;
         }
+        if let ([], [ValueConstraint::TripleTerm(triple_term)], []) = (&texts[..], &nodes[..], &bodies[..]) {
+            self.add_triple_term(b, flags, triple_term);
+            return;
+        }
         self.diagram.add_box(b.with_sections([flags]));
         let node = self.conjunction(&texts, &nodes, &bodies);
         self.connect(id, node, ConnectorKind::Line);
@@ -277,6 +294,12 @@ impl CoShaMo2Uml {
         match constraint {
             ValueConstraint::Or(alternatives) => self.operator(OR, alternatives.iter()),
             ValueConstraint::Not(negated) => self.operator(NOT, [&**negated]),
+            ValueConstraint::TripleTerm(triple_term) => {
+                let id = self.new_id();
+                let b = DiagramBox::new(id, rudof_viz::Shape::Untitled, "");
+                self.add_triple_term(b, Vec::new(), triple_term);
+                id
+            },
             _ => {
                 // The conjuncts can have one shape without a label, with its own operands
                 let mut constraints = Vec::new();
@@ -349,14 +372,8 @@ impl CoShaMo2Uml {
     fn add_body(&mut self, b: DiagramBox, mut flags: Vec<String>, constraints: &[ValueConstraint], body: &Body) {
         let id = b.id();
         let texts = self.texts();
-        if body.closed {
-            flags.push(texts.keyword(CLOSED));
-        }
-        if !body.extra.is_empty() {
-            let predicates = body.extra.iter().map(|predicate| texts.iri(predicate));
-            let line = std::iter::once(texts.keyword(EXTRA)).chain(predicates);
-            flags.push(line.collect::<Vec<_>>().join(" "));
-        }
+        flags.extend(texts.closed(body.closed, body.closed_non_asserted));
+        flags.extend(texts.extra(&body.extra));
         let constraints = constraints.iter().map(|c| texts.constraint(c)).collect();
         let (lines, others): (Vec<_>, Vec<_>) = body.expressions.iter().partition(|e| self.is_line(e));
         let lines = lines
@@ -373,13 +390,48 @@ impl CoShaMo2Uml {
         }
     }
 
+    /// Adds a box with the text of a triple term. The parts with shapes are `.` in the text, and
+    /// lines to other boxes.
+    fn add_triple_term(&mut self, b: DiagramBox, flags: Vec<String>, triple_term: &TripleTerm) {
+        let id = b.id();
+        let mut text = triple_term.clone();
+        let mut lines = Vec::new();
+        let parts = [&mut text.subject, &mut text.predicate, &mut text.object];
+        for (label, part) in PARTS.into_iter().zip(parts) {
+            if !self.is_text(part) {
+                lines.push((label, std::mem::take(part)));
+            }
+        }
+        let text = self.texts().triple_term(&text);
+        self.diagram.add_box(b.with_sections([flags, vec![text]]));
+        for (label, part) in lines {
+            let target = self.node(&part);
+            let connector = Connector::new(id, target, ConnectorKind::Line);
+            self.diagram.add_connector(connector.with_label(label));
+        }
+    }
+
+    /// Whether the constraint on the triples is text. A list of blocks is a node if it has the name
+    /// of a shape or too many constraints.
+    fn is_triple_text(&self, property: &Property) -> bool {
+        let Some(blocks) = property.reifiers() else {
+            return true;
+        };
+        let atoms: Option<usize> = blocks.iter().map(|block| count_all_atoms(&block.reifier)).sum();
+        blocks.is_empty()
+            || self.config.collapse_expressions() && atoms.is_some_and(|n| n <= self.config.max_collapsed_operands())
+    }
+
     fn is_line(&self, expression: &TripleExpr) -> bool {
         match expression {
-            TripleExpr::Property(_, property) => self.is_text(property.value()),
+            TripleExpr::Property(_, property) => self.is_text(property.value()) && self.is_triple_text(property),
             TripleExpr::EachOf(..) | TripleExpr::OneOf(..) => {
                 self.config.collapse_expressions()
                     && expression.properties().len() <= self.config.max_collapsed_operands()
-                    && expression.properties().iter().all(|(_, p)| self.is_text(p.value()))
+                    && expression
+                        .properties()
+                        .iter()
+                        .all(|(_, p)| self.is_text(p.value()) && self.is_triple_text(p))
             },
         }
     }
@@ -427,12 +479,39 @@ impl CoShaMo2Uml {
     fn add_arrow(&mut self, source: BoxId, path: &Path, property: &Property) {
         let target = self.node(property.value());
         let texts = self.texts();
-        let path = texts.path(path, self.label(property.annotations()));
+        let blocks = property.reifiers().unwrap_or_default();
+        let text = texts.path(path, self.label(property.annotations()));
         let constraints = property.set_constraints().iter().map(|c| texts.set_constraint(c));
-        let label: Vec<_> = std::iter::once(path).chain(constraints).collect();
-        let mut connector = Connector::new(source, target, ConnectorKind::Association).with_label(label.join(" "));
-        if let Some(count) = cardinality(property.cardinality()) {
+        let others = texts.reifiers(property).filter(|_| blocks.is_empty());
+        let label: Vec<_> = std::iter::once(text).chain(others).chain(constraints).collect();
+        let label = label.join(" ");
+        let is_non_asserted = matches!(path, Path::NonAsserted(_));
+        if blocks.is_empty() {
+            let connector = Connector::new(source, target, ConnectorKind::Association).with_label(label);
+            self.add_connector(connector, property.cardinality(), is_non_asserted);
+            return;
+        }
+        let triple = self.operator(REIFIERS, []);
+        let start = Connector::new(source, triple, ConnectorKind::Line).with_label(label);
+        self.add_connector(start, Cardinality::ONE, is_non_asserted);
+        let end = Connector::new(triple, target, ConnectorKind::Association);
+        self.add_connector(end, property.cardinality(), is_non_asserted);
+        for block in blocks {
+            let reifier = self.node(&block.reifier);
+            let line = Connector::new(triple, reifier, ConnectorKind::Line);
+            self.add_connector(line, block.cardinality, true);
+        }
+    }
+
+    fn add_connector(&mut self, mut connector: Connector, count: Cardinality, is_dashed: bool) {
+        if let Some(count) = cardinality(count) {
             connector = connector.with_target_decoration(count);
+        }
+        if is_dashed {
+            let style = ArrowStyle::default()
+                .with_line_color(self.config.class_skin().arrow_color)
+                .with_line_thickness(LineStyle::Dashed);
+            connector = connector.with_style(style);
         }
         self.diagram.add_connector(connector);
     }
@@ -464,17 +543,21 @@ impl CoShaMo2Uml {
 
 /// The stereotype for a title.
 fn style_name(title: &str) -> String {
+    if title == REIFIERS {
+        return "reifiers".to_owned();
+    }
     title.to_lowercase().replace(' ', "_")
 }
 
 /// The constraints on the node, and the shapes without them. Two constraints with a path in common
 /// are in different shapes, because the expressions of one shape match different triples.
-fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
+pub(crate) fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
     let constraints = shape.constraint().conjuncts().into_iter().cloned().collect();
     let mut bodies = Vec::new();
     for shape in shape.conjuncts() {
         let mut body = Body {
             closed: shape.closed(),
+            closed_non_asserted: shape.closed_non_asserted(),
             extends: shape.extends().clone(),
             ..Body::default()
         };
@@ -503,12 +586,19 @@ fn operands(shape: &Shape) -> (Vec<ValueConstraint>, Vec<Body>) {
                 });
             }
         }
-        if shape.closed() {
+        if shape.closed() || shape.closed_non_asserted() {
             // A closed shape has the paths of all its expressions
             let missing: BTreeSet<_> = others
                 .iter()
                 .flat_map(|body| body.expressions.iter().flat_map(TripleExpr::paths))
-                .filter(|path| path.is_predicate() && !paths.contains(path))
+                .filter(|path| match path {
+                    Path::Predicate(_) => shape.closed(),
+                    Path::NonAsserted(NonAsserted::Predicate(_) | NonAsserted::Except(_)) => {
+                        shape.closed_non_asserted()
+                    },
+                    _ => false,
+                })
+                .filter(|path| !paths.contains(path))
                 .collect();
             let any = Property::new(ValueConstraint::Any, Cardinality::ANY);
             let missing = missing.into_iter();
@@ -529,6 +619,9 @@ fn is_atom(constraint: &ValueConstraint) -> bool {
         ValueConstraint::Ref(_) | ValueConstraint::Shape(_) | ValueConstraint::Not(_) => false,
         // `[ ]`
         ValueConstraint::Or(alternatives) => alternatives.is_empty(),
+        ValueConstraint::TripleTerm(triple_term) => triple_term.parts().into_iter().all(is_atom),
+        // `[ @ar--rtl ]`
+        ValueConstraint::And(constraints) if is_language_with_direction(constraints) => true,
         ValueConstraint::And(constraints) => {
             let others = constraints.iter().filter(|c| !matches!(c, ValueConstraint::Facet(_)));
             let others: Vec<_> = others.collect();
@@ -538,11 +631,44 @@ fn is_atom(constraint: &ValueConstraint) -> bool {
     }
 }
 
+/// Whether a conjunction is only a language and its base direction.
+pub(crate) fn is_language_with_direction(constraints: &OrderedSet<ValueConstraint>) -> bool {
+    let has = |is: fn(&ValueConstraint) -> bool| constraints.iter().any(is);
+    constraints.len() == 2
+        && has(|c| matches!(c, ValueConstraint::Language(_)))
+        && has(|c| matches!(c, ValueConstraint::Direction(_)))
+}
+
+/// The number of atoms in an expression and in its shapes. `None` if it has the name of a shape.
+fn count_all_atoms(constraint: &ValueConstraint) -> Option<usize> {
+    match constraint {
+        ValueConstraint::Ref(_) => None,
+        ValueConstraint::Not(negated) => count_all_atoms(negated),
+        ValueConstraint::And(constraints) | ValueConstraint::Or(constraints) => {
+            constraints.iter().map(count_all_atoms).sum()
+        },
+        ValueConstraint::TripleTerm(triple_term) => triple_term.parts().into_iter().map(count_all_atoms).sum(),
+        ValueConstraint::Shape(shape) if !shape.extends().is_empty() => None,
+        ValueConstraint::Shape(shape) => {
+            let members = shape.members();
+            let properties = members.iter().flat_map(TripleExpr::properties);
+            let count = |c: &ValueConstraint| if c.is_any() { Some(0) } else { count_all_atoms(c) };
+            let properties = properties.map(|(_, p)| Some(count_all_atoms(p.value())? + count(p.triple())?));
+            Some(properties.sum::<Option<usize>>()? + count(shape.constraint())?)
+        },
+        _ => Some(1),
+    }
+}
+
 /// The number of atoms in an expression. `None` if it has shapes.
 fn count_atoms(constraint: &ValueConstraint) -> Option<usize> {
     match constraint {
         _ if is_atom(constraint) => Some(1),
         ValueConstraint::Not(negated) => count_atoms(negated),
+        ValueConstraint::TripleTerm(triple_term) => {
+            let parts = triple_term.parts().into_iter().filter(|part| !part.is_any());
+            parts.map(count_atoms).sum()
+        },
         ValueConstraint::And(constraints) => {
             let others = constraints.iter().filter(|c| !matches!(c, ValueConstraint::Facet(_)));
             others.map(count_atoms).sum()
@@ -556,6 +682,7 @@ fn count_atoms(constraint: &ValueConstraint) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::test_utils::outline;
+    use rudof_viz::plain_text;
 
     fn converted(shex_str: &str) -> CoShaMo2Uml {
         let mut converter = CoShaMo2Uml::new(&ShEx2UmlConfig::default());
@@ -614,6 +741,37 @@ mod tests {
             )
             .unwrap_err();
         assert!(err.to_string().contains(":Unknown"), "{err}");
+    }
+
+    #[test]
+    fn the_lines_of_non_asserted_triples_and_reifiers_are_dashed() {
+        let converter = converted(
+            "prefix : <http://example.org/>
+            :A { :p @:B ; NONASSERTED :q @:B ; :r @:B {| :s . |} ; NONASSERTED :t @:B {| :s . |} } :B { }",
+        );
+        let diagram = converter.diagram();
+        let is_junction = |id| diagram.get_box(id).is_some_and(|b| plain_text(b.title()) == REIFIERS);
+        let is_dashed = |c: &Connector| c.style().is_some_and(|s| s.line_thickness() == LineStyle::Dashed);
+        let mut labels = Vec::new();
+        for c in diagram.connectors() {
+            if let Some(label) = c.label() {
+                labels.push((plain_text(label), is_dashed(c)));
+                continue;
+            }
+            // From the node of the triple to the value or to the reifier
+            assert!(is_junction(c.source()));
+            assert!(c.kind() == ConnectorKind::Association || is_dashed(c), "{c:?}");
+        }
+        labels.sort();
+        let labels: Vec<_> = labels.iter().map(|(label, dashed)| (label.as_str(), *dashed)).collect();
+        let expected = [
+            ("NONASSERTED :q", true),
+            ("NONASSERTED :t", true),
+            (":p", false),
+            (":r", false),
+        ];
+        assert_eq!(labels.len(), 4);
+        assert!(expected.iter().all(|e| labels.contains(e)), "{labels:?}");
     }
 
     #[test]

@@ -1,0 +1,4 @@
+<http://a.example/good1>@<http://a.example/Asserted>,
+<http://a.example/bad1>@<http://a.example/Asserted>,
+<http://a.example/good2>@<http://a.example/Mixed>,
+<http://a.example/bad2>@<http://a.example/Mixed>

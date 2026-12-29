@@ -54,6 +54,7 @@ impl ShaCo {
                         continue;
                     }
                     if property1.value() != property2.value()
+                        || property1.triple() != property2.triple()
                         || property1.set_constraints() != property2.set_constraints()
                     {
                         shaco.add_different_constraint(path.clone(), description1.clone(), description2.clone());
@@ -121,6 +122,9 @@ pub struct ValueDescription {
     value_constraint: ValueConstraint,
     #[serde(default)]
     cardinality: Cardinality,
+    /// The constraint on the triple term of each triple, such as the one on its reifiers.
+    #[serde(default, skip_serializing_if = "is_any")]
+    triple: ValueConstraint,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     set_constraints: BTreeSet<SetConstraint>,
 }
@@ -135,6 +139,7 @@ impl ValueDescription {
             iri_ref: path.clone(),
             value_constraint: property.value().clone(),
             cardinality: property.cardinality(),
+            triple: property.triple().clone(),
             set_constraints: property.set_constraints().clone(),
         }
     }
@@ -145,6 +150,9 @@ impl Display for ValueDescription {
         writeln!(f, "  - value: {}", self.iri_ref)?;
         writeln!(f, "  - datatype: {}", self.value_constraint)?;
         writeln!(f, "  - cardinality: {}", self.cardinality)?;
+        if !is_any(&self.triple) {
+            writeln!(f, "  - triple: {}", self.triple)?;
+        }
         let mut constraints = self.set_constraints.iter();
         constraints.try_for_each(|constraint| writeln!(f, "  - {constraint}"))
     }

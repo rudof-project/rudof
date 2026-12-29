@@ -1,0 +1,33 @@
+PREFIX :       <http://a.example/>
+PREFIX rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:   <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:    <http://www.w3.org/2001/XMLSchema#>
+PREFIX sh:     <http://www.w3.org/ns/shacl#>
+PREFIX shnex:  <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:Asserted a sh:NodeShape ;
+  sh:closed true ;
+  sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+:NonAsserted a sh:NodeShape ;
+  sh:property [ sh:path :name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:expression [ shnex:nodes
+    [ shnex:nodes [ shnex:nodesMatching :NonAssertedTriple ] ;
+      shnex:flatMap [
+        shnex:if [ sparql:sameTerm ( [ sparql:subject [ shnex:var "focusNode" ] ] [ shnex:var "value" ] ) ] ;
+        shnex:then [ shnex:var "focusNode" ] ] ] ;
+    shnex:matchAll [ sh:in () ] ] .
+
+:All a sh:NodeShape ;
+  sh:and ( :Asserted :NonAsserted ) .
+
+:NonAssertedTriple a sh:NodeShape ;
+  sh:nodeKind sh:TripleTerm ;
+  sh:property [ sh:path [ sh:inversePath rdf:reifies ] ; sh:minCount 1 ] ;
+  sh:sparql [ sh:select """
+    SELECT $this WHERE {
+      FILTER isTRIPLE($this)
+      BIND(SUBJECT($this) AS ?s) BIND(PREDICATE($this) AS ?p) BIND(OBJECT($this) AS ?o)
+      FILTER EXISTS { ?s ?p ?o }
+    }""" ] .

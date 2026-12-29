@@ -3,7 +3,7 @@
 
 pub(crate) mod error;
 mod parser;
-mod parsers;
+pub(crate) mod parsers;
 mod test;
 mod writer;
 

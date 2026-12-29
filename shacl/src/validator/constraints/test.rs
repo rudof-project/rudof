@@ -982,6 +982,43 @@ prefix : <http://example.org/>
     }
 
     #[test]
+    fn reifier_results_are_about_the_focus_node_and_the_value() {
+        let graph = format!(
+            "{PREFIXES}:S sh:targetNode :a ; sh:property :P .
+             :P sh:path :p ; sh:reifierShape :R ; sh:reificationRequired true ; sh:severity sh:Warning .
+             :R sh:property :Q . :Q sh:path :q ; sh:minCount 1 .
+             :a :p :none , :ok ~ :r0 {{| :q 1 |}} , :bad ~ :r1 ~ :r2 .\n"
+        );
+        let report = validate_with_config(&graph, &ShaclConfig::default());
+        let ex = |name: &str| format!("http://example.org/{name}");
+        let mut results: Vec<_> = report
+            .results()
+            .iter()
+            .map(|result| {
+                assert_eq!(result.focus_node().to_string(), ex("a"));
+                assert_eq!(result.path().unwrap().to_string(), ex("p"));
+                assert_eq!(result.source().unwrap().to_string(), ex("P"));
+                assert_eq!(result.severity(), &crate::types::Severity::Warning);
+                let component = result.constraint_component().to_string();
+                assert!(component.ends_with("ReifierShapeConstraintComponent"), "{component}");
+                let message = result.message().get(None).unwrap();
+                assert!(!message.contains('{'), "{message}");
+                let details: Vec<_> = result.details().iter().map(|d| d.focus_node().to_string()).collect();
+                (result.value().unwrap().to_string(), details)
+            })
+            .collect();
+        results.sort();
+        assert_eq!(
+            results,
+            [
+                (ex("bad"), vec![ex("r1")]),
+                (ex("bad"), vec![ex("r2")]),
+                (ex("none"), vec![]),
+            ]
+        );
+    }
+
+    #[test]
     fn literal_focus_node_of_a_reifier_shape_has_no_reifiers() {
         // "Bob" is the subject of no triple, so the shape under sh:not conforms and sh:not fails
         let graph = format!(
@@ -1318,13 +1355,11 @@ prefix : <http://example.org/>
             (":S sh:targetNode :a ; sh:languageIn ( \"1\" :x ) .", false),
             (":S sh:targetNode \"x\" ; sh:disjoint :p .", true),
             (":S sh:targetNode :a ; sh:in ( :a <<( :a :b :c )>> _:b ) .", true),
+            (":S sh:targetNode :a ; sh:hasValue <<( :a :p :b )>> .", false),
         ] {
             let graph = format!("{PREFIXES}{shapes}\n:a :p :b .\n");
             assert_eq!(try_validate(&graph).unwrap().conforms(), conforms, "{shapes}");
         }
-
-        let shapes = ":S sh:targetNode :a ; sh:hasValue <<( :a :p :b )>> .";
-        assert!(try_validate(&format!("{PREFIXES}{shapes}\n")).is_err());
     }
 
     #[test]
@@ -1892,6 +1927,59 @@ prefix : <http://example.org/>
         for mode in [ShaclValidationMode::Native, ShaclValidationMode::Sparql] {
             let message = has_value_message(mode, "none");
             assert!(message.contains("there are no value nodes"), "{message}");
+        }
+    }
+
+    /// The nodes that do not conform, in both modes.
+    fn violations(graph: &str) -> Vec<String> {
+        let graph = format!(
+            "PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n\
+             PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\n{graph}"
+        );
+        let mut by_mode = [ShaclValidationMode::Native, ShaclValidationMode::Sparql].map(|mode| {
+            let rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+            let mut validator: DataValidation = rdf.clone().into();
+            let schema: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
+            let report = validator.validate(&schema, &mode, &ShaclConfig::default()).unwrap();
+            let mut nodes: Vec<_> = report.results().iter().map(|r| r.focus_node().to_string()).collect();
+            nodes.sort();
+            nodes
+        });
+        assert_eq!(by_mode[0], by_mode[1]);
+        std::mem::take(&mut by_mode[0])
+    }
+
+    #[test]
+    fn node_kind_of_triple_terms() {
+        let data = ":a :p <<( :s :p :o )>> . :b :p :o . :c :p \"o\" . :d :p [] .";
+        for (node_kind, expected) in [
+            ("TripleTerm", ["b", "c", "d"].as_slice()),
+            ("IRI", &["a", "c", "d"]),
+            ("IRIOrLiteral", &["a", "d"]),
+            ("BlankNodeOrIRI", &["a", "c"]),
+        ] {
+            let shapes = format!(
+                ":S sh:targetNode :a , :b , :c , :d ; sh:property [ sh:path :p ; sh:nodeKind sh:{node_kind} ] ."
+            );
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{shapes} {data}")), expected, "{node_kind}");
+        }
+    }
+
+    #[test]
+    fn triple_terms_as_values_of_constraints() {
+        let data = ":a rdf:reifies <<( :s :p 1 )>> . :b rdf:reifies <<( :s :p 2 )>> . :c rdf:reifies :s .";
+        for constraint in [
+            "sh:in ( <<( :s :p 1 )>> <<( :s :p 3 )>> )",
+            "sh:hasValue <<( :s :p 1 )>>",
+        ] {
+            let shapes =
+                format!(":S sh:targetNode :a , :b , :c ; sh:property [ sh:path rdf:reifies ; {constraint} ] .");
+            assert_eq!(
+                violations(&format!("{shapes} {data}")),
+                ["http://example.org/b", "http://example.org/c"],
+                "{constraint}"
+            );
         }
     }
 }
