@@ -23,13 +23,13 @@ cargo run -p shacl_testsuite
 ```
 Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
-InferenceRules            48      45       3         0   93%
-NodeExpr                 284     233      51         0   82%
+InferenceRules            48      48       0         0  100%
+NodeExpr                 284     284       0         0  100%
 SPARQLValidation          89      67      22         0   75%
-SPARQLNodeExpr             5       4       1         0   80%
+SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 523, Failed: 82, Untested: 4, Total: 609
+Passed: 578, Failed: 27, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
@@ -39,13 +39,19 @@ The table has the conformance criteria of the W3C page. A test can have several 
 `-p failed-simple` shows only the names. `-p failed` also shows a short reason:
 
 ```sh
-cargo run -p shacl_testsuite -- -t SPARQLNodeExpr -p failed
+cargo run -p shacl_testsuite -- -e sparql/component -p failed
 ```
 
 ```
 --- Failed ---
-sparql/targets/targetNode-select-001: native engine: expected a report, got a failure: Validation error: A sh:targetNode node expression has no focus node to read, but Select( PREFIX ex: <http://example.com/ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> SELECT ?person WHERE { ?person a/rdfs:subClassOf* ex:Person . ?person ex:age ?age . FILTER (?age < 18) . } ) reads one
-Passed: 4, Failed: 1, Untested: 0, Total: 5
+sparql/component/message-001: native engine: 2 missing results, 0 unexpected results, sh:conforms is true
+sparql/component/noValidator-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/component/nodeValidator-select-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/component/optional-001: native engine: 4 missing results, 0 unexpected results, sh:conforms is true
+sparql/component/propertyValidator-select-001: native engine: 2 missing results, 0 unexpected results, sh:conforms is true
+sparql/component/propertyValidator-select-002: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/component/validator-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+Passed: 0, Failed: 7, Untested: 0, Total: 7
 ```
 
 ### See one test
