@@ -344,10 +344,8 @@ impl IRComponent {
                 id,
                 graph,
             ),
-            IRComponent::HasValue(hv) => match hv.value() {
-                Object::Iri(iri) => register_iri(iri, ShaclVocab::sh_has_value(), id, graph),
-                Object::Literal(lit) => register_literal(lit, ShaclVocab::sh_has_value(), id, graph),
-                _ => unreachable!(),
+            IRComponent::HasValue(hv) => {
+                register_term(&RDF::object_as_term(hv.value()), ShaclVocab::sh_has_value(), id, graph)
             },
             IRComponent::In(i) => {
                 let values = i.values().iter().map(RDF::object_as_term).collect();

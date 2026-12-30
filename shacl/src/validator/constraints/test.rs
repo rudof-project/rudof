@@ -2052,6 +2052,24 @@ prefix : <http://example.org/>
     }
 
     #[test]
+    fn the_values_of_has_value_survive_a_serialization_round_trip() {
+        for value in [
+            ":b",
+            "\"b\"@en",
+            "42",
+            "<<( :s :p 1 )>>",
+            "<<( :s :p <<( :s :q \"b\"@en--ltr )>> )>>",
+        ] {
+            let data = format!(":a :p {value} . :c :p :none .");
+            let shapes = format!(":S sh:targetNode :a , :c ; sh:property [ sh:path :p ; sh:hasValue {value} ] .");
+            let shapes = serialize_shapes(&format!("{PREFIXES}{shapes}"));
+            let report = try_validate(&format!("{PREFIXES}{shapes}\n{data}"));
+            let report = report.unwrap_or_else(|e| panic!("{value}: {e}\n{shapes}"));
+            assert_eq!(report.results().len(), 1, "{value}:\n{shapes}");
+        }
+    }
+
+    #[test]
     fn unique_lang_includes_the_base_direction() {
         let shapes = ":S sh:targetNode :a , :b , :c ; sh:property [ sh:path :p ; sh:uniqueLang true ] .";
         let data =

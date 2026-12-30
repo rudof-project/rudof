@@ -56,6 +56,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`, `shacl`, `rudof_lib`, `rudof_cli`: the property paths `p*` and `p?` of a SPARQL query on data in memory always match a term with itself, as SPARQL defines. Before, a query such as `SELECT ?x { :a :p* ?x }` had no solutions if `:a` was not a subject or an object in the data. The change also applies to the queries of SHACL shapes and SHACL rules.
 - `shacl`, `rudof_lib`, `rudof_cli`: a SPARQL rule can read `$this` and its parameters in all the parts of its query, also if the focus node is a blank node. Before, a rule that had `$this` only in a `BIND`, a `FILTER` or the template inferred no triples, without an error.
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`: `shacl-validate --sort_by` sorts the table of the results. Before, the option had no effect, and the order of the rows could change between runs. By default, the most severe results are first. The messages of a result in several languages also have a fixed order.
+- `shacl`, `rudof_lib`, `rudof_cli`: rudof can write shapes that have a triple term in `sh:hasValue`, such as `sh:hasValue <<( :a :p :b )>>`. Before, commands such as `rudof shacl` and `rudof convert` stopped with an internal error.
 
 ## 0.3.56
 
