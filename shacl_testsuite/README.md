@@ -25,11 +25,11 @@ Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
 InferenceRules            48      48       0         0  100%
 NodeExpr                 284     284       0         0  100%
-SPARQLValidation          89      86       3         0   96%
+SPARQLValidation          89      89       0         0  100%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 597, Failed: 8, Untested: 4, Total: 609
+Passed: 600, Failed: 5, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.

@@ -29,7 +29,7 @@ pub(crate) use property_pair::{disjoint, equals, less_than, less_than_or_equals,
 pub(crate) use rules::parse_rules;
 pub(crate) use shape_based::{node, property, qualified_value_shape, reifier_shape, some_value};
 pub(crate) use shape_type::{node_shape, path, property_shape};
-pub(crate) use sparql::{basic_sparql, collect_prefixes, prefixes};
+pub(crate) use sparql::{basic_sparql, collect_prefixes, prefix_sources, prefixes, prefixes_of};
 pub(crate) use state::State;
 pub(crate) use string_based::{language_in, max_length, min_length, pattern, single_line, unique_lang};
 pub(crate) use targets::targets;

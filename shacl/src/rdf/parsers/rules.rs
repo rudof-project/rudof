@@ -4,16 +4,16 @@
 
 use crate::ast::{ASTNodeExpr, ASTRule, ASTRuleKind, ASTRuleSet, ASTRules, SparqlRuleQuery, TripleRuleExprs};
 use crate::rdf::error::ShaclParserError;
-use crate::rdf::parsers::collect_prefixes;
 use crate::rdf::parsers::node_expr::node_expr_from_term;
+use crate::rdf::parsers::{collect_prefixes, prefix_sources};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::FocusRDF;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ParseBudget;
 use rudof_rdf::rdf_core::term::{Object, Triple};
-use rudof_rdf::rdf_core::vocabs::{OwlVocab, RdfVocab, ShaclVocab};
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclVocab};
 use rust_decimal::Decimal;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 const SH: &str = "http://www.w3.org/ns/shacl#";
 
@@ -164,46 +164,15 @@ fn construct_query<RDF: FocusRDF>(rdf: &mut RDF, node: &Object) -> Result<Result
     Ok(Ok(query))
 }
 
-/// The prefixes of the values of `sh:prefixes` at `node`, or, without one, those that the shapes
-/// graph declares for itself.
+/// The prefixes of the query of `node`.
 fn prefixes<RDF: FocusRDF>(rdf: &mut RDF, node: &Object) -> Result<PrefixMap, ShaclParserError> {
-    let mut sources = objects(rdf, node, &ShaclVocab::sh_prefixes())?;
+    let mut sources = prefix_sources(rdf, &RDF::object_as_term(node))?;
+    // A graph that declares prefixes for itself need not have a type, as in the test suite
     if sources.is_empty() {
-        for class in [
-            OwlVocab::owl_ontology(),
-            sh("ShapesGraph"),
-            sh("RulesGraph"),
-            sh("DataGraph"),
-        ] {
-            sources.extend(instances_of(rdf, &class)?);
-        }
-        // A graph that declares prefixes for itself need not have a type, as in the test suite
-        if sources.is_empty() {
-            sources.extend(
-                with_predicate(rdf, &ShaclVocab::sh_declare())?
-                    .into_iter()
-                    .map(|(declarer, _)| declarer),
-            );
-        }
-    } else {
-        // `sh:prefixes/(^owl:versionIRI)?`
-        let mut versioned = Vec::new();
-        for source in &sources {
-            versioned.extend(subjects(
-                rdf,
-                &IriS::new_unchecked("http://www.w3.org/2002/07/owl#versionIRI"),
-                source,
-            )?);
-        }
-        sources.extend(versioned);
+        let declarations = with_predicate(rdf, &ShaclVocab::sh_declare())?;
+        sources.extend(declarations.iter().map(|(graph, _)| RDF::object_as_term(graph)));
     }
-
-    let mut pm = PrefixMap::new();
-    let mut visited = HashSet::new();
-    for source in sources {
-        collect_prefixes(rdf, &RDF::object_as_term(&source), &mut pm, &mut visited);
-    }
-    Ok(pm)
+    Ok(collect_prefixes(rdf, sources))
 }
 
 /// The SPARQL rule template among `types`, a SHACL instance of `sh:SPARQLRuleTemplate`.
@@ -311,14 +280,6 @@ fn objects<RDF: FocusRDF>(rdf: &RDF, node: &Object, pred: &IriS) -> Result<Vec<O
     let mut objects: Vec<Object> = terms.iter().map(RDF::term_as_object).collect::<Result<_, _>>()?;
     objects.sort_by_key(ToString::to_string);
     Ok(objects)
-}
-
-/// The subjects with `object` for `pred`, sorted.
-fn subjects<RDF: FocusRDF>(rdf: &RDF, pred: &IriS, object: &Object) -> Result<Vec<Object>, ShaclParserError> {
-    let terms = rdf.subjects_for(&pred.clone().into(), &RDF::object_as_term(object))?;
-    let mut subjects: Vec<Object> = terms.iter().map(RDF::term_as_object).collect::<Result<_, _>>()?;
-    subjects.sort_by_key(ToString::to_string);
-    Ok(subjects)
 }
 
 /// The subjects and objects of the triples with `pred`, sorted.

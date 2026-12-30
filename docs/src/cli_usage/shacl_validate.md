@@ -742,6 +742,27 @@ Each constraint can have its own `sh:severity` and `sh:message`.
 The first constraint has no `sh:severity`, so its results have the severity of the shape. The default is `sh:Violation`.
 The results of the second constraint are warnings.
 
+### Prefixes
+The prefixes at the start of the Turtle file do not apply to the queries.
+A graph declares the prefixes of its queries with `sh:declare`.
+A query selects them in one of these ways:
+
+- With `sh:prefixes`, it uses the declarations of that graph and of the graphs in its `owl:imports`. The name of a graph can also be its `owl:versionIRI`.
+- Without `sh:prefixes`, it uses the declarations of all the instances of `owl:Ontology`, `sh:ShapesGraph`, `sh:RulesGraph` and `sh:DataGraph`.
+
+For example, with this declaration, the queries do not need `sh:prefixes`:
+
+```turtle
+<http://example.org/> a sh:ShapesGraph ;
+  sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+```
+
+A query can also have its own `PREFIX` lines, which have priority.
+These rules also apply to constraint components, node expressions and inference rules.
+
 ## Custom constraint components
 A shapes graph can declare new constraints with SPARQL.
 A [constraint component](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) has parameters and validators.

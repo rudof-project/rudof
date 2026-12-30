@@ -47,6 +47,9 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: `sh:targetNode` accepts a node expression with `sh:select` or `sh:sparqlExpr` if the query does not use `$this`. Before, it always gave an error.
 - `shacl`: `$this` and the parameters had no value in some groups and subqueries of a SPARQL query, such as the parts of a `UNION`. [Pre-binding](https://www.w3.org/TR/shacl12-sparql/#pre-binding) now follows the definition of SHACL 1.2 in the SPARQL-based constraints, the constraint components and the node expressions. Queries with blank nodes are also much faster.
 - `shacl`: a `sh:sparql` constraint can have its own `sh:severity`, as SHACL 1.2 defines. Before, `rudof` ignored it, and the results had the severity of the shape.
+- `shacl`: a SPARQL query of the shapes without `sh:prefixes` uses the prefixes that the graph declares, as SHACL 1.2 defines. The graph is an instance of `owl:Ontology`, `sh:ShapesGraph`, `sh:RulesGraph` or `sh:DataGraph`. Before, only the inference rules did this.
+- `shacl`: `sh:prefixes` and `owl:imports` can give the `owl:versionIRI` of a graph. A node expression can have more than one value for `sh:prefixes`.
+- `shacl`: the RDF output of the shapes keeps the prefix declarations of a `sh:sparql` constraint. Before, it had `sh:prefixes` with the namespaces, without declarations.
 
 ## 0.3.56
 

@@ -26,12 +26,3 @@ test = "shacl12::urn:x-shacl-test:/sparql/functions/singleInstanceOf-001"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/functions/spacedConcat-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/prefixes-002"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/prefixes-003"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/prefixes-004"

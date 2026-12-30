@@ -18,4 +18,4 @@ mod writer;
 
 pub use component::{ConstraintComponent, CustomConstraint, Parameter, SelectedValidator, SparqlValidator, Validators};
 pub(crate) use parser::{Declared, custom_constraints, parse_constraint_components};
-pub(crate) use writer::{register_component, register_constraint};
+pub(crate) use writer::{register_component, register_constraint, register_prefixes};

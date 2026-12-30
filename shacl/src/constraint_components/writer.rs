@@ -83,7 +83,11 @@ fn register_validator<RDF: BuildRDF>(
     register_message(validator.message.as_ref(), node, graph)
 }
 
-fn register_prefixes<RDF: BuildRDF>(prefixes: &PrefixMap, node: &RDF::Subject, graph: &mut RDF) -> Result<(), IRError> {
+pub(crate) fn register_prefixes<RDF: BuildRDF>(
+    prefixes: &PrefixMap,
+    node: &RDF::Subject,
+    graph: &mut RDF,
+) -> Result<(), IRError> {
     let ontology = child(graph, node, ShaclVocab::sh_prefixes())?;
     for (prefix, namespace) in prefixes.iter() {
         let declaration = child(graph, &ontology, ShaclVocab::sh_declare())?;

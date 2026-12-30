@@ -1,7 +1,7 @@
 use crate::ast::{ASTComponent, ASTSchema};
 #[cfg(feature = "sparql")]
 use crate::constraint_components::SelectedValidator;
-use crate::constraint_components::{CustomConstraint, register_constraint};
+use crate::constraint_components::{CustomConstraint, register_constraint, register_prefixes};
 use crate::ir::components::with_prefixes;
 use crate::ir::components::{
     And, BasicSparql, Class, Closed, Datatype, Deactivated, Disjoint, Equals, Expression, HasValue, In, LanguageIn,
@@ -441,9 +441,7 @@ impl IRComponent {
                 }
 
                 if let Some(prefixes) = sparql.prefixes() {
-                    prefixes
-                        .iter()
-                        .try_for_each(|(_, iri)| register_iri(iri, ShaclVocab::sh_prefixes(), &bn_obj, graph))?;
+                    register_prefixes(prefixes, &bn_subj, graph)?;
                 }
 
                 // Register sh:sparql bnode
