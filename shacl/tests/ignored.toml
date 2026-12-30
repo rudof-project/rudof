@@ -11,18 +11,3 @@ reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite 
 
 [[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-004"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/functions/blankNodeArgument-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/functions/instanceCount-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/functions/langLabelCount-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/functions/singleInstanceOf-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/functions/spacedConcat-example"

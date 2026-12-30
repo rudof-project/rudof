@@ -16,6 +16,8 @@ pub use oxigraph::{
     DEFAULT_MAX_CONCURRENT_REQUESTS, DEFAULT_MAX_NODES_PER_QUERY, DEFAULT_MIN_REQUEST_INTERVAL_MS, OxigraphEndpoint,
     OxigraphEndpointError, SparqlVars,
 };
+#[cfg(feature = "sparql")]
+pub use oxigraph::{QueryFunctions, called_functions};
 #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
 pub use qlever::{
     Bzip2Strategy, CliKind, Compression, CompressionStrategy, DecompressorCandidate, DecompressorProbe, GzipStrategy,
@@ -30,6 +32,8 @@ pub use endpoint_strategy::EndpointStrategy;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "sparql")]
+    mod functions_tests;
     mod graph_comparison_tests;
     mod graph_diff_tests;
     mod in_memory_tests;

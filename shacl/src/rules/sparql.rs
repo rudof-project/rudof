@@ -6,6 +6,7 @@ use oxigraph::sparql::{QueryEvaluationError, QueryResults, SparqlEvaluator};
 use oxigraph::store::Store;
 use oxrdf::Graph;
 use rudof_rdf::rdf_core::query::add_zero_length_paths;
+use rudof_rdf::rdf_impl::OxigraphInMemory;
 use spargebra::SparqlParser;
 use spargebra::algebra::GraphPattern;
 use spargebra::term::GroundTerm;
@@ -41,8 +42,14 @@ impl RuleStore {
         Ok(Self { store })
     }
 
-    /// The triples that the CONSTRUCT `query` produces with `$this` pre-bound to `focus`.
-    pub(crate) fn construct(&self, query: &SparqlRuleQuery, focus: Option<&Term>) -> Result<Vec<Triple>, String> {
+    /// The triples that the CONSTRUCT `query` produces with `$this` pre-bound to `focus`. `graph` is
+    /// the evaluation graph with the functions that the query can call.
+    pub(crate) fn construct(
+        &self,
+        query: &SparqlRuleQuery,
+        focus: Option<&Term>,
+        graph: &OxigraphInMemory,
+    ) -> Result<Vec<Triple>, String> {
         let mut parsed = SparqlParser::new()
             .parse_query(&query.query)
             .map_err(|e| e.to_string())?;
@@ -63,7 +70,11 @@ impl RuleStore {
         // those that only appear in expressions, are bound by a VALUES clause joined with the pattern.
         let mut values: Vec<(Variable, GroundTerm)> = Vec::new();
         loop {
-            let mut prepared = SparqlEvaluator::new().for_query(with_values(parsed.clone(), &values));
+            let mut query = with_values(parsed.clone(), &values);
+            let functions = graph.query_functions();
+            let mut prepared = functions
+                .register(&mut query, graph, SparqlEvaluator::new())
+                .for_query(query);
             for (variable, term) in &substitutions {
                 prepared = prepared.substitute_variable(variable.clone(), term.clone());
             }
@@ -174,7 +185,9 @@ mod tests {
             query: "CONSTRUCT { $this <http://example.com/feet> ?r } WHERE { $this <http://example.com/meters> ?v . BIND (?v * $k AS ?r) }".to_owned(),
             bindings: vec![("k".to_owned(), Object::try_from(oxrdf::Term::from(oxrdf::Literal::from(3))).unwrap())],
         };
-        let triples = store.construct(&query, Some(&ex("m").into())).unwrap();
+        let triples = store
+            .construct(&query, Some(&ex("m").into()), &OxigraphInMemory::new())
+            .unwrap();
         assert_eq!(triples, vec![Triple::new(ex("m"), ex("feet"), oxrdf::Literal::from(6))]);
     }
 
@@ -186,7 +199,7 @@ mod tests {
             query: "CONSTRUCT { ?x a ?x } WHERE { ?x <http://example.com/p>* <http://example.com/a> }".to_owned(),
             bindings: Vec::new(),
         };
-        let triples = store.construct(&query, None).unwrap();
+        let triples = store.construct(&query, None, &OxigraphInMemory::new()).unwrap();
         assert_eq!(triples, vec![Triple::new(ex("a"), oxrdf::vocab::rdf::TYPE, ex("a"))]);
     }
 }

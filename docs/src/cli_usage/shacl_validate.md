@@ -678,6 +678,7 @@ The only employee of `:initech` is 25 years old, so the average is less than 30.
 
 A function can call other functions, and it can also call itself.
 rudof stops with an error if there are more than 64 calls inside other calls.
+A SPARQL query can also call the list parameter functions. See [Custom functions in SPARQL queries](#custom-functions-in-sparql-queries).
 
 ## SPARQL constraints
 A shape can have a constraint in SPARQL, with [`sh:sparql`](https://www.w3.org/TR/shacl12-sparql/#sparql-constraints).
@@ -762,6 +763,95 @@ For example, with this declaration, the queries do not need `sh:prefixes`:
 
 A query can also have its own `PREFIX` lines, which have priority.
 These rules also apply to constraint components, node expressions and inference rules.
+
+### Custom functions in SPARQL queries
+A SPARQL query can call the [list parameter functions](#custom-functions-in-node-expressions) that the shapes graph declares.
+The [SPARQL functions](https://www.w3.org/TR/shacl12-sparql/#sparql-functions) of SHACL 1.2 work in this way.
+
+These are the shapes `examples/shacl/sparql_custom_functions.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+# The number of employees of a company, with an optional minimum age
+:employees a sh:ListParameterExpressionFunction ;
+  sh:parameter [ sh:path shnex:arg0 ; sh:name "company" ] ;
+  sh:parameter [ sh:path shnex:arg1 ; sh:name "minimum age" ; sh:optional true ] ;
+  sh:bodyExpression [
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT (COUNT(?employee) AS ?result) WHERE {
+      $arg0 :employee ?employee .
+      ?employee :age ?age .
+      FILTER (?age >= COALESCE($arg1, 0))
+    }"""
+  ] .
+
+# Half of a number
+:half a sh:ListParameterExpressionFunction ;
+  sh:bodyExpression [ sparql:divide ( [ shnex:arg 0 ] 2 ) ] .
+
+# Half of the employees of a company, or more, are at least 40 years old
+:CompanyShape a sh:NodeShape ;
+  sh:targetClass :Company ;
+  sh:sparql [
+    sh:message "Number of employees who are 40 or older: {?value}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value WHERE {
+      BIND (:employees($this, 40) AS ?value)
+      FILTER (?value < :half(:employees($this)))
+    }"""
+  ] .
+```
+
+In the body of a function, `$arg0` is the first argument of `sh:select` and `sh:sparqlExpr`, `$arg1` is the second one, and so on.
+A parameter with `sh:optional true` can have no value.
+This is the data `examples/shacl/sparql_custom_functions_data.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice :age 25 .
+:bob :age 45 .
+:carol :age 31 .
+
+:acme a :Company ; :employee :alice , :bob .
+:initech a :Company ; :employee :alice , :bob , :carol .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/sparql_custom_functions.ttl examples/shacl/sparql_custom_functions_data.ttl
+╭──────────────┬──────────┬──────────────────────────────┬──────┬──────────────────┬───────────────┬──────────────────────────────────────────────╮
+│ Severity     │ Node     │ Component                    │ Path │ Value            │ Source shape  │ Details                                      │
+├──────────────┼──────────┼──────────────────────────────┼──────┼──────────────────┼───────────────┼──────────────────────────────────────────────┤
+│ sh:Violation │ :initech │ sh:SPARQLConstraintComponent │      │ "1"^^xsd:integer │ :CompanyShape │ - Number of employees who are 40 or older: 1 │
+│              │          │                              │      │                  │               │                                              │
+╰──────────────┴──────────┴──────────────────────────────┴──────┴──────────────────┴───────────────┴──────────────────────────────────────────────╯
+```
+
+Only one of the three employees of `:initech` is 40 or older.
+
+A call to a function is an error of SPARQL in these cases:
+
+- The function returns no nodes, or more than one node.
+- An argument has an error or has no value, and its parameter is not optional.
+- An argument is a blank node.
+- The body has an error.
+- There are more than 64 calls inside other calls, or a call makes more than 100000 other calls.
+
+An error of SPARQL does not stop the validation. In a `BIND`, the variable has no value. In a `FILTER`, there is no solution.
+
+All the queries of the shapes graph can call these functions, for example the [validators of a constraint component](#custom-constraint-components) and the [SPARQL rules](#inference-rules-before-validation).
+The functions need data in memory. They do not work with a SPARQL endpoint, and `rudof` returns an error.
+A function cannot replace a function of SPARQL, such as `xsd:integer`.
 
 ## Custom constraint components
 A shapes graph can declare new constraints with SPARQL.

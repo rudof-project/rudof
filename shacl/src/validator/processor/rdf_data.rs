@@ -3,6 +3,7 @@ use crate::validator::ShaclConfig;
 use crate::validator::ShaclValidationMode;
 use crate::validator::engine::{Engine, NativeEngine, SparqlEngine};
 use crate::validator::processor::ShaclProcessor;
+use rudof_rdf::rdf_impl::OxigraphInMemory;
 use sparql_service::RdfData;
 
 // TODO - move to validation::algorithms module
@@ -31,6 +32,10 @@ impl ShaclProcessor<RdfData> for DataValidation {
 
     fn prepare_store(&mut self) -> Result<(), ValidationError> {
         self.data.check_store().map_err(ValidationError::from)
+    }
+
+    fn graph_mut(&mut self) -> Option<&mut OxigraphInMemory> {
+        self.data.local_graph_mut()
     }
 }
 

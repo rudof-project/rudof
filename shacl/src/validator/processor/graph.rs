@@ -9,7 +9,6 @@ use crate::validator::store::{Graph, ReadRecorder};
 use crate::validator::subgraph::SubgraphTracker;
 #[cfg(not(target_family = "wasm"))]
 use rudof_rdf::rdf_core::RDFFormat;
-#[cfg(not(feature = "sparql"))]
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::TriplesSink;
 #[cfg(feature = "sparql")]
@@ -80,6 +79,10 @@ impl ShaclProcessor<ReadRecorder<RdfData>> for GraphValidation {
 
     fn prepare_store(&mut self) -> Result<(), ValidationError> {
         self.store.inner_mut().check_store().map_err(ValidationError::from)
+    }
+
+    fn graph_mut(&mut self) -> Option<&mut OxigraphInMemory> {
+        self.store.inner_mut().local_graph_mut()
     }
 
     fn set_read_sink(&mut self, sink: Option<TriplesSink>) -> Result<(), ValidationError> {

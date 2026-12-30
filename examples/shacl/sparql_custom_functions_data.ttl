@@ -1,0 +1,8 @@
+PREFIX : <http://example.org/>
+
+:alice :age 25 .
+:bob :age 45 .
+:carol :age 31 .
+
+:acme a :Company ; :employee :alice , :bob .
+:initech a :Company ; :employee :alice , :bob , :carol .

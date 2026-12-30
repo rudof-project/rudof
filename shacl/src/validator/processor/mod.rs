@@ -8,6 +8,8 @@ mod rdf_data;
 
 use crate::error::ValidationError;
 use crate::ir::{IRSchema, ShapeLabelIdx};
+#[cfg(feature = "sparql")]
+use crate::node_functions::register_query_functions;
 use crate::types::Target;
 use crate::validator::ShaclConfig;
 use crate::validator::ShaclValidationMode;
@@ -25,6 +27,8 @@ pub use rdf_data::DataValidation;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_core::term::{Object, Triple};
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
+#[cfg(feature = "sparql")]
+use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::TriplesSink;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -45,6 +49,14 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
     /// should do so here.
     fn prepare_store(&mut self) -> Result<(), ValidationError> {
         Ok(())
+    }
+
+    /// The data in memory, whose SPARQL queries can call the functions of the
+    /// shapes graph. `None` if another store, such as an endpoint, runs the
+    /// queries.
+    #[cfg(feature = "sparql")]
+    fn graph_mut(&mut self) -> Option<&mut OxigraphInMemory> {
+        None
     }
 
     /// Whether to index the store's classes before validation. Building the
@@ -115,6 +127,8 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
         }
         shapes_graph.check_service(config.allow_service())?;
         self.prepare_store()?;
+        #[cfg(feature = "sparql")]
+        register_query_functions(self.graph_mut(), shapes_graph)?;
         let explicit = with_explicit_targets(self.store(), shapes_graph)?;
         let shapes_graph = explicit.as_ref().unwrap_or(shapes_graph);
         let mut master_runner = Self::runner(mode, config);

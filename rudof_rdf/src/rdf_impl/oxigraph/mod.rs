@@ -7,6 +7,8 @@
 mod endpoint;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
 mod endpoint_error;
+#[cfg(feature = "sparql")]
+mod functions;
 mod graph_comparison;
 mod graph_diff;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
@@ -23,6 +25,8 @@ pub use endpoint::{
 };
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
 pub use endpoint_error::OxigraphEndpointError;
+#[cfg(feature = "sparql")]
+pub use functions::{QueryFunctions, called_functions};
 pub use graph_comparison::{
     GraphRelation, SubgraphMode, compare_graphs, compare_graphs_with, is_isomorphic, is_subgraph, is_subgraph_with,
 };

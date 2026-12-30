@@ -31,6 +31,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: `prebind_query` returns the text of a SPARQL query with the values of its pre-bound variables, for endpoints.
 - `shacl`, `rudof_lib`, `rudof_cli`: the option `--allow-service false` of `shacl-validate` and `validate` rejects the shapes with `SERVICE` in a SPARQL query. No query runs. The key `allow_service` of the section `[shacl]` does the same, also for `infer`. The default is `true`, as before.
 - Documentation: the page of `shacl-validate` has a new section about SPARQL constraints, with an example.
+- `shacl`, `rudof_lib`, `rudof_cli`: the SPARQL queries of a shapes graph can call the [functions](https://www.w3.org/TR/shacl12-sparql/#sparql-functions) that it declares with `sh:ListParameterExpressionFunction`. The constraints, the validators of constraint components, the node expressions and the SPARQL rules support these calls. `$arg0`, `$arg1` and the next variables give the arguments to the queries in the body of a function. The functions need data in memory. With a SPARQL endpoint, `rudof` returns an error.
+- `rudof_rdf`: `QueryFunctions` adds functions to the SPARQL queries with pre-bound variables on data in memory.
 
 ### Changed
 

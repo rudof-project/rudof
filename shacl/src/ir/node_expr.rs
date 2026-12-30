@@ -195,13 +195,13 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::Select { query, prefixes } => {
                 ir.set_uses_sparql();
-                ir.record_service(&with_prefixes(&query, Some(&prefixes)));
+                ir.record_query(&with_prefixes(&query, Some(&prefixes)));
                 Self::Select(Select::new(query, prefixes))
             },
             ASTNodeExpr::SparqlExpr { expr, prefixes } => {
                 ir.set_uses_sparql();
                 let expr = SparqlExpr::new(expr, prefixes);
-                ir.record_service(&expr.to_query());
+                ir.record_query(&expr.to_query());
                 Self::SparqlExpr(expr)
             },
             ASTNodeExpr::InstancesOf(classes) => {
@@ -228,6 +228,7 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::FunctionCall { function, arguments } => {
                 let arguments = arguments.try_map(|argument| IRNodeExpr::compile(argument, ast, ir))?;
+                ir.record_function_call(&function);
                 Self::FunctionCall(FunctionCall::new(function, arguments))
             },
             ASTNodeExpr::Arg(key) => Self::Arg(Arg::new(key)),

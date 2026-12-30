@@ -121,6 +121,15 @@ impl RdfData {
         Ok(())
     }
 
+    /// The graph in memory if it has all the data, without endpoints.
+    pub fn local_graph_mut(&mut self) -> Option<&mut OxigraphInMemory> {
+        #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
+        if self.endpoints_to_use().next().is_some() {
+            return None;
+        }
+        self.primary.as_in_memory_mut()
+    }
+
     /// Creates an RdfData from an in-memory RDF graph.
     pub fn from_graph(graph: OxigraphInMemory) -> Result<RdfData, RdfDataError> {
         Ok(RdfData {

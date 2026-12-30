@@ -7,7 +7,7 @@ use crate::ir::node_expr::IRNodeExpr;
 use crate::ir::shape::IRShape;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
 use crate::ir::{IRComponent, IRRules, IRTarget, RecursionSemantics};
-use crate::node_functions::{NodeFunction, register_function};
+use crate::node_functions::{FunctionKind, NodeFunction, register_function};
 use crate::rdf::ShaclParser;
 use crate::types::{ClassHierarchy, Target};
 use prefixmap::PrefixMap;
@@ -16,11 +16,18 @@ use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, RdfsVocab, ShaclVocab, XsdVocab};
 use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::{Display, Formatter};
 use std::io::{Cursor, Read};
 use std::sync::Arc;
 use tracing::warn;
+
+/// The functions that some node expressions and queries call.
+#[derive(Clone, Debug, Default)]
+struct Calls {
+    expressions: BTreeSet<IriS>,
+    queries: BTreeSet<String>,
+}
 
 #[derive(Clone, Debug)]
 pub struct IRSchema {
@@ -42,6 +49,11 @@ pub struct IRSchema {
     uses_sparql: bool,
     /// The first SPARQL query with `SERVICE`.
     service_query: Option<String>,
+    /// The calls outside of the bodies of the functions, and without the queries of the rules, which
+    /// always run in memory.
+    calls: Calls,
+    /// The calls in the body of each function.
+    function_calls: BTreeMap<IriS, Calls>,
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
     /// shape has it.
     properties_by_type: HashMap<Object, HashSet<IriS>>,
@@ -63,6 +75,8 @@ impl IRSchema {
             constraint_components: Vec::new(),
             uses_sparql: false,
             service_query: None,
+            calls: Calls::default(),
+            function_calls: BTreeMap::new(),
             properties_by_type: HashMap::new(),
         }
     }
@@ -299,12 +313,15 @@ impl IRSchema {
         // Compiling a rule can register the shapes its node expressions refer to
         schema_ir.rules = IRRules::compile(ast, &mut schema_ir);
         for (iri, function) in ast.node_functions() {
+            let outside = std::mem::take(&mut schema_ir.calls);
             let function = NodeFunction {
                 kind: function.kind,
                 parameters: function.parameters.clone(),
                 body: IRNodeExpr::compile(&function.body, ast, &mut schema_ir)?,
             };
             schema_ir.node_functions.insert(iri.clone(), function);
+            let calls = std::mem::replace(&mut schema_ir.calls, outside);
+            schema_ir.function_calls.insert(iri.clone(), calls);
         }
 
         schema_ir.build_properties_by_type();
@@ -367,6 +384,11 @@ impl IRSchema {
         self.node_functions.get(iri)
     }
 
+    #[cfg(feature = "sparql")]
+    pub(crate) fn node_functions(&self) -> impl Iterator<Item = (&IriS, &NodeFunction<IRNodeExpr>)> {
+        self.node_functions.iter()
+    }
+
     /// The custom constraint components of the shapes graph.
     pub fn constraint_components(&self) -> &[Arc<ConstraintComponent>] {
         &self.constraint_components
@@ -388,6 +410,35 @@ impl IRSchema {
             Some(query) if !allow_service => Err(IRError::ServiceNotAllowed(query.clone())),
             _ => Ok(()),
         }
+    }
+
+    /// A function of the shapes graph that a query of the validation calls.
+    #[cfg(feature = "sparql")]
+    pub(crate) fn function_called_in_query(&self) -> Option<&IriS> {
+        let mut visited = BTreeSet::new();
+        let mut pending = vec![&self.calls];
+        while let Some(calls) = pending.pop() {
+            let mut declared = self.node_functions.iter().filter(|(_, f)| f.kind == FunctionKind::List);
+            if let Some((iri, _)) = declared.find(|(iri, _)| calls.queries.contains(iri.as_str())) {
+                return Some(iri);
+            }
+            let called = calls.expressions.iter().filter(|iri| visited.insert(*iri));
+            pending.extend(called.filter_map(|iri| self.function_calls.get(iri)));
+        }
+        None
+    }
+
+    pub(crate) fn record_function_call(&mut self, function: &IriS) {
+        self.calls.expressions.insert(function.clone());
+    }
+
+    /// Records what the validation has to know of `query`, which has its prefixes.
+    pub(crate) fn record_query(&mut self, query: &str) {
+        self.record_service(query);
+        #[cfg(feature = "sparql")]
+        self.calls.queries.extend(rudof_rdf::rdf_impl::called_functions(
+            &query.replace("$PATH", "<urn:x-rudof:path>"),
+        ));
     }
 
     /// Records `query`, with its prefixes, if it has `SERVICE`.

@@ -1,3 +1,5 @@
+#[cfg(feature = "sparql")]
+use super::functions::QueryFunctions;
 use super::in_memory_error::OxigraphInMemoryError;
 #[cfg(feature = "sparql")]
 use crate::rdf_core::query::prebinding::{
@@ -74,6 +76,10 @@ pub struct OxigraphInMemory {
     /// Optional Oxigraph store used for SPARQL evaluation.
     #[cfg(feature = "sparql")]
     store: Option<Store>,
+
+    /// The functions of the queries with pre-bound variables.
+    #[cfg(feature = "sparql")]
+    functions: Arc<QueryFunctions>,
 }
 
 impl Debug for OxigraphInMemory {
@@ -812,6 +818,18 @@ impl OxigraphInMemory {
         self.store = Some(store);
         Ok(())
     }
+
+    /// Sets the functions that the queries of [`QueryRDF::query_select_prebound`] and
+    /// [`QueryRDF::query_ask_prebound`] can call. They replace the previous ones.
+    #[cfg(feature = "sparql")]
+    pub fn set_query_functions(&mut self, functions: QueryFunctions) {
+        self.functions = Arc::new(functions);
+    }
+
+    #[cfg(feature = "sparql")]
+    pub fn query_functions(&self) -> &QueryFunctions {
+        &self.functions
+    }
 }
 
 /// Implementation of the core `Rdf` trait.
@@ -1260,6 +1278,8 @@ impl BuildRDF for OxigraphInMemory {
             bnode_counter: 0,
             #[cfg(feature = "sparql")]
             store: None,
+            #[cfg(feature = "sparql")]
+            functions: Arc::default(),
         }
     }
 
@@ -1622,7 +1642,7 @@ impl OxigraphInMemory {
     ) -> Result<QuerySolutions<OxigraphInMemory>, OxigraphInMemoryError> {
         let mut sols = QuerySolutions::empty();
         if let Some(store) = &self.store {
-            let solutions = cnv_query_results(execute_prebound(store, query_str, bindings)?)?;
+            let solutions = cnv_query_results(execute_prebound(self, store, query_str, bindings)?)?;
             sols.extend(solutions, self.prefixmap().clone());
         }
         Ok(sols)
@@ -1632,7 +1652,7 @@ impl OxigraphInMemory {
         let Some(store) = &self.store else {
             return Ok(false);
         };
-        match execute_prebound(store, query_str, bindings)? {
+        match execute_prebound(self, store, query_str, bindings)? {
             QueryResults::Boolean(answer) => Ok(answer),
             _ => Err(OxigraphInMemoryError::ParsingQueryError {
                 msg: format!("The query is not an ASK query: {query_str}"),
@@ -1658,6 +1678,7 @@ fn parse_query(query: &str) -> Result<Query, OxigraphInMemoryError> {
 /// indexes. The evaluation of a subquery in a `LATERAL` is not reliable.
 #[cfg(feature = "sparql")]
 fn execute_prebound<'a>(
+    graph: &OxigraphInMemory,
     store: &'a Store,
     query_str: &str,
     bindings: &[(&str, &OxTerm)],
@@ -1695,7 +1716,9 @@ fn execute_prebound<'a>(
         }
     });
 
-    evaluator
+    graph
+        .functions
+        .register(&mut query, graph, evaluator)
         .for_query(query)
         .on_store(store)
         .execute()

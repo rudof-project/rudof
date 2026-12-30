@@ -16,6 +16,12 @@ pub enum ValidationError {
     #[error("Query error: {0}")]
     QueryError(String),
 
+    #[cfg(feature = "sparql")]
+    #[error(
+        "A SPARQL query calls the function {0} of the shapes graph. This function needs data in memory, not a SPARQL endpoint or a QLever index"
+    )]
+    FunctionNeedsMemory(String),
+
     #[error("Unsupported SHACL validation mode: {0}")]
     UnsupportedMode(String),
 

@@ -38,6 +38,7 @@ impl Select {
     ) -> Result<Vec<Rdf::Term>, IRError> {
         let query = with_prefixes(&self.query, Some(&self.prefixes));
         let bindings = bindings::<Rdf>(focus, scope)?;
+        let bindings: Vec<_> = bindings.iter().map(|(name, term)| (name.as_str(), *term)).collect();
         Ok(runner.select_values(store, &query, &bindings)?)
     }
 }
@@ -84,6 +85,7 @@ impl SparqlExpr {
     ) -> Result<Vec<Rdf::Term>, IRError> {
         let query = self.to_query();
         let bindings = bindings::<Rdf>(focus, scope)?;
+        let bindings: Vec<_> = bindings.iter().map(|(name, term)| (name.as_str(), *term)).collect();
         Ok(runner.select_values(store, &query, &bindings)?)
     }
 }
@@ -94,23 +96,25 @@ impl Display for SparqlExpr {
     }
 }
 
-/// `$this` bound to the focus node, and each scope variable bound to its value.
+/// `$this` bound to the focus node, each scope variable bound to its value, and in the body of a
+/// function, `$arg0`, `$arg1`... bound to the arguments.
 fn bindings<'a, Rdf: NeighsRDF>(
     focus: &'a Rdf::Term,
     scope: &'a Scope<Rdf::Term>,
-) -> Result<Vec<(&'a str, &'a Rdf::Term)>, IRError> {
+) -> Result<Vec<(String, &'a Rdf::Term)>, IRError> {
     if scope.variables().contains_key("this") {
         return Err(NodeExprEvalError::SparqlThisInScope.into());
     }
-    let mut bindings = vec![("this", focus)];
+    let mut bindings = vec![("this".to_owned(), focus)];
     // Sorted, so the query text does not depend on the order of the map
     let mut vars: Vec<_> = scope
         .variables()
         .iter()
-        .map(|(name, term)| (name.as_str(), term))
+        .map(|(name, term)| (name.clone(), term))
         .collect();
-    vars.sort_by(|a, b| a.0.cmp(b.0));
+    vars.sort_by(|a, b| a.0.cmp(&b.0));
     bindings.extend(vars);
+    bindings.extend(scope.values().map(|(i, term)| (format!("arg{i}"), term)));
     Ok(bindings)
 }
 

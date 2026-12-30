@@ -7,11 +7,51 @@ use crate::node_functions::{ArgKey, Arguments, Scope};
 use crate::validator::engine::Engine;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::NeighsRDF;
+use std::cell::Cell;
 use std::fmt::{Debug, Display, Formatter};
 use std::sync::Arc;
 
 /// Calls inside other calls. A function can call itself, for example in a branch of `shnex:if`.
 const MAX_CALL_DEPTH: usize = 64;
+
+/// Calls from queries inside one call. Without it, a function that calls itself twice does not end.
+#[cfg(feature = "sparql")]
+const MAX_QUERY_CALLS: usize = if cfg!(test) { 1_000 } else { 100_000 };
+
+thread_local! {
+    /// The calls that are not finished, and the calls from queries since the first of them. A query
+    /// can call a function whose body has a query, so an engine does not see all of them.
+    static CALLS: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+}
+
+/// A call to a custom function that is not finished.
+pub(super) struct Nested;
+
+impl Nested {
+    /// `None` if there are too many calls.
+    fn enter() -> Option<Self> {
+        let (depth, total) = CALLS.get();
+        (depth < MAX_CALL_DEPTH).then(|| {
+            CALLS.set((depth + 1, if depth == 0 { 0 } else { total }));
+            Self
+        })
+    }
+
+    #[cfg(feature = "sparql")]
+    pub(super) fn enter_from_query() -> Option<Self> {
+        let nested = Self::enter()?;
+        let (depth, total) = CALLS.get();
+        CALLS.set((depth, total + 1));
+        (total < MAX_QUERY_CALLS).then_some(nested)
+    }
+}
+
+impl Drop for Nested {
+    fn drop(&mut self) {
+        let (depth, total) = CALLS.get();
+        CALLS.set((depth - 1, total));
+    }
+}
 
 /// A call to a custom function.
 ///
@@ -59,22 +99,15 @@ impl FunctionCall {
                     let nodes = expr.evaluate(store, focus, scope, runner, ir)?;
                     values.push(single_node(nodes, &self.function, i)?);
                 }
-                let Some(values) = values.into_iter().collect() else {
+                if values.iter().any(Option::is_none) {
                     return Ok(Vec::new());
-                };
+                }
                 (Scope::with_values(values), true)
             },
         };
 
-        let state = runner.node_expr_state();
-        if state.calls >= MAX_CALL_DEPTH {
-            return Err(NodeExprEvalError::TooManyCalls(MAX_CALL_DEPTH).into());
-        }
-        state.calls += 1;
-        let nodes = crate::with_stack(|| function.body.evaluate(store, focus, &scope, runner, ir));
-        runner.node_expr_state().calls -= 1;
-
-        let nodes = nodes?;
+        let _nested = Nested::enter().ok_or(NodeExprEvalError::TooManyCalls(MAX_CALL_DEPTH))?;
+        let nodes = crate::with_stack(|| function.body.evaluate(store, focus, &scope, runner, ir))?;
         if is_list && nodes.len() > 1 {
             return Err(NodeExprEvalError::MultipleFunctionNodes {
                 function: self.function.to_string(),

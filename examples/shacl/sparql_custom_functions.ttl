@@ -1,0 +1,39 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+# The number of employees of a company, with an optional minimum age
+:employees a sh:ListParameterExpressionFunction ;
+  sh:parameter [ sh:path shnex:arg0 ; sh:name "company" ] ;
+  sh:parameter [ sh:path shnex:arg1 ; sh:name "minimum age" ; sh:optional true ] ;
+  sh:bodyExpression [
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT (COUNT(?employee) AS ?result) WHERE {
+      $arg0 :employee ?employee .
+      ?employee :age ?age .
+      FILTER (?age >= COALESCE($arg1, 0))
+    }"""
+  ] .
+
+# Half of a number
+:half a sh:ListParameterExpressionFunction ;
+  sh:bodyExpression [ sparql:divide ( [ shnex:arg 0 ] 2 ) ] .
+
+# Half of the employees of a company, or more, are at least 40 years old
+:CompanyShape a sh:NodeShape ;
+  sh:targetClass :Company ;
+  sh:sparql [
+    sh:message "Number of employees who are 40 or older: {?value}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value WHERE {
+      BIND (:employees($this, 40) AS ?value)
+      FILTER (?value < :half(:employees($this)))
+    }"""
+  ] .

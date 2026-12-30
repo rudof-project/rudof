@@ -196,7 +196,7 @@ impl IRComponent {
                 #[cfg(feature = "sparql")]
                 check_prebinding(&select, prefixes.as_ref(), &["this"])?;
                 ir.set_uses_sparql();
-                ir.record_service(&with_prefixes(&select, prefixes.as_ref()));
+                ir.record_query(&with_prefixes(&select, prefixes.as_ref()));
                 IRComponent::BasicSparql(
                     BasicSparql::new(select)
                         .with_deactivated(deactivated)
@@ -214,7 +214,7 @@ impl IRComponent {
                     .into_iter()
                     .flatten()
                 {
-                    ir.record_service(&with_prefixes(&validator.query, validator.prefixes.as_ref()));
+                    ir.record_query(&with_prefixes(&validator.query, validator.prefixes.as_ref()));
                 }
                 IRComponent::Custom(constraint)
             },

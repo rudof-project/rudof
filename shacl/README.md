@@ -41,7 +41,7 @@ The `sparql_functions` module evaluates the [SPARQL functions](https://www.w3.or
 
 ### Custom node expression functions
 
-The `node_functions` module supports the [custom functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) that a shapes graph declares with `sh:bodyExpression`. The parser reads the declarations and finds the properties of each call in them. `node_functions::Scope` has the variables and the arguments that an expression can read.
+The `node_functions` module supports the [custom functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) that a shapes graph declares with `sh:bodyExpression`. The parser reads the declarations and finds the properties of each call in them. `node_functions::Scope` has the variables and the arguments that an expression can read. The [SPARQL queries](https://www.w3.org/TR/shacl12-sparql/#sparql-functions) of the shapes graph can call the list parameter functions, through `rudof_rdf::rdf_impl::QueryFunctions`.
 
 ### Custom constraint components
 

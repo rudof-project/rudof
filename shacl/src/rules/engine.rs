@@ -2,6 +2,8 @@
 
 use crate::ir::{IRNodeExpr, IRRule, IRRuleKind, IRSchema, IRShape, RecursionSemantics, node_expr_is_true};
 use crate::node_functions::Scope;
+#[cfg(feature = "sparql")]
+use crate::node_functions::query_functions;
 use crate::rules::RulesError;
 use crate::validator::engine::Engine;
 use crate::validator::engine::NativeEngine;
@@ -13,6 +15,8 @@ use rudof_rdf::rdf_core::BuildRDF;
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, ShaclVocab};
 use rudof_rdf::rdf_impl::OxigraphInMemory;
+#[cfg(feature = "sparql")]
+use rudof_rdf::rdf_impl::QueryFunctions;
 use rust_decimal::Decimal;
 use std::collections::{BTreeMap, HashSet};
 
@@ -27,6 +31,8 @@ pub(crate) struct Execution<'a> {
     /// The triples that rules inferred, also when they were already in the inference graph
     by_rules: HashSet<Triple>,
     max_iterations: usize,
+    #[cfg(feature = "sparql")]
+    functions: QueryFunctions,
 }
 
 impl<'a> Execution<'a> {
@@ -37,6 +43,8 @@ impl<'a> Execution<'a> {
             inferred: Graph::new(),
             by_rules: HashSet::new(),
             max_iterations: MAX_ITERATIONS,
+            #[cfg(feature = "sparql")]
+            functions: query_functions(ir),
         }
     }
 
@@ -75,6 +83,16 @@ impl<'a> Execution<'a> {
         Ok(self.inferred)
     }
 
+    fn snapshot(&self) -> Result<Snapshot<'_>, RulesError> {
+        Snapshot::new(
+            &self.base,
+            &self.inferred,
+            self.ir,
+            #[cfg(feature = "sparql")]
+            &self.functions,
+        )
+    }
+
     /// Executes one iteration over `rules`, and returns whether it inferred new triples.
     fn iteration(&mut self, rules: &[&IRRule]) -> Result<bool, RulesError> {
         let mut groups: BTreeMap<Decimal, Vec<&IRRule>> = BTreeMap::new();
@@ -84,7 +102,7 @@ impl<'a> Execution<'a> {
 
         let mut changed = false;
         for group in groups.values() {
-            let snapshot = Snapshot::new(&self.base, &self.inferred, self.ir)?;
+            let snapshot = self.snapshot()?;
             let mut triples = Vec::new();
             for rule in group {
                 triples.extend(snapshot.execute(rule, self.ir)?);
@@ -109,7 +127,7 @@ impl<'a> Execution<'a> {
             return Ok(Vec::new());
         }
 
-        let snapshot = Snapshot::new(&self.base, &self.inferred, self.ir)?;
+        let snapshot = self.snapshot()?;
         let triples = snapshot
             .derived_triples(&predicates, self.ir)
             .map_err(RulesError::DerivedTriples)?;
@@ -172,7 +190,12 @@ struct Snapshot<'a> {
 }
 
 impl<'a> Snapshot<'a> {
-    fn new(base: &'a Graph, inferred: &Graph, ir: &IRSchema) -> Result<Self, RulesError> {
+    fn new(
+        base: &'a Graph,
+        inferred: &Graph,
+        ir: &IRSchema,
+        #[cfg(feature = "sparql")] functions: &QueryFunctions,
+    ) -> Result<Self, RulesError> {
         let mut evaluation = base.clone();
         evaluation.extend(inferred);
         let mut graph = OxigraphInMemory::empty();
@@ -187,6 +210,8 @@ impl<'a> Snapshot<'a> {
         }
         #[cfg(not(feature = "sparql"))]
         let _ = ir;
+        #[cfg(feature = "sparql")]
+        graph.set_query_functions(functions.clone());
         Ok(Self {
             base,
             graph,
@@ -261,7 +286,7 @@ impl<'a> Snapshot<'a> {
         let mut out = Vec::new();
         for focus in foci {
             let triples = store
-                .construct(query, focus.as_ref())
+                .construct(query, focus.as_ref(), &self.graph)
                 .map_err(|msg| RulesError::Sparql {
                     rule: name.to_owned(),
                     msg,

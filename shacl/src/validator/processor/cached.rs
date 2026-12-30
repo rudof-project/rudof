@@ -5,6 +5,7 @@ use crate::validator::processor::ShaclProcessor;
 use crate::validator::store::{CachedRdfData, ReadRecorder};
 use crate::validator::subgraph::SubgraphTracker;
 use crate::validator::{FetchStrategy, ShaclConfig, ShaclValidationMode, prefetch};
+use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::TriplesSink;
 use sparql_service::RdfData;
 
@@ -48,6 +49,10 @@ impl ShaclProcessor<ReadRecorder<CachedRdfData>> for CachedDataValidation {
             .inner_mut()
             .check_store()
             .map_err(ValidationError::from)
+    }
+
+    fn graph_mut(&mut self) -> Option<&mut OxigraphInMemory> {
+        self.store.inner_mut().inner_mut().local_graph_mut()
     }
 
     fn set_read_sink(&mut self, sink: Option<TriplesSink>) -> Result<(), ValidationError> {
