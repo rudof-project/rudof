@@ -183,6 +183,21 @@ impl RdfData {
         base: Option<&str>,
         reader_mode: &ReaderMode,
     ) -> Result<(), RdfDataError> {
+        self.merge_document(None, |graph| {
+            graph.merge_from_reader(read, source_name, format, base, reader_mode)
+        })?
+        .map_err(|e| RdfDataError::Backend {
+            err: Box::new(rudof_rdf::rdf_impl::RdfBackendError::from(e)),
+        })
+    }
+
+    /// Merges the triples that `read` adds as one RDF document, see [`OxigraphInMemory::merge_document`].
+    /// Errors if the primary is not an in-memory backend.
+    pub fn merge_document<T>(
+        &mut self,
+        source: Option<&str>,
+        read: impl FnOnce(&mut OxigraphInMemory) -> T,
+    ) -> Result<T, RdfDataError> {
         let backend_name = match &self.primary {
             RdfBackend::InMemory(_) => "in-memory",
             #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
@@ -193,11 +208,7 @@ impl RdfData {
         let Some(graph) = self.primary.as_in_memory_mut() else {
             return Err(RdfDataError::NotInMemoryBackend { backend: backend_name });
         };
-        graph
-            .merge_from_reader(read, source_name, format, base, reader_mode)
-            .map_err(|e| RdfDataError::Backend {
-                err: Box::new(rudof_rdf::rdf_impl::RdfBackendError::from(e)),
-            })
+        Ok(graph.merge_document(source, read))
     }
 
     /// Creates an RdfData from a single endpoint (registered as both catalog

@@ -187,6 +187,8 @@ See [Configuration](../references/config.md).
 rudof data user.ttl simple.ttl -r rdfxml -o output.rdf
 ```
 
+A blank node label, such as `_:b`, names a node only inside its file. If two files have the same label, rudof keeps two different nodes. One of them gets a new label.
+
 In [`rudof shell`](./shell.md), a second `data FILE` replaces the loaded data. Add `--merge` to merge it. See [Loading data again](./shell.md#loading-data-again-replace-or-merge).
 
 ## Reader mode

@@ -33,6 +33,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - Documentation: the page of `shacl-validate` has a new section about SPARQL constraints, with an example.
 - `shacl`, `rudof_lib`, `rudof_cli`: the SPARQL queries of a shapes graph can call the [functions](https://www.w3.org/TR/shacl12-sparql/#sparql-functions) that it declares with `sh:ListParameterExpressionFunction`. The constraints, the validators of constraint components, the node expressions and the SPARQL rules support these calls. `$arg0`, `$arg1` and the next variables give the arguments to the queries in the body of a function. The functions need data in memory. With a SPARQL endpoint, `rudof` returns an error.
 - `rudof_rdf`: `QueryFunctions` adds functions to the SPARQL queries with pre-bound variables on data in memory.
+- `rudof_rdf`, `sparql_service`: `merge_document` of `OxigraphInMemory` and `RdfData` merges triples as one document, with its own blank nodes. `blank_nodes_of` gives the blank nodes of a document that have a new label.
 
 ### Changed
 
@@ -59,6 +60,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`: `shacl-validate --sort_by` sorts the table of the results. Before, the option had no effect, and the order of the rows could change between runs. By default, the most severe results are first. The messages of a result in several languages also have a fixed order.
 - `shacl`, `rudof_lib`, `rudof_cli`: rudof can write shapes that have a triple term in `sh:hasValue`, such as `sh:hasValue <<( :a :p :b )>>`. Before, commands such as `rudof shacl` and `rudof convert` stopped with an internal error.
 - `shacl`, `rudof_generate`, `rudof_lib`, `rudof_cli`: `sh:hasValue` and `sh:in` accept blank nodes. Before, a blank node in `sh:hasValue` was an error. In `sh:in`, rudof ignored the blank nodes of the list, so correct data had violations. The conversion of these shapes to ShEx now gives an error, because ShEx cannot represent them.
+- `rudof_rdf`, `sparql_service`, `rudof_lib`, `rudof_cli`: blank nodes of different documents stay different when rudof merges the documents. Before, `_:b` in two files became one node, and the triples of the two nodes were mixed. If a session loads the same document again, its blank nodes are the same ones.
 
 ## 0.3.56
 

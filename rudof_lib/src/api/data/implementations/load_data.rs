@@ -116,6 +116,7 @@ fn load_data_from_specs_rdf(
             rudof,
             &mut data_reader,
             input_spec.source_name().as_str(),
+            input_spec.document_id().as_deref(),
             &data_format,
             &base,
             &reader_mode,
@@ -198,6 +199,7 @@ fn read_rdf_data<R: Read>(
     rudof: &mut Rudof,
     data_reader: &mut R,
     source_name: &str,
+    document_id: Option<&str>,
     data_format: &DataFormat,
     base: &IriS,
     reader_mode: &DataReaderMode,
@@ -208,55 +210,56 @@ fn read_rdf_data<R: Read>(
         rudof.data = Some(rdf_data);
     }
 
+    let parse_error = |error: String| {
+        Box::new(DataError::FailedParsingRdfData {
+            source_name: source_name.to_owned(),
+            format: data_format.to_string(),
+            base: base.to_string(),
+            reader_mode: reader_mode.to_string(),
+            error,
+        })
+    };
+
     if matches!(data_format, DataFormat::Html) {
         let extraction = rudof.config.rdf_data().html_extraction();
         let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
-        return merge_html(rdf_data, data_reader, source_name, base, extraction);
+        return rdf_data
+            .merge_document(document_id, |graph| {
+                merge_html(graph, data_reader, source_name, base, extraction)
+            })
+            .map_err(|error| parse_error(error.to_string()))?;
     }
 
     // Only Turtle uses `@prefix` declarations that default prefixes can
     // usefully supplement; other formats either have no textual prefix
     // syntax (N-Triples, N-Quads) or aren't implemented (TriG, N3) or
     // resolve prefixed names some other way entirely (JSON-LD, RDF/XML).
-    let parse_result = if matches!(data_format, DataFormat::Turtle) {
-        let mut content = String::new();
-        data_reader.read_to_string(&mut content).map_err(|error| {
-            Box::new(DataError::FailedParsingRdfData {
-                source_name: source_name.to_owned(),
-                format: data_format.to_string(),
-                base: base.to_string(),
-                reader_mode: reader_mode.to_string(),
-                error: error.to_string(),
-            })
-        })?;
+    let format = (*data_format).try_into()?;
+    let mut content = String::new();
+    let mut prefixed_reader;
+    let reader: &mut dyn Read = if matches!(data_format, DataFormat::Turtle) {
+        data_reader
+            .read_to_string(&mut content)
+            .map_err(|error| parse_error(error.to_string()))?;
         let header = default_prefix_header(rudof, &content, PrefixDirective::Turtle);
-        let mut prefixed_reader = io::Cursor::new(format!("{header}{content}").into_bytes());
-        rudof.data.as_mut().unwrap().unwrap_rdf_mut().merge_from_reader(
-            &mut prefixed_reader,
-            source_name,
-            &(*data_format).try_into()?,
-            Some(base.as_str()),
-            &(*reader_mode).into(),
-        )
+        prefixed_reader = io::Cursor::new(format!("{header}{content}").into_bytes());
+        &mut prefixed_reader
     } else {
-        rudof.data.as_mut().unwrap().unwrap_rdf_mut().merge_from_reader(
-            data_reader,
-            source_name,
-            &(*data_format).try_into()?,
-            Some(base.as_str()),
-            &(*reader_mode).into(),
-        )
+        data_reader
     };
-
-    parse_result.map_err(|error| {
-        Box::new(DataError::FailedParsingRdfData {
-            source_name: source_name.to_owned(),
-            format: data_format.to_string(),
-            base: base.to_string(),
-            reader_mode: reader_mode.to_string(),
-            error: error.to_string(),
+    let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
+    rdf_data
+        .merge_document(document_id, |graph| {
+            graph.merge_from_reader(
+                &mut { reader },
+                source_name,
+                &format,
+                Some(base.as_str()),
+                &(*reader_mode).into(),
+            )
         })
-    })?;
+        .map_err(|error| parse_error(error.to_string()))?
+        .map_err(|error| parse_error(error.to_string()))?;
 
     Ok(())
 }

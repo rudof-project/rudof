@@ -554,3 +554,38 @@ fn test_load_data_via_qlever_rejects_non_path_inputs() {
         other => panic!("expected RudofError::Data, got {other:?}"),
     }
 }
+
+/// The number of triples after loading each document on top of the previous ones.
+fn sizes(documents: &[(&str, DataFormat)]) -> Vec<usize> {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    let load = |(text, format): &(&str, DataFormat)| {
+        let data = [InputSpec::str(text)];
+        rudof
+            .load_data()
+            .with_data(&data)
+            .with_data_format(format)
+            .execute()
+            .unwrap();
+        serialize_to_string(&mut rudof, Some(ResultDataFormat::NTriples))
+            .lines()
+            .count()
+    };
+    documents.iter().map(load).collect()
+}
+
+#[test]
+fn blank_nodes_of_different_documents_are_different() {
+    use DataFormat::{Html, NTriples, Turtle};
+    let turtle = ("prefix : <http://e.org/> _:b :p 1 .", Turtle);
+    let ntriples = (
+        "_:b <http://e.org/p> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .",
+        NTriples,
+    );
+    let html = (
+        r#"<p about="_:b" property="http://e.org/p" datatype="http://www.w3.org/2001/XMLSchema#integer">1</p>"#,
+        Html,
+    );
+    assert_eq!(sizes(&[turtle, ntriples, html]), [1, 2, 3]);
+    // A label of the same document is the same node again
+    assert_eq!(sizes(&[turtle, ntriples, html, ntriples, turtle]), [1, 2, 3, 3, 3]);
+}

@@ -8,6 +8,7 @@ use regex::Regex;
 use reqwest::blocking::{Client, Response};
 use reqwest::header::{ACCEPT, HeaderValue, USER_AGENT};
 use rudof_iri::IriS;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Cursor;
 use std::sync::LazyLock;
 use std::{
@@ -65,6 +66,24 @@ impl InputSpec {
 
     pub fn str(s: &str) -> InputSpec {
         InputSpec::Str(s.to_owned())
+    }
+
+    /// Identifies the document, so that two reads of it have the same blank nodes. The standard input is
+    /// a new document each time.
+    pub(crate) fn document_id(&self) -> Option<String> {
+        match self {
+            InputSpec::Path(path) => {
+                let path = path.canonicalize().unwrap_or_else(|_| path.clone());
+                Some(format!("path:{}", path.display()))
+            },
+            InputSpec::Stdin => None,
+            InputSpec::Str(text) => {
+                let mut hasher = DefaultHasher::new();
+                text.hash(&mut hasher);
+                Some(format!("text:{}:{:x}", text.len(), hasher.finish()))
+            },
+            InputSpec::Url(url) => Some(format!("url:{}", url.url())),
+        }
     }
 
     /// Converts the InputSpec to an IRI (Internationalized Resource Identifier).

@@ -764,3 +764,81 @@ fn jsonld_resolves_relative_iris_against_the_base() {
     let triples: Vec<OxTriple> = graph.triples().unwrap().collect();
     assert_eq!(triples, vec![expected]);
 }
+
+fn merged(documents: &[(Option<&str>, &str)]) -> OxigraphInMemory {
+    let mut graph = OxigraphInMemory::new();
+    for (source, turtle) in documents {
+        graph
+            .merge_document(*source, |g| {
+                g.merge_from_reader(
+                    &mut turtle.as_bytes(),
+                    "test",
+                    &RDFFormat::Turtle,
+                    Some("http://example.org/"),
+                    &ReaderMode::Strict,
+                )
+            })
+            .unwrap();
+    }
+    graph
+}
+
+fn assert_isomorphic(documents: &[(Option<&str>, &str)], expected: &str) {
+    let (graph, expected) = (merged(documents), merged(&[(None, expected)]));
+    assert!(
+        graph.is_isomorphic(&expected),
+        "{:?}",
+        graph.quads().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn blank_nodes_of_different_documents_are_different() {
+    assert_isomorphic(
+        &[(None, "<a> <p> _:b . _:b <q> 1 ."), (None, "<z> <p> _:b . _:b <q> 2 .")],
+        "<a> <p> _:b . _:b <q> 1 . <z> <p> _:c . _:c <q> 2 .",
+    );
+}
+
+#[test]
+fn blank_nodes_in_triple_terms_are_renamed() {
+    assert_isomorphic(
+        &[
+            (None, "<a> <p> <<( _:b <q> _:c )>> ."),
+            (None, "<z> <p> <<( _:c <q> <<( _:b <q> 1 )>> )>> , _:b ."),
+        ],
+        "<a> <p> <<( _:b <q> _:c )>> . <z> <p> <<( _:d <q> <<( _:e <q> 1 )>> )>> , _:e .",
+    );
+}
+
+#[test]
+fn labels_without_a_conflict_are_kept() {
+    let graph = merged(&[(None, "<a> <p> _:b ."), (None, "<z> <p> _:c .")]);
+    let labels: std::collections::BTreeSet<_> = graph.quads().map(|q| q.object.to_string()).collect();
+    assert_eq!(labels.into_iter().collect::<Vec<_>>(), ["_:b", "_:c"]);
+}
+
+#[test]
+fn a_source_that_is_read_again_has_the_same_blank_nodes() {
+    let (first, second) = ("<a> <p> _:b .", "<z> <p> _:b .");
+    let documents = [
+        (Some("1"), first),
+        (Some("2"), second),
+        (Some("1"), first),
+        (Some("2"), second),
+    ];
+    assert_isomorphic(&documents, "<a> <p> _:b . <z> <p> _:c .");
+}
+
+#[test]
+fn the_renamed_blank_nodes_of_a_source_are_known() {
+    let graph = merged(&[(None, "<a> <p> _:b ."), (Some("2"), "<z> <p> _:b , _:c .")]);
+    let renamed: Vec<_> = graph
+        .blank_nodes_of("2")
+        .unwrap()
+        .keys()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(renamed, ["_:b"]);
+    assert!(graph.blank_nodes_of("3").is_none());
+}

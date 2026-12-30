@@ -92,6 +92,17 @@ pub fn dereference(
         rudof.data = Some(Data::RDFData(Box::new(rdf_data)));
     }
 
+    let document_id = format!("url:{final_url}");
+    let parse_error = |error: String| {
+        Box::new(DataError::FailedParsingRdfData {
+            source_name: final_url.clone(),
+            format: data_format.to_string(),
+            base: final_url.clone(),
+            reader_mode: reader_mode.to_string(),
+            error,
+        })
+    };
+
     // An HTML page is read as the RDF of its microdata, RDFa and JSON-LD, resolved against the page URL.
     if matches!(data_format, DataFormat::Html) {
         let base = IriS::new(&final_url).map_err(|error| {
@@ -102,30 +113,30 @@ pub fn dereference(
         })?;
         let extraction = rudof.config.rdf_data().html_extraction();
         let rdf_data = rudof.data.as_mut().unwrap().unwrap_rdf_mut();
-        return merge_html(rdf_data, &mut body.as_bytes(), &final_url, &base, extraction);
+        return rdf_data
+            .merge_document(Some(&document_id), |graph| {
+                merge_html(graph, &mut body.as_bytes(), &final_url, &base, extraction)
+            })
+            .map_err(|error| parse_error(error.to_string()))?;
     }
 
+    let format = data_format.try_into()?;
     rudof
         .data
         .as_mut()
         .unwrap()
         .unwrap_rdf_mut()
-        .merge_from_reader(
-            &mut body.as_bytes(),
-            &final_url,
-            &data_format.try_into()?,
-            Some(final_url.as_str()),
-            &reader_mode.into(),
-        )
-        .map_err(|error| {
-            Box::new(DataError::FailedParsingRdfData {
-                source_name: final_url.clone(),
-                format: data_format.to_string(),
-                base: final_url,
-                reader_mode: reader_mode.to_string(),
-                error: error.to_string(),
-            })
-        })?;
+        .merge_document(Some(&document_id), |graph| {
+            graph.merge_from_reader(
+                &mut body.as_bytes(),
+                &final_url,
+                &format,
+                Some(final_url.as_str()),
+                &reader_mode.into(),
+            )
+        })
+        .map_err(|error| parse_error(error.to_string()))?
+        .map_err(|error| parse_error(error.to_string()))?;
 
     Ok(())
 }

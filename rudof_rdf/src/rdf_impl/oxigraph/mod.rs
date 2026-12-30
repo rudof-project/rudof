@@ -3,6 +3,7 @@
 //! Bundles the in-memory graph backed by `oxrdf::Graph` and the remote
 //! SPARQL endpoint client, both of which rely on the Oxigraph stack.
 
+mod blank_nodes;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
 mod endpoint;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
@@ -20,6 +21,7 @@ mod oxrdf_impl;
 mod prebind;
 mod turtle_display;
 
+pub use blank_nodes::BlankNodeRenames;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
 pub use endpoint::{
     DEFAULT_MAX_CONCURRENT_REQUESTS, DEFAULT_MAX_NODES_PER_QUERY, DEFAULT_MIN_REQUEST_INTERVAL_MS, OxigraphEndpoint,

@@ -1,3 +1,4 @@
+use super::blank_nodes::{self, BlankNodeRenames};
 #[cfg(feature = "sparql")]
 use super::functions::QueryFunctions;
 use super::in_memory_error::OxigraphInMemoryError;
@@ -66,6 +67,9 @@ pub struct OxigraphInMemory {
 
     /// Counter used to generate unique blank node identifiers.
     bnode_counter: usize,
+
+    /// The sources merged into the graph, with their renamed blank nodes.
+    sources: Arc<HashMap<String, BlankNodeRenames>>,
 
     /// Optional Oxigraph store used for SPARQL evaluation.
     #[cfg(feature = "sparql")]
@@ -194,6 +198,52 @@ impl OxigraphInMemory {
     ///
     /// Returns an error if parsing fails in strict mode or if I/O errors occur.
     pub fn merge_from_reader<R: io::Read>(
+        &mut self,
+        reader: &mut R,
+        source_name: &str,
+        format: &RDFFormat,
+        base: Option<&str>,
+        reader_mode: &ReaderMode,
+    ) -> Result<(), OxigraphInMemoryError> {
+        self.merge_document(None, |graph| {
+            graph.read_document(reader, source_name, format, base, reader_mode)
+        })
+    }
+
+    /// Merges the triples that `read` adds to the graph it receives, as one RDF document. A blank node of
+    /// the document is never a node of the graph: if both have the same label, it gets a new label.
+    ///
+    /// `source` identifies the document, for example its path. If it was merged before, it has the same
+    /// blank nodes again, so reading a document two times does not duplicate them.
+    pub fn merge_document<T>(&mut self, source: Option<&str>, read: impl FnOnce(&mut Self) -> T) -> T {
+        let merged = std::mem::take(&mut self.graph);
+        let result = read(self);
+        let document = std::mem::replace(&mut self.graph, merged);
+
+        let known = source.and_then(|source| self.sources.get(source)).cloned();
+        let renames = if self.graph.is_empty() && known.is_none() {
+            self.graph = document;
+            BlankNodeRenames::new()
+        } else {
+            blank_nodes::merge(self.graph_mut(), &document, known)
+        };
+        if let Some(source) = source {
+            Arc::make_mut(&mut self.sources).insert(source.to_owned(), renames);
+        }
+        #[cfg(feature = "sparql")]
+        {
+            self.store = None;
+        }
+        result
+    }
+
+    /// The renamed blank nodes of a source, or `None` if it was not merged. See
+    /// [`merge_document`](Self::merge_document).
+    pub fn blank_nodes_of(&self, source: &str) -> Option<&BlankNodeRenames> {
+        self.sources.get(source)
+    }
+
+    fn read_document<R: io::Read>(
         &mut self,
         reader: &mut R,
         source_name: &str,
@@ -1270,6 +1320,7 @@ impl BuildRDF for OxigraphInMemory {
             pm: PrefixMap::new(),
             base: None,
             bnode_counter: 0,
+            sources: Arc::default(),
             #[cfg(feature = "sparql")]
             store: None,
             #[cfg(feature = "sparql")]
