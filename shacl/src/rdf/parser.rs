@@ -137,6 +137,9 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
             self.objects_with_predicate(&ShaclVocab::sh_qualified_value_shape().into())?;
         // elements of `sh:node` list
         let sh_node_values = self.objects_with_predicate(&ShaclVocab::sh_node().into())?;
+        // values of `sh:someValue` and `sh:memberShape`
+        let sh_some_value_values = self.objects_with_predicate(&ShaclVocab::sh_some_value().into())?;
+        let sh_member_shape_values = self.objects_with_predicate(&ShaclVocab::sh_member_shape().into())?;
         // elements of `sh:xone` list
         let sh_xone_values = self.get_triples_list(&ShaclVocab::sh_xone().into(), "sh:xone", budget, |v, ctx| {
             ShaclParserError::ValueNotExpected {
@@ -171,6 +174,8 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         node_shapes_instances.extend(subjects_property);
         node_shapes_instances.extend(sh_qualified_value_shape_nodes);
         node_shapes_instances.extend(sh_node_values);
+        node_shapes_instances.extend(sh_some_value_values);
+        node_shapes_instances.extend(sh_member_shape_values);
         node_shapes_instances.extend(sh_xone_values);
         node_shapes_instances.extend(sh_reifier_shape_values);
         node_shapes_instances.extend(sh_target_where_values);

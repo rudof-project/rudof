@@ -1,8 +1,9 @@
 use crate::ast::{ASTComponent, ASTSchema};
 use crate::ir::components::{
     And, BasicSparql, Class, Closed, Datatype, Deactivated, Disjoint, Equals, Expression, HasValue, In, LanguageIn,
-    LessThan, LessThanOrEquals, MaxCount, MaxExclusive, MaxInclusive, MaxLength, MinCount, MinExclusive, MinInclusive,
-    MinLength, Node, NodeByExpression, Nodekind, Not, Or, Pattern, QualifiedValueShape, SubsetOf, UniqueLang, Xone,
+    LessThan, LessThanOrEquals, MaxCount, MaxExclusive, MaxInclusive, MaxLength, MaxListLength, MemberShape, MinCount,
+    MinExclusive, MinInclusive, MinLength, MinListLength, Node, NodeByExpression, Nodekind, Not, Or, Pattern,
+    QualifiedValueShape, RootClass, SingleLine, SomeValue, SubsetOf, UniqueLang, UniqueMembers, UniqueValuesFor, Xone,
 };
 use crate::ir::dg::{DependencyGraph, PosNeg};
 use crate::ir::error::IRError;
@@ -36,6 +37,14 @@ pub enum IRComponent {
     MaxLength(MaxLength),
     Pattern(Pattern),
     UniqueLang(UniqueLang),
+    SingleLine(SingleLine),
+    MinListLength(MinListLength),
+    MaxListLength(MaxListLength),
+    UniqueMembers(UniqueMembers),
+    MemberShape(MemberShape),
+    SomeValue(SomeValue),
+    RootClass(RootClass),
+    UniqueValuesFor(UniqueValuesFor),
     LanguageIn(LanguageIn),
     Equals(Equals),
     Disjoint(Disjoint),
@@ -84,6 +93,20 @@ impl IRComponent {
                 let pattern = Pattern::new(pattern, flags)?;
                 IRComponent::Pattern(pattern)
             },
+            ASTComponent::SingleLine(value) => IRComponent::SingleLine(SingleLine::new(value)),
+            ASTComponent::MinListLength(value) => IRComponent::MinListLength(MinListLength::new(value)),
+            ASTComponent::MaxListLength(value) => IRComponent::MaxListLength(MaxListLength::new(value)),
+            ASTComponent::UniqueMembers(value) => IRComponent::UniqueMembers(UniqueMembers::new(value)),
+            ASTComponent::MemberShape(shape) => {
+                let shape = ir.register_shape(&shape, None, ast)?;
+                IRComponent::MemberShape(MemberShape::new(shape))
+            },
+            ASTComponent::SomeValue(shape) => {
+                let shape = ir.register_shape(&shape, None, ast)?;
+                IRComponent::SomeValue(SomeValue::new(shape))
+            },
+            ASTComponent::RootClass(value) => IRComponent::RootClass(RootClass::new(value)),
+            ASTComponent::UniqueValuesFor(value) => IRComponent::UniqueValuesFor(UniqueValuesFor::new(value)),
             ASTComponent::UniqueLang(lang) => IRComponent::UniqueLang(UniqueLang::new(lang)),
             ASTComponent::LanguageIn(langs) => IRComponent::LanguageIn(LanguageIn::new(langs)),
             ASTComponent::Equals(path) => IRComponent::Equals(Equals::new(path)),
@@ -228,6 +251,36 @@ impl IRComponent {
                     register_literal(&ConcreteLiteral::str(flags), ShaclVocab::sh_flags(), id, graph)?;
                 }
                 register_literal(&ConcreteLiteral::str(p.pattern()), ShaclVocab::sh_pattern(), id, graph)
+            },
+            IRComponent::SingleLine(c) => register_boolean(c.single_line(), ShaclVocab::sh_single_line(), id, graph),
+            IRComponent::MinListLength(c) => {
+                register_integer(c.min_list_length(), ShaclVocab::sh_min_list_length(), id, graph)
+            },
+            IRComponent::MaxListLength(c) => {
+                register_integer(c.max_list_length(), ShaclVocab::sh_max_list_length(), id, graph)
+            },
+            IRComponent::UniqueMembers(c) => {
+                register_boolean(c.unique_members(), ShaclVocab::sh_unique_members(), id, graph)
+            },
+            IRComponent::MemberShape(c) => register_term(
+                &shape_map.get(&c.shape()).unwrap().id().clone().into(),
+                ShaclVocab::sh_member_shape(),
+                id,
+                graph,
+            ),
+            IRComponent::SomeValue(c) => register_term(
+                &shape_map.get(&c.shape()).unwrap().id().clone().into(),
+                ShaclVocab::sh_some_value(),
+                id,
+                graph,
+            ),
+            IRComponent::RootClass(c) => {
+                let classes = c.classes().iter().map(|iri| iri.clone().into()).collect();
+                register_list_or_term(classes, ShaclVocab::sh_root_class(), id, graph)
+            },
+            IRComponent::UniqueValuesFor(c) => {
+                let properties = c.properties().iter().map(|iri| iri.clone().into()).collect();
+                register_list_or_term(properties, ShaclVocab::sh_unique_values_for(), id, graph)
             },
             IRComponent::UniqueLang(ul) => register_boolean(ul.unique_lang(), ShaclVocab::sh_unique_lang(), id, graph),
             IRComponent::LanguageIn(li) => {
@@ -422,16 +475,9 @@ impl IRComponent {
                     }
                 }
             },
-            IRComponent::Node(node) => {
-                let shape_idx = node.shape();
-                if let Some(shape) = ir.get_shape_from_idx(shape_idx) {
-                    dg.add_edge(idx, *shape_idx, posneg);
-                    if !cache.contains(shape_idx) {
-                        cache.insert(*shape_idx);
-                        shape.add_edges(*shape_idx, dg, posneg, ir, cache);
-                    }
-                }
-            },
+            IRComponent::Node(node) => add_shape_edges(idx, *node.shape(), dg, posneg, ir, cache),
+            IRComponent::MemberShape(c) => add_shape_edges(idx, c.shape(), dg, posneg, ir, cache),
+            IRComponent::SomeValue(c) => add_shape_edges(idx, c.shape(), dg, posneg, ir, cache),
             IRComponent::QualifiedValueShape(qvs) => {
                 // With sh:qualifiedMaxCount, a value node that conforms can make it fail, as in sh:xone
                 let shape_posneg = if qvs.qualified_max_count().is_some() {
@@ -461,6 +507,12 @@ impl IRComponent {
             | IRComponent::MaxLength(_)
             | IRComponent::Pattern(_)
             | IRComponent::UniqueLang(_)
+            | IRComponent::SingleLine(_)
+            | IRComponent::MinListLength(_)
+            | IRComponent::MaxListLength(_)
+            | IRComponent::UniqueMembers(_)
+            | IRComponent::RootClass(_)
+            | IRComponent::UniqueValuesFor(_)
             | IRComponent::LanguageIn(_)
             | IRComponent::Equals(_)
             | IRComponent::Disjoint(_)
@@ -471,6 +523,23 @@ impl IRComponent {
             | IRComponent::In(_)
             | IRComponent::Closed(_)
             | IRComponent::BasicSparql(_) => {},
+        }
+    }
+}
+
+/// Adds the edge to a shape that must conform, and the edges of that shape.
+fn add_shape_edges(
+    idx: ShapeLabelIdx,
+    shape_idx: ShapeLabelIdx,
+    dg: &mut DependencyGraph,
+    posneg: PosNeg,
+    ir: &IRSchema,
+    cache: &mut HashSet<ShapeLabelIdx>,
+) {
+    if let Some(shape) = ir.get_shape_from_idx(&shape_idx) {
+        dg.add_edge(idx, shape_idx, posneg);
+        if cache.insert(shape_idx) {
+            shape.add_edges(shape_idx, dg, posneg, ir, cache);
         }
     }
 }
@@ -583,6 +652,14 @@ impl From<&IRComponent> for IriS {
             IRComponent::MinLength(_) => ShaclVocab::sh_min_length_constraint_component(),
             IRComponent::MaxLength(_) => ShaclVocab::sh_max_length_constraint_component(),
             IRComponent::Pattern(_) => ShaclVocab::sh_pattern_constraint_component(),
+            IRComponent::SingleLine(_) => ShaclVocab::sh_single_line_constraint_component(),
+            IRComponent::MinListLength(_) => ShaclVocab::sh_min_list_length_constraint_component(),
+            IRComponent::MaxListLength(_) => ShaclVocab::sh_max_list_length_constraint_component(),
+            IRComponent::UniqueMembers(_) => ShaclVocab::sh_unique_members_constraint_component(),
+            IRComponent::MemberShape(_) => ShaclVocab::sh_member_shape_constraint_component(),
+            IRComponent::SomeValue(_) => ShaclVocab::sh_some_value_constraint_component(),
+            IRComponent::RootClass(_) => ShaclVocab::sh_root_class_constraint_component(),
+            IRComponent::UniqueValuesFor(_) => ShaclVocab::sh_unique_values_for_constraint_component(),
             IRComponent::UniqueLang(_) => ShaclVocab::sh_unique_lang_constraint_component(),
             IRComponent::LanguageIn(_) => ShaclVocab::sh_language_in_constraint_component(),
             IRComponent::Equals(_) => ShaclVocab::sh_equals_constraint_component(),
@@ -622,6 +699,14 @@ impl Display for IRComponent {
             IRComponent::MinLength(n) => write!(f, " {n}"),
             IRComponent::MaxLength(n) => write!(f, " {n}"),
             IRComponent::Pattern(pt) => write!(f, " {pt}"),
+            IRComponent::SingleLine(c) => write!(f, " {c}"),
+            IRComponent::MinListLength(c) => write!(f, " {c}"),
+            IRComponent::MaxListLength(c) => write!(f, " {c}"),
+            IRComponent::UniqueMembers(c) => write!(f, " {c}"),
+            IRComponent::MemberShape(c) => write!(f, " {c}"),
+            IRComponent::SomeValue(c) => write!(f, " {c}"),
+            IRComponent::RootClass(c) => write!(f, " {c}"),
+            IRComponent::UniqueValuesFor(c) => write!(f, " {c}"),
             IRComponent::UniqueLang(ul) => write!(f, " {ul}"),
             IRComponent::LanguageIn(l) => write!(f, " {l}"),
             IRComponent::Equals(e) => write!(f, " {e}"),

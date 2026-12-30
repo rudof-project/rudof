@@ -32,6 +32,22 @@ pub enum ASTComponent {
     },
     UniqueLang(bool),
     LanguageIn(Vec<LanguageRange>),
+    /// `sh:singleLine true` specifies that the value nodes have no line breaks.
+    SingleLine(bool),
+    /// `sh:minListLength` specifies the minimum number of members of the value nodes, which are SHACL lists.
+    MinListLength(isize),
+    /// `sh:maxListLength` specifies the maximum number of members of the value nodes, which are SHACL lists.
+    MaxListLength(isize),
+    /// `sh:uniqueMembers true` specifies that the value nodes are SHACL lists without repeated members.
+    UniqueMembers(bool),
+    /// `sh:memberShape` specifies that the value nodes are SHACL lists whose members conform to a shape.
+    MemberShape(Object),
+    /// `sh:someValue` specifies that at least one value node conforms to a shape.
+    SomeValue(Object),
+    /// `sh:rootClass` specifies that each value node is one of some classes, or a subclass of one of them.
+    RootClass(Vec<IriS>),
+    /// `sh:uniqueValuesFor` specifies that no other target node of the shape has the same values for some properties.
+    UniqueValuesFor(Vec<IriS>),
     Equals(SHACLPath),
     Disjoint(SHACLPath),
     LessThan(SHACLPath),
@@ -87,6 +103,14 @@ impl Display for ASTComponent {
                 None => write!(f, "pattern({pattern})"),
                 Some(flags) => write!(f, "pattern({pattern}, {flags})"),
             },
+            ASTComponent::SingleLine(value) => write!(f, "singleLine({value})"),
+            ASTComponent::MinListLength(value) => write!(f, "minListLength({value})"),
+            ASTComponent::MaxListLength(value) => write!(f, "maxListLength({value})"),
+            ASTComponent::UniqueMembers(value) => write!(f, "uniqueMembers({value})"),
+            ASTComponent::MemberShape(value) => write!(f, "memberShape({value})"),
+            ASTComponent::SomeValue(value) => write!(f, "someValue({value})"),
+            ASTComponent::RootClass(iris) => write!(f, "rootClass({})", iris.iter().join(", ")),
+            ASTComponent::UniqueValuesFor(iris) => write!(f, "uniqueValuesFor({})", iris.iter().join(", ")),
             ASTComponent::UniqueLang(l) => write!(f, "uniqueLang({l})"),
             ASTComponent::LanguageIn(l) => {
                 let str = l.iter().map(ToString::to_string).join(", ");
@@ -194,6 +218,14 @@ impl From<ASTComponent> for IriS {
             ASTComponent::MinLength(_) => ShaclVocab::sh_min_length(),
             ASTComponent::MaxLength(_) => ShaclVocab::sh_max_length(),
             ASTComponent::Pattern { .. } => ShaclVocab::sh_pattern(),
+            ASTComponent::SingleLine(_) => ShaclVocab::sh_single_line(),
+            ASTComponent::MinListLength(_) => ShaclVocab::sh_min_list_length(),
+            ASTComponent::MaxListLength(_) => ShaclVocab::sh_max_list_length(),
+            ASTComponent::UniqueMembers(_) => ShaclVocab::sh_unique_members(),
+            ASTComponent::MemberShape(_) => ShaclVocab::sh_member_shape(),
+            ASTComponent::SomeValue(_) => ShaclVocab::sh_some_value(),
+            ASTComponent::RootClass(_) => ShaclVocab::sh_root_class(),
+            ASTComponent::UniqueValuesFor(_) => ShaclVocab::sh_unique_values_for(),
             ASTComponent::UniqueLang(_) => ShaclVocab::sh_unique_lang(),
             ASTComponent::LanguageIn(_) => ShaclVocab::sh_language_in(),
             ASTComponent::Equals(_) => ShaclVocab::sh_equals(),

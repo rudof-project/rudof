@@ -111,6 +111,13 @@ pub(crate) fn prefetch(
                             c.siblings().iter().for_each(&mut refer);
                         }
                     },
+                    IRComponent::SomeValue(c) => refer(&c.shape()),
+                    IRComponent::RootClass(_) => superclasses(store, values.clone())?,
+                    IRComponent::UniqueValuesFor(c) => {
+                        for property in c.properties() {
+                            step(store, &values, &property.clone().into(), false)?;
+                        }
+                    },
                     IRComponent::Class(_) => class_data(store, &values)?,
 
                     IRComponent::Equals(c) => compared_values(store, &nodes, c.path())?,
@@ -188,10 +195,15 @@ fn compared_values(store: &CachedRdfData, nodes: &[OxTerm], path: &SHACLPath) ->
 /// and the `rdfs:subClassOf` ancestors of those types.
 fn class_data(store: &CachedRdfData, nodes: &[OxTerm]) -> Result<(), ValidationError> {
     let rdf_type: OxNamedNode = RdfVocab::rdf_type().into();
-    let subclass_of: OxNamedNode = RdfsVocab::rdfs_subclass_of_str().into();
     let types = step(store, nodes, &rdf_type, false)?;
-    let mut seen: HashSet<OxTerm> = types.iter().cloned().collect();
-    let mut level = types;
+    superclasses(store, types)
+}
+
+/// Fetches the `rdfs:subClassOf` ancestors of some classes.
+fn superclasses(store: &CachedRdfData, classes: Vec<OxTerm>) -> Result<(), ValidationError> {
+    let subclass_of: OxNamedNode = RdfsVocab::rdfs_subclass_of_str().into();
+    let mut seen: HashSet<OxTerm> = classes.iter().cloned().collect();
+    let mut level = classes;
     while !level.is_empty() {
         level = step(store, &level, &subclass_of, false)?
             .into_iter()

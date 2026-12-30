@@ -2040,4 +2040,75 @@ prefix : <http://example.org/>
             assert_eq!(violations(&format!("{data} {shapes}")), expected, "{constraint}");
         }
     }
+
+    #[test]
+    fn constraint_components_of_shacl_1_2() {
+        let data = r#"PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :a :p "one line" ; :list ( 1 2 ) ; :class :Dog ; :id 1 ; :scheme :s1 .
+            :b :p "two\nlines" , "\u000B" ; :list ( 1 1 2 1 ) , ( :x "y" :z ) ; :class :Plant , "Dog" ; :id 1 ; :scheme :s2 .
+            :c :list [ rdf:first 1 ] , "text" , _:l ; :class :Animal ; :id 01 ; :scheme :s1 .
+            _:l rdf:first 1 ; rdf:rest _:l . :Dog rdfs:subClassOf [ rdfs:subClassOf :Animal ] . :d :id 1 ."#;
+        for (constraint, expected) in [
+            ("sh:path :p ; sh:singleLine true", ["b", "b"].as_slice()),
+            ("sh:path :p ; sh:singleLine false", &[]),
+            ("sh:path :list ; sh:minListLength 3", &["a", "c", "c", "c"]),
+            ("sh:path :list ; sh:maxListLength 3", &["b", "c", "c", "c"]),
+            ("sh:path :list ; sh:uniqueMembers true", &["b", "c", "c", "c"]),
+            ("sh:path :list ; sh:uniqueMembers false", &["c", "c", "c"]),
+            (
+                "sh:path :list ; sh:memberShape [ sh:nodeKind sh:Literal ]",
+                &["b", "c", "c", "c"],
+            ),
+            ("sh:path :list ; sh:someValue [ sh:nodeKind sh:Literal ]", &["a", "b"]),
+            (
+                "sh:path :none ; sh:someValue [ sh:nodeKind sh:Literal ]",
+                &["a", "b", "c"],
+            ),
+            ("sh:path :class ; sh:rootClass :Animal", &["b", "b"]),
+            ("sh:path :class ; sh:rootClass ( :Animal :Plant )", &["b"]),
+        ] {
+            let shapes = format!(":S sh:targetNode :a , :b , :c ; sh:property [ {constraint} ] .");
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{data} {shapes}")), expected, "{constraint}");
+        }
+        // The literals 1 and 01 are different, and :d is not a target
+        for (properties, expected) in [
+            (":id", ["a", "b"].as_slice()),
+            (":scheme", &["a", "c"]),
+            ("( :id :scheme )", &[]),
+            (":unknown", &[]),
+        ] {
+            let shapes = format!(":S sh:targetNode :a , :b , :c ; sh:uniqueValuesFor {properties} .");
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{data} {shapes}")), expected, "{properties}");
+        }
+    }
+
+    #[test]
+    fn unique_values_compare_with_the_targets_of_the_shape() {
+        // :x is validated through sh:node, and :Ids has only the target :y
+        let graph = ":S sh:targetNode :x ; sh:node :Ids . :Ids sh:targetNode :y ; sh:uniqueValuesFor :id .
+            :x :id 1 . :y :id 1 .";
+        assert_eq!(violations(graph), ["http://example.org/x"]);
+    }
+
+    #[test]
+    fn list_constraints_report_the_members() {
+        let graph = "prefix sh: <http://www.w3.org/ns/shacl#> prefix : <http://example.org/>
+            :S sh:targetNode :a ; sh:property [ sh:path :p ; sh:uniqueMembers true ] ,
+                [ sh:path :p ; sh:memberShape [ sh:nodeKind sh:IRI ] ] .
+            :a :p ( 1 :b 1 :b 1 ) .";
+        let report = validate_with_config(graph, &ShaclConfig::default());
+        let details = |component: &str| {
+            let is_component = |r: &&crate::validator::report::ValidationResult| {
+                r.constraint_component().to_string().contains(component)
+            };
+            let result = report.results().iter().find(is_component).unwrap();
+            result.details().len()
+        };
+        assert_eq!(report.results().len(), 2);
+        // 1 and :b are repeated, and 1 is not an IRI
+        assert_eq!(details("UniqueMembers"), 2);
+        assert_eq!(details("MemberShape"), 3);
+    }
 }

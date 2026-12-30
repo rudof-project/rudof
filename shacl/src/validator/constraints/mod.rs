@@ -6,8 +6,9 @@ mod test;
 
 use crate::error::ValidationError;
 use crate::ir::components::{
-    And, Datatype, Deactivated, Expression, HasValue, In, LanguageIn, MaxCount, MinCount, Node, NodeByExpression, Not,
-    Or, QualifiedValueShape, SubsetOf, UniqueLang, Xone,
+    And, Datatype, Deactivated, Expression, HasValue, In, LanguageIn, MaxCount, MaxListLength, MemberShape, MinCount,
+    MinListLength, Node, NodeByExpression, Not, Or, QualifiedValueShape, RootClass, SingleLine, SomeValue, SubsetOf,
+    UniqueLang, UniqueMembers, UniqueValuesFor, Xone,
 };
 use crate::ir::{IRComponent, IRSchema, IRShape};
 use crate::types::MessageMap;
@@ -149,6 +150,14 @@ impl_validators_via_validate!(Datatype);
 impl_validators_via_validate!(SubsetOf);
 impl_validators_via_validate!(Expression);
 impl_validators_via_validate!(NodeByExpression);
+impl_validators_via_validate!(SingleLine);
+impl_validators_via_validate!(MinListLength);
+impl_validators_via_validate!(MaxListLength);
+impl_validators_via_validate!(UniqueMembers);
+impl_validators_via_validate!(MemberShape);
+impl_validators_via_validate!(SomeValue);
+impl_validators_via_validate!(RootClass);
+impl_validators_via_validate!(UniqueValuesFor);
 
 // TODO - move to crate::shacl_component
 pub(crate) struct ShaclComponent<'a, S> {
@@ -191,6 +200,14 @@ impl<'a, S: NeighsRDF + Debug + 'static> ValidatorDeref<'a, dyn NativeValidator<
             IRComponent::MaxLength(inner) => inner,
             IRComponent::Pattern(inner) => inner,
             IRComponent::UniqueLang(inner) => inner,
+            IRComponent::SingleLine(inner) => inner,
+            IRComponent::MinListLength(inner) => inner,
+            IRComponent::MaxListLength(inner) => inner,
+            IRComponent::UniqueMembers(inner) => inner,
+            IRComponent::MemberShape(inner) => inner,
+            IRComponent::SomeValue(inner) => inner,
+            IRComponent::RootClass(inner) => inner,
+            IRComponent::UniqueValuesFor(inner) => inner,
             IRComponent::LanguageIn(inner) => inner,
             IRComponent::Equals(inner) => inner,
             IRComponent::Disjoint(inner) => inner,
@@ -233,6 +250,14 @@ impl<'a, S: QueryRDF + NeighsRDF + Debug + 'static> ValidatorDeref<'a, dyn Basic
             IRComponent::MaxLength(inner) => inner,
             IRComponent::Pattern(inner) => inner,
             IRComponent::UniqueLang(inner) => inner,
+            IRComponent::SingleLine(inner) => inner,
+            IRComponent::MinListLength(inner) => inner,
+            IRComponent::MaxListLength(inner) => inner,
+            IRComponent::UniqueMembers(inner) => inner,
+            IRComponent::MemberShape(inner) => inner,
+            IRComponent::SomeValue(inner) => inner,
+            IRComponent::RootClass(inner) => inner,
+            IRComponent::UniqueValuesFor(inner) => inner,
             IRComponent::LanguageIn(inner) => inner,
             IRComponent::Equals(inner) => inner,
             IRComponent::Disjoint(inner) => inner,
@@ -254,6 +279,24 @@ impl<'a, S: QueryRDF + NeighsRDF + Debug + 'static> ValidatorDeref<'a, dyn Basic
             IRComponent::BasicSparql(inner) => inner,
         }
     }
+}
+
+/// A result of `component` about `focus`, with the message of the shape if it has one.
+fn violation(
+    component: &IRComponent,
+    shape: &IRShape,
+    focus: Object,
+    maybe_path: Option<&SHACLPath>,
+    msg: &str,
+) -> ValidationResult {
+    let mut message = MessageMap::from(msg);
+    if let Some(m) = shape.message() {
+        message = message.merge(m.to_owned(), true);
+    }
+    ValidationResult::new(focus, Object::iri(component.into()), shape.severity().clone())
+        .with_source(Some(shape.id().clone()))
+        .with_path(maybe_path.cloned())
+        .with_message(message)
 }
 
 fn apply<S: Rdf, I: IterationStrategy<S>>(

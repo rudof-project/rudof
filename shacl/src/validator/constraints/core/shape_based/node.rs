@@ -1,10 +1,11 @@
+use super::validate_node;
 use crate::error::ValidationError;
 use crate::ir::components::Node;
 use crate::ir::{IRComponent, IRSchema, IRShape};
 use crate::types::MessageMap;
 use crate::validator::constraints::Validator;
-use crate::validator::engine::{Engine, Validate};
-use crate::validator::nodes::{FocusNodes, ValueNodes};
+use crate::validator::engine::Engine;
+use crate::validator::nodes::ValueNodes;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
@@ -31,13 +32,7 @@ impl<S: NeighsRDF + Debug> Validator<S> for Node {
             let fnode_obj = S::term_as_object(fnode)?;
             for node in nodes.iter() {
                 let node_object = S::term_as_object(node)?;
-                let focus_nodes = FocusNodes::single(node.clone());
-
-                let inner_outcome = if engine.has_validated(&node_object, *shape_idx) {
-                    engine.get_cached_outcome(&node_object, *shape_idx).unwrap_or_default()
-                } else {
-                    node_shape.validate(store, engine, Some(&focus_nodes), Some(shape), shapes_graph)?
-                };
+                let inner_outcome = validate_node(node, *shape_idx, store, engine, shape, shapes_graph)?;
 
                 if !inner_outcome.conforms() {
                     let msg = format!(

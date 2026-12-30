@@ -126,14 +126,20 @@ fn class_message(class: &Class) -> String {
 /// `rdf:type/rdfs:subClassOf*` one of them, at any depth of `rdfs:subClassOf`.
 fn is_shacl_instance<S: NeighsRDF>(store: &S, node: &S::Term, classes: &[S::Term]) -> bool {
     let rdf_type: S::IRI = RdfVocab::rdf_type().into();
+    let types = store.objects_for(node, &rdf_type).unwrap_or_default();
+    has_superclass(store, types, classes)
+}
+
+/// Whether one of the `nodes` is one of the `classes`, or a subclass at any depth.
+pub(in crate::validator::constraints::core) fn has_superclass<S: NeighsRDF>(
+    store: &S,
+    nodes: HashSet<S::Term>,
+    classes: &[S::Term],
+) -> bool {
     let subclass_of: S::IRI = RdfsVocab::rdfs_subclass_of_str().into();
 
-    let mut pending: Vec<S::Term> = store
-        .objects_for(node, &rdf_type)
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
-    let mut seen: HashSet<S::Term> = pending.iter().cloned().collect();
+    let mut seen = nodes;
+    let mut pending: Vec<S::Term> = seen.iter().cloned().collect();
 
     while let Some(current) = pending.pop() {
         if classes.contains(&current) {

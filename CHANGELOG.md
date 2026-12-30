@@ -17,6 +17,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl_testsuite`: a new command line runner for the W3C SHACL test suites. It shows a summary for each conformance criterion, the failed tests, or all the information of one test. `-p earl` writes the [implementation report](https://w3c.github.io/data-shapes/shacl12-test-suite/reports.html) for the W3C, and `-p earl-failed` writes a report with only the failed tests. The runner replaces the `earl_report` binary.
 - `shacl`, `coshamo`: `sh:class`, `sh:datatype` and `sh:nodeKind` accept a list, as SHACL 1.2 defines. A value is valid if one member of the list accepts it, such as `sh:datatype ( xsd:string rdf:langString )`.
 - `shacl`: `sh:equals`, `sh:disjoint`, `sh:lessThan` and `sh:lessThanOrEquals` accept a property path, as SHACL 1.2 defines, such as `sh:lessThan ( ex:contract ex:endDate )`. The conversion to CoShaMo reports these paths as unsupported.
+- `shacl`: eight constraint components of SHACL 1.2: `sh:singleLine`, `sh:minListLength`, `sh:maxListLength`, `sh:uniqueMembers`, `sh:memberShape`, `sh:someValue`, `sh:rootClass` and `sh:uniqueValuesFor`. The two engines validate them. The diagrams show them. The conversion to CoShaMo reports them as unsupported.
 
 ### Fixed
 

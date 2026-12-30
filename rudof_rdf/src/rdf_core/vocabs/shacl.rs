@@ -90,6 +90,14 @@ vocab_term!(ShaclVocab, SH_LANGUAGE_IN, "languageIn");
 vocab_term!(ShaclVocab, SH_MIN_LENGTH, "minLength");
 vocab_term!(ShaclVocab, SH_MAX_LENGTH, "maxLength");
 vocab_term!(ShaclVocab, SH_UNIQUE_LANG, "uniqueLang");
+vocab_term!(ShaclVocab, SH_SINGLE_LINE, "singleLine");
+vocab_term!(ShaclVocab, SH_MIN_LIST_LENGTH, "minListLength");
+vocab_term!(ShaclVocab, SH_MAX_LIST_LENGTH, "maxListLength");
+vocab_term!(ShaclVocab, SH_UNIQUE_MEMBERS, "uniqueMembers");
+vocab_term!(ShaclVocab, SH_MEMBER_SHAPE, "memberShape");
+vocab_term!(ShaclVocab, SH_SOME_VALUE, "someValue");
+vocab_term!(ShaclVocab, SH_ROOT_CLASS, "rootClass");
+vocab_term!(ShaclVocab, SH_UNIQUE_VALUES_FOR, "uniqueValuesFor");
 
 // Cardinality
 vocab_term!(ShaclVocab, SH_MIN_COUNT, "minCount");
@@ -238,6 +246,46 @@ vocab_term!(
     ShaclVocab,
     SH_UNIQUE_LANG_CONSTRAINT_COMPONENT,
     "UniqueLangConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_SINGLE_LINE_CONSTRAINT_COMPONENT,
+    "SingleLineConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_MIN_LIST_LENGTH_CONSTRAINT_COMPONENT,
+    "MinListLengthConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_MAX_LIST_LENGTH_CONSTRAINT_COMPONENT,
+    "MaxListLengthConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_UNIQUE_MEMBERS_CONSTRAINT_COMPONENT,
+    "UniqueMembersConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_MEMBER_SHAPE_CONSTRAINT_COMPONENT,
+    "MemberShapeConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_SOME_VALUE_CONSTRAINT_COMPONENT,
+    "SomeValueConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_ROOT_CLASS_CONSTRAINT_COMPONENT,
+    "RootClassConstraintComponent"
+);
+vocab_term!(
+    ShaclVocab,
+    SH_UNIQUE_VALUES_FOR_CONSTRAINT_COMPONENT,
+    "UniqueValuesForConstraintComponent"
 );
 
 vocab_term!(

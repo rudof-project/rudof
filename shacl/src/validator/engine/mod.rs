@@ -163,6 +163,19 @@ pub struct NodeExprState {
     pub(crate) matching: HashMap<ShapeLabelIdx, Option<HashSet<Object>>>,
     /// Whether each shape whose `sh:deactivated` does not read the focus node is deactivated.
     pub(crate) deactivated: HashMap<ShapeLabelIdx, bool>,
+    /// The target nodes of each shape by their values for the properties of `sh:uniqueValuesFor`.
+    pub(crate) unique_values: HashMap<(Object, Vec<IriS>), NodesByValues>,
+}
+
+/// The nodes that have the same values, by the values of each property.
+pub(crate) type NodesByValues = HashMap<Vec<Vec<String>>, SharedValues>;
+
+#[derive(Debug)]
+pub(crate) struct SharedValues {
+    /// One of the nodes.
+    pub(crate) node: String,
+    /// Whether there are other nodes.
+    pub(crate) others: bool,
 }
 
 #[cfg(feature = "sparql")]

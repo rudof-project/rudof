@@ -240,6 +240,14 @@ impl Builder<'_> {
                     target: self.shape_box(*node.shape()),
                     qualified: None,
                 }),
+                IRComponent::SomeValue(c) => arrows.push(Arrow {
+                    target: self.shape_box(c.shape()),
+                    qualified: Some("someValue".to_owned()),
+                }),
+                IRComponent::MemberShape(c) => arrows.push(Arrow {
+                    target: self.shape_box(c.shape()),
+                    qualified: Some("memberShape".to_owned()),
+                }),
                 IRComponent::QualifiedValueShape(q) => {
                     let min = q.qualified_min_count().unwrap_or(0);
                     let max = q.qualified_max_count().map_or("*".to_owned(), |max| max.to_string());
@@ -315,6 +323,17 @@ impl Builder<'_> {
                 let target = self.shape_box(*node.shape());
                 self.diagram
                     .add_connector(Connector::new(owner, target, ConnectorKind::Generalization));
+                None
+            },
+            IRComponent::SomeValue(_) | IRComponent::MemberShape(_) => {
+                let (label, idx) = match component {
+                    IRComponent::SomeValue(c) => ("someValue", c.shape()),
+                    IRComponent::MemberShape(c) => ("memberShape", c.shape()),
+                    _ => return None,
+                };
+                let target = self.shape_box(idx);
+                self.diagram
+                    .add_connector(Connector::new(owner, target, ConnectorKind::Association).with_label(label));
                 None
             },
             IRComponent::Class(_) | IRComponent::Datatype(_) | IRComponent::NodeKind(_) => {
@@ -448,6 +467,20 @@ fn param_text(component: &IRComponent, pm: &PrefixMap) -> Option<String> {
             None => format!("pattern={:?}", c.pattern()),
         },
         IRComponent::UniqueLang(c) if c.unique_lang() => "uniqueLang=true".to_owned(),
+        IRComponent::SingleLine(c) if c.single_line() => "singleLine=true".to_owned(),
+        IRComponent::MinListLength(c) => format!("minListLength={}", c.min_list_length()),
+        IRComponent::MaxListLength(c) => format!("maxListLength={}", c.max_list_length()),
+        IRComponent::UniqueMembers(c) => format!("uniqueMembers={}", c.unique_members()),
+        IRComponent::RootClass(c) => {
+            format!(
+                "rootClass={}",
+                c.classes().iter().map(|class| pm.qualify(class)).join(" OR ")
+            )
+        },
+        IRComponent::UniqueValuesFor(c) => {
+            let properties = c.properties().iter().map(|property| pm.qualify(property));
+            format!("uniqueValuesFor=[{}]", properties.collect::<Vec<_>>().join(" "))
+        },
         IRComponent::LanguageIn(c) => format!(
             "languageIn=[{}]",
             c.langs().iter().map(|l| l.to_string()).collect::<Vec<_>>().join(" ")
@@ -757,6 +790,36 @@ prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         assert_eq!(to_not.label(), None);
         let from_not = diagram.connectors().find(|c| c.source() == not.id()).unwrap();
         assert_eq!(title_of(&diagram, from_not.target()), ":T");
+    }
+
+    #[test]
+    fn the_constraint_components_of_shacl_1_2_are_drawn() {
+        let diagram = diagram_of(
+            r#"
+:S a sh:NodeShape ; sh:targetNode :a ; sh:uniqueValuesFor ( :id :name ) ; sh:someValue :R ;
+  sh:property [ sh:path :p ; sh:class ( :A :B ) ; sh:rootClass :C ; sh:memberShape :R ; sh:minListLength 1 ] .
+:R a sh:NodeShape .
+"#,
+        );
+        assert_eq!(
+            box_titled(&diagram, ":S").compartments(),
+            [
+                "targetNode=:a\nuniqueValuesFor=[:id :name]".to_owned(),
+                ":p : :A OR :B * minListLength=1 rootClass=:C".to_owned()
+            ]
+        );
+        let mut arrows: Vec<_> = diagram
+            .connectors()
+            .map(|c| (c.label(), c.target_decoration(), title_of(&diagram, c.target())))
+            .collect();
+        arrows.sort();
+        assert_eq!(
+            arrows,
+            [
+                (Some(":p"), Some("memberShape"), ":R".to_owned()),
+                (Some("someValue"), None, ":R".to_owned())
+            ]
+        );
     }
 
     #[test]

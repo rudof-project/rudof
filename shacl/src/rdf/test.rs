@@ -539,6 +539,23 @@ mod tests {
         assert_round_trip(shapes, &[("S", 3), ("T", 4)]);
     }
 
+    #[test]
+    fn writes_the_constraint_components_of_shacl_1_2() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :A a sh:NodeShape . :B a sh:NodeShape .
+            :S a sh:NodeShape ; sh:singleLine true ; sh:minListLength 1 ; sh:maxListLength 2 ; sh:uniqueMembers true ;
+                sh:rootClass ( :C :D ) , :C ; sh:uniqueValuesFor ( :p :q ) , :r .";
+        assert_round_trip(shapes, &[("S", 8)]);
+
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :S a sh:NodeShape ; sh:memberShape :A ; sh:someValue :B .";
+        let turtle = write(&compile(shapes));
+        for shape in ["A", "B"] {
+            let shape = Object::iri(IriS::new_unchecked(&format!("http://example.org/{shape}")));
+            assert!(compile(&turtle).get_shape(&shape).is_some(), "{turtle}");
+        }
+    }
+
     /// Checks that some shapes, with their number of components, are the same after they are written.
     fn assert_round_trip(shapes: &str, expected: &[(&str, usize)]) {
         let components = |schema: &IRSchema, shape: &str| {

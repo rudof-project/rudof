@@ -2,9 +2,10 @@ use crate::ast::ASTComponent;
 use crate::rdf::parsers::basic_sparql;
 use crate::rdf::parsers::{
     and, class, closed, datatype, deactivated, disjoint, equals, expression, has_value, in_component, language_in,
-    less_than, less_than_or_equals, max_count, max_exclusive, max_inclusive, max_length, min_count, min_exclusive,
-    min_inclusive, min_length, node, node_by_expression, node_kind, not, or, pattern, qualified_value_shape, subset_of,
-    unique_lang, xone,
+    less_than, less_than_or_equals, max_count, max_exclusive, max_inclusive, max_length, max_list_length, member_shape,
+    min_count, min_exclusive, min_inclusive, min_length, min_list_length, node, node_by_expression, node_kind, not, or,
+    pattern, qualified_value_shape, root_class, single_line, some_value, subset_of, unique_lang, unique_members,
+    unique_values_for, xone,
 };
 use rudof_rdf::rdf_core::FocusRDF;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ParseBudget;
@@ -30,14 +31,14 @@ pub(crate) fn components<RDF: FocusRDF>(
         Box::new(min_length()),
         Box::new(max_length()),
         Box::new(pattern()),
-        // single_line(), // TODO - SHACL 1.2
+        Box::new(single_line()),
         Box::new(language_in(budget.clone())),
         Box::new(unique_lang()),
         // List constraint components - SHACL 1.2
-        // member_shape(), // TODO - SHACL 1.2
-        // min_list_length(), // TODO - SHACL 1.2
-        // max_list_length(), // TODO - SHACL 1.2
-        // unique_members(), // TODO - SHACL 1.2
+        Box::new(member_shape()),
+        Box::new(min_list_length()),
+        Box::new(max_list_length()),
+        Box::new(unique_members()),
         // Property pair
         Box::new(equals(budget.clone())),
         Box::new(disjoint(budget.clone())),
@@ -53,12 +54,15 @@ pub(crate) fn components<RDF: FocusRDF>(
         Box::new(node()),
         // property is handled differently
         Box::new(qualified_value_shape()),
+        Box::new(some_value()),
         // Node expression based constraint components - SHACL 1.2
         Box::new(expression(budget.clone())),
         Box::new(node_by_expression(budget.clone())),
         // Other
         Box::new(closed(budget.clone())),
         Box::new(has_value()),
+        Box::new(root_class(budget.clone())),
+        Box::new(unique_values_for(budget.clone())),
         Box::new(in_component(budget.clone())),
         // Non-validating constraint components
 
