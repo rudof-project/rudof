@@ -67,7 +67,8 @@ schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sparesults = { workspace = true, optional = true }
-spargebra = { workspace = true, optional = true }
+# sep-0006 adds LATERAL, which gives the values of pre-bound variables to a pattern
+spargebra = { workspace = true, optional = true, features = ["sep-0006"] }
 tabled.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, optional = true }

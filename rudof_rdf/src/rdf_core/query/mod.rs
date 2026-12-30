@@ -1,3 +1,5 @@
+#[cfg(feature = "sparql")]
+pub(crate) mod prebinding;
 mod query_rdf;
 mod query_result_format;
 mod query_solution;
@@ -7,6 +9,8 @@ mod sparql_query;
 mod var_name;
 mod variable_solution_index;
 
+#[cfg(feature = "sparql")]
+pub use prebinding::{PrebindingError, prebind_query};
 pub use query_rdf::QueryRDF;
 pub use query_result_format::QueryResultFormat;
 pub use query_solution::QuerySolution;

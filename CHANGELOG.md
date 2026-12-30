@@ -28,6 +28,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: `RecordParser`, a generic parser of a set of required and optional properties. The properties are data, so a program can build the parser at run time.
 - `rudof_rdf`, `sparql_service`: `QueryRDF::query_ask_prebound` runs an `ASK` query with pre-bound variables, as `query_select_prebound` does for `SELECT` queries.
 - `shacl`, `rudof_lib`, `rudof_cli`: [custom constraint components](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) of SHACL 1.2. A shapes graph can declare a `sh:ConstraintComponent` with parameters and SPARQL validators, and its shapes can use it as any other constraint.
+- `rudof_rdf`: `prebind_query` returns the text of a SPARQL query with the values of its pre-bound variables, for endpoints.
 
 ### Changed
 
