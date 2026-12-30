@@ -52,10 +52,10 @@ Run one test by name:
 cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -e nPlus1
 ```
 
-Run the tests that have a trait:
+Run the tests that have a trait. Write the name of the trait without a prefix:
 
 ```sh
-cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -t sht:TriplePattern
+cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -t TriplePattern
 ```
 
 Run the tests with the ShExC schemas (`shexc`) or the ShExJ schemas (`shexj`):

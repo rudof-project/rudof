@@ -36,6 +36,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`, `sparql_service`: `merge_document` of `OxigraphInMemory` and `RdfData` merges triples as one document, with its own blank nodes. `blank_nodes_of` gives the blank nodes of a document that have a new label.
 - `rudof_rdf`: `blank_node_conflicts` and `with_renamed_blank_nodes` of `OxigraphInMemory` find and rename the blank nodes that have the same label in two documents.
 - `shacl`: the new module `ui` gives the order of the property shapes in a user interface, as [SHACL 1.2 UI](https://www.w3.org/TR/shacl12-ui/) defines it. It supports property groups, nested groups, property roles and the columns of a table. `shacl_testsuite` now runs the tests of type `sht:EvalOrder`, so it runs all the tests of the W3C suite.
+- Documentation: a section about testing in the README, and a [page](docs/src/references/testing.md) of the user manual with the options of the runners of the SHACL and ShEx test suites.
 
 ### Changed
 

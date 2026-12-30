@@ -120,6 +120,62 @@ The bindings are in [`bindings/`](./bindings): [Python](./bindings/python) (`pyr
 > [!WARNING]
 > Do not use the versions from 0.2.19 to 0.3.0. Problems in the release pipeline affected them: some of these versions do not work as expected, and some were not published.
 
+## Testing
+
+Run all the commands in the root folder of the repository. The test suites are git submodules, so download them first:
+
+```sh
+git submodule update --init --recursive
+```
+
+The [testing page](https://rudof-project.github.io/rudof/references/testing.html) of the manual describes more options.
+
+### How to test
+
+Run all the tests:
+
+```sh
+cargo test --workspace
+```
+
+This command also builds the Python bindings, so it needs Python 3.10 or later. To skip them, exclude their crate:
+
+```sh
+cargo test --workspace --exclude pyrudof
+```
+
+To run the tests of one crate, use its name:
+
+```sh
+cargo test -p shacl
+```
+
+### SHACL test-suite
+
+Run the [W3C test suite of SHACL 1.2](https://github.com/w3c/data-shapes) and show a summary:
+
+```sh
+cargo run -p shacl_testsuite
+```
+
+Write the implementation report for the W3C, in EARL:
+
+```sh
+cargo run -p shacl_testsuite -- -p earl -o rudof-shacl12-earl.ttl
+```
+
+The [README of `shacl_testsuite`](./shacl_testsuite) describes all the options.
+
+### ShEx test-suite
+
+Run the validation tests of the [ShEx test suite](https://github.com/shexSpec/shexTest) and show the failed tests:
+
+```sh
+cargo run -p shex_testsuite -- -p failed
+```
+
+The [README of `shex_testsuite`](./shex_testsuite) describes the other tests and all the options.
+
 ## Contributing
 
 Contributions are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to set up a development environment, run the tests and send a pull request. The [Code of Conduct](./CODE_OF_CONDUCT.md) applies to all participation, and [GOVERNANCE.md](./GOVERNANCE.md) explains how the project makes decisions. To report a vulnerability, read [SECURITY.md](./SECURITY.md).

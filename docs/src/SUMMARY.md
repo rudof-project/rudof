@@ -80,6 +80,7 @@
 
 - [Configuration file](./references/config.md)
 - [Nix module options](./references/nix-options.md)
+- [Testing](./references/testing.md)
 - [Benchmarks](./references/benchmarks.md)
 - [FAQ](./references/faq.md)
 - [Publications and related projects](./references/publications.md)
