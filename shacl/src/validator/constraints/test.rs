@@ -2022,4 +2022,22 @@ prefix : <http://example.org/>
             assert_eq!(violations(&format!("{data} {shapes}")), expected, "{constraint}");
         }
     }
+
+    #[test]
+    fn property_pairs_accept_paths() {
+        let data = ":a :p 1 ; :q 1 ; :r 5 ; :n [ :q 1 ; :r 5 ] . :b :p 3 ; :q 1 ; :r 5 ; :n [ :q 3 ; :r 3 ] .
+            :c :p 7 ; :q 7 ; :n [ :q 7 ; :r 5 ] .";
+        for (constraint, expected) in [
+            ("sh:equals ( :n :q )", [].as_slice()),
+            ("sh:equals [ sh:alternativePath ( :q :r ) ]", &["a", "b", "b", "b"]),
+            ("sh:disjoint ( :n [ sh:alternativePath ( :q :r ) ] )", &["a", "b", "c"]),
+            ("sh:lessThan ( :n :r )", &["b", "c"]),
+            ("sh:lessThanOrEquals ( :n :r )", &["c"]),
+            ("sh:lessThanOrEquals [ sh:inversePath :q ]", &[]),
+        ] {
+            let shapes = format!(":S sh:targetNode :a , :b , :c ; sh:property [ sh:path :p ; {constraint} ] .");
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{data} {shapes}")), expected, "{constraint}");
+        }
+    }
 }

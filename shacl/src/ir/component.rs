@@ -14,10 +14,10 @@ use crate::ir::{convert_iri_ref, convert_value};
 use crate::types::NodeKind;
 use itertools::Itertools;
 use rudof_iri::IriS;
-use rudof_rdf::rdf_core::BuildRDF;
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
+use rudof_rdf::rdf_core::{BuildRDF, SHACLPath};
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Display, Formatter};
 
@@ -86,13 +86,11 @@ impl IRComponent {
             },
             ASTComponent::UniqueLang(lang) => IRComponent::UniqueLang(UniqueLang::new(lang)),
             ASTComponent::LanguageIn(langs) => IRComponent::LanguageIn(LanguageIn::new(langs)),
-            ASTComponent::Equals(iri) => IRComponent::Equals(Equals::new(convert_iri_ref(iri)?)),
-            ASTComponent::Disjoint(iri) => IRComponent::Disjoint(Disjoint::new(convert_iri_ref(iri)?)),
-            ASTComponent::LessThan(iri) => IRComponent::LessThan(LessThan::new(convert_iri_ref(iri)?)),
+            ASTComponent::Equals(path) => IRComponent::Equals(Equals::new(path)),
+            ASTComponent::Disjoint(path) => IRComponent::Disjoint(Disjoint::new(path)),
+            ASTComponent::LessThan(path) => IRComponent::LessThan(LessThan::new(path)),
             ASTComponent::SubsetOf(path) => IRComponent::SubsetOf(SubsetOf::new(path)),
-            ASTComponent::LessThanOrEquals(iri) => {
-                IRComponent::LessThanOrEquals(LessThanOrEquals::new(convert_iri_ref(iri)?))
-            },
+            ASTComponent::LessThanOrEquals(path) => IRComponent::LessThanOrEquals(LessThanOrEquals::new(path)),
             ASTComponent::Or(objs) => {
                 let idxs = ir.register_shapes(objs, ast)?;
                 IRComponent::Or(Or::new(idxs))
@@ -242,17 +240,12 @@ impl IRComponent {
                     .map_err(|e| IRError::from_rdf_err::<RDF>("add sh:languageIn list", e))?;
                 register_term(&list, ShaclVocab::sh_language_in(), id, graph)
             },
-            IRComponent::Equals(eq) => register_iri(eq.iri(), ShaclVocab::sh_equals(), id, graph),
-            IRComponent::Disjoint(d) => register_iri(d.iri(), ShaclVocab::sh_disjoint(), id, graph),
-            IRComponent::LessThan(lt) => register_iri(lt.iri(), ShaclVocab::sh_less_than(), id, graph),
-            IRComponent::SubsetOf(s) => {
-                let path = graph
-                    .add_shacl_path(s.path())
-                    .map_err(|e| IRError::from_rdf_err::<RDF>("add subsetOf path", e))?;
-                register_term(&path, ShaclVocab::sh_subset_of(), id, graph)
-            },
+            IRComponent::Equals(eq) => register_path(eq.path(), ShaclVocab::sh_equals(), id, graph),
+            IRComponent::Disjoint(d) => register_path(d.path(), ShaclVocab::sh_disjoint(), id, graph),
+            IRComponent::LessThan(lt) => register_path(lt.path(), ShaclVocab::sh_less_than(), id, graph),
+            IRComponent::SubsetOf(s) => register_path(s.path(), ShaclVocab::sh_subset_of(), id, graph),
             IRComponent::LessThanOrEquals(lte) => {
-                register_iri(lte.iri(), ShaclVocab::sh_less_than_or_equals(), id, graph)
+                register_path(lte.path(), ShaclVocab::sh_less_than_or_equals(), id, graph)
             },
             IRComponent::Or(or) => register_shape_list(or.shapes(), ShaclVocab::sh_or(), id, graph, shape_map),
             IRComponent::And(and) => register_shape_list(and.shapes(), ShaclVocab::sh_and(), id, graph, shape_map),
@@ -515,6 +508,18 @@ fn register_literal<RDF: BuildRDF>(
 
 fn register_iri<RDF: BuildRDF>(value: &IriS, predicate: IriS, node: &Object, graph: &mut RDF) -> Result<(), IRError> {
     register_term(&value.clone().into(), predicate, node, graph)
+}
+
+fn register_path<RDF: BuildRDF>(
+    path: &SHACLPath,
+    predicate: IriS,
+    node: &Object,
+    graph: &mut RDF,
+) -> Result<(), IRError> {
+    let path = graph
+        .add_shacl_path(path)
+        .map_err(|e| IRError::from_rdf_err::<RDF>("add a path", e))?;
+    register_term(&path, predicate, node, graph)
 }
 
 /// Writes the only term, or a list if there are more.

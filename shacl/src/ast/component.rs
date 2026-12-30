@@ -32,10 +32,10 @@ pub enum ASTComponent {
     },
     UniqueLang(bool),
     LanguageIn(Vec<LanguageRange>),
-    Equals(IriRef),
-    Disjoint(IriRef),
-    LessThan(IriRef),
-    LessThanOrEquals(IriRef),
+    Equals(SHACLPath),
+    Disjoint(SHACLPath),
+    LessThan(SHACLPath),
+    LessThanOrEquals(SHACLPath),
     SubsetOf(SHACLPath),
     Or(Vec<Object>),
     And(Vec<Object>),
@@ -92,10 +92,10 @@ impl Display for ASTComponent {
                 let str = l.iter().map(ToString::to_string).join(", ");
                 write!(f, "languageIn[{str}]")
             },
-            ASTComponent::Equals(iri) => write!(f, "equals({iri})"),
-            ASTComponent::Disjoint(iri) => write!(f, "disjoint({iri})"),
-            ASTComponent::LessThan(iri) => write!(f, "lessThan({iri})"),
-            ASTComponent::LessThanOrEquals(iri) => write!(f, "lessThanOrEquals({iri})"),
+            ASTComponent::Equals(path) => write!(f, "equals({path})"),
+            ASTComponent::Disjoint(path) => write!(f, "disjoint({path})"),
+            ASTComponent::LessThan(path) => write!(f, "lessThan({path})"),
+            ASTComponent::LessThanOrEquals(path) => write!(f, "lessThanOrEquals({path})"),
             ASTComponent::SubsetOf(path) => write!(f, "subsetOf({path})"),
             ASTComponent::Or(obj) => {
                 let str = obj.iter().map(ToString::to_string).join(", ");

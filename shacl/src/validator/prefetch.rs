@@ -112,13 +112,12 @@ pub(crate) fn prefetch(
                         }
                     },
                     IRComponent::Class(_) => class_data(store, &values)?,
-                    IRComponent::Equals(c) => outgoing(store, &nodes, c.iri())?,
-                    IRComponent::Disjoint(c) => outgoing(store, &nodes, c.iri())?,
-                    IRComponent::LessThan(c) => outgoing(store, &nodes, c.iri())?,
-                    IRComponent::LessThanOrEquals(c) => outgoing(store, &nodes, c.iri())?,
-                    IRComponent::SubsetOf(c) => {
-                        crate::with_stack(|| path_values(store, &nodes, c.path()))?;
-                    },
+
+                    IRComponent::Equals(c) => compared_values(store, &nodes, c.path())?,
+                    IRComponent::Disjoint(c) => compared_values(store, &nodes, c.path())?,
+                    IRComponent::LessThan(c) => compared_values(store, &nodes, c.path())?,
+                    IRComponent::LessThanOrEquals(c) => compared_values(store, &nodes, c.path())?,
+                    IRComponent::SubsetOf(c) => compared_values(store, &nodes, c.path())?,
                     _ => {},
                 }
             }
@@ -179,11 +178,10 @@ fn first_step(path: &SHACLPath, forwards: &mut Vec<OxNamedNode>, backwards: &mut
     }
 }
 
-/// Fetches the `pred` values of `nodes`.
-fn outgoing(store: &CachedRdfData, nodes: &[OxTerm], pred: &rudof_iri::IriS) -> Result<(), ValidationError> {
-    store
-        .prefetch_outgoing(nodes, &[OxNamedNode::new_unchecked(pred.as_str())])
-        .map_err(ValidationError::new_graph_error::<CachedRdfData>)
+/// Fetches the values that a property pair constraint compares with the value nodes.
+fn compared_values(store: &CachedRdfData, nodes: &[OxTerm], path: &SHACLPath) -> Result<(), ValidationError> {
+    crate::with_stack(|| path_values(store, nodes, path))?;
+    Ok(())
 }
 
 /// Fetches the data an `sh:class` check of `nodes` reads: their `rdf:type`s,

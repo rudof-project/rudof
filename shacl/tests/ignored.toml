@@ -110,22 +110,6 @@ test = "shacl12::urn:x-shacl-test:/core/node/uniqueValuesFor-006"
 test = "shacl12::urn:x-shacl-test:/core/node/xone-003"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/disjoint-002"
-reason = "a property path as the value of sh:disjoint is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/equals-002"
-reason = "a property path as the value of sh:equals is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/lessThan-003"
-reason = "a property path as the value of sh:lessThan is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/lessThanOrEquals-002"
-reason = "a property path as the value of sh:lessThanOrEquals is not implemented"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/maxListLength-001"
 reason = "sh:maxListLength is not implemented"
 

@@ -39,10 +39,10 @@ pub(crate) fn components<RDF: FocusRDF>(
         // max_list_length(), // TODO - SHACL 1.2
         // unique_members(), // TODO - SHACL 1.2
         // Property pair
-        Box::new(equals()),
-        Box::new(disjoint()),
-        Box::new(less_than()),
-        Box::new(less_than_or_equals()),
+        Box::new(equals(budget.clone())),
+        Box::new(disjoint(budget.clone())),
+        Box::new(less_than(budget.clone())),
+        Box::new(less_than_or_equals(budget.clone())),
         Box::new(subset_of(budget.clone())),
         // Logical constraint components
         Box::new(not()),

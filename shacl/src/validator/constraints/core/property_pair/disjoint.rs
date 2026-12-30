@@ -18,7 +18,6 @@ use indoc::formatdoc;
 use rudof_rdf::rdf_core::query::QueryRDF;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::Triple;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::fmt::Debug;
 
@@ -35,19 +34,13 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Disjoint {
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
         let check_fn = |f: &S::Term, vn: &S::Term| {
-            // A literal focus node has no values to clash
-            let Ok(subject) = S::term_as_subject(f) else {
-                return false;
-            };
-            let iri: S::IRI = self.iri().clone().into();
-            let triples_to_compare = match store.triples_with_subject_predicate(&subject, &iri) {
-                Ok(iter) => iter,
-                Err(_) => return true,
+            let Ok(values_to_compare) = store.objects_for_shacl_path(f, self.path()) else {
+                return true;
             };
 
-            for triple in triples_to_compare {
+            for value in values_to_compare {
                 let value1 = S::term_as_object(vn).unwrap();
-                let value2 = S::term_as_object(triple.obj()).unwrap();
+                let value2 = S::term_as_object(&value).unwrap();
 
                 if value1 == value2 {
                     return true;
@@ -62,7 +55,7 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Disjoint {
             value_nodes,
             ValueNodeIteration,
             check_fn,
-            &format!("Disjoint failed. Property {}", self.iri()),
+            &format!("Disjoint failed. Property {}", self.path()),
             maybe_path,
         )
     }
@@ -75,12 +68,25 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Disj
         component: &IRComponent,
         shape: &IRShape,
         store: &S,
-        _: &mut dyn Engine<S>,
+        engine: &mut dyn Engine<S>,
         value_nodes: &ValueNodes<S>,
-        _: Option<&IRShape>,
+        source_shape: Option<&IRShape>,
         maybe_path: Option<&SHACLPath>,
-        _: &IRSchema,
+        shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
+        // The queries are only for a predicate
+        let Some(iri) = self.path().pred() else {
+            return self.validate_native(
+                component,
+                shape,
+                store,
+                engine,
+                value_nodes,
+                source_shape,
+                maybe_path,
+                shapes_graph,
+            );
+        };
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
 
@@ -90,7 +96,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Disj
             for vn in nodes.iter() {
                 let query = formatdoc! {"
                     ASK {{ {} <{}> {} }}
-                ", fnode, self.iri(), vn};
+                ", fnode, iri, vn};
 
                 let ask = store.query_ask(&query).map_err(ValidationError::ask_query_error::<S>)?;
                 let value = S::term_as_object(vn).ok();

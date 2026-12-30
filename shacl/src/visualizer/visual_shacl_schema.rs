@@ -452,10 +452,10 @@ fn param_text(component: &IRComponent, pm: &PrefixMap) -> Option<String> {
             "languageIn=[{}]",
             c.langs().iter().map(|l| l.to_string()).collect::<Vec<_>>().join(" ")
         ),
-        IRComponent::Equals(c) => format!("equals={}", pm.qualify(c.iri())),
-        IRComponent::Disjoint(c) => format!("disjoint={}", pm.qualify(c.iri())),
-        IRComponent::LessThan(c) => format!("lessThan={}", pm.qualify(c.iri())),
-        IRComponent::LessThanOrEquals(c) => format!("lessThanOrEquals={}", pm.qualify(c.iri())),
+        IRComponent::Equals(c) => format!("equals={}", path_text(c.path(), pm)),
+        IRComponent::Disjoint(c) => format!("disjoint={}", path_text(c.path(), pm)),
+        IRComponent::LessThan(c) => format!("lessThan={}", path_text(c.path(), pm)),
+        IRComponent::LessThanOrEquals(c) => format!("lessThanOrEquals={}", path_text(c.path(), pm)),
         IRComponent::SubsetOf(c) => format!("subsetOf={}", path_text(c.path(), pm)),
         IRComponent::Closed(c) if c.is_closed() => {
             if c.ignored_properties().is_empty() {

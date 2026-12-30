@@ -557,23 +557,23 @@ fn convert_path(path: &SHACLPath) -> Option<Path> {
 fn convert_set_constraint(component: &IRComponent) -> Option<SetConstraint> {
     Some(match component {
         IRComponent::UniqueLang(component) if component.unique_lang() => SetConstraint::UniqueLang,
-        IRComponent::Equals(component) => SetConstraint::Equals(component.iri().clone()),
-        IRComponent::Disjoint(component) => SetConstraint::Disjoint(component.iri().clone()),
-        IRComponent::LessThan(component) => SetConstraint::LessThan(component.iri().clone()),
-        IRComponent::LessThanOrEquals(component) => SetConstraint::LessThanOrEquals(component.iri().clone()),
+        IRComponent::Equals(component) => SetConstraint::Equals(component.path().pred()?.clone()),
+        IRComponent::Disjoint(component) => SetConstraint::Disjoint(component.path().pred()?.clone()),
+        IRComponent::LessThan(component) => SetConstraint::LessThan(component.path().pred()?.clone()),
+        IRComponent::LessThanOrEquals(component) => SetConstraint::LessThanOrEquals(component.path().pred()?.clone()),
         IRComponent::SubsetOf(component) => SetConstraint::SubsetOf(convert_path(component.path())?),
         _ => return None,
     })
 }
 
 fn to_set_component(constraint: &SetConstraint) -> Result<ASTComponent> {
-    let iri = |iri: &IriS| IriRef::iri(iri.clone());
+    let path = |iri: &IriS| SHACLPath::iri(iri.clone());
     Ok(match constraint {
         SetConstraint::UniqueLang => ASTComponent::UniqueLang(true),
-        SetConstraint::Equals(predicate) => ASTComponent::Equals(iri(predicate)),
-        SetConstraint::Disjoint(predicate) => ASTComponent::Disjoint(iri(predicate)),
-        SetConstraint::LessThan(predicate) => ASTComponent::LessThan(iri(predicate)),
-        SetConstraint::LessThanOrEquals(predicate) => ASTComponent::LessThanOrEquals(iri(predicate)),
+        SetConstraint::Equals(predicate) => ASTComponent::Equals(path(predicate)),
+        SetConstraint::Disjoint(predicate) => ASTComponent::Disjoint(path(predicate)),
+        SetConstraint::LessThan(predicate) => ASTComponent::LessThan(path(predicate)),
+        SetConstraint::LessThanOrEquals(predicate) => ASTComponent::LessThanOrEquals(path(predicate)),
         SetConstraint::SubsetOf(path) => ASTComponent::SubsetOf(to_shacl_path(path)?),
     })
 }
@@ -1485,7 +1485,7 @@ mod tests {
     }
 
     /// Each shapes graph has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 7] = [
+    const SKIPPABLE: [(&str, &str); 8] = [
         (
             ":S a sh:NodeShape ; sh:targetNode :n ; sh:property [ sh:path :p ] .",
             "targets that are not classes",
@@ -1513,6 +1513,10 @@ mod tests {
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:group :g ] .",
             "sh:group",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:nodeKind sh:IRI ; sh:equals ( :q :r ) ] .",
+            "sh:equals in a property shape",
         ),
     ];
 

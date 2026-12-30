@@ -524,10 +524,23 @@ mod tests {
     }
 
     #[test]
+    fn writes_the_paths_of_property_pairs() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :P a sh:PropertyShape ; sh:path :p ; sh:equals ( :a :b ) ; sh:disjoint [ sh:inversePath :a ] ; sh:lessThan :a , :b ;
+                sh:lessThanOrEquals [ sh:alternativePath ( :a :b ) ] .";
+        assert_round_trip(shapes, &[("P", 5)]);
+    }
+
+    #[test]
     fn writes_lists_of_classes_datatypes_and_node_kinds() {
         let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
             :S a sh:NodeShape ; sh:class ( :A :B ) ; sh:datatype ( :d1 :d2 ) ; sh:nodeKind ( sh:IRI sh:Literal ) .
             :T a sh:NodeShape ; sh:class :A , :B ; sh:datatype :d1 ; sh:nodeKind sh:IRI .";
+        assert_round_trip(shapes, &[("S", 3), ("T", 4)]);
+    }
+
+    /// Checks that some shapes, with their number of components, are the same after they are written.
+    fn assert_round_trip(shapes: &str, expected: &[(&str, usize)]) {
         let components = |schema: &IRSchema, shape: &str| {
             let shape = schema.get_shape(&Object::iri(IriS::new_unchecked(&format!(
                 "http://example.org/{shape}"
@@ -539,8 +552,8 @@ mod tests {
         let schema = compile(shapes);
         let turtle = write(&schema);
         let written = compile(&turtle);
-        for (shape, n) in [("S", 3), ("T", 4)] {
-            assert_eq!(components(&schema, shape).len(), n);
+        for (shape, n) in expected {
+            assert_eq!(components(&schema, shape).len(), *n);
             assert_eq!(components(&written, shape), components(&schema, shape), "{turtle}");
         }
     }

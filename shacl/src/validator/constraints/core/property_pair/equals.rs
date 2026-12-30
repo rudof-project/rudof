@@ -11,7 +11,7 @@ use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use indoc::formatdoc;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::query::QueryRDF;
-use rudof_rdf::rdf_core::term::{Object, Triple};
+use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::collections::HashSet;
 use std::fmt::Debug;
@@ -32,18 +32,11 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Equals {
         let mut outcome = ValidationOutcome::new();
 
         for (fnode, nodes) in value_nodes.iter() {
-            let subject = match S::term_as_subject(fnode) {
-                Ok(s) => s,
-                Err(_) => continue,
-            };
+            if self.path().pred().is_some() && S::term_as_subject(fnode).is_err() {
+                continue;
+            }
 
-            let iri: S::IRI = self.iri().clone().into();
-
-            let prop_values = store
-                .triples_with_subject_predicate(&subject, &iri)
-                .map_err(ValidationError::new_graph_error::<S>)?
-                .map(|t| t.obj().clone())
-                .collect::<HashSet<_>>();
+            let prop_values = store.objects_for_shacl_path(fnode, self.path())?;
 
             let nodes_set = nodes.iter().collect::<HashSet<_>>();
 
@@ -91,19 +84,32 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Equa
         component: &IRComponent,
         shape: &IRShape,
         store: &S,
-        _: &mut dyn Engine<S>,
+        engine: &mut dyn Engine<S>,
         value_nodes: &ValueNodes<S>,
-        _: Option<&IRShape>,
+        source_shape: Option<&IRShape>,
         maybe_path: Option<&SHACLPath>,
-        _: &IRSchema,
+        shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
+        // The queries are only for a predicate
+        let Some(iri) = self.path().pred() else {
+            return self.validate_native(
+                component,
+                shape,
+                store,
+                engine,
+                value_nodes,
+                source_shape,
+                maybe_path,
+                shapes_graph,
+            );
+        };
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
 
         for (fnode, nodes) in value_nodes.iter() {
             let query = formatdoc! {"
                 SELECT ?o WHERE {{ {} <{}> ?o }}
-            ", fnode, self.iri()};
+            ", fnode, iri};
 
             let solutions = store
                 .query_select(&query)

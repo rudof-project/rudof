@@ -12,7 +12,7 @@ use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use indoc::formatdoc;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::query::QueryRDF;
-use rudof_rdf::rdf_core::term::{Object, Triple};
+use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::fmt::Debug;
 
@@ -32,15 +32,13 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for LessThan {
         let component = Object::Iri(component.into());
 
         for (fnode, nodes) in value_nodes.iter() {
-            let subject = S::term_as_subject(fnode)?;
-            let iri: S::IRI = self.iri().clone().into();
             let fnode_obj = S::term_as_object(fnode)?;
 
-            match store.triples_with_subject_predicate(&subject, &iri) {
-                Ok(triples_iter) => {
+            match store.objects_for_shacl_path(fnode, self.path()) {
+                Ok(others) => {
                     // Collect nodes to compare
-                    for triple in triples_iter {
-                        let node1 = S::term_as_object(triple.obj())?;
+                    for other in others {
+                        let node1 = S::term_as_object(&other)?;
                         for value in nodes.iter() {
                             let node2 = S::term_as_object(value)?;
                             let msg = match node2.partial_cmp(&node1) {
@@ -77,8 +75,8 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for LessThan {
                 },
                 Err(e) => {
                     let msg = format!(
-                        "LessThan: Error trying to find triples for subject {subject} and predicate {}: {e}",
-                        self.iri()
+                        "LessThan: Error trying to find the values of {} from {fnode}: {e}",
+                        self.path()
                     );
                     let vr = ValidationResult::new(fnode_obj, component.clone(), shape.severity().clone())
                         .with_path(maybe_path.cloned())
@@ -100,12 +98,25 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Less
         component: &IRComponent,
         shape: &IRShape,
         store: &S,
-        _: &mut dyn Engine<S>,
+        engine: &mut dyn Engine<S>,
         value_nodes: &ValueNodes<S>,
-        _: Option<&IRShape>,
+        source_shape: Option<&IRShape>,
         maybe_path: Option<&SHACLPath>,
-        _: &IRSchema,
+        shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
+        // The queries are only for a predicate
+        let Some(iri) = self.path().pred() else {
+            return self.validate_native(
+                component,
+                shape,
+                store,
+                engine,
+                value_nodes,
+                source_shape,
+                maybe_path,
+                shapes_graph,
+            );
+        };
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
 
@@ -122,7 +133,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Less
                         BIND (COALESCE({} < ?other, false) AS ?lt)
                         FILTER (!?lt)
                     }}
-                ", fnode, self.iri(), vn};
+                ", fnode, iri, vn};
 
                 let solutions = store
                     .query_select(&query)
@@ -133,8 +144,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Less
                 for _ in solutions.iter() {
                     any_violation = true;
                     let msg = format!(
-                        "LessThan constraint violated for property {}: value is not strictly less than every comparator",
-                        self.iri()
+                        "LessThan constraint violated for property {iri}: value is not strictly less than every comparator"
                     );
                     let vr = ValidationResult::new(fnode_obj.clone(), component_obj.clone(), shape.severity().clone())
                         .with_source(Some(shape.id().clone()))
