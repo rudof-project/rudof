@@ -38,6 +38,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: `shnex:instancesOf` accepts a node expression, as SHACL 1.2 defines, such as `[ shnex:instancesOf ( ex:Fruit ex:RedThing ) ]`. Before, it only accepted one IRI. If one of the classes is not an IRI, the evaluation fails, but the shapes graph is correct.
 - `shacl`: inference rules evaluate SPARQL functions, SPARQL node expressions and `sh:sparql` constraints. Before, the queries had no solutions, so a SPARQL function was an error and a node always conformed to a condition with `sh:sparql`.
 - `shacl_testsuite`: the runner compares the `xsd:decimal` values of a node expression by value, so `4` is equal to `4.0`. SPARQL does not define the form of the decimals that a function returns.
+- `shacl`: `sh:targetNode` accepts a node expression with `sh:select` or `sh:sparqlExpr` if the query does not use `$this`. Before, it always gave an error.
 
 ## 0.3.56
 

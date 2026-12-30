@@ -134,7 +134,3 @@ test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/select-validator-pa
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-iri-violating/union-absence-iri-violating"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/targets/targetNode-select-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/targets/targetNode-select-001'"

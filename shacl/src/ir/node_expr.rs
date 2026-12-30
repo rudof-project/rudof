@@ -5,7 +5,7 @@ use crate::ir::node_expr_register::{NodeExprRegister, Shapes};
 use crate::ir::node_exprs::{
     Concat, ConformsToShape, Count, Distinct, Empty, Exists, Filter, FindFirst, FlatMap, IfExpression, InstancesOf,
     Intersection, Iri, Limit, List, Literal, MatchAll, Max, Min, NodesMatching, Offset, OrderBy, PathValues, Remove,
-    Select, SparqlExpr, Sum, TripleTerm, Var,
+    Select, SparqlExpr, Sum, TripleTerm, Var, mentions_this,
 };
 use crate::ir::{IRSchema, ShapeLabelIdx, add_shape_edge, convert_iri_ref};
 use crate::node_functions::{Arg, ArgKey, Arguments, FunctionCall, Scope};
@@ -478,9 +478,10 @@ impl IRNodeExpr {
             // An argument is an expression of the call
             | IRNodeExpr::Arg(_)
             | IRNodeExpr::NodesMatching(_) => false,
-            // The focus node, or a variable of the scope, which SPARQL expressions bind as $this
-            // and as variables
-            IRNodeExpr::Var(_) | IRNodeExpr::Select(_) | IRNodeExpr::SparqlExpr(_) => true,
+            // The focus node, or a variable of the scope
+            IRNodeExpr::Var(_) => true,
+            IRNodeExpr::Select(select) => mentions_this(select.query()),
+            IRNodeExpr::SparqlExpr(expr) => mentions_this(expr.expr()),
             IRNodeExpr::PathValues(pv) => pv.focus_nodes().is_none_or(&mut reads),
             IRNodeExpr::Exists(e) => reads(e.exists()),
             IRNodeExpr::IfExpression(ie) => [Some(ie.if_condition()), ie.then(), ie.else_expression()]

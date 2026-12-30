@@ -84,6 +84,30 @@ fn values_can_read_the_focus_node() {
     assert_eq!(failing(graph), vec!["http://example.org/b"]);
 }
 
+const TARGET_QUERY: &str = r#"
+:S sh:targetNode [ sh:select "SELECT ?person WHERE { ?person <http://example.org/age> ?age FILTER (?age < 18) }" ] ;
+  sh:path :license ; sh:maxCount 0 .
+:a :age 17 ; :license 1 .
+:b :age 48 ; :license 2 .
+"#;
+
+#[test]
+fn a_query_without_this_can_give_the_target_nodes() {
+    assert_eq!(failing(TARGET_QUERY), vec!["http://example.org/a"]);
+}
+
+#[test]
+fn a_query_with_this_cannot_give_the_target_nodes() {
+    for this in ["$this", "?this"] {
+        let graph = TARGET_QUERY.replace("?person", this);
+        let schema = compile(&graph).unwrap();
+        let data = RdfData::from_str(PREFIXES, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let mut validator: DataValidation = data.into();
+        let result = validator.validate(&schema, &ShaclValidationMode::Native, &ShaclConfig::default());
+        assert!(result.is_err(), "{this}");
+    }
+}
+
 #[test]
 fn the_default_value_is_used_when_there_are_no_other_values() {
     let graph = r#"

@@ -133,6 +133,12 @@ fn bindings<'a, Rdf: NeighsRDF>(
     Ok(bindings)
 }
 
+/// Whether a query or an expression can read the focus node, which is `$this`. A comment or a string
+/// with `$this` also counts.
+pub(crate) fn mentions_this(sparql: &str) -> bool {
+    sparql.contains("$this") || sparql.contains("?this")
+}
+
 /// SPARQL has no syntax for a given blank node, so a VALUES clause cannot bind one.
 pub(crate) fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<bool, IRError> {
     for (_, term) in bindings {
