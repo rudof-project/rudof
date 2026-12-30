@@ -69,7 +69,6 @@ impl Display for BasicSparql {
 }
 
 /// `query` after the declarations of its prefixes.
-#[cfg(feature = "sparql")]
 pub(crate) fn with_prefixes(query: &str, prefixes: Option<&PrefixMap>) -> String {
     let prefixes = prefixes.into_iter().flat_map(PrefixMap::iter);
     let mut text: String = prefixes

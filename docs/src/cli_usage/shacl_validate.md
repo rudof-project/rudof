@@ -794,6 +794,80 @@ If a component has no validator for a shape, `rudof` ignores the constraint.
 
 A message can contain variables and parameters, such as `{$value}` or `{?maxChars}`.
 
+## Queries to other endpoints
+The SPARQL queries of a shapes graph can use `SERVICE` to get data from another SPARQL endpoint.
+This applies to constraints, constraint components, node expressions and rules.
+
+These are the shapes `examples/shacl/service_shapes.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+# The country of a person must exist in Wikidata
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:sparql [
+    sh:message "{?value} is not a country of Wikidata" ;
+    sh:select """SELECT $this ?value WHERE {
+      $this <http://example.org/country> ?value .
+      FILTER NOT EXISTS {
+        SERVICE <https://query.wikidata.org/sparql> {
+          ?value <http://www.wikidata.org/prop/direct/P31> <http://www.wikidata.org/entity/Q6256>
+        }
+      }
+    }"""
+  ] .
+```
+
+This is the data `examples/shacl/service_data.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX wd: <http://www.wikidata.org/entity/>
+
+:alice a :Person ; :country wd:Q29 .
+:bob a :Person ; :country wd:Q42 .
+```
+
+Italy (`wd:Q29`) is a country of Wikidata. The writer Douglas Adams (`wd:Q42`) is not a country.
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/service_shapes.ttl examples/shacl/service_data.ttl -r compact
+╭──────────────┬──────┬──────────────────────────────┬──────┬────────┬──────────────╮
+│ Severity     │ Node │ Component                    │ Path │ Value  │ Source shape │
+├──────────────┼──────┼──────────────────────────────┼──────┼────────┼──────────────┤
+│ sh:Violation │ :bob │ sh:SPARQLConstraintComponent │      │ wd:Q42 │ :PersonShape │
+╰──────────────┴──────┴──────────────────────────────┴──────┴────────┴──────────────╯
+```
+
+With `SERVICE`, a shapes graph can send requests and data to other computers.
+SHACL 1.2 recommends that shapes do not use `SERVICE`, and it lets a processor reject it.
+Use `--allow-service false` to reject these shapes, for example if you do not know their author:
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/service_shapes.ttl examples/shacl/service_data.ttl --allow-service false
+Error: SHACL error: SHACL validation failed: A SPARQL query of the shapes graph has SERVICE, and the option allow_service is false: SELECT $this ?value WHERE {
+      $this <http://example.org/country> ?value .
+      FILTER NOT EXISTS {
+        SERVICE <https://query.wikidata.org/sparql> {
+          ?value <http://www.wikidata.org/prop/direct/P31> <http://www.wikidata.org/entity/Q6256>
+        }
+      }
+    }
+```
+
+The error shows the first query with `SERVICE`. `rudof` does not run any query of the shapes graph.
+
+To reject `SERVICE` in all the validations and in [`rudof infer`](./infer.md), set the key in `rudof.toml`:
+
+```toml
+[shacl]
+allow_service = false
+```
+
+The option `--allow-service` has priority over this key. The key does not change [`rudof query`](./query.md).
+
 ## Inference rules before validation
 
 A shapes graph can have [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/). If it has `sh:entailment sh:RulesEntailment`, `rudof` runs its rules before the validation. The validation then sees the inferred triples too.
@@ -949,6 +1023,11 @@ Options:
           Whether to accept a shapes graph with a recursive (cyclic) shape reference, and how to resolve it: `lfp` (least fixed point, default) accepts it and assumes a node caught in the cycle does NOT conform unless proven otherwise; `gfp` (greatest fixed point) accepts it and assumes such a node DOES conform as long as that's self-consistent; `none` rejects it outright
 
           [possible values: none, lfp, gfp]
+
+      --allow-service <BOOL>
+          Whether the SPARQL queries of the shapes can have SERVICE (default: true). With `false`, shapes with SERVICE are an error and no query runs
+
+          [possible values: true, false]
 
       --fetch-strategy <STRATEGY>
           How to fetch the data of a SPARQL endpoint (-e/--endpoint): `on-demand` (default) fetches each focus node's data when the validation needs it; `by-shape` fetches the data shape by shape before validating, many nodes per query (Corman et al., "Validating SHACL constraints over a SPARQL endpoint", ISWC 2019). No effect on data in memory

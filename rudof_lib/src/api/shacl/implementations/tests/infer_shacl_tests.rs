@@ -3,6 +3,7 @@ use crate::{
     formats::{DataFormat, InputSpec, ResultDataFormat, ShaclFormat},
     types::GraphSink,
 };
+use rudof_config::TomlConfig;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_impl::OxigraphInMemory;
 
@@ -37,7 +38,11 @@ const SHAPES: &str = r#"
 "#;
 
 fn rudof_with(data: &str, shapes: &str) -> Rudof {
-    let mut rudof = Rudof::new(RudofConfig::default());
+    rudof_with_config(RudofConfig::default(), data, shapes)
+}
+
+fn rudof_with_config(config: RudofConfig, data: &str, shapes: &str) -> Rudof {
+    let mut rudof = Rudof::new(config);
     rudof
         .load_data()
         .with_data(&[InputSpec::Str(data.to_owned())])
@@ -144,4 +149,21 @@ fn validation_runs_the_rules_of_sh_entailment_first() {
     let mut rudof = rudof_with(DATA, &shapes.replace(": sh:entailment sh:RulesEntailment .", ""));
     rudof.validate_shacl().execute().unwrap();
     assert!(!rudof.shacl_validation_results().unwrap().conforms());
+}
+
+/// The check is before the rules, so there are no requests to the service.
+#[test]
+fn allow_service_applies_to_the_rules() {
+    let config = RudofConfig::from_toml_str("[shacl]\nallow_service = false").unwrap();
+    let shapes = SHAPES.replace("BIND (", "SERVICE <http://localhost:1/> { ?s ?p ?o } BIND (");
+    let shapes = format!("{shapes} : sh:entailment sh:RulesEntailment .");
+    let mut rudof = rudof_with_config(config.clone(), DATA, &shapes);
+    let mut sink = GraphSink::new(OxigraphInMemory::new());
+    let error = rudof.infer_shacl(&mut sink).execute().unwrap_err().to_string();
+    assert!(error.contains("allow_service"), "{error}");
+    let error = rudof.validate_shacl().execute().unwrap_err().to_string();
+    assert!(error.contains("allow_service"), "{error}");
+
+    let rudof = rudof_with_config(config, DATA, SHAPES);
+    assert_eq!(inferred(&rudof, None).len(), 3);
 }

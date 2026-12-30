@@ -40,6 +40,8 @@ pub struct IRSchema {
     constraint_components: Vec<Arc<ConstraintComponent>>,
     /// Whether a node expression or a constraint runs SPARQL queries.
     uses_sparql: bool,
+    /// The first SPARQL query with `SERVICE`.
+    service_query: Option<String>,
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
     /// shape has it.
     properties_by_type: HashMap<Object, HashSet<IriS>>,
@@ -60,6 +62,7 @@ impl IRSchema {
             node_functions: BTreeMap::new(),
             constraint_components: Vec::new(),
             uses_sparql: false,
+            service_query: None,
             properties_by_type: HashMap::new(),
         }
     }
@@ -376,6 +379,26 @@ impl IRSchema {
 
     pub(crate) fn set_uses_sparql(&mut self) {
         self.uses_sparql = true;
+    }
+
+    /// Fails if a SPARQL query of the schema has `SERVICE` and `allow_service` is false. Call this
+    /// function before the rules or the validation run a query.
+    pub fn check_service(&self, allow_service: bool) -> Result<(), IRError> {
+        match &self.service_query {
+            Some(query) if !allow_service => Err(IRError::ServiceNotAllowed(query.clone())),
+            _ => Ok(()),
+        }
+    }
+
+    /// Records `query`, with its prefixes, if it has `SERVICE`.
+    pub(crate) fn record_service(&mut self, query: &str) {
+        #[cfg(feature = "sparql")]
+        if self.service_query.is_none() && crate::ir::prebinding::has_service(query) {
+            self.service_query = Some(query.to_owned());
+        }
+        // Without the feature, no query runs
+        #[cfg(not(feature = "sparql"))]
+        let _ = query;
     }
 
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of `class`.

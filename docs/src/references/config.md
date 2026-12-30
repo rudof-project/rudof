@@ -362,6 +362,7 @@ Not available on WebAssembly. This section also contains a copy of `[rdf]`, whic
 | `store_evidences` | boolean | `false` | Also keep evidence for *why* each `(node, shape)` pair conforms, not just why it fails. Off by default since most validation runs only care about violations. |
 | `evidence_shapes_only` | boolean | `false` | If `store_evidences` is on, keep only the summary evidence of each shape (one for each conforming `(node, shape)` pair with its own targets, for example "conforms to `:PersonShape`"). The evidence for each constraint component (`sh:datatype`, `sh:minCount` and others) is dropped. No effect if `store_evidences` is off. |
 | `recursion_semantics` | `"none"` \| `"lfp"` \| `"gfp"` | `"lfp"` | Whether rudof accepts a shape that references itself, and how it resolves a cycle in the data. `none` rejects such a shapes graph when it loads. `lfp` (least fixed point, the default) accepts it: a node in a cycle does not conform, unless rudof can show conformance without the cycle. `gfp` (greatest fixed point) accepts it: a node in a cycle conforms, if that assumption is consistent. See the notes below the table. The old names `"cautious"` and `"brave"` (up to 0.3.26) are still aliases of `"lfp"` and `"gfp"`. |
+| `allow_service` | boolean | `true` | Whether the SPARQL queries of a shapes graph can use `SERVICE`, which sends requests to other endpoints. If `false`, a shapes graph with `SERVICE` is an error, and rudof does not run its queries. It applies to validation and to the inference rules of SHACL. See [Queries to other endpoints](../cli_usage/shacl_validate.md#queries-to-other-endpoints). |
 | `fetch_strategy` | `"on-demand"` \| `"by-shape"` | `"on-demand"` | How rudof fetches the data of a SPARQL endpoint. `on-demand` fetches the data of each focus node when the validation needs it. `by-shape` fetches the data shape by shape before the validation, with many nodes in each query. No effect on data in memory. See [Validating against a SPARQL endpoint](../cli_usage/shacl_validate.md#validating-against-a-sparql-endpoint). |
 | `prefetch_batch_size` | integer | `50` | With `by-shape`, the number of nodes one query fetches the data of. |
 | `prefetch_max_rounds` | integer | `16` | With `by-shape`, how many shape references deep the data is fetched in advance, from the shapes with targets. Deeper data is fetched on demand. |
@@ -381,6 +382,7 @@ store_errors = true
 store_evidences = false
 evidence_shapes_only = false
 recursion_semantics = "lfp"
+allow_service = true
 fetch_strategy = "on-demand"
 prefetch_batch_size = 50
 prefetch_max_rounds = 16

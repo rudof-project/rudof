@@ -101,6 +101,10 @@ rudof infer --shapes rules.ttl --rule-set :Squares rectangles.ttl
 :r2 a :Square .
 ```
 
+### Rules with SERVICE
+
+The queries of the rules can use `SERVICE`. To reject it, set `allow_service = false` in the section `[shacl]` of `rudof.toml`. See [Queries to other endpoints](./shacl_validate.md#queries-to-other-endpoints).
+
 ### Rules before validation
 
 If the shapes graph has `sh:entailment sh:RulesEntailment`, [`rudof shacl-validate`](./shacl_validate.md) runs the rules before the validation. The validation then sees the inferred triples too.

@@ -99,7 +99,9 @@ fn validate(test: &TestInstance<RdfData>, mode: &ShaclValidationMode) -> Result<
     let mut data = test.data.clone();
     shacl::rules::entail(&test_shapes, &mut data).map_err(|e| TestSuiteError::Validation(e.to_string()))?;
     let mut validator: DataValidation = data.into();
+    // A test expects the failure of the processors that do not permit SERVICE
+    let config = ShaclConfig::default().with_allow_service(false);
     validator
-        .validate(&test_shapes, mode, &ShaclConfig::default())
+        .validate(&test_shapes, mode, &config)
         .map_err(|e| TestSuiteError::Validation(e.to_string()))
 }

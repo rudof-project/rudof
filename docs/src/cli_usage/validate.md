@@ -222,6 +222,11 @@ Options:
 
           [possible values: none, lfp, gfp]
 
+      --allow-service <BOOL>
+          SHACL only: whether the SPARQL queries of the shapes can have SERVICE (default: true). With `false`, shapes with SERVICE are an error and no query runs
+
+          [possible values: true, false]
+
   -c, --config-file <FILE>
           Config file name
 

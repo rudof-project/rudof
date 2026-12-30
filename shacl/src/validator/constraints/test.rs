@@ -589,6 +589,43 @@ prefix : <http://example.org/>
 :bob a :Person ; :name "Bob"@en ; :age 12 .
 "#;
 
+    /// The queries never run, so there are no requests to the service.
+    #[test]
+    fn allow_service_rejects_the_queries_with_service() {
+        const SERVICE: &str = "SERVICE <http://localhost:1/> { ?s ?p ?o }";
+        let validate = |shape: &str, allow: bool| {
+            let graph = format!(
+                "prefix sh: <http://www.w3.org/ns/shacl#>\nprefix : <http://example.org/>\n\
+                 :S sh:targetNode :missing ; {} .",
+                shape.replace("SERVICE", SERVICE)
+            );
+            let rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+            let schema_ir: IRSchema = ShaclParser::new(rdf.clone()).parse().unwrap().try_into().unwrap();
+            assert!(schema_ir.check_service(true).is_ok(), "{shape}");
+            let mut validator: DataValidation = rdf.into();
+            let config = ShaclConfig::default().with_allow_service(allow);
+            validator
+                .validate(&schema_ir, &ShaclValidationMode::Native, &config)
+                .map_err(|e| e.to_string())
+        };
+        for shape in [
+            "sh:sparql [ sh:select \"SELECT $this { SERVICE }\" ]",
+            "sh:sparql [ sh:select \"SELECT $this { FILTER NOT EXISTS { { SERVICE } UNION { ?s ?p 1 } } }\" ]",
+            // The query is not valid SPARQL before the replacement of $PATH
+            "sh:property [ sh:path :p ; sh:sparql [ sh:select \"SELECT $this { $this ^$PATH ?v SERVICE }\" ] ]",
+            "sh:expression [ sh:select \"SELECT ?s { SERVICE }\" ]",
+            "sh:expression [ sh:sparqlExpr \"EXISTS { SERVICE }\" ]",
+            ":c 1 . :C a sh:ConstraintComponent ; sh:parameter [ sh:path :c ] ; sh:validator [ sh:ask \"ASK { SERVICE }\" ]",
+            "sh:rule [ a sh:SPARQLRule ; sh:construct \"CONSTRUCT { ?s ?p ?o } WHERE { SERVICE }\" ]",
+        ] {
+            let error = validate(shape, false).unwrap_err();
+            assert!(error.contains("allow_service"), "{shape}: {error}");
+        }
+        // The text of a query can have the word
+        let shape = "sh:sparql [ sh:select \"SELECT $this { FILTER ($this = 'the service') } # SERVICE\" ]";
+        assert!(validate(shape, false).unwrap().conforms());
+    }
+
     /// `$this` has a value in each group of the query, also if it is a blank node.
     #[test]
     fn sparql_constraint_binds_this_in_each_group() {

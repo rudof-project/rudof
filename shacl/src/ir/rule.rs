@@ -68,7 +68,10 @@ impl IRRules {
 impl IRRule {
     fn compile(rule: &ASTRule, ast: &ASTSchema, ir: &mut IRSchema) -> Self {
         let mut kind = match &rule.kind {
-            ASTRuleKind::Sparql(query) => IRRuleKind::Sparql(query.clone()),
+            ASTRuleKind::Sparql(query) => {
+                ir.record_service(&query.query);
+                IRRuleKind::Sparql(query.clone())
+            },
             ASTRuleKind::Triple(exprs) => {
                 let mut compile = |expr: &Option<_>| expr.as_ref().map(|e| IRNodeExpr::compile(e, ast, ir)).transpose();
                 match (

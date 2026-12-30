@@ -113,6 +113,7 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
         if records_reads && *mode != ShaclValidationMode::Native {
             return Err(ValidationError::ReadSinkNeedsNativeEngine);
         }
+        shapes_graph.check_service(config.allow_service())?;
         self.prepare_store()?;
         let explicit = with_explicit_targets(self.store(), shapes_graph)?;
         let shapes_graph = explicit.as_ref().unwrap_or(shapes_graph);

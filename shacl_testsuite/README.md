@@ -25,27 +25,29 @@ Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
 InferenceRules            48      48       0         0  100%
 NodeExpr                 284     284       0         0  100%
-SPARQLValidation          89      84       5         0   94%
+SPARQLValidation          89      85       4         0   95%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 595, Failed: 10, Untested: 4, Total: 609
+Passed: 596, Failed: 9, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
+
+The runner rejects `SERVICE` in the queries of the shapes, because one test expects this failure. `rudof` accepts `SERVICE` by default. See the key [`allow_service`](../docs/src/references/config.md).
 
 ### See the failed tests
 
 `-p failed-simple` shows only the names. `-p failed` also shows a short reason:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/pre-binding -p failed
+cargo run -p shacl_testsuite -- -e sparql/node/sparql-001 -p failed
 ```
 
 ```
 --- Failed ---
-sparql/pre-binding/unsupported-sparql-003: native engine: expected a failure, got a report
-Passed: 12, Failed: 1, Untested: 0, Total: 13
+sparql/node/sparql-001: native engine: 3 missing results, 3 unexpected results
+Passed: 0, Failed: 1, Untested: 0, Total: 1
 ```
 
 ### See one test
@@ -53,24 +55,31 @@ Passed: 12, Failed: 1, Untested: 0, Total: 13
 `-p detail` shows the complete difference between the expected and the actual result, and then the test file. Use `-e` to select the test:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/pre-binding/unsupported-sparql-003 -p detail
+cargo run -p shacl_testsuite -- -e sparql/node/sparql-001 -p detail
 ```
 
 ```
-=== sparql/pre-binding/unsupported-sparql-003 ===
-Label:    Test of unsupported SERVICE
+=== sparql/node/sparql-001 ===
+Label:    Test of sh:sparql at node shape 001
 Type:     sht:Validate
 Criteria: SPARQLValidation
 Status:   approved
-File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/pre-binding/unsupported-sparql-003.ttl
+File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/node/sparql-001.ttl
 Result:   failed
 
-native engine: expected a failure, got a report
+native engine: 3 missing results, 3 unexpected results
+Missing results:
+- focus node: http://example.com/ns#InvalidResource2
+  component: http://www.w3.org/ns/shacl#SPARQLConstraintComponent
+  path: http://www.w3.org/2000/01/rdf-schema#label
+  value: "Invalid label 2"
+  severity: http://www.w3.org/ns/shacl#Warning
+...
 
 --- Test file ---
+@prefix dash: <http://datashapes.org/dash#> .
 @prefix ex: <http://example.com/ns#> .
 @prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
 ...
 ```
 

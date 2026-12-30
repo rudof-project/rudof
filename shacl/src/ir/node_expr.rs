@@ -1,5 +1,6 @@
 use crate::ast::{ASTNodeExpr, ASTSchema};
 use crate::error::{IRError, NodeExprEvalError};
+use crate::ir::components::with_prefixes;
 use crate::ir::dg::{DependencyGraph, PosNeg};
 use crate::ir::node_expr_register::{NodeExprRegister, Shapes};
 use crate::ir::node_exprs::{
@@ -194,11 +195,14 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::Select { query, prefixes } => {
                 ir.set_uses_sparql();
+                ir.record_service(&with_prefixes(&query, Some(&prefixes)));
                 Self::Select(Select::new(query, prefixes))
             },
             ASTNodeExpr::SparqlExpr { expr, prefixes } => {
                 ir.set_uses_sparql();
-                Self::SparqlExpr(SparqlExpr::new(expr, prefixes))
+                let expr = SparqlExpr::new(expr, prefixes);
+                ir.record_service(&expr.to_query());
+                Self::SparqlExpr(expr)
             },
             ASTNodeExpr::InstancesOf(classes) => {
                 let c = IRNodeExpr::compile(classes.as_ref(), ast, ir)?;

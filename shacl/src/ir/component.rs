@@ -2,7 +2,6 @@ use crate::ast::{ASTComponent, ASTSchema};
 #[cfg(feature = "sparql")]
 use crate::constraint_components::SelectedValidator;
 use crate::constraint_components::{CustomConstraint, register_constraint};
-#[cfg(feature = "sparql")]
 use crate::ir::components::with_prefixes;
 use crate::ir::components::{
     And, BasicSparql, Class, Closed, Datatype, Deactivated, Disjoint, Equals, Expression, HasValue, In, LanguageIn,
@@ -196,6 +195,7 @@ impl IRComponent {
                 #[cfg(feature = "sparql")]
                 check_prebinding(&select, prefixes.as_ref(), &["this"])?;
                 ir.set_uses_sparql();
+                ir.record_service(&with_prefixes(&select, prefixes.as_ref()));
                 IRComponent::BasicSparql(
                     BasicSparql::new(select)
                         .with_deactivated(deactivated)
@@ -207,6 +207,13 @@ impl IRComponent {
                 #[cfg(feature = "sparql")]
                 check_validators(&constraint)?;
                 ir.set_uses_sparql();
+                let validators = &constraint.component.validators;
+                for validator in [&validators.node, &validators.property, &validators.any]
+                    .into_iter()
+                    .flatten()
+                {
+                    ir.record_service(&with_prefixes(&validator.query, validator.prefixes.as_ref()));
+                }
                 IRComponent::Custom(constraint)
             },
         };

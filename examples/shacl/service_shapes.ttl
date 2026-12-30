@@ -1,0 +1,17 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+# The country of a person must exist in Wikidata
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:sparql [
+    sh:message "{?value} is not a country of Wikidata" ;
+    sh:select """SELECT $this ?value WHERE {
+      $this <http://example.org/country> ?value .
+      FILTER NOT EXISTS {
+        SERVICE <https://query.wikidata.org/sparql> {
+          ?value <http://www.wikidata.org/prop/direct/P31> <http://www.wikidata.org/entity/Q6256>
+        }
+      }
+    }"""
+  ] .

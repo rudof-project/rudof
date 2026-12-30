@@ -15,6 +15,9 @@ use std::io;
 /// triples into `sink`. With `rule_sets`, only the rules of those rule sets run.
 pub fn infer_shacl(rudof: &Rudof, rule_sets: Option<&[String]>, sink: &mut dyn RdfSink) -> Result<InferenceReport> {
     let schema = rudof.shacl_shapes.as_ref().ok_or(ShaclError::NoShaclShapesLoaded)?;
+    schema
+        .check_service(rudof.config().execute().shacl().allow_service())
+        .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;
     let selection = match rule_sets {
         None | Some([]) => RuleSelection::All,
         Some(names) => RuleSelection::RuleSets(names.iter().map(|n| rule_set(schema, n)).collect()),

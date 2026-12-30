@@ -80,6 +80,7 @@ impl ValidateCommand {
             with_evidences: self.args.with_evidences,
             evidences_shapes_only: self.args.evidences_shapes_only,
             recursion_semantics: self.args.recursion_semantics,
+            allow_service: self.args.allow_service,
             fetch_strategy: None,
             statistics: self.args.statistics,
             visited: self.args.visited.clone(),

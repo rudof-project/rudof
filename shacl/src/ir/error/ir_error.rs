@@ -44,6 +44,9 @@ pub enum IRError {
     #[error(transparent)]
     RdfRegexError(#[from] Box<RDFRegexError>),
 
+    #[error("A SPARQL query of the shapes graph has SERVICE, and the option allow_service is false: {0}")]
+    ServiceNotAllowed(String),
+
     /// A SPARQL query that breaks a restriction of pre-binding, such as `MINUS`
     #[error("The query of a SPARQL-based constraint cannot pre-bind $this, because {violation}: {query}")]
     SparqlPrebinding { query: String, violation: String },

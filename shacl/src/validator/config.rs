@@ -38,6 +38,12 @@ pub struct ShaclConfig {
     #[serde(rename = "recursion_semantics")]
     pub(crate) recursion_semantics: RecursionSemantics,
 
+    /// Whether the SPARQL queries of the shapes graph can have `SERVICE`
+    /// (default: true). If false, a shapes graph with `SERVICE` is an error
+    /// before any query runs.
+    #[serde(rename = "allow_service")]
+    pub(crate) allow_service: bool,
+
     /// How data held by remote SPARQL endpoints is fetched (default:
     /// `on-demand`). See [`FetchStrategy`].
     #[serde(rename = "fetch_strategy")]
@@ -90,6 +96,7 @@ impl ShaclConfig {
             store_evidences: Self::default_store_evidences(),
             evidence_shapes_only: Self::default_evidence_shapes_only(),
             recursion_semantics: Self::default_recursion_semantics(),
+            allow_service: Self::default_allow_service(),
             fetch_strategy: Self::default_fetch_strategy(),
             prefetch_batch_size: Self::default_prefetch_batch_size(),
             prefetch_max_rounds: Self::default_prefetch_max_rounds(),
@@ -128,6 +135,12 @@ impl ShaclConfig {
     #[must_use]
     pub fn with_recursion_semantics(mut self, semantics: RecursionSemantics) -> Self {
         self.recursion_semantics = semantics;
+        self
+    }
+
+    #[must_use]
+    pub fn with_allow_service(mut self, flag: bool) -> Self {
+        self.allow_service = flag;
         self
     }
 
@@ -210,6 +223,10 @@ impl ShaclConfig {
         self.recursion_semantics
     }
 
+    pub fn allow_service(&self) -> bool {
+        self.allow_service
+    }
+
     pub fn fetch_strategy(&self) -> FetchStrategy {
         self.fetch_strategy
     }
@@ -256,6 +273,7 @@ impl ShaclConfig {
     #[inline] fn default_store_evidences() -> bool { false }
     #[inline] fn default_evidence_shapes_only() -> bool { false }
     #[inline] fn default_recursion_semantics() -> RecursionSemantics { RecursionSemantics::default() }
+    #[inline] fn default_allow_service() -> bool { true }
     #[inline] fn default_fetch_strategy() -> FetchStrategy { FetchStrategy::default() }
     #[inline] fn default_prefetch_batch_size() -> usize { 50 }
     #[inline] fn default_prefetch_max_rounds() -> usize { 16 }
@@ -313,6 +331,14 @@ mod tests {
     fn toml_configures_recursion_semantics() {
         let c: ShaclConfig = toml::from_str(r#"recursion_semantics = "gfp""#).unwrap();
         assert_eq!(c.recursion_semantics(), crate::validator::RecursionSemantics::Gfp);
+    }
+
+    #[test]
+    fn toml_configures_allow_service() {
+        assert!(ShaclConfig::default().allow_service());
+        let c: ShaclConfig = toml::from_str("allow_service = false").unwrap();
+        assert!(!c.allow_service());
+        assert_eq!(ShaclConfig::default().with_allow_service(false), c);
     }
 
     #[test]

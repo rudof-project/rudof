@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+PREFIX wd: <http://www.wikidata.org/entity/>
+
+:alice a :Person ; :country wd:Q29 .
+:bob a :Person ; :country wd:Q42 .

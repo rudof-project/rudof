@@ -1,5 +1,6 @@
 use crate::error::IRError;
 use crate::ir::IRSchema;
+use crate::ir::components::with_prefixes;
 use crate::ir::error::NodeExprEvalError;
 use crate::node_functions::Scope;
 use crate::validator::engine::Engine;
@@ -35,7 +36,7 @@ impl Select {
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let query = format!("{}{}", prefix_header(&self.prefixes), self.query);
+        let query = with_prefixes(&self.query, Some(&self.prefixes));
         let bindings = bindings::<Rdf>(focus, scope)?;
         Ok(runner.select_values(store, &query, &bindings)?)
     }
@@ -63,6 +64,12 @@ impl SparqlExpr {
         &self.expr
     }
 
+    /// The query with the value of the expression.
+    pub(crate) fn to_query(&self) -> String {
+        let query = format!("SELECT ({} AS ?result) WHERE {{ }}", self.expr);
+        with_prefixes(&query, Some(&self.prefixes))
+    }
+
     pub fn prefixes(&self) -> &PrefixMap {
         &self.prefixes
     }
@@ -75,8 +82,7 @@ impl SparqlExpr {
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let header = prefix_header(&self.prefixes);
-        let query = format!("{header}SELECT ({} AS ?result) WHERE {{ }}", self.expr);
+        let query = self.to_query();
         let bindings = bindings::<Rdf>(focus, scope)?;
         Ok(runner.select_values(store, &query, &bindings)?)
     }
@@ -86,13 +92,6 @@ impl Display for SparqlExpr {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(f, "SparqlExpr({})", self.expr)
     }
-}
-
-fn prefix_header(prefixes: &PrefixMap) -> String {
-    prefixes
-        .iter()
-        .map(|(prefix, iri)| format!("PREFIX {prefix}: <{iri}>\n"))
-        .collect()
 }
 
 /// `$this` bound to the focus node, and each scope variable bound to its value.

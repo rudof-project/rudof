@@ -33,7 +33,6 @@ mod xone;
 
 pub use and::And;
 pub use basic_sparql::BasicSparql;
-#[cfg(feature = "sparql")]
 pub(crate) use basic_sparql::with_prefixes;
 pub use class::Class;
 pub use closed::Closed;

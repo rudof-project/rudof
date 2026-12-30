@@ -12,6 +12,8 @@ use std::fmt::{Display, Formatter};
 pub enum PrebindingViolation {
     /// A `MINUS` clause.
     Minus,
+    /// A `SERVICE` clause, which only an option forbids.
+    Service,
     /// A `VALUES` clause that mentions a pre-bound variable.
     Values(String),
     /// `AS ?var` for a pre-bound variable.
@@ -22,6 +24,7 @@ impl Display for PrebindingViolation {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             PrebindingViolation::Minus => write!(f, "it contains MINUS"),
+            PrebindingViolation::Service => write!(f, "it contains SERVICE"),
             PrebindingViolation::Values(var) => write!(f, "a VALUES clause mentions the pre-bound variable ${var}"),
             PrebindingViolation::As(var) => write!(f, "it uses AS ${var} for the pre-bound variable ${var}"),
         }
@@ -32,22 +35,41 @@ impl Display for PrebindingViolation {
 ///
 /// A query that does not parse has no violation here. Running it reports the syntax error.
 pub(crate) fn prebinding_violation(query: &str, prebound: &[&str]) -> Option<PrebindingViolation> {
-    let query = SparqlParser::new().parse_query(query).ok()?;
     let prebound: Vec<Variable> = prebound.iter().map(|v| Variable::new_unchecked(*v)).collect();
-    let checker = Checker { prebound: &prebound };
-    match &query {
-        spargebra::Query::Select { pattern, .. }
-        | spargebra::Query::Construct { pattern, .. }
-        | spargebra::Query::Describe { pattern, .. }
-        | spargebra::Query::Ask { pattern, .. } => checker.pattern(pattern),
-    }
+    let checker = Checker {
+        prebound: &prebound,
+        only_service: false,
+    };
+    checker.query(query)
+}
+
+/// Whether `query` has a `SERVICE` clause. A query that does not parse has none, and it cannot run.
+pub(crate) fn has_service(query: &str) -> bool {
+    let checker = Checker {
+        prebound: &[],
+        only_service: true,
+    };
+    // $PATH can be a part of a path, where SPARQL does not accept a variable
+    checker.query(&query.replace("$PATH", "<urn:x-rudof:path>")).is_some()
 }
 
 struct Checker<'a> {
     prebound: &'a [Variable],
+    /// Looks for `SERVICE`, and not for the violations of pre-binding.
+    only_service: bool,
 }
 
 impl Checker<'_> {
+    fn query(&self, query: &str) -> Option<PrebindingViolation> {
+        let query = SparqlParser::new().parse_query(query).ok()?;
+        match &query {
+            spargebra::Query::Select { pattern, .. }
+            | spargebra::Query::Construct { pattern, .. }
+            | spargebra::Query::Describe { pattern, .. }
+            | spargebra::Query::Ask { pattern, .. } => self.pattern(pattern),
+        }
+    }
+
     fn prebound(&self, variable: &Variable) -> Option<String> {
         self.prebound.contains(variable).then(|| variable.as_str().to_owned())
     }
@@ -55,7 +77,8 @@ impl Checker<'_> {
     fn pattern(&self, pattern: &GraphPattern) -> Option<PrebindingViolation> {
         match pattern {
             GraphPattern::Bgp { .. } | GraphPattern::Path { .. } => None,
-            GraphPattern::Minus { .. } => Some(PrebindingViolation::Minus),
+            GraphPattern::Minus { .. } if !self.only_service => Some(PrebindingViolation::Minus),
+            GraphPattern::Service { .. } if self.only_service => Some(PrebindingViolation::Service),
             GraphPattern::Values { variables, .. } => variables
                 .iter()
                 .find_map(|v| self.prebound(v))
@@ -71,6 +94,7 @@ impl Checker<'_> {
                 .or_else(|| self.pattern(inner)),
             GraphPattern::Join { left, right }
             | GraphPattern::Union { left, right }
+            | GraphPattern::Minus { left, right }
             | GraphPattern::Lateral { left, right } => self.pattern(left).or_else(|| self.pattern(right)),
             GraphPattern::LeftJoin {
                 left,
@@ -156,6 +180,17 @@ mod tests {
             None
         );
         assert_eq!(violation("not a query"), None);
+    }
+
+    #[test]
+    fn service() {
+        assert!(has_service(
+            "SELECT * WHERE { SERVICE <http://example.org/> { ?s ?p ?o } }"
+        ));
+        assert!(has_service("ASK { ?s ?p ?o MINUS { SERVICE SILENT ?s { ?s ?p ?o } } }"));
+        assert!(!has_service(
+            "ASK { ?s ?p 'SERVICE <http://example.org/> { }' MINUS { ?s ?p 1 } }"
+        ));
     }
 
     #[test]

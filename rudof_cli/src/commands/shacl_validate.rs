@@ -40,13 +40,14 @@ impl Command for ShaclValidateCommand {
         let result_format = self.args.result_format.into();
 
         // Only override the config's store_errors/store_evidences/evidence_shapes_only/
-        // recursion_semantics flags when the corresponding CLI flag is explicitly
+        // recursion_semantics/allow_service flags when the corresponding CLI flag is explicitly
         // passed, so the defaults (errors kept, evidence not, everything when
         // evidence is on, LFP) survive otherwise.
         if self.args.no_errors
             || self.args.with_evidences
             || self.args.evidences_shapes_only
             || self.args.recursion_semantics.is_some()
+            || self.args.allow_service.is_some()
             || self.args.fetch_strategy.is_some()
         {
             let mut cfg = ctx.rudof.config().execute().clone();
@@ -62,6 +63,9 @@ impl Command for ShaclValidateCommand {
             }
             if let Some(semantics) = self.args.recursion_semantics {
                 sc = sc.with_recursion_semantics(semantics.into());
+            }
+            if let Some(allow) = self.args.allow_service {
+                sc = sc.with_allow_service(allow);
             }
             if let Some(strategy) = self.args.fetch_strategy {
                 sc = sc.with_fetch_strategy(strategy.into());

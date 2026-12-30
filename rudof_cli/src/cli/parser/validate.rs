@@ -241,6 +241,14 @@ pub struct ValidateArgs {
     )]
     pub recursion_semantics: Option<RecursionSemanticsCli>,
 
+    #[arg(
+        long = "allow-service",
+        value_name = "BOOL",
+        help = "SHACL only: whether the SPARQL queries of the shapes can have SERVICE (default: true). \
+                With `false`, shapes with SERVICE are an error and no query runs"
+    )]
+    pub allow_service: Option<bool>,
+
     #[command(flatten)]
     pub common: CommonArgsAll,
 }

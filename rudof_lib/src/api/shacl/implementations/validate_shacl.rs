@@ -76,6 +76,9 @@ pub fn validate_shacl_with(
             }
             .into());
         }
+        shacl_schema_ir
+            .check_service(shacl_config.allow_service())
+            .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;
         shacl::rules::entail(shacl_schema_ir, &mut rdf_data)
             .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;
     }
