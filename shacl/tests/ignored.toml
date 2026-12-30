@@ -47,17 +47,6 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-004
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/misc/deactivated-003"
-reason = "sh:deactivated in a reified triple annotation is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/misc/severity-003"
-reason = "sh:severity in a reified triple annotation is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/misc/severity-006"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/targets/shape-001"
 reason = "sh:shape in the data graph as a target of the shape it points to is not implemented"
 

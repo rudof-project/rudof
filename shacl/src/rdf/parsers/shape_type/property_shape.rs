@@ -1,5 +1,6 @@
 use crate::ast::ASTNodeExpr;
 use crate::ast::ASTPropertyShape;
+use crate::rdf::parsers::annotations::annotations;
 use crate::rdf::parsers::components::components;
 use crate::rdf::parsers::node_expr::NodeExprsPropertyParser;
 use crate::rdf::parsers::non_shape::{conditions, description, group, message, name, order};
@@ -77,7 +78,13 @@ pub(crate) fn property_shape<RDF: FocusRDF + 'static>(
                 property()
                     .flat_map(move |prop_shapes| Ok(ps.clone().with_property_shapes(prop_shapes)))
                     .then(move |ps_with_props| {
-                        components(budget.clone()).flat_map(move |cs| Ok(ps_with_props.clone().with_components(cs)))
+                        let ps_with_props = ps_with_props.clone();
+                        let budget = budget.clone();
+                        components(budget.clone()).then(move |cs| {
+                            let shape = ps_with_props.clone().with_components(cs.clone());
+                            annotations(cs, shape.property_shapes().to_vec(), budget.clone())
+                                .flat_map(move |annotations| Ok(shape.clone().with_annotations(annotations)))
+                        })
                     })
             })
     })

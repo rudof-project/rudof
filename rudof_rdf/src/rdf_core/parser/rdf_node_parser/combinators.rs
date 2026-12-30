@@ -1,6 +1,6 @@
 use crate::rdf_core::{
     FocusRDF, RDFError,
-    parser::rdf_node_parser::{RDFNodeParse, constructors::ValuesPropertyParser, utils::parse_list_recursive},
+    parser::rdf_node_parser::{RDFNodeParse, constructors::SortedValuesPropertyParser, utils::parse_list_recursive},
 };
 use rudof_iri::IriS;
 use std::{cell::RefCell, fmt::Debug, marker::PhantomData};
@@ -631,7 +631,7 @@ where
     /// Returns errors from the value retrieval or element parsing.
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let saved_focus = rdf.get_focus().cloned();
-        let values = ValuesPropertyParser::new(self.property.clone()).parse_focused(rdf)?;
+        let values = SortedValuesPropertyParser::new(self.property.clone()).parse_focused(rdf)?;
         let mut results = Vec::new();
 
         for node in values {

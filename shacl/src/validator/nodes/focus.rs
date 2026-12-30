@@ -30,6 +30,10 @@ impl<RDF: Rdf> FocusNodes<RDF> {
         self.set.len()
     }
 
+    pub fn contains(&self, node: &RDF::Term) -> bool {
+        self.set.contains(node)
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = &RDF::Term> {
         self.set.iter()
     }

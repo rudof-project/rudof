@@ -3,10 +3,11 @@ mod tests {
     use crate::ast::{ASTComponent, ASTNodeExpr, ASTNodeShape, ASTShape};
     use crate::ir::{IRComponent, IRSchema, IRShape};
     use crate::rdf::{ShaclParser, ShaclWriter};
-    use crate::types::{NodeKind, Target};
+    use crate::types::{NodeKind, Severity, Target};
     use rudof_iri::{IriS, iri};
     use rudof_rdf::rdf_core::term::Object;
     use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
+    use rudof_rdf::rdf_core::vocabs::ShaclVocab;
     use rudof_rdf::rdf_core::{RDFFormat, SHACLPath};
     use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 
@@ -573,6 +574,52 @@ mod tests {
         // Without sh:ByTypes, the classes are not part of the shapes
         let turtle = write(&compile(&shapes.replace("sh:ByTypes", "true")));
         assert!(!turtle.contains("subClassOf"), "{turtle}");
+    }
+
+    #[test]
+    fn writes_the_annotations_of_constraints() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :S a sh:NodeShape ;
+              sh:class :A {| sh:severity sh:Info ; sh:message \"A\"@en |} , :B {| sh:deactivated true |} , :C ;
+              sh:property :P {| sh:deactivated true |} .
+            :P a sh:PropertyShape ; sh:path :p ;
+              sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ; sh:qualifiedMinCount 1 {| sh:severity sh:Debug |} .";
+        let turtle = write(&compile(shapes));
+        for shapes in [shapes, &turtle] {
+            let schema = compile(shapes);
+            let shape = |name: &str| {
+                let id = Object::iri(IriS::new_unchecked(&format!("http://example.org/{name}")));
+                schema.get_shape(&id).unwrap().clone()
+            };
+            let class = |name: &str| {
+                let shape = shape("S");
+                let position = shape
+                    .components()
+                    .iter()
+                    .position(|c| c.to_string().contains(name))
+                    .unwrap();
+                let annotations = shape.annotations().of_component(position).to_vec();
+                assert!(annotations.len() < 2);
+                annotations.into_iter().next()
+            };
+            let a = class("example.org/A").unwrap();
+            assert_eq!(a.severity, Some(Severity::Info), "{turtle}");
+            assert_eq!(a.message.unwrap().messages().len(), 1, "{turtle}");
+            assert!(a.deactivated.is_none(), "{turtle}");
+            assert!(class("example.org/B").unwrap().deactivated.is_some(), "{turtle}");
+            assert!(class("example.org/C").is_none(), "{turtle}");
+            assert!(shape("S").annotations().of_property_shape(0).is_some(), "{turtle}");
+            let minimum = &shape("P").annotations().of_component(0)[0].clone();
+            assert_eq!(minimum.parameter, ShaclVocab::sh_qualified_min_count(), "{turtle}");
+        }
+    }
+
+    #[test]
+    fn a_constraint_has_only_one_severity() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :S a sh:NodeShape ; sh:pattern \"a\" {| sh:severity sh:Info |} ; sh:flags \"i\" {| sh:severity sh:Debug |} .";
+        let rdf = OxigraphInMemory::from_str(shapes, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        assert!(ShaclParser::new(rdf).parse().is_err());
     }
 
     #[test]

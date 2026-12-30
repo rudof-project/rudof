@@ -1,17 +1,17 @@
 use crate::error::ValidationError;
-use crate::ir::{IRSchema, IRShape, ReifierInfo, node_expr_is_true};
+use crate::ir::{IRNodeExpr, IRSchema, IRShape, ReifierInfo, node_expr_is_true};
 use crate::types::MessageMap;
 use crate::validator::engine::Engine;
 use crate::validator::engine::focus_nodes_ops::FocusNodesOps;
 use crate::validator::engine::value_nodes_ops::ValueNodesOps;
-use crate::validator::nodes::FocusNodes;
+use crate::validator::nodes::{FocusNodes, ValueNodes};
 use crate::validator::recursion::cut_outcome;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use crate::validator::subgraph::SubgraphTracker;
 use rudof_rdf::rdf_core::term::{Object, Triple};
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf, SHACLPath};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
 /// Validate RDF data using SHACL
@@ -216,16 +216,18 @@ impl IRShape {
 
         // 3. Check each of the components
         let mut component_outcome = ValidationOutcome::new();
-        for component in components.iter() {
+        for (position, component) in components.iter().enumerate() {
+            let active = active_value_nodes(self, position, store, runner, &value_nodes, shapes_graph)?;
             let outcome = runner.evaluate(
                 store,
                 self,
                 component,
-                &value_nodes,
+                active.as_ref().unwrap_or(&value_nodes),
                 source_shape,
                 self.path(),
                 shapes_graph,
             )?;
+            let outcome = annotated_outcome(self, position, store, runner, &value_nodes, outcome, shapes_graph)?;
             let outcome = kept(outcome, runner);
             check_max_results(self, &mut held, &outcome, runner)?;
             component_outcome.extend(outcome);
@@ -260,9 +262,21 @@ impl IRShape {
         // attribute the *entire* returned outcome to `orig`, since that's exactly the
         // node this loop iteration validated on this shape's behalf.
         let mut nested_by_focus: HashMap<Object, ValidationOutcome> = HashMap::new();
-        for ps in self.property_shapes().iter() {
+        for (position, ps) in self.property_shapes().iter().enumerate() {
             let shape = shapes_graph.get_shape_from_idx_e(ps)?;
+            let active = match self.annotations().of_property_shape(position) {
+                // The positions of the property shapes follow the ones of the components
+                Some(off) => {
+                    let position = Some((components.len() + position, 0));
+                    let nodes = uncached_focus_nodes.clone();
+                    Some(active_nodes(self, position, off, store, runner, &nodes, shapes_graph)?)
+                },
+                None => None,
+            };
             for (orig, vn) in value_nodes.iter() {
+                if active.as_ref().is_some_and(|active| !active.contains(orig)) {
+                    continue;
+                }
                 let outcome = nested_by_focus.entry(RDF::term_as_object(orig)?).or_default();
                 // One call per value node, so that each one joins the recursion chain
                 for node in vn.iter() {
@@ -414,13 +428,29 @@ fn get_active_focus_nodes<RDF: NeighsRDF + Debug>(
     focus_nodes: &FocusNodes<RDF>,
     shapes_graph: &IRSchema,
 ) -> Result<FocusNodes<RDF>, ValidationError> {
-    let Some(deactivated) = shape.deactivated() else {
-        return Ok(focus_nodes.clone());
-    };
+    match shape.deactivated() {
+        Some(deactivated) => active_nodes(shape, None, deactivated, store, runner, focus_nodes, shapes_graph),
+        None => Ok(focus_nodes.clone()),
+    }
+}
 
+/// Removes the nodes for which `deactivated` is true. It is the `sh:deactivated` of `shape`, or of its
+/// annotation at `position`.
+fn active_nodes<RDF: NeighsRDF + Debug>(
+    shape: &IRShape,
+    position: Option<(usize, usize)>,
+    deactivated: &IRNodeExpr,
+    store: &RDF,
+    runner: &mut dyn Engine<RDF>,
+    focus_nodes: &FocusNodes<RDF>,
+    shapes_graph: &IRSchema,
+) -> Result<FocusNodes<RDF>, ValidationError> {
     // An expression that does not read the focus node, such as one over shnex:nodesMatching, which
     // lists all the nodes of the graph, has one value for the whole run, so it is evaluated once
-    let shared = shapes_graph.get_idx(shape.id()).filter(|_| !deactivated.reads_focus());
+    let shared = shapes_graph
+        .get_idx(shape.id())
+        .filter(|_| !deactivated.reads_focus())
+        .map(|idx| (*idx, position));
 
     // This shape may be validated for the shnex:nodesMatching of an expression being evaluated,
     // whose step count is put back after the ones counted here
@@ -429,15 +459,16 @@ fn get_active_focus_nodes<RDF: NeighsRDF + Debug>(
     let active: Result<Vec<_>, _> = focus_nodes
         .iter()
         .filter_map(|node| {
-            let off = if let Some(off) = shared.and_then(|idx| runner.node_expr_state().deactivated.get(idx).copied()) {
+            let off = if let Some(off) = shared.and_then(|key| runner.node_expr_state().deactivated.get(&key).copied())
+            {
                 Ok(off)
             } else {
                 runner.node_expr_state().steps = 0;
                 let off = deactivated
                     .evaluate(store, node, &scope, runner, shapes_graph)
                     .map(|values| node_expr_is_true::<RDF>(&values));
-                if let (Some(idx), Ok(off)) = (shared, &off) {
-                    runner.node_expr_state().deactivated.insert(*idx, *off);
+                if let (Some(key), Ok(off)) = (shared, &off) {
+                    runner.node_expr_state().deactivated.insert(key, *off);
                 }
                 off
             };
@@ -451,6 +482,81 @@ fn get_active_focus_nodes<RDF: NeighsRDF + Debug>(
     runner.node_expr_state().steps = outer_steps;
 
     Ok(FocusNodes::from_iter(active?))
+}
+
+/// The value nodes of the focus nodes for which the component at `position` is not deactivated, or
+/// `None` if they are all of them.
+fn active_value_nodes<RDF: NeighsRDF + Debug>(
+    shape: &IRShape,
+    position: usize,
+    store: &RDF,
+    runner: &mut dyn Engine<RDF>,
+    value_nodes: &ValueNodes<RDF>,
+    shapes_graph: &IRSchema,
+) -> Result<Option<ValueNodes<RDF>>, ValidationError> {
+    let annotations = shape.annotations().of_component(position);
+    let annotation = annotations
+        .iter()
+        .position(|a| a.deactivated.is_some() && !a.is_partial());
+    let Some((i, deactivated)) = annotation.and_then(|i| Some((i, annotations[i].deactivated.as_ref()?))) else {
+        return Ok(None);
+    };
+    let nodes = FocusNodes::from_iter(value_nodes.iter().map(|(node, _)| node.clone()));
+    let active = active_nodes(
+        shape,
+        Some((position, i)),
+        deactivated,
+        store,
+        runner,
+        &nodes,
+        shapes_graph,
+    )?;
+    let value_nodes = value_nodes.iter().filter(|(node, _)| active.contains(node));
+    Ok(Some(ValueNodes::from_iter(
+        value_nodes.map(|(node, values)| (node.clone(), values.clone())),
+    )))
+}
+
+/// Applies the annotations of the component at `position` to its results. The severity and the
+/// message replace the ones of the shape.
+fn annotated_outcome<RDF: NeighsRDF + Debug>(
+    shape: &IRShape,
+    position: usize,
+    store: &RDF,
+    runner: &mut dyn Engine<RDF>,
+    value_nodes: &ValueNodes<RDF>,
+    outcome: ValidationOutcome,
+    shapes_graph: &IRSchema,
+) -> Result<ValidationOutcome, ValidationError> {
+    let annotations = shape.annotations().of_component(position);
+    if annotations.is_empty() {
+        return Ok(outcome);
+    }
+    let (mut violations, mut evidences) = outcome.into_parts();
+    for (i, annotation) in annotations.iter().enumerate() {
+        if let Some(deactivated) = annotation.deactivated.as_ref().filter(|_| annotation.is_partial()) {
+            let nodes = FocusNodes::from_iter(value_nodes.iter().map(|(node, _)| node.clone()));
+            let position = Some((position, i));
+            let active = active_nodes(shape, position, deactivated, store, runner, &nodes, shapes_graph)?;
+            let active = active
+                .iter()
+                .map(RDF::term_as_object)
+                .collect::<Result<HashSet<_>, _>>()?;
+            violations.retain(|r| !annotation.applies_to(r.constraint_component()) || active.contains(r.focus_node()));
+            evidences.retain(|e| !annotation.applies_to(e.constraint_component()) || active.contains(e.focus_node()));
+        }
+        for result in violations
+            .iter_mut()
+            .filter(|r| annotation.applies_to(r.constraint_component()))
+        {
+            result.annotate(annotation.severity.as_ref(), annotation.message.as_ref());
+        }
+    }
+    let mut outcome = ValidationOutcome::from_violations(violations);
+    for evidence in evidences {
+        outcome.push_evidence(evidence);
+    }
+    Ok(outcome)
 }
 
 /// Validates the reifiers of the triples of each focus node. A result is about the focus node and

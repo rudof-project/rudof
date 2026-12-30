@@ -1,3 +1,4 @@
+mod annotations;
 mod cardinality;
 mod components;
 mod list;

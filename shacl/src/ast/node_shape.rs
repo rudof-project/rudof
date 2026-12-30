@@ -2,7 +2,7 @@ use crate::ast::ASTTarget;
 use crate::ast::error::ASTError;
 use crate::ast::node_expr::ASTNodeExpr;
 use crate::ast::{ASTComponent, ASTSchema, defined_properties_for};
-use crate::types::{ClosedInfo, MessageMap, Severity};
+use crate::types::{Annotations, ClosedInfo, MessageMap, Severity};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
 use std::collections::HashSet;
@@ -15,6 +15,7 @@ pub struct ASTNodeShape {
     targets: Vec<ASTTarget>,
     property_shapes: Vec<Object>,
     conditions: Vec<Object>,
+    annotations: Annotations<ASTNodeExpr>,
     // closed: bool,
     // ignored_properties: Vec<IriRef>,
     message: Option<MessageMap>,
@@ -33,6 +34,7 @@ impl ASTNodeShape {
             targets: Vec::new(),
             property_shapes: Vec::new(),
             conditions: Vec::new(),
+            annotations: Annotations::default(),
             message: None,
             severity: None,
             name: None,
@@ -84,6 +86,12 @@ impl ASTNodeShape {
     }
 
     #[must_use]
+    pub fn with_annotations(mut self, annotations: Annotations<ASTNodeExpr>) -> Self {
+        self.annotations = annotations;
+        self
+    }
+
+    #[must_use]
     pub fn with_conditions(mut self, conditions: Vec<Object>) -> Self {
         self.conditions = conditions;
         self
@@ -103,6 +111,11 @@ impl ASTNodeShape {
 
     pub fn targets(&self) -> &Vec<ASTTarget> {
         &self.targets
+    }
+
+    /// The severity, the message and `sh:deactivated` in the reifiers of the constraints.
+    pub fn annotations(&self) -> &Annotations<ASTNodeExpr> {
+        &self.annotations
     }
 
     /// The shapes of `sh:condition`, which a focus node conforms to before this shape applies to it.

@@ -2161,4 +2161,80 @@ prefix : <http://example.org/>
         let schema = ShaclParser::new(rdf).parse().unwrap();
         assert!(IRSchema::compile_with_recursion(&schema, RecursionSemantics::Lfp).is_err());
     }
+
+    /// The severity, the messages and the component of each result.
+    fn annotated_results(graph: &str) -> Vec<String> {
+        let graph = format!("PREFIX : <http://example.org/>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\n{graph}");
+        let results = validate_with_config(&graph, &ShaclConfig::default());
+        let mut results: Vec<_> = results
+            .results()
+            .iter()
+            .map(|r| {
+                let message = r
+                    .message()
+                    .get(None)
+                    .filter(|m| m.starts_with("My"))
+                    .cloned()
+                    .unwrap_or_default();
+                let component = r.constraint_component().to_string();
+                let component = component
+                    .rsplit('#')
+                    .next()
+                    .unwrap()
+                    .trim_end_matches("ConstraintComponent");
+                format!("{} {} {message}", r.severity(), component)
+            })
+            .collect();
+        results.sort();
+        results
+    }
+
+    #[test]
+    fn annotations_change_the_results_of_one_constraint() {
+        let graph = ":S sh:targetNode 1 ; sh:severity sh:Warning ; sh:message \"My shape\" ;
+              sh:minInclusive 5 {| sh:severity sh:Info |} ;
+              sh:nodeKind sh:IRI {| sh:message \"My kind\" |} ;
+              sh:minLength 3 .";
+        let results = annotated_results(graph);
+        assert_eq!(results.len(), 3, "{results:?}");
+        assert!(results[0].contains("MinInclusive My shape"), "{results:?}");
+        assert!(results[1].contains("MinLength My shape"), "{results:?}");
+        assert!(results[2].contains("NodeKind My kind"), "{results:?}");
+        assert!(results[0].to_lowercase().contains("info"), "{results:?}");
+        assert!(results[2].to_lowercase().contains("warning"), "{results:?}");
+    }
+
+    #[test]
+    fn annotations_of_qualified_counts_are_independent() {
+        let shape = |min: &str, max: &str| {
+            format!(
+                ":S sh:targetNode :a ; sh:property [ sh:path :p ; sh:qualifiedValueShape [ sh:nodeKind sh:IRI ] ;
+                    sh:qualifiedMinCount 3 {min} ; sh:qualifiedMaxCount 1 {max} ] . :a :p :b , :c ."
+            )
+        };
+        let results = annotated_results(&shape("{| sh:deactivated true |}", "{| sh:message \"My max\" |}"));
+        assert_eq!(results.len(), 1, "{results:?}");
+        assert!(results[0].contains("QualifiedMaxCount My max"), "{results:?}");
+        let results = annotated_results(&shape("{| sh:message \"My min\" |}", ""));
+        assert!(
+            results[0].contains("QualifiedMaxCount") && !results[0].contains("My"),
+            "{results:?}"
+        );
+        assert!(results[1].contains("QualifiedMinCount My min"), "{results:?}");
+    }
+
+    #[test]
+    fn annotations_deactivate_constraints() {
+        // One value of a parameter
+        let classes = ":S sh:targetNode :a ; sh:class :A , :B {| sh:deactivated true |} , :C . :a a :A .";
+        assert_eq!(violations(classes), ["http://example.org/a"]);
+        // An expression that depends on the focus node
+        let expression = "PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+            :S sh:targetNode :a , :b ; sh:nodeKind sh:Literal {| sh:deactivated [ shnex:pathValues :off ] |} . :a :off true .";
+        assert_eq!(violations(expression), ["http://example.org/b"]);
+        // A property shape is deactivated only in the shape of the annotation
+        let property = ":S sh:targetNode :a ; sh:property :P {| sh:deactivated true |} .
+            :T sh:targetNode :b ; sh:property :P . :P a sh:PropertyShape ; sh:path :p ; sh:minCount 1 .";
+        assert_eq!(violations(property), ["http://example.org/b"]);
+    }
 }

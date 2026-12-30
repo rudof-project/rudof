@@ -57,6 +57,33 @@ where
     }
 }
 
+/// Parser that extracts property values in a stable order.
+#[derive(Debug, Clone)]
+pub struct SortedValuesPropertyParser<RDF> {
+    inner: ValuesPropertyParser<RDF>,
+}
+
+impl<RDF> SortedValuesPropertyParser<RDF> {
+    pub fn new(property: IriS) -> Self {
+        SortedValuesPropertyParser {
+            inner: ValuesPropertyParser::new(property),
+        }
+    }
+}
+
+impl<RDF> RDFNodeParse<RDF> for SortedValuesPropertyParser<RDF>
+where
+    RDF: FocusRDF,
+{
+    type Output = Vec<RDF::Term>;
+
+    fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
+        let mut values: Vec<_> = self.inner.parse_focused(rdf)?.into_iter().collect();
+        values.sort_by_cached_key(ToString::to_string);
+        Ok(values)
+    }
+}
+
 /// Parser that extracts property values, failing if none exist
 #[derive(Debug, Clone)]
 pub struct NonEmptyValuesPropertyParser<RDF> {

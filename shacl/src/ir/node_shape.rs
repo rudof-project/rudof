@@ -8,7 +8,7 @@ use crate::ir::node_expr::IRNodeExpr;
 use crate::ir::schema::IRSchema;
 use crate::ir::shape::IRShape;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
-use crate::types::{ClosedInfo, MessageMap, Severity};
+use crate::types::{Annotations, ClosedInfo, MessageMap, Severity};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::BuildRDF;
 use rudof_rdf::rdf_core::term::Object;
@@ -23,6 +23,7 @@ pub struct IRNodeShape {
     targets: Vec<IRTarget>,
     property_shapes: Vec<ShapeLabelIdx>,
     conditions: Conditions,
+    annotations: Annotations<IRNodeExpr>,
     closed_info: ClosedInfo,
     deactivated: Option<IRNodeExpr>,
 
@@ -47,6 +48,7 @@ impl IRNodeShape {
             targets: Vec::new(),
             property_shapes: Vec::new(),
             conditions: Conditions::default(),
+            annotations: Annotations::default(),
             closed_info: ClosedInfo::No,
             deactivated: None,
             message: None,
@@ -55,6 +57,12 @@ impl IRNodeShape {
             description: None,
             group: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_annotations(mut self, annotations: Annotations<IRNodeExpr>) -> Self {
+        self.annotations = annotations;
+        self
     }
 
     #[must_use]
@@ -133,6 +141,11 @@ impl IRNodeShape {
 
     pub fn deactivated(&self) -> Option<&IRNodeExpr> {
         self.deactivated.as_ref()
+    }
+
+    /// The severity, the message and `sh:deactivated` in the reifiers of the constraints.
+    pub fn annotations(&self) -> &Annotations<IRNodeExpr> {
+        &self.annotations
     }
 
     pub fn conditions(&self) -> &Conditions {
@@ -214,6 +227,7 @@ impl IRNodeShape {
             .with_property_shapes(compiled_prop_shapes)
             .with_closed_info(closed_info)
             .with_deactivated(deactivated)
+            .with_annotations(shape.annotations().compile(ast, ir)?)
             .with_conditions(Conditions::compile(shape.conditions(), ast, ir)?)
             .with_severity(shape.severity().cloned())
             .with_name(shape.name().cloned())
@@ -252,9 +266,10 @@ impl IRNodeShape {
             })?;
         }
 
-        self.components
-            .iter()
-            .try_for_each(|c| c.register(&self.id, graph, shapes_map))?;
+        for (position, component) in self.components.iter().enumerate() {
+            self.annotations
+                .register_component(position, component, &self.id, graph, shapes_map)?;
+        }
 
         self.targets
             .iter()
@@ -274,6 +289,8 @@ impl IRNodeShape {
                 .map_err(IRError::add_triple::<RDF>)?;
         }
 
+        self.annotations
+            .register_property_shapes(&self.property_shapes, &self.id, graph, shapes_map)?;
         self.conditions.register(&self.id, graph, shapes_map)?;
 
         if let Some(severity) = &self.severity {
@@ -296,6 +313,9 @@ impl IRNodeShape {
         cache: &mut HashSet<ShapeLabelIdx>,
     ) {
         self.conditions.add_edges(idx, dg, posneg, ir, cache);
+        for expr in self.annotations.deactivated() {
+            expr.add_edges(idx, dg, posneg, ir, cache);
+        }
 
         for component in &self.components {
             component.add_edges(idx, dg, posneg, ir, cache);
@@ -336,6 +356,7 @@ impl Display for IRNodeShape {
         if !self.conditions.is_empty() {
             writeln!(f, " Conditions: {}", self.conditions)?;
         }
+        write!(f, "{}", self.annotations)?;
         if self.severity() != &Severity::Violation {
             writeln!(f, " Severity: {}", self.severity())?;
         }

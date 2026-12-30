@@ -85,6 +85,16 @@ impl ValidationResult {
         self
     }
 
+    /// Replaces the severity and the message with the ones of the constraint, if it has them.
+    pub(crate) fn annotate(&mut self, severity: Option<&Severity>, message: Option<&MessageMap>) {
+        if let Some(severity) = severity {
+            self.severity = severity.clone();
+        }
+        if let Some(message) = message {
+            self.message = message.clone();
+        }
+    }
+
     pub fn details(&self) -> &[ValidationResult] {
         &self.details
     }

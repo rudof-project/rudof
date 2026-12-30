@@ -3,7 +3,7 @@ use crate::rdf::parsers::non_shape::message;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
-    SingleBoolPropertyParser, SingleStringPropertyParser, ValuesPropertyParser,
+    SingleBoolPropertyParser, SingleStringPropertyParser, SortedValuesPropertyParser, ValuesPropertyParser,
 };
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::vocabs::{OwlVocab, ShaclVocab};
@@ -19,7 +19,7 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let fshape = rdf.get_focus().ok_or(RDFError::NoFocusNodeError)?.clone();
 
-        let constraint_nodes = ValuesPropertyParser::new(ShaclVocab::sh_sparql()).parse_focused(rdf)?;
+        let constraint_nodes = SortedValuesPropertyParser::new(ShaclVocab::sh_sparql()).parse_focused(rdf)?;
 
         let mut result = Vec::new();
 

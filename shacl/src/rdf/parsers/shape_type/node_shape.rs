@@ -1,4 +1,5 @@
 use crate::ast::ASTNodeShape;
+use crate::rdf::parsers::annotations::annotations;
 use crate::rdf::parsers::components::components;
 use crate::rdf::parsers::non_shape::{conditions, description, message, name};
 use crate::rdf::parsers::{property, severity, targets};
@@ -40,7 +41,13 @@ pub(crate) fn node_shape<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNod
                 property()
                     .flat_map(move |ps| Ok(ns.clone().with_property_shapes(ps)))
                     .then(move |ns_with_ps| {
-                        components(budget.clone()).flat_map(move |cs| Ok(ns_with_ps.clone().with_components(cs)))
+                        let ns_with_ps = ns_with_ps.clone();
+                        let budget = budget.clone();
+                        components(budget.clone()).then(move |cs| {
+                            let shape = ns_with_ps.clone().with_components(cs.clone());
+                            annotations(cs, shape.property_shapes().to_vec(), budget.clone())
+                                .flat_map(move |annotations| Ok(shape.clone().with_annotations(annotations)))
+                        })
                     })
             }),
     )

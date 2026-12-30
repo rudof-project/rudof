@@ -161,8 +161,9 @@ pub struct NodeExprState {
     pub(crate) steps: usize,
     /// The nodes failing each `shnex:nodesMatching` shape, `None` while they are found.
     pub(crate) matching: HashMap<ShapeLabelIdx, Option<HashSet<Object>>>,
-    /// Whether each shape whose `sh:deactivated` does not read the focus node is deactivated.
-    pub(crate) deactivated: HashMap<ShapeLabelIdx, bool>,
+    /// Whether each shape whose `sh:deactivated` does not read the focus node is deactivated. The
+    /// constraints of a shape that have a `sh:deactivated` also have the position of its annotation.
+    pub(crate) deactivated: HashMap<(ShapeLabelIdx, Option<(usize, usize)>), bool>,
     /// The target nodes of each shape by their values for the properties of `sh:uniqueValuesFor`.
     pub(crate) unique_values: HashMap<(Object, Vec<IriS>), NodesByValues>,
 }

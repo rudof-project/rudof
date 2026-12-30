@@ -31,7 +31,7 @@ use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::RDFNodeParse;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
-    MAX_PATH_DEPTH, NeighborhoodParser, ParseBudget, ValuesPropertyParser,
+    MAX_PATH_DEPTH, NeighborhoodParser, ParseBudget, SortedValuesPropertyParser,
 };
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{FocusRDF, RDFError};
@@ -65,7 +65,7 @@ where
 
     fn parse_focused(&self, rdf: &mut RDF) -> Result<Self::Output, RDFError> {
         let focus = rdf.get_focus().cloned();
-        let values = ValuesPropertyParser::new(self.property.clone()).parse_focused(rdf)?;
+        let values = SortedValuesPropertyParser::new(self.property.clone()).parse_focused(rdf)?;
 
         let exprs = values
             .iter()

@@ -76,6 +76,7 @@ impl Shacl2CoShaMo {
                     return Ok(Shape::new());
                 }
                 check_conditions(ps.conditions())?;
+                self.check_annotations(ps.annotations())?;
                 let target_classes = self.convert_targets(ps.targets())?;
                 let property = self.convert_property_shapes([ps.as_ref()], false, &[], schema, inlined)?;
                 Ok(Shape::from(property).with_target_classes(target_classes))
@@ -89,6 +90,7 @@ impl Shacl2CoShaMo {
             return Ok(Shape::new());
         }
         check_conditions(shape.conditions())?;
+        self.check_annotations(shape.annotations())?;
         let target_classes = self.convert_targets(shape.targets())?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
@@ -190,6 +192,7 @@ impl Shacl2CoShaMo {
                 continue;
             }
             check_conditions(ps.conditions())?;
+            self.check_annotations(ps.annotations())?;
             has_order |= ps.order().is_some();
             let order = ps.order().map(OrderValue::to_decimal).unwrap_or_default();
             converted.push((order, self.convert_property_shape(ps, schema, inlined)?));
@@ -376,6 +379,16 @@ impl Shacl2CoShaMo {
     /// The constraints on each value node, and the names of the components that the model does not
     /// have. It does not include the cardinality, `sh:closed`, `sh:hasValue`,
     /// `sh:qualifiedValueShape` and the constraints of [`convert_set_constraint`].
+    /// The model has no information about one constraint.
+    fn check_annotations(&self, annotations: &shacl::types::Annotations<IRNodeExpr>) -> Result<()> {
+        if annotations.deactivated().next().is_some() {
+            return Err(CoShaMoError::not_implemented("sh:deactivated in a constraint"));
+        }
+        let information = !annotations.is_empty();
+        self.options
+            .unsupported_info_if(information, "sh:severity or sh:message in a constraint")
+    }
+
     fn convert_components(
         &self,
         components: &[IRComponent],
@@ -1549,7 +1562,7 @@ mod tests {
     ];
 
     /// These features hide a property or a value constraint.
-    const NOT_SKIPPABLE: [(&str, &str); 5] = [
+    const NOT_SKIPPABLE: [(&str, &str); 7] = [
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:node :P ] . :P sh:path :q ; sh:node :P .",
             "recursive SHACL property shapes",
@@ -1561,6 +1574,14 @@ mod tests {
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:deactivated [ shnex:pathValues :off ] ] .",
             "sh:deactivated",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:nodeKind sh:IRI {| sh:deactivated true |} .",
+            "sh:deactivated in a constraint",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:nodeKind sh:IRI {| sh:deactivated true |} ] .",
+            "sh:deactivated in a constraint",
         ),
         (
             ":S a sh:NodeShape ; sh:nodeKind sh:IRI ; sh:condition [ sh:class :C ] .",

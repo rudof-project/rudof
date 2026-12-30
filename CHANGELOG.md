@@ -20,6 +20,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: eight constraint components of SHACL 1.2: `sh:singleLine`, `sh:minListLength`, `sh:maxListLength`, `sh:uniqueMembers`, `sh:memberShape`, `sh:someValue`, `sh:rootClass` and `sh:uniqueValuesFor`. The two engines validate them. The diagrams show them. The conversion to CoShaMo reports them as unsupported.
 - `shacl`: `sh:closed sh:ByTypes` of SHACL 1.2. It allows the properties of the classes of the node, of their superclasses, and of the shapes that target these classes. The conversion to CoShaMo reports it as unsupported.
 - `shacl`: `sh:condition` of SHACL 1.2. A shape with conditions applies only to the focus nodes that conform to all of them. The conversion to CoShaMo returns an error for these shapes.
+- `shacl`: annotations of constraints with reifiers, as in `sh:minCount 1 {| sh:severity sh:Info |}`. `sh:severity` and `sh:message` replace the values of the shape for one constraint. `sh:deactivated` disables one constraint, or one value of `sh:property`. The conversion to CoShaMo returns an error for a deactivated constraint, and reports the other annotations as unsupported.
+- `rudof_rdf`: `SortedValuesPropertyParser`, a parser of the values of a property in a stable order. The `shacl` parser uses it, so the constraints of a shape always have the same order.
 
 ### Fixed
 

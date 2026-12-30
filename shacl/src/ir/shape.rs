@@ -9,7 +9,7 @@ use crate::ir::property_shape::IRPropertyShape;
 use crate::ir::schema::IRSchema;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
 use crate::ir::{IRNodeExpr, ReifierInfo};
-use crate::types::{MessageMap, Severity};
+use crate::types::{Annotations, MessageMap, Severity};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{BuildRDF, SHACLPath};
@@ -77,6 +77,13 @@ impl IRShape {
         match self {
             IRShape::NodeShape(ns) => ns.add_targets(targets),
             IRShape::PropertyShape(ps) => ps.add_targets(targets),
+        }
+    }
+
+    pub fn annotations(&self) -> &Annotations<IRNodeExpr> {
+        match self {
+            IRShape::NodeShape(ns) => ns.annotations(),
+            IRShape::PropertyShape(ps) => ps.annotations(),
         }
     }
 

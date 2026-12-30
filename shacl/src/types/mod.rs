@@ -1,3 +1,4 @@
+mod annotations;
 mod class_hierarchy;
 mod closed_info;
 mod language_range;
@@ -9,6 +10,7 @@ mod shacl_format;
 mod target;
 mod value;
 
+pub use annotations::{Annotation, Annotations};
 pub use class_hierarchy::ClassHierarchy;
 pub use closed_info::ClosedInfo;
 pub use language_range::LanguageRange;

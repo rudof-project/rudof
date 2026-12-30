@@ -7,6 +7,7 @@ use prefixmap::IriRef;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
 
+mod annotations;
 mod component;
 pub mod components;
 mod conditions;
