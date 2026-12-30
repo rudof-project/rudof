@@ -4,7 +4,9 @@ use crate::rdf_core::query::prebinding::{
     PrebindingError, insert_values, is_triples_block, prebound_variable, values_pattern,
 };
 #[cfg(feature = "sparql")]
-use crate::rdf_core::query::{QueryRDF, QueryResultFormat, QuerySolution, QuerySolutions, VarName};
+use crate::rdf_core::query::{
+    QueryRDF, QueryResultFormat, QuerySolution, QuerySolutions, VarName, add_zero_length_paths,
+};
 use crate::rdf_core::{
     AsyncRDF, BlankNodeMode, BuildRDF, FocusRDF, Matcher, NeighsRDF, RDFFormat, Rdf, apply_blank_node_mode,
 };
@@ -42,7 +44,7 @@ use {
     oxrdf::Variable,
     sparesults::QuerySolution as SparQuerySolution,
     spargebra::{
-        SparqlParser,
+        Query, SparqlParser,
         algebra::{Expression, Function, GraphPattern},
     },
 };
@@ -1506,10 +1508,7 @@ impl QueryRDF for OxigraphInMemory {
             return Ok(String::new());
         };
         let results = SparqlEvaluator::new()
-            .parse_query(query_str)
-            .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
-                msg: format!("Error parsing query: {e}"),
-            })?
+            .for_query(parse_query(query_str)?)
             .on_store(store)
             .execute()
             .map_err(|e| OxigraphInMemoryError::RunningQueryError {
@@ -1558,11 +1557,7 @@ impl QueryRDF for OxigraphInMemory {
         let mut sols = QuerySolutions::empty();
 
         if let Some(store) = &self.store {
-            let parsed_query = SparqlEvaluator::new().parse_query(query_str).map_err(|e| {
-                OxigraphInMemoryError::ParsingQueryError {
-                    msg: format!("Error parsing query: {e}"),
-                }
-            })?;
+            let parsed_query = SparqlEvaluator::new().for_query(parse_query(query_str)?);
 
             let query_results =
                 parsed_query
@@ -1587,10 +1582,7 @@ impl QueryRDF for OxigraphInMemory {
             return Ok(false);
         };
         let result = SparqlEvaluator::new()
-            .parse_query(query_str)
-            .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
-                msg: format!("Error parsing query: {e}"),
-            })?
+            .for_query(parse_query(query_str)?)
             .on_store(store)
             .execute()
             .map_err(|e| OxigraphInMemoryError::RunningQueryError {
@@ -1649,6 +1641,17 @@ impl OxigraphInMemory {
     }
 }
 
+#[cfg(feature = "sparql")]
+fn parse_query(query: &str) -> Result<Query, OxigraphInMemoryError> {
+    let mut query = SparqlParser::new()
+        .parse_query(query)
+        .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
+            msg: format!("Error parsing query: {e}"),
+        })?;
+    add_zero_length_paths(&mut query);
+    Ok(query)
+}
+
 /// Runs a query with the values of `bindings` in its algebra.
 ///
 /// The triple patterns are in a `LATERAL` after the values, so the store looks for the values in its
@@ -1660,9 +1663,7 @@ fn execute_prebound<'a>(
     bindings: &[(&str, &OxTerm)],
 ) -> Result<QueryResults<'a>, OxigraphInMemoryError> {
     let parsing_error = |msg: String| OxigraphInMemoryError::ParsingQueryError { msg };
-    let mut query = SparqlParser::new()
-        .parse_query(query_str)
-        .map_err(|e| parsing_error(format!("Error parsing query: {e}")))?;
+    let mut query = parse_query(query_str)?;
     let bindings: Vec<_> = bindings
         .iter()
         .map(|(name, term)| Ok((prebound_variable(name)?, *term)))

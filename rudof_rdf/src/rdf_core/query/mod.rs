@@ -1,4 +1,6 @@
 #[cfg(feature = "sparql")]
+pub(crate) mod algebra;
+#[cfg(feature = "sparql")]
 pub(crate) mod prebinding;
 mod query_rdf;
 mod query_result_format;
@@ -8,6 +10,8 @@ mod query_solutions;
 mod sparql_query;
 mod var_name;
 mod variable_solution_index;
+#[cfg(feature = "sparql")]
+mod zero_length_paths;
 
 #[cfg(feature = "sparql")]
 pub use prebinding::{PrebindingError, prebind_query};
@@ -19,6 +23,8 @@ pub use query_solutions::QuerySolutions;
 pub use sparql_query::SparqlQuery;
 pub use var_name::VarName;
 pub use variable_solution_index::VariableSolutionIndex;
+#[cfg(feature = "sparql")]
+pub use zero_length_paths::add_zero_length_paths;
 
 /// Represents the output format for displaying query results in a tabular form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

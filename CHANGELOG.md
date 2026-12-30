@@ -50,6 +50,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: a SPARQL query of the shapes without `sh:prefixes` uses the prefixes that the graph declares, as SHACL 1.2 defines. The graph is an instance of `owl:Ontology`, `sh:ShapesGraph`, `sh:RulesGraph` or `sh:DataGraph`. Before, only the inference rules did this.
 - `shacl`: `sh:prefixes` and `owl:imports` can give the `owl:versionIRI` of a graph. A node expression can have more than one value for `sh:prefixes`.
 - `shacl`: the RDF output of the shapes keeps the prefix declarations of a `sh:sparql` constraint. Before, it had `sh:prefixes` with the namespaces, without declarations.
+- `rudof_rdf`, `shacl`, `rudof_lib`, `rudof_cli`: the property paths `p*` and `p?` of a SPARQL query on data in memory always match a term with itself, as SPARQL defines. Before, a query such as `SELECT ?x { :a :p* ?x }` had no solutions if `:a` was not a subject or an object in the data. The change also applies to the queries of SHACL shapes and SHACL rules.
 
 ## 0.3.56
 

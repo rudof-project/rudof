@@ -5,6 +5,7 @@ use oxigraph::model::{GraphName, NamedNode, Quad, Term, Triple, Variable};
 use oxigraph::sparql::{QueryEvaluationError, QueryResults, SparqlEvaluator};
 use oxigraph::store::Store;
 use oxrdf::Graph;
+use rudof_rdf::rdf_core::query::add_zero_length_paths;
 use spargebra::SparqlParser;
 use spargebra::algebra::GraphPattern;
 use spargebra::term::GroundTerm;
@@ -42,12 +43,13 @@ impl RuleStore {
 
     /// The triples that the CONSTRUCT `query` produces with `$this` pre-bound to `focus`.
     pub(crate) fn construct(&self, query: &SparqlRuleQuery, focus: Option<&Term>) -> Result<Vec<Triple>, String> {
-        let parsed = SparqlParser::new()
+        let mut parsed = SparqlParser::new()
             .parse_query(&query.query)
             .map_err(|e| e.to_string())?;
         if !matches!(parsed, spargebra::Query::Construct { .. }) {
             return Err("the query of a SPARQL rule must be a CONSTRUCT query".to_owned());
         }
+        add_zero_length_paths(&mut parsed);
         let mut substitutions: Vec<(Variable, Term)> = query
             .bindings
             .iter()
@@ -174,5 +176,17 @@ mod tests {
         };
         let triples = store.construct(&query, Some(&ex("m").into())).unwrap();
         assert_eq!(triples, vec![Triple::new(ex("m"), ex("feet"), oxrdf::Literal::from(6))]);
+    }
+
+    #[test]
+    fn a_path_matches_a_term_that_is_not_in_the_graph() {
+        let ex = |l: &str| NamedNode::new_unchecked(format!("http://example.com/{l}"));
+        let store = RuleStore::new(&Graph::new(), &Graph::new()).unwrap();
+        let query = SparqlRuleQuery {
+            query: "CONSTRUCT { ?x a ?x } WHERE { ?x <http://example.com/p>* <http://example.com/a> }".to_owned(),
+            bindings: Vec::new(),
+        };
+        let triples = store.construct(&query, None).unwrap();
+        assert_eq!(triples, vec![Triple::new(ex("a"), oxrdf::vocab::rdf::TYPE, ex("a"))]);
     }
 }

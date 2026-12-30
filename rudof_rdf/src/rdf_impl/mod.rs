@@ -42,6 +42,8 @@ mod tests {
     mod shacl_path_parser_tests;
     mod shacl_path_writer_tests;
     mod turtle_display_tests;
+    #[cfg(feature = "sparql")]
+    mod zero_length_paths_tests;
 
     #[cfg(all(feature = "sparql", not(target_family = "wasm")))]
     mod service_tests;
