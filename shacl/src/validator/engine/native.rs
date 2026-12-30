@@ -240,17 +240,13 @@ impl<RDF: NeighsRDF + Debug + 'static> Engine<RDF> for NativeEngine {
 
 #[cfg(feature = "sparql")]
 impl<RDF: NeighsRDF + QueryRDF + Debug + 'static> Engine<RDF> for NativeEngine {
-    fn select_values(&self, store: &RDF, query: &str) -> Result<Vec<RDF::Term>, crate::error::NodeExprEvalError> {
-        super::select_values(store, query)
-    }
-
-    fn select_values_prebound(
+    fn select_values(
         &self,
         store: &RDF,
         query: &str,
         bindings: &[(&str, &RDF::Term)],
     ) -> Result<Vec<RDF::Term>, crate::error::NodeExprEvalError> {
-        super::select_values_prebound(store, query, bindings)
+        super::select_values(store, query, bindings)
     }
 
     fn build_indexes(&mut self, store: &RDF) -> Result<(), ValidationError> {

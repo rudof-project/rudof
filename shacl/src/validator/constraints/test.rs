@@ -589,6 +589,37 @@ prefix : <http://example.org/>
 :bob a :Person ; :name "Bob"@en ; :age 12 .
 "#;
 
+    /// `$this` has a value in each group of the query, also if it is a blank node.
+    #[test]
+    fn sparql_constraint_binds_this_in_each_group() {
+        let graph = |group: &str| {
+            format!(
+                "prefix sh: <http://www.w3.org/ns/shacl#>\nprefix : <http://example.org/>\n\
+                 :S sh:targetClass :C ; sh:sparql [ sh:select \"\"\"SELECT $this WHERE {{ {group} }}\"\"\" ] .\n\
+                 :a a :C . :b a :C ; :p 1 . _:a a :C . _:b a :C ; :p 1 ."
+            )
+        };
+        for (group, results) in [
+            ("{ { FILTER (bound($this)) } } FILTER (bound($this))", 4),
+            ("{ FILTER (false) } UNION { FILTER (bound($this)) }", 4),
+            ("{ FILTER NOT EXISTS { $this :p ?v } } UNION { FILTER (1 = 2) }", 2),
+            (
+                "OPTIONAL { SELECT $this ?v WHERE { $this :p ?v } LIMIT 1 } FILTER (!bound(?v))",
+                2,
+            ),
+            ("{ SELECT (COUNT(?v) AS ?n) WHERE { $this :p ?v } } FILTER (?n = 0)", 2),
+        ] {
+            let graph = graph(&group.replace(":p", "<http://example.org/p>"));
+            for mode in [ShaclValidationMode::Native, ShaclValidationMode::Sparql] {
+                let rdf = RdfData::from_str(&graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+                let mut validator: DataValidation = rdf.clone().into();
+                let schema_ir: IRSchema = ShaclParser::new(rdf).parse().unwrap().try_into().unwrap();
+                let report = validator.validate(&schema_ir, &mode, &ShaclConfig::default()).unwrap();
+                assert_eq!(report.results().len(), results, "{group}");
+            }
+        }
+    }
+
     fn sparql_message_report(mode: ShaclValidationMode) -> ValidationReport {
         let rdf = RdfData::from_str(SPARQL_MESSAGE_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
         let mut validator: DataValidation = rdf.clone().into();

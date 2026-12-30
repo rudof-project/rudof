@@ -2,7 +2,7 @@ use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::error::NodeExprEvalError;
 use crate::ir::node_expr::IRNodeExpr;
-use crate::ir::node_exprs::{has_blank_node, single_node, values_clause};
+use crate::ir::node_exprs::single_node;
 use crate::node_functions::Scope;
 use crate::sparql_functions::SparqlFunction;
 use crate::sparql_functions::native::{Native, apply};
@@ -123,18 +123,8 @@ impl Function {
         let bindings: Vec<_> = names.iter().map(String::as_str).zip(arguments).collect();
         let variables: Vec<_> = names.iter().map(|name| format!("?{name}")).collect();
         let expression = self.function.to_sparql(&variables);
-        let values = if has_blank_node::<Rdf>(&bindings)? {
-            let query = format!("SELECT ({expression} AS ?result) WHERE {{ }}");
-            runner.select_values_prebound(store, &query, &bindings)?
-        } else {
-            let values = if bindings.is_empty() {
-                String::new()
-            } else {
-                values_clause(&bindings)
-            };
-            let query = format!("SELECT ({expression} AS ?result) WHERE {{ {values} }}");
-            runner.select_values(store, &query)?
-        };
+        let query = format!("SELECT ({expression} AS ?result) WHERE {{ }}");
+        let values = runner.select_values(store, &query, &bindings)?;
         // An error leaves the variable without a value
         if values.is_empty() {
             return Err(self.error::<Rdf>(arguments));

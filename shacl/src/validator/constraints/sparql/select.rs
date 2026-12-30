@@ -16,14 +16,15 @@ pub(super) fn validate_select<RDF: QueryRDF>(
     shape: &IRShape,
     value_nodes: &ValueNodes<RDF>,
     maybe_path: Option<&SHACLPath>,
-    select: impl Fn(&RDF::Term) -> Result<QuerySolutions<RDF>, ValidationError>,
+    select: impl Fn(&RDF::Term) -> Result<QuerySolutions<RDF>, String>,
     message: impl Fn(&dyn Fn(&str) -> Option<String>) -> MessageMap,
 ) -> Result<ValidationOutcome, ValidationError> {
     let constraint_component = Object::Iri(component.into());
     let mut outcome = ValidationOutcome::new();
 
     for (focus_node, _) in value_nodes.iter() {
-        let solutions = select(focus_node)?;
+        let solutions =
+            select(focus_node).map_err(|e| ValidationError::QueryError(format!("SELECT query failed: {e}")))?;
 
         let mut any_violation = false;
         for sol in solutions.iter() {

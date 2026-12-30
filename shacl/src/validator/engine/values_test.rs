@@ -165,6 +165,18 @@ fn a_select_expression_binds_this_to_the_focus_node() {
 }
 
 #[test]
+fn a_select_expression_binds_this_in_a_subquery() {
+    let graph = r#"
+:S sh:targetNode :a, :b ; sh:path :total ;
+  sh:values [ sh:select "SELECT ?n WHERE { { SELECT (COUNT(?v) AS ?n) WHERE { $this <http://example.org/p> ?v } } }" ] ;
+  sh:hasValue 2 .
+:a :p 1 , 2 .
+:b :p 1 .
+"#;
+    assert_eq!(failing(graph), vec!["http://example.org/b"]);
+}
+
+#[test]
 fn a_select_expression_uses_its_prefixes() {
     let graph = r#"
 :S sh:targetNode :a ; sh:path :copy ;

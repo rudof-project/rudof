@@ -1,6 +1,7 @@
 mod core;
 mod sparql;
-pub(crate) use sparql::inject_values_into_where;
+#[cfg(feature = "sparql")]
+pub(crate) use sparql::prebound::select_prebound;
 #[cfg(feature = "sparql")]
 mod test;
 

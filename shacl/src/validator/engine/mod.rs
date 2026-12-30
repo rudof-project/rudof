@@ -17,6 +17,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::error::{NodeExprEvalError, ValidationError};
 use crate::validator::RecursionSemantics;
+#[cfg(feature = "sparql")]
+use crate::validator::constraints::select_prebound;
 use crate::validator::nodes::{FocusNodes, ValueNodes};
 use crate::validator::report::ValidationOutcome;
 use crate::validator::subgraph::SubgraphTracker;
@@ -101,14 +103,9 @@ pub trait Engine<S: NeighsRDF>: Send {
     /// This engine's own node expression state, never shared across forks.
     fn node_expr_state(&mut self) -> &mut NodeExprState;
 
-    /// The values of the only variable `query` projects, for the SPARQL node expressions.
-    fn select_values(&self, _store: &S, _query: &str) -> Result<Vec<S::Term>, NodeExprEvalError> {
-        Err(NodeExprEvalError::SparqlUnsupported)
-    }
-
     /// The values of the only variable `query` projects, with the variables of `bindings`
-    /// pre-bound to their terms. Pre-binding can bind blank nodes, which a VALUES clause cannot.
-    fn select_values_prebound(
+    /// pre-bound to their terms, for the SPARQL node expressions.
+    fn select_values(
         &self,
         _store: &S,
         _query: &str,
@@ -198,26 +195,15 @@ fn select<S: QueryRDF>(store: &S, query: &str, index: &str) -> Result<HashSet<S:
     Ok(out)
 }
 
-/// The values a SELECT query binds to its only projected variable, in solution order.
+/// The values a SELECT query binds to its only projected variable, in solution order. The variables
+/// of `bindings` are pre-bound to their terms.
 #[cfg(feature = "sparql")]
-fn select_values<S: QueryRDF>(store: &S, query: &str) -> Result<Vec<S::Term>, NodeExprEvalError> {
-    let solutions = store
-        .query_select(query)
-        .map_err(|e| NodeExprEvalError::SparqlQuery(e.to_string()))?;
-    only_values(&solutions)
-}
-
-/// [`select_values`] with the variables of `bindings` pre-bound to their terms.
-#[cfg(feature = "sparql")]
-fn select_values_prebound<S: QueryRDF>(
+fn select_values<S: QueryRDF>(
     store: &S,
     query: &str,
     bindings: &[(&str, &S::Term)],
 ) -> Result<Vec<S::Term>, NodeExprEvalError> {
-    let solutions = store
-        .query_select_prebound(query, bindings)
-        .ok_or(NodeExprEvalError::SparqlPrebindingUnsupported)?
-        .map_err(|e| NodeExprEvalError::SparqlQuery(e.to_string()))?;
+    let solutions = select_prebound(store, query, bindings).map_err(NodeExprEvalError::SparqlQuery)?;
     only_values(&solutions)
 }
 

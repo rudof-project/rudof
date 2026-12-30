@@ -2,11 +2,9 @@ use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::error::NodeExprEvalError;
 use crate::node_functions::Scope;
-use crate::validator::constraints::inject_values_into_where;
 use crate::validator::engine::Engine;
 use prefixmap::PrefixMap;
 use rudof_rdf::rdf_core::NeighsRDF;
-use rudof_rdf::rdf_core::term::Object;
 use std::fmt::{Debug, Display, Formatter};
 
 /// `sh:select`: the bindings of the only variable a SPARQL SELECT query projects.
@@ -37,17 +35,9 @@ impl Select {
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let header = prefix_header(&self.prefixes);
+        let query = format!("{}{}", prefix_header(&self.prefixes), self.query);
         let bindings = bindings::<Rdf>(focus, scope)?;
-        if has_blank_node::<Rdf>(&bindings)? {
-            let query = format!("{header}{}", self.query);
-            return Ok(runner.select_values_prebound(store, &query, &bindings)?);
-        }
-        let query = format!(
-            "{header}{}",
-            inject_values_into_where(&self.query, &values_clause(&bindings))
-        );
-        Ok(runner.select_values(store, &query)?)
+        Ok(runner.select_values(store, &query, &bindings)?)
     }
 }
 
@@ -86,17 +76,9 @@ impl SparqlExpr {
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
         let header = prefix_header(&self.prefixes);
+        let query = format!("{header}SELECT ({} AS ?result) WHERE {{ }}", self.expr);
         let bindings = bindings::<Rdf>(focus, scope)?;
-        if has_blank_node::<Rdf>(&bindings)? {
-            let query = format!("{header}SELECT ({} AS ?result) WHERE {{ }}", self.expr);
-            return Ok(runner.select_values_prebound(store, &query, &bindings)?);
-        }
-        let query = format!(
-            "{header}SELECT ({} AS ?result) WHERE {{ {} }}",
-            self.expr,
-            values_clause(&bindings)
-        );
-        Ok(runner.select_values(store, &query)?)
+        Ok(runner.select_values(store, &query, &bindings)?)
     }
 }
 
@@ -137,29 +119,4 @@ fn bindings<'a, Rdf: NeighsRDF>(
 /// with `$this` also counts.
 pub(crate) fn mentions_this(sparql: &str) -> bool {
     sparql.contains("$this") || sparql.contains("?this")
-}
-
-/// SPARQL has no syntax for a given blank node, so a VALUES clause cannot bind one.
-pub(crate) fn has_blank_node<Rdf: NeighsRDF>(bindings: &[(&str, &Rdf::Term)]) -> Result<bool, IRError> {
-    for (_, term) in bindings {
-        if matches!(Rdf::term_as_object(term)?, Object::BlankNode(_)) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// A VALUES clause that binds each variable of `bindings` to its term.
-pub(crate) fn values_clause<T: Display>(bindings: &[(&str, &T)]) -> String {
-    let names = bindings
-        .iter()
-        .map(|(n, _)| format!("?{n}"))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let terms = bindings
-        .iter()
-        .map(|(_, t)| t.to_string())
-        .collect::<Vec<_>>()
-        .join(" ");
-    format!("VALUES ({names}) {{ ({terms}) }}")
 }
