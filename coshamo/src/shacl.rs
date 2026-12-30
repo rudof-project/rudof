@@ -136,7 +136,11 @@ impl Shacl2CoShaMo {
                 Target::Class(Object::Iri(class)) | Target::ImplicitClass(Object::Iri(class)) => {
                     classes.insert(class.clone());
                 },
-                Target::Node(_) | Target::SubjectsOf(_) | Target::ObjectsOf(_) | Target::Where(_) => {
+                Target::Node(_)
+                | Target::SubjectsOf(_)
+                | Target::ObjectsOf(_)
+                | Target::Where(_)
+                | Target::Shape(_) => {
                     self.options
                         .unsupported_info_if(true, "SHACL targets that are not classes")?;
                 },

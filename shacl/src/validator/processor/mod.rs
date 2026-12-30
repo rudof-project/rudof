@@ -8,6 +8,7 @@ mod rdf_data;
 
 use crate::error::ValidationError;
 use crate::ir::{IRSchema, ShapeLabelIdx};
+use crate::types::Target;
 use crate::validator::ShaclConfig;
 use crate::validator::ShaclValidationMode;
 use crate::validator::engine::{Engine, Retention, Validate};
@@ -22,7 +23,10 @@ use rayon::prelude::*;
 #[cfg(feature = "sparql")]
 pub use rdf_data::DataValidation;
 use rudof_rdf::rdf_core::NeighsRDF;
+use rudof_rdf::rdf_core::term::{Object, Triple};
+use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use rudof_rdf_sink::TriplesSink;
+use std::collections::BTreeSet;
 use std::fmt::Debug;
 
 /// The basic operations of the SHACL Processor.
@@ -110,6 +114,8 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
             return Err(ValidationError::ReadSinkNeedsNativeEngine);
         }
         self.prepare_store()?;
+        let explicit = with_explicit_targets(self.store(), shapes_graph)?;
+        let shapes_graph = explicit.as_ref().unwrap_or(shapes_graph);
         let mut master_runner = Self::runner(mode, config);
         master_runner.set_retention(Retention {
             max_results: config.max_results(),
@@ -170,6 +176,38 @@ pub trait ShaclProcessor<S: NeighsRDF + Debug + Send + Sync> {
 
         Ok(report)
     }
+}
+
+/// The shapes graph with the targets that the `sh:shape` triples of the data declare, or `None` if
+/// there are none.
+///
+/// <https://www.w3.org/TR/shacl12-core/#explicit-shape-target>
+fn with_explicit_targets<S: NeighsRDF>(
+    store: &S,
+    shapes_graph: &IRSchema,
+) -> Result<Option<IRSchema>, ValidationError> {
+    let predicate: S::IRI = ShaclVocab::sh_explicit_shape().into();
+    let mut shapes = BTreeSet::new();
+    for triple in store
+        .triples_with_predicate(&predicate)
+        .map_err(ValidationError::new_graph_error::<S>)?
+    {
+        // The other values are not shapes of this shapes graph
+        if let Object::Iri(shape) = S::term_as_object(triple.obj())?
+            && shapes_graph.get_idx(&Object::iri(shape.clone())).is_some()
+        {
+            shapes.insert(shape);
+        }
+    }
+    if shapes.is_empty() {
+        return Ok(None);
+    }
+    let mut extended = shapes_graph.clone();
+    for shape in shapes {
+        let target = Target::Shape(shape.clone());
+        extended.add_targets(&Object::iri(shape), vec![target])?;
+    }
+    Ok(Some(extended))
 }
 
 /// Validates the shapes with targets level by level: see

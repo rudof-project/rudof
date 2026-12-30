@@ -1194,11 +1194,11 @@ fn test_validate_shacl_endpoint_by_shape_matches_on_demand_with_fewer_queries() 
     assert!(!by_shape_queries.iter().any(|q| is_full_scan(q)));
     assert!(!on_demand_queries.iter().any(|q| is_full_scan(q)));
     // On demand: a few queries per person (124). By shape, whatever the
-    // number of people (up to 50 per query): the targets (2 queries), the
-    // three paths of the people together (1), and the class of their
-    // employer with its superclasses (3).
+    // number of people (up to 50 per query): the sh:shape triples (1 query),
+    // the targets (2), the three paths of the people together (1), and the
+    // class of their employer with its superclasses (3).
     assert!(on_demand_queries.len() > 100, "{} queries", on_demand_queries.len());
-    assert_eq!(by_shape_queries.len(), 6, "{by_shape_queries:#?}");
+    assert_eq!(by_shape_queries.len(), 7, "{by_shape_queries:#?}");
 }
 
 /// The (focus node, constraint component, value) of each result, sorted.

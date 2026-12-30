@@ -22,6 +22,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: `sh:condition` of SHACL 1.2. A shape with conditions applies only to the focus nodes that conform to all of them. The conversion to CoShaMo returns an error for these shapes.
 - `shacl`: annotations of constraints with reifiers, as in `sh:minCount 1 {| sh:severity sh:Info |}`. `sh:severity` and `sh:message` replace the values of the shape for one constraint. `sh:deactivated` disables one constraint, or one value of `sh:property`. The conversion to CoShaMo returns an error for a deactivated constraint, and reports the other annotations as unsupported.
 - `rudof_rdf`: `SortedValuesPropertyParser`, a parser of the values of a property in a stable order. The `shacl` parser uses it, so the constraints of a shape always have the same order.
+- `shacl`: explicit shape targets of SHACL 1.2. If the data has the triple `:n sh:shape :S`, the node `:n` is a target of the shape `:S`.
 
 ### Fixed
 

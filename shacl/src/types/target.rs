@@ -14,6 +14,9 @@ pub enum Target<E> {
     ObjectsOf(IriS),
     ImplicitClass(Object),
     Where(Object),
+    /// The nodes that have the shape as a value of `sh:shape`. This triple is in the data graph, so the
+    /// validation adds this target, and the shapes graph never has it.
+    Shape(IriS),
 
     // The following target declaration are not well-formed, but we keep them
     // to generate violation errors for them
@@ -34,6 +37,7 @@ impl<E: Display> Display for Target<E> {
             Target::ObjectsOf(iri) => write!(f, "targetObjectsOf({iri})"),
             Target::ImplicitClass(o) | Target::WrongImplicitClass(o) => write!(f, "targetImplicitClass({o})"),
             Target::Where(o) | Target::WrongWhere(o) => write!(f, "targetWhere({o})"),
+            Target::Shape(iri) => write!(f, "shape({iri})"),
             Target::WrongNode(o) => write!(f, "targetNode({o})"),
             Target::WrongSubjectsOf(iri) => write!(f, "targetSubjectsOf({iri})"),
             Target::WrongObjectsOf(iri) => write!(f, "targetObjectsOf({iri})"),

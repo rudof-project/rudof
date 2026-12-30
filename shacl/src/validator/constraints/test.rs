@@ -2237,4 +2237,14 @@ prefix : <http://example.org/>
             :T sh:targetNode :b ; sh:property :P . :P a sh:PropertyShape ; sh:path :p ; sh:minCount 1 .";
         assert_eq!(violations(property), ["http://example.org/b"]);
     }
+
+    #[test]
+    fn the_data_declares_targets_with_sh_shape() {
+        let graph = ":a sh:shape :S , :Other . :b sh:shape :P , 3 . _:c sh:shape :S . :d :p 1 .
+            :S a sh:NodeShape ; sh:property :P . :P a sh:PropertyShape ; sh:path :p ; sh:minCount 1 .";
+        let found = violations(graph);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found.contains(&"http://example.org/a".to_owned()), "{found:?}");
+        assert!(found.contains(&"http://example.org/b".to_owned()), "{found:?}");
+    }
 }

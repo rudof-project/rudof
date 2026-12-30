@@ -6,7 +6,7 @@ use crate::types::Target;
 use crate::validator::engine::Engine;
 use crate::validator::nodes::FocusNodes;
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::vocabs::RdfVocab;
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclVocab};
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf};
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -50,6 +50,10 @@ fn target_nodes<RDF: NeighsRDF + Debug>(
         Target::ObjectsOf(p) => runner.target_object_of(store, p),
         Target::ImplicitClass(n) => runner.implicit_target_class(store, n),
         Target::Where(shape) => target_where(shape, store, runner, shapes_graph),
+        Target::Shape(shape) => {
+            let nodes = store.subjects_for(&ShaclVocab::sh_explicit_shape().into(), &shape.clone().into())?;
+            Ok(FocusNodes::new(nodes))
+        },
         Target::WrongNode(node) => runner.target_node(store, node),
         Target::WrongClass(_) | Target::WrongImplicitClass(_) => Err(ValidationError::TargetClassNotIri),
         Target::WrongSubjectsOf(o) | Target::WrongObjectsOf(o) => {

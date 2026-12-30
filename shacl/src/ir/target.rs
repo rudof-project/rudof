@@ -22,6 +22,7 @@ impl IRTarget {
                 ir.register_shape(shape, None, ast)?;
                 Target::Where(shape.clone())
             },
+            Target::Shape(shape) => Target::Shape(shape.clone()),
             Target::WrongNode(o) => Target::WrongNode(o.clone()),
             Target::WrongClass(o) => Target::WrongClass(o.clone()),
             Target::WrongSubjectsOf(o) => Target::WrongSubjectsOf(o.clone()),
@@ -62,6 +63,8 @@ impl IRTarget {
         let node: RDF::Subject = id.clone().try_into().unwrap_or_else(|_| unreachable!());
 
         let (predicate, value) = match self {
+            // Declared in the data graph
+            Target::Shape(_) => return Ok(()),
             Target::Node(n) => (ShaclVocab::sh_target_node(), n.register(graph, shapes)?),
             // An ill-formed target is written back as it was read
             Target::WrongNode(o) => (ShaclVocab::sh_target_node(), RDF::object_as_term(o)),
