@@ -1,5 +1,6 @@
 use crate::{
     Rudof, RudofConfig,
+    api::shacl::implementations::infer_shacl::infer_shacl,
     formats::{DataFormat, InputSpec, ResultDataFormat, ShaclFormat},
     types::GraphSink,
 };
@@ -166,4 +167,24 @@ fn allow_service_applies_to_the_rules() {
 
     let rudof = rudof_with_config(config, DATA, SHAPES);
     assert_eq!(inferred(&rudof, None).len(), 3);
+}
+
+#[test]
+fn rules_do_not_mix_the_blank_nodes_of_the_shapes_and_the_data() {
+    let shapes = InputSpec::str(
+        "prefix : <http://e.org/> prefix sh: <http://www.w3.org/ns/shacl#>
+        :S a sh:NodeShape ; sh:targetNode :a ; sh:rule [
+            a sh:TripleRule ; sh:subject :a ; sh:predicate :q ; sh:object :ok ;
+            sh:condition [ sh:property [ sh:path :p ; sh:hasValue _:b ] ] ] .
+        :a :p _:b .",
+    );
+    let other = InputSpec::str("prefix : <http://e.org/> :a :p _:b .");
+    for (data, expected) in [(other, 0), (shapes.clone(), 1)] {
+        let mut rudof = Rudof::new(RudofConfig::default());
+        rudof.load_data().with_data(&[data]).execute().unwrap();
+        rudof.load_shacl_shapes().with_shacl_schema(&shapes).execute().unwrap();
+
+        let mut sink = GraphSink::new(OxigraphInMemory::new());
+        assert_eq!(infer_shacl(&rudof, None, &mut sink).unwrap().triples, expected);
+    }
 }

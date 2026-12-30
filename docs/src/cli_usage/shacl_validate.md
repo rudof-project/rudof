@@ -201,7 +201,9 @@ $ rudof shacl-validate addresses.ttl -r compact
 ╰──────────────┴──────┴────────────────────────────────┴──────────┴───────┴───────────────╯
 ```
 
-rudof compares the labels of the blank nodes, such as `_:office`. If the shapes and the data are in different files, two different nodes can have the same label. Then rudof handles them as the same node. Use IRIs in this case.
+A label, such as `_:office`, names a node only inside its file. If the shapes and the data are in different files, `_:office` in one file is not `_:office` in the other file. Use IRIs in this case.
+
+You can also give the same file two times, as shapes and as data. Then the blank nodes are the same ones.
 
 ## Sort the results
 The tables show the most severe results first. The results with the same severity are in the order of their nodes.

@@ -1,3 +1,4 @@
+use super::loaded_shapes::{LoadedShapes, ShapesDocument};
 use crate::{
     Result, Rudof,
     api::data::implementations::staging_depth,
@@ -10,7 +11,6 @@ use rudof_rdf::rdf_impl::OxigraphInMemory;
 use shacl::error::IRError;
 use shacl::ir::IRSchema;
 use shacl::rdf::ShaclParser;
-use sparql_service::RdfData;
 use std::io::Read;
 
 pub fn load_shacl_schema(
@@ -60,15 +60,16 @@ fn read_shacl_schema(
         .map_err(|error| ShaclError::DataSourceSpec {
             message: format!("Failed to open shacl schema source '{}': {error}", schema.source_name()),
         })?;
-    let shapes = read_shacl_only(
+    let document = read_document(
         rudof,
         schema_reader,
         &schema.source_name(),
+        schema.document_id(),
         schema_format,
         &base,
         reader_mode,
     )?;
-    rudof.shacl_shapes = Some(shapes);
+    rudof.shacl_shapes = Some(LoadedShapes::read(document)?);
 
     Ok(())
 }
@@ -76,15 +77,36 @@ fn read_shacl_schema(
 /// Reads SHACL shapes without loading them into `rudof`.
 pub(crate) fn read_shacl_only<R: Read>(
     rudof: &Rudof,
-    mut schema_reader: R,
+    schema_reader: R,
     source_name: &str,
     schema_format: ShaclFormat,
     base: &IriS,
     reader_mode: DataReaderMode,
 ) -> Result<IRSchema> {
+    read_document(
+        rudof,
+        schema_reader,
+        source_name,
+        None,
+        schema_format,
+        base,
+        reader_mode,
+    )?
+    .compile()
+}
+
+fn read_document<R: Read>(
+    rudof: &Rudof,
+    mut schema_reader: R,
+    source_name: &str,
+    id: Option<String>,
+    schema_format: ShaclFormat,
+    base: &IriS,
+    reader_mode: DataReaderMode,
+) -> Result<ShapesDocument> {
     // Only Turtle uses `@prefix` declarations that default prefixes can
     // usefully supplement; see the equivalent check in `load_data`.
-    let rdf_graph = if matches!(schema_format, ShaclFormat::Turtle) {
+    let graph = if matches!(schema_format, ShaclFormat::Turtle) {
         let mut content = String::new();
         schema_reader
             .read_to_string(&mut content)
@@ -113,28 +135,13 @@ pub(crate) fn read_shacl_only<R: Read>(
         message: format!("Failed to read shacl schema source '{source_name}': {error}"),
     })?;
 
-    let rdf_data = RdfData::from_graph(rdf_graph).map_err(|error| ShaclError::DataSourceSpec {
-        message: format!("Failed to read shacl schema source '{source_name}': {error}"),
-    })?;
-
-    let shacl_schema = ShaclParser::new(rdf_data)
-        .parse()
-        .map_err(|error| ShaclError::FailedParsingShaclSchema {
-            source_name: source_name.to_owned(),
-            format: schema_format.to_string(),
-            error: error.to_string(),
-        })?;
-
-    let recursion_semantics = rudof.config().execute().shacl().recursion_semantics();
-    Ok(
-        IRSchema::compile_with_recursion(&shacl_schema, recursion_semantics).map_err(|e: IRError| {
-            ShaclError::FailedParsingShaclSchema {
-                source_name: source_name.to_owned(),
-                format: schema_format.to_string(),
-                error: e.to_string(),
-            }
-        })?,
-    )
+    Ok(ShapesDocument {
+        graph,
+        id,
+        source_name: source_name.to_owned(),
+        format: schema_format,
+        recursion_semantics: rudof.config().execute().shacl().recursion_semantics(),
+    })
 }
 
 fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {
@@ -165,7 +172,7 @@ fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {
                 error: error.to_string(),
             })?;
 
-    rudof.shacl_shapes = Some(
+    rudof.shacl_shapes = Some(LoadedShapes::from(
         IRSchema::compile_with_recursion(&shacl_schema, recursion_semantics).map_err(|e: IRError| {
             ShaclError::FailedParsingShaclSchema {
                 source_name: "loaded RDF data".to_owned(),
@@ -173,7 +180,7 @@ fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {
                 error: e.to_string(),
             }
         })?,
-    );
+    ));
 
     Ok(())
 }

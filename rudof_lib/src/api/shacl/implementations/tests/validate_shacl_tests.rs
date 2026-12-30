@@ -1527,3 +1527,45 @@ fn the_table_is_sorted_by_details() {
     assert!(position("- bb") < position("- sh:MaxInclusive"), "{table}");
     assert!(position("- en: zz") < position("- es: aa"), "{table}");
 }
+
+const BNODE_PREFIXES: &str = "prefix : <http://e.org/> prefix sh: <http://www.w3.org/ns/shacl#> ";
+const BNODE_SHAPES: &str = ":S sh:targetNode :a ; sh:property [ sh:path :p ; sh:hasValue _:b ] .";
+
+/// Loads the documents in order, `s` for shapes and `d` for data, and validates.
+fn bnode_results(documents: &[(char, &str)]) -> usize {
+    let mut rudof = Rudof::new(RudofConfig::default());
+    for (kind, text) in documents {
+        let document = InputSpec::str(&format!("{BNODE_PREFIXES}{text}"));
+        if *kind == 's' {
+            rudof
+                .load_shacl_shapes()
+                .with_shacl_schema(&document)
+                .execute()
+                .unwrap();
+        } else {
+            rudof.load_data().with_data(&[document]).execute().unwrap();
+        }
+    }
+    validate_shacl(&mut rudof, None).unwrap();
+    rudof.shacl_validation_results.unwrap().results().len()
+}
+
+#[test]
+fn blank_nodes_of_the_shapes_are_not_the_ones_of_the_data() {
+    let data = ":a :p _:b .";
+    assert_eq!(bnode_results(&[('d', data), ('s', BNODE_SHAPES)]), 1);
+    assert_eq!(bnode_results(&[('s', BNODE_SHAPES), ('d', data)]), 1);
+}
+
+#[test]
+fn blank_nodes_of_a_document_with_shapes_and_data_are_the_same() {
+    let both = format!("{BNODE_SHAPES} :a :p _:b .");
+    assert_eq!(bnode_results(&[('d', &both), ('s', &both)]), 0);
+    assert_eq!(bnode_results(&[('s', &both), ('d', &both)]), 0);
+    // The first data file also has the label, so the nodes of the second one have a new label
+    assert_eq!(bnode_results(&[('d', ":c :p _:b ."), ('d', &both), ('s', &both)]), 0);
+    assert_eq!(
+        bnode_results(&[('d', ":a :p _:b ."), ('d', BNODE_SHAPES), ('s', BNODE_SHAPES)]),
+        1
+    );
+}

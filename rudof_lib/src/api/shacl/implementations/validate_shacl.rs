@@ -9,6 +9,7 @@ use rudof_rdf_sink::TriplesSink;
 use shacl::ir::IRSchema;
 use shacl::validator::processor::{CachedDataValidation, GraphValidation, ShaclProcessor};
 use shacl::validator::store::Graph;
+use std::borrow::Cow;
 
 pub fn validate_shacl(rudof: &mut Rudof, mode: Option<&ShaclValidationMode>) -> Result<()> {
     validate_shacl_with(rudof, mode, None, ShaclSinks::default())
@@ -56,6 +57,7 @@ pub fn validate_shacl_with(
     }
 
     let (data, shacl_schema_ir) = validate_loaded_data_schema_and_shapes(rudof)?;
+    let shacl_schema_ir = shacl_schema_ir.as_ref();
 
     let mode = mode.copied().unwrap_or_default();
 
@@ -98,14 +100,15 @@ pub fn validate_shacl_with(
     Ok(())
 }
 
-fn validate_loaded_data_schema_and_shapes(rudof: &mut Rudof) -> Result<(&mut Data, &IRSchema)> {
+fn validate_loaded_data_schema_and_shapes(rudof: &mut Rudof) -> Result<(&mut Data, Cow<'_, IRSchema>)> {
     let data = rudof.data.as_mut().ok_or(Box::new(DataError::NoDataLoaded))?;
 
     if !data.is_rdf() {
         Err(Box::new(DataError::NoRdfDataLoaded))?
     }
 
-    let shacl_schema_ir = rudof.shacl_shapes.as_ref().ok_or(ShaclError::NoShaclShapesLoaded)?;
+    let shapes = rudof.shacl_shapes.as_ref().ok_or(ShaclError::NoShaclShapesLoaded)?;
+    let shacl_schema_ir = shapes.for_data(data.unwrap_rdf_mut())?;
 
     Ok((data, shacl_schema_ir))
 }

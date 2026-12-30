@@ -14,6 +14,7 @@ use crate::api::pgschema::builders::{
 };
 #[cfg(feature = "rdf-config")]
 use crate::api::rdf_config::builders::{LoadRdfConfigBuilder, ResetRdfConfigBuilder, SerializeRdfConfigBuilder};
+use crate::api::shacl::implementations::LoadedShapes;
 #[cfg(not(target_family = "wasm"))]
 use crate::formats::GenerationSchemaFormat;
 use crate::{
@@ -159,7 +160,7 @@ pub struct Rudof {
     pub(crate) data: Option<Data>,
 
     /// Current SHACL Schema Internal Representation
-    pub(crate) shacl_shapes: Option<IRSchema>,
+    pub(crate) shacl_shapes: Option<LoadedShapes>,
 
     /// Current SHACL validation results
     pub(crate) shacl_validation_results: Option<ValidationReport>,
@@ -608,7 +609,7 @@ impl Rudof {
 
     /// Returns the currently loaded SHACL shapes, if any.
     pub fn shacl_shapes(&self) -> Option<&IRSchema> {
-        self.shacl_shapes.as_ref()
+        self.shacl_shapes.as_deref()
     }
 
     /// Returns the currently loaded DCTAP model, if any.

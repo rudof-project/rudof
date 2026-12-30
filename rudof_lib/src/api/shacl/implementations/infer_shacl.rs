@@ -9,12 +9,18 @@ use rudof_rdf::rdf_impl::OxigraphInMemory;
 use rudof_rdf_sink::{GraphSink, RdfSink, RdfSinkError, WriterSink};
 use shacl::ir::IRSchema;
 use shacl::rules::{RuleSelection, infer_with};
+use std::borrow::Cow;
 use std::io;
 
 /// Executes the SHACL rules of the loaded shapes on the loaded data, and pushes the inferred
 /// triples into `sink`. With `rule_sets`, only the rules of those rule sets run.
 pub fn infer_shacl(rudof: &Rudof, rule_sets: Option<&[String]>, sink: &mut dyn RdfSink) -> Result<InferenceReport> {
-    let schema = rudof.shacl_shapes.as_ref().ok_or(ShaclError::NoShaclShapesLoaded)?;
+    let shapes = rudof.shacl_shapes.as_ref().ok_or(ShaclError::NoShaclShapesLoaded)?;
+    let schema = match &rudof.data {
+        Some(Data::RDFData(rdf)) => shapes.for_data(rdf)?,
+        _ => Cow::Borrowed(&**shapes),
+    };
+    let schema = schema.as_ref();
     schema
         .check_service(rudof.config().execute().shacl().allow_service())
         .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;

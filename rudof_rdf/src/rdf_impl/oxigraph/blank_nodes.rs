@@ -21,7 +21,7 @@ pub(super) fn merge(graph: &mut Graph, document: &Graph, known: Option<BlankNode
 }
 
 /// New nodes for the labels of `document` that `graph` also has.
-fn conflicts(document: &Graph, graph: &Graph) -> BlankNodeRenames {
+pub(super) fn conflicts(document: &Graph, graph: &Graph) -> BlankNodeRenames {
     let mut labels = HashSet::new();
     for triple in document {
         visit(triple, &mut |node| _ = labels.insert(node.as_str()));
@@ -49,6 +49,14 @@ fn visit<'a>(triple: TripleRef<'a>, f: &mut impl FnMut(BlankNodeRef<'a>)) {
         TermRef::Triple(triple) => visit(triple.as_ref(), f),
         _ => {},
     }
+}
+
+/// A copy of `graph` with the new nodes.
+pub(super) fn rename_all(graph: &Graph, renames: &BlankNodeRenames) -> Graph {
+    graph
+        .iter()
+        .map(|triple| rename(triple.into_owned(), renames))
+        .collect()
 }
 
 fn rename(triple: Triple, renames: &BlankNodeRenames) -> Triple {

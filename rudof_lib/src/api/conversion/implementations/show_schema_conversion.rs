@@ -253,7 +253,7 @@ impl Conversion<'_> {
                         .add_targets(&mut shapes, &shapemap, schema)
                         .map_err(|e| self.failed(e))?;
                 }
-                self.rudof.shacl_shapes = Some(shapes);
+                self.rudof.shacl_shapes = Some(shapes.into());
                 if self.output_mode == ResultConversionMode::ShapeMap {
                     self.write_shapemap(writer)
                 } else {

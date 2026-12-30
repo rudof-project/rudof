@@ -243,6 +243,19 @@ impl OxigraphInMemory {
         self.sources.get(source)
     }
 
+    /// New nodes for the blank nodes of this graph that have the label of one in `other`, for two graphs
+    /// that come from different documents.
+    pub fn blank_node_conflicts(&self, other: &Self) -> BlankNodeRenames {
+        blank_nodes::conflicts(&self.graph, &other.graph)
+    }
+
+    /// Replaces the blank nodes of the graph that `renames` has.
+    #[must_use]
+    pub fn with_renamed_blank_nodes(mut self, renames: &BlankNodeRenames) -> Self {
+        *self.graph_mut() = blank_nodes::rename_all(&self.graph, renames);
+        self
+    }
+
     fn read_document<R: io::Read>(
         &mut self,
         reader: &mut R,
