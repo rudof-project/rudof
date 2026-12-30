@@ -25,11 +25,11 @@ Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
 InferenceRules            48      48       0         0  100%
 NodeExpr                 284     284       0         0  100%
-SPARQLValidation          89      77      12         0   86%
+SPARQLValidation          89      84       5         0   94%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 588, Failed: 17, Untested: 4, Total: 609
+Passed: 595, Failed: 10, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
@@ -44,12 +44,8 @@ cargo run -p shacl_testsuite -- -e sparql/pre-binding -p failed
 
 ```
 --- Failed ---
-sparql/pre-binding/pre-binding-002: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/pre-binding/pre-binding-003: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/pre-binding/pre-binding-005: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/pre-binding/pre-binding-007: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
 sparql/pre-binding/unsupported-sparql-003: native engine: expected a failure, got a report
-Passed: 8, Failed: 5, Untested: 0, Total: 13
+Passed: 12, Failed: 1, Untested: 0, Total: 13
 ```
 
 ### See one test
@@ -57,30 +53,24 @@ Passed: 8, Failed: 5, Untested: 0, Total: 13
 `-p detail` shows the complete difference between the expected and the actual result, and then the test file. Use `-e` to select the test:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/pre-binding/pre-binding-002 -p detail
+cargo run -p shacl_testsuite -- -e sparql/pre-binding/unsupported-sparql-003 -p detail
 ```
 
 ```
-=== sparql/pre-binding/pre-binding-002 ===
-Label:    Test of pre-binding in UNION
+=== sparql/pre-binding/unsupported-sparql-003 ===
+Label:    Test of unsupported SERVICE
 Type:     sht:Validate
 Criteria: SPARQLValidation
 Status:   approved
-File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/pre-binding/pre-binding-002.ttl
+File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/pre-binding/unsupported-sparql-003.ttl
 Result:   failed
 
-native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-Missing results:
-- focus node: http://example.com/ns#InvalidResource
-  component: http://www.w3.org/ns/shacl#SPARQLConstraintComponent
-  value: http://example.com/ns#InvalidResource
-  severity: http://www.w3.org/ns/shacl#Violation
-  source shape: http://example.com/ns#TestShape
+native engine: expected a failure, got a report
 
 --- Test file ---
-@prefix dash: <http://datashapes.org/dash#> .
 @prefix ex: <http://example.com/ns#> .
 @prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
 ...
 ```
 
