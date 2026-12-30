@@ -1,0 +1,11 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+# Somebody who says that Bob knows Carol
+:WitnessShape a sh:NodeShape ;
+  sh:targetSubjectsOf :says ;
+  sh:property :saysShape .
+
+:saysShape a sh:PropertyShape ;
+  sh:path :says ;
+  sh:hasValue <<( :bob :knows :carol )>> .

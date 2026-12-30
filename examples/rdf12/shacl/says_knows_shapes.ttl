@@ -1,0 +1,19 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :says ;
+  sh:property :saysShape .
+
+# Each value is a triple term with the predicate :knows
+:saysShape a sh:PropertyShape ;
+  sh:path :says ;
+  sh:expression [
+    sparql:if (
+      [ sparql:isTriple [ shnex:var "value" ] ]
+      [ sparql:sameTerm ( [ sparql:predicate [ shnex:var "value" ] ] :knows ) ]
+      false
+    )
+  ] .

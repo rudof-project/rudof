@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+:alice :name "Alice" .
+<< :alice :worksFor :acme >> :source :web .
+
+:bob :name "Bob" ;
+  :worksFor :acme {| :source :web |} .

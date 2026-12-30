@@ -1,0 +1,11 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice :name "Alice" ;
+  :worksFor :acme ~ :job1 {| :start "2020-01-01"^^xsd:date |} .
+
+:bob :name "Bob" ;
+  :worksFor :acme ~ :job2 {| :end "2024-12-31"^^xsd:date |} .
+
+:carol :name "Carol" ;
+  :worksFor :acme .

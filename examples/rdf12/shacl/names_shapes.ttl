@@ -1,0 +1,19 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :name ;
+  sh:property :nameShape .
+
+# An Arabic name goes from right to left
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  sh:expression [
+    sparql:if (
+      [ sparql:equals ( [ sparql:lang [ shnex:var "value" ] ] "ar" ) ]
+      [ sparql:equals ( [ sparql:langdir [ shnex:var "value" ] ] "rtl" ) ]
+      true
+    )
+  ] .

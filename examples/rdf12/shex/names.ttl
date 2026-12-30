@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+:alice :name "Alice"@en .
+
+:karim :name "كريم"@ar--rtl .
+
+:salma :name "سلمى"@ar .

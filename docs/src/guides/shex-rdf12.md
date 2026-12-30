@@ -1,16 +1,292 @@
 # ShEx for RDF 1.2
 
-RDF 1.2 adds three features to RDF:
+`rudof` has an extension of ShEx for RDF 1.2. With it, a schema can describe triple terms, reifiers and base directions. To learn what they are, read [RDF 1.2](./rdf12.md) first.
 
-- A *triple term*, such as `<<( :alice :knows :bob )>>`, is a triple in the position of an object.
-- A *reifier* is a node that describes a triple. It has the property `rdf:reifies`, and its value is a triple term.
-- A string with a language tag can have a *base direction*, such as `"مرحبا"@ar--rtl`.
+This extension is a proposal. It is not part of the ShEx specification, and it can change.
 
-`rudof` has an extension of ShEx for these features. This extension is a proposal. It is not part of the ShEx specification, and it can change.
+| You want to describe | Write |
+| --- | --- |
+| A value that is a triple term | [`:says <<( IRI :knows IRI )>>`](#triple-terms) |
+| The reifiers of each triple | [`:worksFor IRI {\| :start xsd:date \|}`](#reifiers) |
+| A triple that the graph does not contain | [`NONASSERTED :worksFor IRI`](#triples-that-the-graph-does-not-contain) |
+| A text with a direction | [`:name [ @ar--rtl ]`](#base-directions) |
 
-## An example
+The files of the examples are in [`examples/rdf12`](https://github.com/rudof-project/rudof/tree/master/examples/rdf12). The order of the rows in the results can change between runs.
 
-This is the schema `examples/rdf12/shex/friends.shex`:
+## Triple terms
+
+In the schema `examples/rdf12/shex/says.shex`, each value of `:says` is a triple term with the predicate `:knows`:
+
+```shex
+PREFIX : <http://example.org/>
+
+# A person can say that somebody knows somebody
+:Person {
+  :name LITERAL ;
+  :says <<( IRI :knows IRI )>> *
+}
+```
+
+This is the data `examples/rdf12/shex/says.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice :name "Alice" ;
+  :says <<( :bob :knows :carol )>> .
+
+:bob :name "Bob" ;
+  :says <<( :carol :likes :alice )>> .
+
+:carol :name "Carol" ;
+  :says "Hello" .
+```
+
+The shape map `examples/rdf12/shex/says.sm` selects the three people:
+
+```text
+:alice@:Person,
+:bob@:Person,
+:carol@:Person
+```
+
+```sh
+$ rudof shex-validate -s examples/rdf12/shex/says.shex -m examples/rdf12/shex/says.sm examples/rdf12/shex/says.ttl
+╭────────┬─────────┬────────┬──────────────────────────────────────────────────╮
+│ Node   │ Shape   │ Status │ Summary                                          │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :alice │ :Person │ OK     │ Shape passed :alice@:Person                      │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :bob   │ :Person │ FAIL   │ property :says value <<( :carol :likes :alice )… │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :carol │ :Person │ FAIL   │ property :says value "Hello" does not conform t… │
+╰────────┴─────────┴────────┴──────────────────────────────────────────────────╯
+
+:bob@:Person FAIL
+  :bob does not conform to :Person
+  └── property :says value <<( :carol :likes :alice )>> does not conform to @:Person~:says/valueExpr
+      └── <<( :carol :likes :alice )>> does not match <<( nodekind(IRI) :knows nodekind(IRI) )>>: its predicate is :likes
+
+:carol@:Person FAIL
+  :carol does not conform to :Person
+  └── property :says value "Hello" does not conform to @:Person~:says/valueExpr
+      └── "Hello" does not match <<( nodekind(IRI) :knows nodekind(IRI) )>>: it is not a triple term
+```
+
+- Alice is valid.
+- Bob is not valid. The predicate of his triple term is `:likes`.
+- Carol is not valid. Her value is a literal.
+
+### Syntax of the triple terms
+
+A triple term constraint is a shape expression. The node must be a triple term.
+
+| Syntax | The node must be |
+| --- | --- |
+| `TRIPLE` | Any triple term. |
+| `<<( S P O )>>` or `TRIPLE(S P O)` | A triple term with a subject, a predicate and an object that conform to `S`, `P` and `O`. |
+| `ASSERTED TRIPLE` | A triple term, and the graph contains its triple. |
+| `NONASSERTED TRIPLE` | A triple term, and the graph does not contain its triple. |
+
+`S` and `O` are shape expressions. `P` is an IRI, a value set such as `[ :knows :likes ]`, or `.` for any predicate. `ASSERTED` and `NONASSERTED` can also be before `<<( S P O )>>`.
+
+`<< S P O >>` is a shape for a reifier. The node must reify a triple term that conforms to `<<( S P O )>>`. In `<< S P O ~ R >>`, the reifier must also conform to `R`.
+
+A value set can contain a triple term. All its parts are RDF terms, for example `[ <<( :alice :knows :bob )>> ]`.
+
+## Reifiers
+
+In the schema `examples/rdf12/shex/works.shex`, each `:worksFor` triple has a reifier. The block `{| ... |}` is the shape of the reifier:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# Each :worksFor triple has a start date, and it can have an end date
+:Person {
+  :name LITERAL ;
+  :worksFor IRI * {| :start xsd:date ; :end xsd:date ? |}
+}
+```
+
+This is the data `examples/rdf12/shex/works.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice :name "Alice" ;
+  :worksFor :acme ~ :job1 {| :start "2020-01-01"^^xsd:date |} .
+
+:bob :name "Bob" ;
+  :worksFor :acme ~ :job2 {| :end "2024-12-31"^^xsd:date |} .
+
+:carol :name "Carol" ;
+  :worksFor :acme .
+```
+
+```sh
+$ rudof shex-validate -s examples/rdf12/shex/works.shex -m examples/rdf12/shex/works.sm examples/rdf12/shex/works.ttl
+╭────────┬─────────┬────────┬──────────────────────────────────────────────────╮
+│ Node   │ Shape   │ Status │ Summary                                          │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :alice │ :Person │ OK     │ Shape passed :alice@:Person                      │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :bob   │ :Person │ FAIL   │ property :worksFor value :acme: the reifier htt… │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :carol │ :Person │ FAIL   │ property :worksFor value :acme: the triple has…  │
+╰────────┴─────────┴────────┴──────────────────────────────────────────────────╯
+
+:bob@:Person FAIL
+  :bob does not conform to :Person: property :worksFor value :acme: the reifier http://example.org/job2 does not conform to the shape of any reifier block (at @:Person~:worksFor)
+
+:carol@:Person FAIL
+  :carol does not conform to :Person: property :worksFor value :acme: the triple has no reifiers (at @:Person~:worksFor)
+```
+
+- Alice is valid. Her job has a start date.
+- Bob is not valid. His job has no start date.
+- Carol is not valid. The triple has no reifier.
+
+### Number of reifiers
+
+A cardinality after a block is the number of reifiers. The default is one reifier.
+
+| Syntax | Each `:worksFor` triple has |
+| --- | --- |
+| `:worksFor IRI {\| :source IRI \|}` | Exactly one reifier |
+| `:worksFor IRI {\| :source IRI \|} ?` | One reifier or no reifier |
+| `:worksFor IRI {\| :source IRI \|} +` | One or more reifiers |
+| `:worksFor IRI {\| :source IRI \|} *` | Any number of reifiers |
+
+The cardinality of the property is before the block. In `:worksFor IRI * {| :source IRI |} +`, a person can have many jobs, and each job has one or more reifiers.
+
+### Reuse a shape
+
+A block can refer to a shape:
+
+```shex
+:Person { :worksFor IRI * {| @:Job |} }
+:Job { :start xsd:date }
+```
+
+### Several blocks
+
+A property can have several blocks:
+
+```shex
+:Person {
+  :likes IRI * {| :source IRI |} + {| :rejectedBy IRI |} ?
+}
+```
+
+`rudof` puts each reifier in one block, and all the blocks must have a correct number of reifiers. Thus, a triple with a reifier that conforms to no block does not match the triple constraint. If a triple constraint has no blocks, `rudof` ignores the reifiers.
+
+## Triples that the graph does not contain
+
+A reifier can describe a triple that is not in the graph. Such a triple is *non-asserted*. In the schema `examples/rdf12/shex/candidates.shex`, somebody says that a person works for a company:
+
+```shex
+PREFIX : <http://example.org/>
+
+# Somebody says that the person works for a company, but the graph does not
+:Candidate {
+  :name LITERAL ;
+  NONASSERTED :worksFor IRI {| :source IRI |}
+}
+```
+
+This is the data `examples/rdf12/shex/candidates.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice :name "Alice" .
+<< :alice :worksFor :acme >> :source :web .
+
+:bob :name "Bob" ;
+  :worksFor :acme {| :source :web |} .
+```
+
+```sh
+$ rudof shex-validate -s examples/rdf12/shex/candidates.shex -m examples/rdf12/shex/candidates.sm examples/rdf12/shex/candidates.ttl
+╭────────┬────────────┬────────┬───────────────────────────────────────────────╮
+│ Node   │ Shape      │ Status │ Summary                                       │
+├────────┼────────────┼────────┼───────────────────────────────────────────────┤
+│ :alice │ :Candidate │ OK     │ Shape passed :alice@:Candidate                │
+├────────┼────────────┼────────┼───────────────────────────────────────────────┤
+│ :bob   │ :Candidate │ FAIL   │ property NONASSERTED :worksFor: expected exa… │
+╰────────┴────────────┴────────┴───────────────────────────────────────────────╯
+
+:bob@:Candidate FAIL
+  :bob does not conform to :Candidate: property NONASSERTED :worksFor: expected exactly 1 value, found 0 (at @:Candidate~:worksFor)
+```
+
+Alice is valid. Bob is not valid, because the graph contains his `:worksFor` triple.
+
+### Syntax of the non-asserted triples
+
+| Syntax | Meaning |
+| --- | --- |
+| `:p V` | A triple in the graph. ShEx has this constraint without RDF 1.2. |
+| `NONASSERTED :p V` | A reified triple that is not in the graph. |
+| `ASSERTED? :p V` | A choice: all the triples are in the graph, or all of them are non-asserted. |
+| `NONASSERTED . V` | Any other non-asserted triple: the shape does not mention its predicate with `NONASSERTED`. |
+| `CLOSED NONASSERTED` | The node cannot have other non-asserted triples. |
+| `CLOSED ALL` | The same as `CLOSED` and `CLOSED NONASSERTED` together. |
+| `EXTRA NONASSERTED :p` | The node can have more non-asserted triples with the property `:p`. |
+| `EXTRA ASSERTED? :p` | The same as `EXTRA :p` and `EXTRA NONASSERTED :p` together. |
+
+`CLOSED` and `EXTRA` alone apply only to the triples in the graph.
+
+## Base directions
+
+The schema `examples/rdf12/shex/names.shex` accepts English names, and Arabic names with the direction `rtl`:
+
+```shex
+PREFIX : <http://example.org/>
+
+# An English name, or an Arabic name from right to left
+:Person {
+  :name [ @en @ar--rtl ]
+}
+```
+
+This is the data `examples/rdf12/shex/names.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice :name "Alice"@en .
+
+:karim :name "كريم"@ar--rtl .
+
+:salma :name "سلمى"@ar .
+```
+
+```sh
+$ rudof shex-validate -s examples/rdf12/shex/names.shex -m examples/rdf12/shex/names.sm examples/rdf12/shex/names.ttl
+╭────────┬─────────┬────────┬──────────────────────────────────────────────────╮
+│ Node   │ Shape   │ Status │ Summary                                          │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :alice │ :Person │ OK     │ Shape passed :alice@:Person                      │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :karim │ :Person │ OK     │ Shape passed :karim@:Person                      │
+├────────┼─────────┼────────┼──────────────────────────────────────────────────┤
+│ :salma │ :Person │ FAIL   │ property :name value "سلمى"@ar: Value "سلمى"@ar… │
+╰────────┴─────────┴────────┴──────────────────────────────────────────────────╯
+
+:salma@:Person FAIL
+  :salma does not conform to :Person: property :name value "سلمى"@ar: Value "سلمى"@ar not in [@en @ar--rtl ] (at @:Person~:name)
+```
+
+The name of Salma has the language `ar`, but it has no direction.
+
+A language tag in a value set can have a direction. `[ @ar--rtl ]` accepts the strings with the tag `ar` and the direction `rtl`. `[ @ar ]` accepts the strings with the tag `ar`, with any direction or with no direction. The datatype of a string with a direction is `rdf:dirLangString`.
+
+## All the features in one schema
+
+This example uses the previous features together. This is the schema `examples/rdf12/shex/friends.shex`:
 
 ```shex
 PREFIX : <http://example.org/>
@@ -63,7 +339,6 @@ Validate the data:
 
 ```sh
 $ rudof shex-validate -s examples/rdf12/shex/friends.shex -m examples/rdf12/shex/friends.sm examples/rdf12/shex/friends.ttl
-
 ╭───────────────────────────────┬─────────────┬────────┬───────────────────────╮
 │ Node                          │ Shape       │ Status │ Summary               │
 ├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
@@ -71,13 +346,13 @@ $ rudof shex-validate -s examples/rdf12/shex/friends.shex -m examples/rdf12/shex
 ├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
 │ :alice                        │ :Person     │ OK     │ Shape passed :alice@… │
 ├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
-│ <<( :dave :worksFor :acme )>> │ :Friendship │ FAIL   │ <<( :dave :worksFor…  │
-├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
 │ :bob                          │ :Person     │ OK     │ Shape passed :bob@:P… │
 ├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
 │ :carol                        │ :Person     │ FAIL   │ property :knows valu… │
 ├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
 │ :dave                         │ :Candidate  │ OK     │ Shape passed :dave@:… │
+├───────────────────────────────┼─────────────┼────────┼───────────────────────┤
+│ <<( :dave :worksFor :acme )>> │ :Friendship │ FAIL   │ <<( :dave :worksFor…  │
 ╰───────────────────────────────┴─────────────┴────────┴───────────────────────╯
 
 <<( :alice :knows :bob )>>@:Friendship OK
@@ -85,9 +360,6 @@ $ rudof shex-validate -s examples/rdf12/shex/friends.shex -m examples/rdf12/shex
 
 :alice@:Person OK
   Shape passed :alice@:Person
-
-<<( :dave :worksFor :acme )>>@:Friendship FAIL
-  <<( :dave :worksFor :acme )>> does not match <<( :Person :knows :Person )>>: its predicate is :worksFor
 
 :bob@:Person OK
   Shape passed :bob@:Person
@@ -97,60 +369,12 @@ $ rudof shex-validate -s examples/rdf12/shex/friends.shex -m examples/rdf12/shex
 
 :dave@:Candidate OK
   Shape passed :dave@:Candidate
+
+<<( :dave :worksFor :acme )>>@:Friendship FAIL
+  <<( :dave :worksFor :acme )>> does not match <<( :Person :knows :Person )>>: its predicate is :worksFor
 ```
 
-Carol does not conform to `:Person`, because her `:knows` triple has no reifier.
-
-## Triple terms
-
-A triple term constraint is a shape expression. The node must be a triple term.
-
-| Syntax | The node must be |
-| --- | --- |
-| `TRIPLE` | Any triple term. |
-| `<<( S P O )>>` or `TRIPLE(S P O)` | A triple term with a subject, a predicate and an object that conform to `S`, `P` and `O`. |
-| `ASSERTED TRIPLE` | A triple term, and the graph contains its triple. |
-| `NONASSERTED TRIPLE` | A triple term, and the graph does not contain its triple. |
-
-`S` and `O` are shape expressions. `P` is an IRI, a value set such as `[ :knows :likes ]`, or `.` for any predicate. `ASSERTED` and `NONASSERTED` can also be before `<<( S P O )>>`.
-
-`<< S P O >>` is a shape for a reifier. The node must reify a triple term that conforms to `<<( S P O )>>`. In `<< S P O ~ R >>`, the reifier must also conform to `R`.
-
-A value set can contain a triple term. All its parts are RDF terms, for example `[ <<( :alice :knows :bob )>> ]`.
-
-## Reifiers
-
-A reifier block comes after the cardinality of a triple constraint. It gives a shape for the reifiers of each triple:
-
-```shex
-:Person {
-  :knows IRI {| :source IRI |} ;
-  :likes IRI * {| :source IRI |} + {| :rejectedBy IRI |} ?
-}
-```
-
-A cardinality after a block is the number of reifiers of the block. The default is one reifier. `rudof` puts each reifier in one block, and all the blocks must have a correct number of reifiers. Thus, a triple with a reifier that conforms to no block does not match the triple constraint. If a triple constraint has no blocks, `rudof` ignores the reifiers.
-
-## Triples that the graph does not contain
-
-A reifier can describe a triple that the graph does not contain. Such a triple is *non-asserted*.
-
-| Syntax | Meaning |
-| --- | --- |
-| `:p V` | A triple in the graph. ShEx has this constraint without RDF 1.2. |
-| `NONASSERTED :p V` | A reified triple that is not in the graph. |
-| `ASSERTED? :p V` | A choice: all the triples are in the graph, or all of them are non-asserted. |
-| `NONASSERTED . V` | Any other non-asserted triple: the shape does not mention its predicate with `NONASSERTED`. |
-| `CLOSED NONASSERTED` | The node cannot have other non-asserted triples. |
-| `CLOSED ALL` | The same as `CLOSED` and `CLOSED NONASSERTED` together. |
-| `EXTRA NONASSERTED :p` | The node can have more non-asserted triples with the property `:p`. |
-| `EXTRA ASSERTED? :p` | The same as `EXTRA :p` and `EXTRA NONASSERTED :p` together. |
-
-`CLOSED` and `EXTRA` alone apply only to the triples in the graph.
-
-## Base directions
-
-A language tag in a value set can have a direction. `[ @ar--rtl ]` accepts the strings with the tag `ar` and the direction `rtl`. `[ @ar ]` accepts the strings with the tag `ar`, with any direction or with no direction. The datatype of a string with a direction is `rdf:dirLangString`.
+Carol does not conform to `:Person`, because her `:knows` triple has no reifier. Dave does not know Acme, he works for it. Thus the triple term about Dave is not a `:Friendship`.
 
 ## Shape maps
 
@@ -162,117 +386,15 @@ A shape map can select a triple term, for example `<<( :bob :knows :carol )>>@:F
 
 ## Conversions
 
-`rudof convert` can convert a schema with these features to [CoShaMo](../cli_usage/convert.md#coshamo) and to a UML diagram, and back to ShEx:
-
-```sh
-$ rudof convert -m shex -s examples/rdf12/shex/friends.shex -x coshamo
-prefixes:
-  "": http://example.org/
-  xsd: http://www.w3.org/2001/XMLSchema#
-shapes:
-  ":Person":
-    properties:
-      ":name": { nodeKind: Literal }
-      ":knows": { shape: ":Person", reifiers: { shape: { properties: { ":source": { nodeKind: IRI }, ":since": { datatype: xsd:date, card: 0..1 } } } }, card: 0..* }
-  ":Candidate":
-    properties:
-      nonAsserted :worksFor: { nodeKind: IRI, reifiers: { shape: { properties: { ":source": { nodeKind: IRI } } } } }
-  ":Friendship":
-    tripleTerm: { subject: { shape: ":Person" }, predicate: ":knows", object: { shape: ":Person" } }
-```
-
-The [README of the `coshamo` crate](https://github.com/rudof-project/rudof/blob/master/coshamo/README.md#rdf-12) describes the keys for RDF 1.2.
-
-### To UML
-
-A UML diagram shows these features. For example, this is `claims.shex`:
-
-```shex
-PREFIX : <http://example.org/>
-PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
-
-:Person {
-  :name xsd:string ;
-  :age xsd:integer {| :certainty xsd:decimal |} ;
-  :knows @:Person * {| :source IRI ; :since xsd:date ? |} + ;
-  :worksFor @:Company ? {| @:Contract |} ;
-  NONASSERTED :worksFor @:Company *
-}
-
-:Company { :name xsd:string }
-
-:Contract { :start xsd:date }
-
-:Friendship <<( @:Person :knows @:Person )>>
-```
-
-This command draws the diagram:
-
-```sh
-rudof convert -s claims.shex -m shex -x uml -r svg --viz-engine graphviz -o claims.svg
-```
-
-![The diagram of the schema](../assets/img/uml_rdf12.svg)
-
-- An arrow with reifiers goes through a node `{| |}`, which is the triple. A dashed line joins this node to the box of each reifier. It is similar to an association class in UML.
-- An arrow for the non-asserted triples is dashed, and has the word `NONASSERTED`.
-- The lines `subject` and `object` join a triple term to its shapes.
-- Small reifiers without shapes are text in the box, such as `{| :certainty xsd:decimal |}`.
-
-[From ShEx to UML](../cli_usage/convert.md#from-shex-to-uml) describes all the parts of a diagram. `rudof` can also read the PlantUML text of a diagram, and convert it back to ShEx.
-
-### To SHACL
-
-`rudof convert` can also convert these features to SHACL. For example, `source.shex` has a reifier block:
-
-```shex
-PREFIX : <http://example.org/>
-
-:Person {
-  :knows IRI * {| :source IRI |} +
-}
-```
-
-If the reifiers of a triple are in one block with `*` or `+`, the result has `sh:reifierShape`:
-
-```sh
-$ rudof convert -m shex -s source.shex -x shacl -r turtle
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix : <http://example.org/> .
-:Person a sh:NodeShape ;
-	sh:property _:b0 .
-_:b0 sh:reifierShape _:b1 ;
-	sh:path :knows ;
-	a sh:PropertyShape ;
-	sh:reificationRequired true ;
-	sh:nodeKind sh:IRI .
-_:b1 a sh:NodeShape ;
-	sh:property _:b2 .
-_:b2 sh:minCount 1 ;
-	sh:path :source ;
-	a sh:PropertyShape ;
-	sh:nodeKind sh:IRI ;
-	sh:maxCount 1 .
-```
-
-`rudof` can convert this shapes graph back to ShEx.
-
-SHACL Core does not have the other features. For them, the result has [node expressions](https://www.w3.org/TR/shacl12-node-expr/) in `sh:expression`. A constraint on a non-asserted triple with any predicate also has `sh:sparql`. The validator must support these parts of SHACL 1.2. `rudof shacl-validate` supports them.
+`rudof` can convert these features to CoShaMo, SHACL and UML diagrams. Refer to [Convert schemas with RDF 1.2](./convert-rdf12.md).
 
 ## Limits
 
-- In a conversion to SHACL, a shape cannot refer to itself through a node expression. For example, `:S { :says <<( . :p @:S )>> }` gives an error.
-- `rudof` cannot convert the node expressions of SHACL back to ShEx.
-- The conversions do not support `EXTRA NONASSERTED` in a shape with `NONASSERTED .`.
-- The SHACL shapes for `NONASSERTED` test all the nodes of the data for each focus node. This can be slow with large data.
-- DCTAP and rdf-config do not have these features. The conversion gives an error.
-- The conversion to SPARQL gives an error for `NONASSERTED`. It ignores the reifiers.
-- To find the reifiers, `rudof` reads all the `rdf:reifies` triples of the data one time. This can be slow with a large endpoint. `rudof` does it only if the schema has reifier blocks or `NONASSERTED`.
+To find the reifiers, `rudof` reads all the `rdf:reifies` triples of the data one time. This can be slow with a large endpoint. `rudof` does it only if the schema has reifier blocks or `NONASSERTED`.
 
 ## See also
 
+- [SHACL for RDF 1.2](./shacl-rdf12.md)
 - [rudof shex-validate](../cli_usage/shex_validate.md)
 - [rudof shapemap](../cli_usage/shapemap.md)
 - [RDF 1.2 Primer](https://www.w3.org/TR/rdf12-primer/)

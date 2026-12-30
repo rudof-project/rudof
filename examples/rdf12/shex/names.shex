@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+
+# An English name, or an Arabic name from right to left
+:Person {
+  :name [ @en @ar--rtl ]
+}

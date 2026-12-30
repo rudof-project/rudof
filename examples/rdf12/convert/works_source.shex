@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+# Each :worksFor triple has a source
+:Person {
+  :name LITERAL ;
+  :worksFor IRI * {| :source IRI |}
+}

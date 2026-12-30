@@ -233,6 +233,8 @@ ex:Person,,ex:worksFor,,FALSE,TRUE,,,,,ex:Company,
 ex:Company,,ex:name,,TRUE,FALSE,literal,xsd:string,1,minLength,,
 ```
 
+A model can also describe triple terms and reifiers. Refer to [Convert schemas with RDF 1.2](../guides/convert-rdf12.md#shex-and-coshamo).
+
 To get SHACL shapes in Turtle, use `-x shacl -r turtle`. For a UML diagram, use `-x uml`.
 
 ### From the other languages to CoShaMo
@@ -425,6 +427,7 @@ The converter supports a subset of SHACL:
 | `sh:property` with the `sh:inversePath` of a predicate | An inverse triple constraint, such as `^:p .` |
 | `sh:minCount`, `sh:maxCount` | A cardinality |
 | `sh:datatype`, `sh:nodeKind` | A node constraint |
+| `sh:nodeKind sh:TripleTerm` | `TRIPLE` |
 | `sh:in` | A value set, such as `[ :a "b"@en 1 ]` |
 | `sh:hasValue` | `EXTRA :p { :p [ :a ] }`, or a value set if the property has only one value |
 | `sh:languageIn` | A value set with language stems, such as `[ @en~ @fr~ ]`. The value `"*"` is `rdf:langString` |
@@ -979,7 +982,7 @@ _:b0 sh:path :label ;
 
 Not all the SHACL validators support node expressions. If the variants are valid, use `@en~`. Then the result only needs SHACL Core.
 
-rudof also writes node expressions for the [RDF 1.2 features of ShEx](../guides/shex-rdf12.md#to-shacl). It cannot convert them back to ShEx.
+rudof also writes node expressions for the [RDF 1.2 features of ShEx](../guides/convert-rdf12.md#from-shex-to-shacl). It cannot convert them back to ShEx.
 
 #### Repeated predicates, choices, groups and EXTRA
 
@@ -1213,6 +1216,8 @@ rudof convert -s company.shex -m shex -x uml -r svg --viz-engine graphviz -o com
 | `sh:uniqueLang`, `sh:equals`, `sh:lessThan` and similar constraints | Text after the cardinality, such as `lessThan=:end` |
 | The start shape | The text `start` with an arrow to the shape |
 | A reference to a shape that the schema does not have | A class with a dashed border |
+
+[Convert schemas with RDF 1.2](../guides/convert-rdf12.md#uml) has a diagram with reifiers, non-asserted triples and triple terms.
 
 An expression with more than four operands is not small. It has nodes. The [`[shex2uml]`](../references/config.md#shex2uml--shex--umlplantuml-conversion) table of the configuration file changes this limit. With `collapse_expressions = false`, every operator is a node.
 

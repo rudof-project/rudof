@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:Person {
+  :knows IRI * {| :source IRI |} +
+}

@@ -1,0 +1,13 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :email ;
+  sh:property :emailShape .
+
+# Each email contains "@"
+:emailShape a sh:PropertyShape ;
+  sh:path :email ;
+  sh:expression [ sparql:contains ( [ shnex:var "value" ] "@" ) ] .

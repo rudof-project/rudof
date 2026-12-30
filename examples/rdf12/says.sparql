@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+SELECT ?person ?other ?friend WHERE {
+  ?person :says <<( ?other :knows ?friend )>> .
+}

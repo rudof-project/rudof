@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person {
+  :name LITERAL ;
+  :knows @:Person * {| :source IRI |} ;
+  :worksFor @:Company * {| @:Job |} ;
+  NONASSERTED :worksFor @:Company *
+}
+
+:Company { :name LITERAL }
+
+:Job { :start xsd:date }
+
+:Friendship <<( @:Person :knows @:Person )>>

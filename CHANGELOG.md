@@ -22,6 +22,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `coshamo`, `shapes_converter`, `rudof_lib`, `rudof_cli`: the conversion to SHACL supports an exact language, such as `[ @en ]`, with a node expression.
 - `shapes_comparator`: the comparison of two shapes includes the constraints on the reifiers of a triple.
 - `shapes_converter`, `rudof_lib`, `rudof_cli`: the UML diagrams draw the RDF 1.2 features. An arrow with reifiers has a node `{| |}` with a dashed line to each reifier. The arrows of the non-asserted triples are dashed. The lines `subject`, `predicate` and `object` join a triple term to its shapes. rudof can also read these diagrams. The new table `[shex2uml.reifiers]` changes the look of the node.
+- Documentation: the user manual has new pages about [RDF 1.2](docs/src/guides/rdf12.md), [SHACL for RDF 1.2](docs/src/guides/shacl-rdf12.md) and [the conversion of schemas with RDF 1.2](docs/src/guides/convert-rdf12.md). The page about ShEx for RDF 1.2 has a small example for each feature. The files of the examples are in `examples/rdf12`.
 
 ### Changed
 

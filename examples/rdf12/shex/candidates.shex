@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+# Somebody says that the person works for a company, but the graph does not
+:Candidate {
+  :name LITERAL ;
+  NONASSERTED :worksFor IRI {| :source IRI |}
+}
