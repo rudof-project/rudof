@@ -22,14 +22,14 @@ cargo run -p shacl_testsuite
 
 ```
 Criterion              Tests  Passed  Failed  Untested
-Core                     174     128      46         0   73%
+Core                     174     174       0         0  100%
 InferenceRules            48      45       3         0   93%
 NodeExpr                 284     233      51         0   82%
-SPARQLValidation          89      65      24         0   73%
+SPARQLValidation          89      67      22         0   75%
 SPARQLNodeExpr             5       4       1         0   80%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 475, Failed: 130, Untested: 4, Total: 609
+Passed: 523, Failed: 82, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
@@ -53,26 +53,25 @@ Passed: 4, Failed: 1, Untested: 0, Total: 5
 `-p detail` shows the complete difference between the expected and the actual result, and then the test file. Use `-e` to select the test:
 
 ```sh
-cargo run -p shacl_testsuite -- -e core/node/closed-003 -p detail
+cargo run -p shacl_testsuite -- -e sparql/component/validator-001 -p detail
 ```
 
 ```
-=== core/node/closed-003 ===
-Label:    Test of sh:closed at node shape 003
+=== sparql/component/validator-001 ===
+Label:    Test of sh:validator 001
 Type:     sht:Validate
-Criteria: Core
+Criteria: SPARQLValidation
 Status:   approved
-File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/core/node/closed-003.ttl
+File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/component/validator-001.ttl
 Result:   failed
 
 native engine: 1 missing result, 0 unexpected results, sh:conforms is true
 Missing results:
-- focus node: http://example.com/ns#InvalidInstance1
-  component: http://www.w3.org/ns/shacl#ClosedConstraintComponent
-  path: http://example.com/ns#subClassProperty1
-  value: "1"^^xsd:integer
+- focus node: "Hallo Welt"
+  component: http://example.com/ns#TestConstraintComponent
+  value: "Hallo Welt"
   severity: http://www.w3.org/ns/shacl#Violation
-  source shape: http://example.com/ns#RootClass
+  source shape: http://example.com/ns#TestShape
 
 --- Test file ---
 @prefix dash: <http://datashapes.org/dash#> .

@@ -228,5 +228,6 @@ Options:
 
 - [`rudof shacl-validate`](./shacl_validate.md): validate data with the shapes.
 - [`rudof convert`](./convert.md): convert the shapes to other languages.
+- [SHACL 1.2 Core](../guides/shacl12-core.md): the new constraints and targets.
 - [SHACL for RDF 1.2](../guides/shacl-rdf12.md): reifiers, triple terms and base directions.
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

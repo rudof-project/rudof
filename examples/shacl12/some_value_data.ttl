@@ -1,0 +1,4 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :email "alice@example.org" , "alice@home.example" .
+:bob   a :Person ; :email "bob@home.example" .

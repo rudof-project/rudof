@@ -1,0 +1,13 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape .
+
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  sh:datatype xsd:string ;
+  sh:minCount 1 {| sh:severity sh:Warning ; sh:message "The person has no name" |} ;
+  sh:maxCount 1 {| sh:deactivated true |} .

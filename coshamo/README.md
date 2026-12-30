@@ -590,6 +590,14 @@ A ShEx reference such as `&:e` becomes a copy of the triple expression with that
 
 `sh:deactivated` with a SHACL 1.2 node expression is an error, because its value can depend on the data.
 
+The model does not have these features of [SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/), so the conversion reports them as unsupported:
+
+- `sh:condition`
+- `sh:closed sh:ByTypes`
+- The new constraints about lists, and `sh:rootClass`, `sh:someValue`, `sh:singleLine` and `sh:uniqueValuesFor`
+- Paths in `sh:equals`, `sh:disjoint`, `sh:lessThan` and `sh:lessThanOrEquals`
+- Annotations of one constraint, such as `sh:minCount 1 {| sh:deactivated true |}`
+
 `sh:class` also accepts the instances of the subclasses of a class. The ShEx constraint accepts only its direct instances, because ShEx does not use `rdfs:subClassOf`.
 
 In CoShaMo and in SHACL, no blank node satisfies a length or a pattern. In ShEx, these facets apply to the label of a blank node, which has no meaning in RDF. The conversion to ShEx adds `NOT BNODE` where it is necessary. The conversion from ShEx returns an error for `BNODE` with these facets. For other constraints, such as `NONLITERAL LENGTH 5`, the result rejects the blank nodes.

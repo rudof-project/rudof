@@ -27,6 +27,10 @@ The crate has two validation engines. `ShaclValidationMode` selects one of them:
 - `Native` is for in-memory graphs. Rust code evaluates the constraints. With the `sparql` feature, this mode also validates inline `sh:sparql` constraints. If the data is already in the process, use this mode.
 - `Sparql` is for a remote SPARQL endpoint. The engine translates each constraint to SPARQL `SELECT` or `ASK` queries. If you cannot load the data graph in memory, use this mode. It needs the `sparql` feature.
 
+### SHACL 1.2
+
+The validator supports [SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/). The user manual has [an example of each new constraint](https://rudof-project.github.io/rudof/guides/shacl12-core.html). The [`shacl_testsuite`](https://github.com/rudof-project/rudof/tree/master/shacl_testsuite) runner shows the results of the W3C test suite.
+
 ### Inference rules
 
 The `rules` module runs the [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/) of a shapes graph on in-memory data. `rules::infer` returns the inferred triples. `rules::infer_with` runs only the rules of some rule sets. `rules::entail` adds the inferred triples to the data graph. If the shapes graph has `sh:entailment sh:RulesEntailment`, call `entail` before the validation. Triple rules work without features. SPARQL rules need the `sparql` feature.

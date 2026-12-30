@@ -1,0 +1,14 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :birthDateShape , :knowsShape .
+
+:birthDateShape a sh:PropertyShape ;
+  sh:path ( :parent :birthDate ) ;
+  sh:lessThan :birthDate .
+
+:knowsShape a sh:PropertyShape ;
+  sh:path :knows ;
+  sh:disjoint ( :parent :knows ) .

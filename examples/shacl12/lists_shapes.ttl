@@ -1,0 +1,12 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:CourseShape a sh:NodeShape ;
+  sh:targetClass :Course ;
+  sh:property :speakersShape .
+
+:speakersShape a sh:PropertyShape ;
+  sh:path :speakers ;
+  sh:minListLength 1 ;
+  sh:uniqueMembers true ;
+  sh:memberShape [ sh:class :Person ] .

@@ -1,0 +1,4 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice" .
+:bob   a :Person ; :name "Bob\nSmith" .

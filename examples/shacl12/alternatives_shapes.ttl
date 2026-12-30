@@ -1,0 +1,15 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :birthDateShape , :worksForShape .
+
+:birthDateShape a sh:PropertyShape ;
+  sh:path :birthDate ;
+  sh:datatype ( xsd:date xsd:gYear ) .
+
+:worksForShape a sh:PropertyShape ;
+  sh:path :worksFor ;
+  sh:class ( :Company :University ) .

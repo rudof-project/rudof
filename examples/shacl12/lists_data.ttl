@@ -1,0 +1,9 @@
+PREFIX : <http://example.org/>
+
+:algebra a :Course ; :speakers ( :alice :bob ) .
+:logic   a :Course ; :speakers ( :alice :alice ) .
+:physics a :Course ; :speakers () .
+:music   a :Course ; :speakers ( :alice "Bob" ) .
+
+:alice a :Person .
+:bob   a :Person .

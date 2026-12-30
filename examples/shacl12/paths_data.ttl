@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice a :Person ; :birthDate "1950-03-10"^^xsd:date ; :knows :dave .
+:bob   a :Person ; :birthDate "1980-05-02"^^xsd:date ; :parent :alice ; :knows :carol .
+:carol a :Person ; :birthDate "1985-07-21"^^xsd:date ; :parent :alice ; :knows :dave .

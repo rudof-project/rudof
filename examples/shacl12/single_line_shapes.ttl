@@ -1,0 +1,10 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape .
+
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  sh:singleLine true .

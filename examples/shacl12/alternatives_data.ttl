@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:alice a :Person ; :birthDate "1980"^^xsd:gYear ; :worksFor :acme .
+:bob   a :Person ; :birthDate 1980 ; :worksFor :alice .
+:acme  a :Company .

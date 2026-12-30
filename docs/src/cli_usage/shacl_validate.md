@@ -466,6 +466,11 @@ $ rudof shacl-validate --shapes computed.ttl names.ttl
 > The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
 > `$this` can be a blank node only if the data is in memory.
 
+## Use the new constraints of SHACL 1.2
+
+rudof supports SHACL 1.2 Core. It has new constraints about lists, conditions, unique values and other things.
+Refer to [SHACL 1.2 Core](../guides/shacl12-core.md) for an example of each one.
+
 ## Validate RDF 1.2 data
 SHACL shapes can have constraints about triple terms, reifiers and base directions.
 For example, `sh:reifierShape` gives the shape of the reifiers of each triple.

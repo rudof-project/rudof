@@ -14,6 +14,7 @@
 - [RDF backends](./guides/backends.md)
 - [IRI normalization](./guides/iri-normalization.md)
 - [ShExPath](./guides/shexpath.md)
+- [SHACL 1.2 Core](./guides/shacl12-core.md)
 - [RDF 1.2](./guides/rdf12.md)
   - [ShEx for RDF 1.2](./guides/shex-rdf12.md)
   - [SHACL for RDF 1.2](./guides/shacl-rdf12.md)

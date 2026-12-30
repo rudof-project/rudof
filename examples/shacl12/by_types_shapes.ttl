@@ -1,0 +1,19 @@
+PREFIX : <http://example.org/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:Person a rdfs:Class , sh:NodeShape ;
+  sh:closed sh:ByTypes ;
+  sh:ignoredProperties ( rdf:type ) ;
+  sh:property :nameShape .
+
+:nameShape a sh:PropertyShape ;
+  sh:path :name .
+
+:Student a rdfs:Class , sh:NodeShape ;
+  rdfs:subClassOf :Person ;
+  sh:property :studentIdShape .
+
+:studentIdShape a sh:PropertyShape ;
+  sh:path :studentId .

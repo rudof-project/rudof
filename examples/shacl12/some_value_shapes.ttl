@@ -1,0 +1,10 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :emailShape .
+
+:emailShape a sh:PropertyShape ;
+  sh:path :email ;
+  sh:someValue [ sh:pattern "@example.org$" ] .

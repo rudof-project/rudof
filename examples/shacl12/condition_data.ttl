@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :age 35 ; :email "alice@example.org" .
+:bob   a :Person ; :age 42 .
+:carol a :Person ; :age 11 .

@@ -1,0 +1,6 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:alice sh:shape :PersonShape ; :name "Alice" .
+:bob   sh:shape :PersonShape .
+:carol :knows :bob .
