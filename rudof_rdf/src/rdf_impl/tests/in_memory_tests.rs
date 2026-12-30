@@ -669,6 +669,42 @@ fn test_query_select_prebound_keeps_the_projection() {
     assert_eq!(solutions.iter().count(), 1);
 }
 
+#[cfg(feature = "sparql")]
+#[test]
+fn test_query_ask_prebound() {
+    use crate::rdf_core::query::QueryRDF;
+
+    let mut graph = graph_from_str("_:a <http://example.org/p> 1 . _:b <http://example.org/q> 1 .");
+    graph.ensure_store().unwrap();
+    let p: OxTerm = OxNamedNode::new_unchecked("http://example.org/p").into();
+    let node = |property: &str| -> OxTerm {
+        let property = OxNamedNode::new_unchecked(property);
+        let mut triples = graph.triples_with_predicate(&property).unwrap();
+        triples.next().unwrap().subject.into()
+    };
+    let (a, b) = (node("http://example.org/p"), node("http://example.org/q"));
+    let ask = |query: &str, node: &OxTerm| {
+        let bindings = [("value", node), ("property", &p)];
+        graph
+            .query_ask_prebound(query, &bindings)
+            .expect("an in-memory graph pre-binds variables")
+    };
+
+    for query in [
+        "ASK { $value $property ?any }",
+        "ASK { OPTIONAL { $value $property ?any } FILTER (bound(?any)) }",
+        "ASK { FILTER EXISTS { $value $property ?any } }",
+        "ASK { $value ?q ?any FILTER (?q = $property) }",
+        "ASK { $value $property ?any } LIMIT 1",
+    ] {
+        assert!(ask(query, &a).unwrap(), "{query}");
+        assert!(!ask(query, &b).unwrap(), "{query}");
+    }
+    assert!(ask("ASK { FILTER (isBlank($value)) }", &b).unwrap());
+    assert!(ask("ASK {", &b).is_err());
+    assert!(ask("SELECT * { ?s ?p ?o }", &b).is_err());
+}
+
 #[test]
 fn test_triples_matching_with_any_or() {
     use crate::rdf_core::AnyOr;

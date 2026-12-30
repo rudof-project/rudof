@@ -484,6 +484,19 @@ impl QueryRDF for RdfData {
         sols.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
         Some(Ok(sols))
     }
+
+    fn query_ask_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &Self::Term)],
+    ) -> Option<Result<bool, RdfDataError>> {
+        #[cfg(any(not(target_family = "wasm"), feature = "jspi"))]
+        if self.endpoints_to_use().next().is_some() {
+            return None;
+        }
+        let answer = self.primary.query_ask_prebound(query_str, bindings)?;
+        Some(answer.map_err(|e| RdfDataError::Backend { err: Box::new(e) }))
+    }
 }
 
 impl NeighsRDF for RdfData {

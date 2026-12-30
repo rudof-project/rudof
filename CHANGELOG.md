@@ -26,6 +26,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - Documentation: a page of the user manual with an example of each new constraint and target of SHACL 1.2 Core. The files are in `examples/shacl12`.
 - `shacl`, `rudof_lib`, `rudof_cli`: [custom node expression functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) of SHACL 1.2. A shapes graph can declare list parameter functions and named parameter functions with `sh:bodyExpression`, and `shnex:arg` reads their arguments.
 - `rudof_rdf`: `RecordParser`, a generic parser of a set of required and optional properties. The properties are data, so a program can build the parser at run time.
+- `rudof_rdf`, `sparql_service`: `QueryRDF::query_ask_prebound` runs an `ASK` query with pre-bound variables, as `query_select_prebound` does for `SELECT` queries.
 
 ### Changed
 

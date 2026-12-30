@@ -1604,6 +1604,14 @@ impl QueryRDF for OxigraphInMemory {
     ) -> Option<Result<QuerySolutions<OxigraphInMemory>, OxigraphInMemoryError>> {
         Some(self.select_prebound(query_str, bindings))
     }
+
+    fn query_ask_prebound(
+        &self,
+        query_str: &str,
+        bindings: &[(&str, &OxTerm)],
+    ) -> Option<Result<bool, OxigraphInMemoryError>> {
+        Some(self.ask_prebound(query_str, bindings))
+    }
 }
 
 #[cfg(feature = "sparql")]
@@ -1620,40 +1628,15 @@ impl OxigraphInMemory {
             return Ok(sols);
         };
 
-        let mut query =
-            SparqlParser::new()
-                .parse_query(query_str)
-                .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
-                    msg: format!("Error parsing query: {e}"),
-                })?;
-        let variables = bindings
-            .iter()
-            .map(|(name, _)| {
-                Variable::new(*name).map_err(|e| OxigraphInMemoryError::ParsingQueryError {
-                    msg: format!("Invalid pre-bound variable {name}: {e}"),
-                })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut query = parse_query(query_str)?;
+        let variables = variables(bindings)?;
         // oxigraph only substitutes projected variables
         let mut added = Vec::new();
         if let spargebra::Query::Select { pattern, .. } = &mut query {
             project_variables(pattern, &variables, &mut added);
         }
 
-        // The optimizer does not know the substituted variables. It takes them as unbound and
-        // drops, for example, `BIND ($this AS ?that)` when no triple pattern binds `$this`.
-        let mut prepared = SparqlEvaluator::new().without_optimizations().for_query(query);
-        for (variable, (_, term)) in variables.into_iter().zip(bindings) {
-            prepared = prepared.substitute_variable(variable, (*term).clone());
-        }
-        let query_results =
-            prepared
-                .on_store(store)
-                .execute()
-                .map_err(|e| OxigraphInMemoryError::RunningQueryError {
-                    query: query_str.to_owned(),
-                    msg: format!("Error executing query: {e}"),
-                })?;
+        let query_results = execute_prebound(store, query, query_str, variables, bindings)?;
 
         // The solutions keep the projection of the query
         let solutions = cnv_query_results(query_results)?
@@ -1663,6 +1646,87 @@ impl OxigraphInMemory {
         sols.extend(solutions, self.prefixmap().clone());
         Ok(sols)
     }
+
+    /// Runs an ASK query as a SELECT query, because oxigraph only substitutes projected variables.
+    fn ask_prebound(&self, query_str: &str, bindings: &[(&str, &OxTerm)]) -> Result<bool, OxigraphInMemoryError> {
+        let spargebra::Query::Ask {
+            dataset,
+            mut pattern,
+            base_iri,
+        } = parse_query(query_str)?
+        else {
+            return Err(OxigraphInMemoryError::ParsingQueryError {
+                msg: format!("The query is not an ASK query: {query_str}"),
+            });
+        };
+        let Some(store) = &self.store else {
+            return Ok(false);
+        };
+        let variables = variables(bindings)?;
+        // The parser gives a projection to the pattern of an ASK query, as if it were SELECT *
+        project_variables(&mut pattern, &variables, &mut Vec::new());
+        let query = spargebra::Query::Select {
+            dataset,
+            pattern,
+            base_iri,
+        };
+        let QueryResults::Solutions(mut solutions) = execute_prebound(store, query, query_str, variables, bindings)?
+        else {
+            return Ok(false);
+        };
+        solutions
+            .next()
+            .transpose()
+            .map(|solution| solution.is_some())
+            .map_err(|e| OxigraphInMemoryError::RunningQueryError {
+                query: query_str.to_owned(),
+                msg: format!("Error executing query: {e}"),
+            })
+    }
+}
+
+#[cfg(feature = "sparql")]
+fn parse_query(query_str: &str) -> Result<spargebra::Query, OxigraphInMemoryError> {
+    SparqlParser::new()
+        .parse_query(query_str)
+        .map_err(|e| OxigraphInMemoryError::ParsingQueryError {
+            msg: format!("Error parsing query: {e}"),
+        })
+}
+
+/// The variables of `bindings`.
+#[cfg(feature = "sparql")]
+fn variables(bindings: &[(&str, &OxTerm)]) -> Result<Vec<Variable>, OxigraphInMemoryError> {
+    let variable = |(name, _): &(&str, &OxTerm)| {
+        Variable::new(*name).map_err(|e| OxigraphInMemoryError::ParsingQueryError {
+            msg: format!("Invalid pre-bound variable {name}: {e}"),
+        })
+    };
+    bindings.iter().map(variable).collect()
+}
+
+/// Runs a query with `variables` substituted by the terms of `bindings`.
+#[cfg(feature = "sparql")]
+fn execute_prebound<'a>(
+    store: &'a Store,
+    query: spargebra::Query,
+    query_str: &str,
+    variables: Vec<Variable>,
+    bindings: &[(&str, &OxTerm)],
+) -> Result<QueryResults<'a>, OxigraphInMemoryError> {
+    // The optimizer does not know the substituted variables. It takes them as unbound and
+    // drops, for example, `BIND ($this AS ?that)` when no triple pattern binds `$this`.
+    let mut prepared = SparqlEvaluator::new().without_optimizations().for_query(query);
+    for (variable, (_, term)) in variables.into_iter().zip(bindings) {
+        prepared = prepared.substitute_variable(variable, (*term).clone());
+    }
+    prepared
+        .on_store(store)
+        .execute()
+        .map_err(|e| OxigraphInMemoryError::RunningQueryError {
+            query: query_str.to_owned(),
+            msg: format!("Error executing query: {e}"),
+        })
 }
 
 /// `solution` without the bindings of `variables`.

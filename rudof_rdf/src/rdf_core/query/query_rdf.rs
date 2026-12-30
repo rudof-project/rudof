@@ -83,4 +83,17 @@ pub trait QueryRDF: Rdf {
     {
         None
     }
+
+    /// Executes a SPARQL ASK query with variables pre-bound to terms.
+    ///
+    /// Pre-binding works as in [`query_select_prebound`](QueryRDF::query_select_prebound). Returns
+    /// `None` if the store cannot pre-bind variables. This is the default.
+    ///
+    /// # Arguments
+    ///
+    /// * `query` - A SPARQL ASK query string
+    /// * `bindings` - The name of each pre-bound variable, without `?` or `$`, and its term
+    fn query_ask_prebound(&self, _query: &str, _bindings: &[(&str, &Self::Term)]) -> Option<Result<bool, Self::Err>> {
+        None
+    }
 }

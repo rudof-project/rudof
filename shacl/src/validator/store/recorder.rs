@@ -221,6 +221,11 @@ impl<S: QueryRDF> QueryRDF for ReadRecorder<S> {
         converted.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
         Some(Ok(converted))
     }
+
+    fn query_ask_prebound(&self, query: &str, bindings: &[(&str, &Self::Term)]) -> Option<Result<bool, Self::Err>> {
+        let answer = self.inner.query_ask_prebound(query, bindings)?;
+        Some(answer.map_err(ReadRecorderError::Store))
+    }
 }
 
 #[cfg(test)]

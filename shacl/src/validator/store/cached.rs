@@ -474,4 +474,8 @@ impl QueryRDF for CachedRdfData {
         converted.extend(solutions.iter().map(|s| s.convert(Clone::clone)).collect(), pm);
         Some(Ok(converted))
     }
+
+    fn query_ask_prebound(&self, query: &str, bindings: &[(&str, &Self::Term)]) -> Option<Result<bool, Self::Err>> {
+        self.inner.query_ask_prebound(query, bindings)
+    }
 }
