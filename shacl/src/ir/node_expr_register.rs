@@ -39,10 +39,6 @@ impl<'a, RDF: BuildRDF> NodeExprRegister<'a, RDF> {
             .map_err(IRError::add_triple::<RDF>)
     }
 
-    pub(crate) fn iri(&mut self, property: IriS, value: &IriS) -> Result<(), IRError> {
-        self.arc(property, value.clone().into())
-    }
-
     pub(crate) fn string(&mut self, property: IriS, value: &str) -> Result<(), IRError> {
         let literal: RDF::Literal = value.to_owned().into();
         self.arc(property, literal.into())

@@ -75,7 +75,7 @@ pub enum ASTNodeExpr {
     Sum(Box<ASTNodeExpr>),
 
     // Miscellaneous expressions
-    InstancesOf(IriRef),
+    InstancesOf(Box<ASTNodeExpr>),
     NodesMatching(IriOrBlankNode),
     ConformsToShape {
         node: Box<ASTNodeExpr>,

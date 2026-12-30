@@ -25,7 +25,9 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
     /// A graph with an expression and data, and the node of the expression.
     fn parse(expression: &str) -> (OxigraphInMemory, <OxigraphInMemory as Rdf>::Term) {
-        let text = format!("{PREFIXES}:test :expression {expression} .\n:focus :p 1 , 2 ; :q 7 .");
+        let text = format!(
+            "{PREFIXES}:test :expression {expression} .\n:focus :p 1 , 2 ; :q 7 ; :class :Class .\n:a a :Class , :Other . :b a :Other ."
+        );
         let mut graph = OxigraphInMemory::from_str(&text, &RDFFormat::Turtle, None, &ReaderMode::Strict)
             .unwrap_or_else(|e| panic!("{expression}: {e}"));
         graph.ensure_store().unwrap();
@@ -120,6 +122,26 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         ] {
             assert_failure(expression);
         }
+    }
+
+    #[test]
+    fn the_classes_of_instances_of_are_a_node_expression() {
+        let instances = |classes: &str| evaluate(&format!("[ shnex:instancesOf {classes} ]")).map(|nodes| nodes.len());
+        assert_eq!(instances(":Class"), Ok(1));
+        assert_eq!(instances("[ shnex:pathValues :class ]"), Ok(1));
+        // A node of both classes appears once
+        assert_eq!(instances("( :Class :Other )"), Ok(2));
+        assert_eq!(instances("[]"), Ok(0));
+        assert_eq!(instances("()"), Ok(0));
+        for classes in ["42", "( :Class 42 )", "[ shnex:pathValues :q ]"] {
+            assert!(instances(classes).is_err(), "{classes}");
+        }
+    }
+
+    #[test]
+    fn an_error_in_a_class_is_an_error_of_the_evaluation() {
+        assert_value("[ sparql:coalesce ( [ shnex:instancesOf 42 ] 1 ) ]", "1");
+        assert_failure("[ sparql:plus ( [ shnex:var \"unbound\" ] [ shnex:instancesOf 42 ] ) ]");
     }
 
     #[test]

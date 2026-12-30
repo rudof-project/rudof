@@ -30,6 +30,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl_testsuite`: each test of a file has its own result. Before, all the tests of a file failed if one of them failed. 20 tests of the SHACL 1.2 test suite are not in the list of known failures now.
 - `shacl`: `sh:uniqueLang` uses the base direction of the literals. `"A"@ar`, `"A"@ar--ltr` and `"A"@ar--rtl` have different languages. Before, a shape with `sh:uniqueLang true` reported them as repeated.
 - `shacl`: `sh:closed` on a property shape checks the value nodes of its path. Before, it checked the focus node.
+- `shacl`: `shnex:instancesOf` accepts a node expression, as SHACL 1.2 defines, such as `[ shnex:instancesOf ( ex:Fruit ex:RedThing ) ]`. Before, it only accepted one IRI. If one of the classes is not an IRI, the evaluation fails, but the shapes graph is correct.
 
 ## 0.3.56
 

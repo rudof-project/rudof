@@ -21,6 +21,9 @@ pub enum NodeExprEvalError {
     #[error("The SPARQL function {function} has an error for the arguments ({arguments})")]
     SparqlFunction { function: String, arguments: String },
 
+    #[error("The class of an instancesOf expression must be an IRI, but got: {0}")]
+    ClassNotIri(String),
+
     #[error("Expected a numeric literal, but got: {0}")]
     NotNumeric(String),
 

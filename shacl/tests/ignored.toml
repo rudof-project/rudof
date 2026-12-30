@@ -125,88 +125,16 @@ test = "shacl12::urn:x-shacl-test:/node-expr/custom/namedParameter-optional-para
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/ceil-example"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-all-failing"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-ignores-later-failing-argument"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-skips-failing-argument"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/coalesce-skips-unbound-and-failing-arguments"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/divide-example"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/error-failing-argument"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/error-precedes-unbound-argument-first"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/error-precedes-unbound-argument-second"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/floor-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-failing-else-selected"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-failing-then-selected"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-skips-failing-else"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/if-skips-failing-then"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-failing-and-false"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-false-and-failing"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-and-true-and-failing"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-failing-or-true"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-false-or-failing"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/logical-or-true-or-failing"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/round-example"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/seconds-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/failure-if-condition"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/failure-instancesOf-literal"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/failure-instancesOf-mixed"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/failure-nested-propagates"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/instancesOf-empty"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/instancesOf-expression"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex/instancesOf-two-classes"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/component/message-001"

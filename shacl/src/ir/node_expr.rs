@@ -188,7 +188,10 @@ impl IRNodeExpr {
             },
             ASTNodeExpr::Select { query, prefixes } => Self::Select(Select::new(query, prefixes)),
             ASTNodeExpr::SparqlExpr { expr, prefixes } => Self::SparqlExpr(SparqlExpr::new(expr, prefixes)),
-            ASTNodeExpr::InstancesOf(instances) => Self::InstancesOf(InstancesOf::new(convert_iri_ref(instances)?)),
+            ASTNodeExpr::InstancesOf(classes) => {
+                let c = IRNodeExpr::compile(classes.as_ref(), ast, ir)?;
+                Self::InstancesOf(InstancesOf::new(c))
+            },
             ASTNodeExpr::NodesMatching(node) => {
                 let idx = ir.register_shape(&node_as_object(node), None, ast)?;
                 Self::NodesMatching(NodesMatching::new(idx))
@@ -306,7 +309,7 @@ impl IRNodeExpr {
                 register.string(ShaclVocab::sh_sparql_expr(), se.expr())?;
                 register.prefixes(se.prefixes())
             },
-            IRNodeExpr::InstancesOf(io) => register.iri(ShaclNodeExprVocab::shnex_instances_of(), io.iri()),
+            IRNodeExpr::InstancesOf(io) => register.expr(ShaclNodeExprVocab::shnex_instances_of(), io.classes()),
             IRNodeExpr::NodesMatching(nm) => register.shape(ShaclNodeExprVocab::shnex_nodes_matching(), nm.shape()),
             IRNodeExpr::ConformsToShape(cts) => {
                 register.expr_list(ShaclNodeExprVocab::shnex_conforms_to_shape(), [cts.node(), cts.shape()])
@@ -335,7 +338,6 @@ impl IRNodeExpr {
             | IRNodeExpr::Empty(_)
             | IRNodeExpr::Var(_)
             | IRNodeExpr::List(_)
-            | IRNodeExpr::InstancesOf(_)
             | IRNodeExpr::NodesMatching(_)
             | IRNodeExpr::Select(_)
             | IRNodeExpr::SparqlExpr(_) => Vec::new(),
@@ -363,6 +365,7 @@ impl IRNodeExpr {
             IRNodeExpr::Min(m) => vec![m.min()],
             IRNodeExpr::Max(m) => vec![m.max()],
             IRNodeExpr::Sum(s) => vec![s.sum()],
+            IRNodeExpr::InstancesOf(io) => vec![io.classes()],
             IRNodeExpr::ConformsToShape(cts) => vec![cts.node(), cts.shape()],
             IRNodeExpr::Function(f) => f.arguments().iter().collect(),
         }
@@ -407,7 +410,6 @@ impl IRNodeExpr {
             | IRNodeExpr::TripleTerm(_)
             | IRNodeExpr::Empty(_)
             | IRNodeExpr::List(_)
-            | IRNodeExpr::InstancesOf(_)
             | IRNodeExpr::NodesMatching(_) => false,
             // The focus node, or a variable of the scope, which SPARQL expressions bind as $this
             // and as variables
@@ -428,6 +430,7 @@ impl IRNodeExpr {
             IRNodeExpr::Min(m) => m.min().reads_focus(),
             IRNodeExpr::Max(m) => m.max().reads_focus(),
             IRNodeExpr::Sum(s) => s.sum().reads_focus(),
+            IRNodeExpr::InstancesOf(io) => io.classes().reads_focus(),
             IRNodeExpr::ConformsToShape(cts) => cts.node().reads_focus() || cts.shape().reads_focus(),
             IRNodeExpr::Function(f) => !f.is_deterministic() || f.arguments().iter().any(Self::reads_focus),
             // These take each of their nodes as the focus node of their shape or inner expression

@@ -1,23 +1,29 @@
-use crate::error::IRError;
+use crate::error::{IRError, NodeExprEvalError};
 use crate::ir::IRSchema;
+use crate::ir::node_expr::IRNodeExpr;
 use crate::validator::engine::Engine;
-use rudof_iri::IriS;
 use rudof_rdf::rdf_core::NeighsRDF;
-use std::collections::HashMap;
+use rudof_rdf::rdf_core::term::Term;
+use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Display, Formatter};
 
+/// The SHACL instances of the classes that an expression gives.
+///
+/// https://www.w3.org/TR/shacl12-node-expr/#InstancesOfExpression
 #[derive(Debug, Clone)]
 pub struct InstancesOf {
-    iri: IriS,
+    classes: Box<IRNodeExpr>,
 }
 
 impl InstancesOf {
-    pub fn new(iri: IriS) -> Self {
-        Self { iri }
+    pub fn new(classes: IRNodeExpr) -> Self {
+        Self {
+            classes: classes.into(),
+        }
     }
 
-    pub fn iri(&self) -> &IriS {
-        &self.iri
+    pub fn classes(&self) -> &IRNodeExpr {
+        &self.classes
     }
 }
 
@@ -25,23 +31,35 @@ impl InstancesOf {
     pub fn evaluate<Rdf: NeighsRDF + Debug>(
         &self,
         store: &Rdf,
-        _: &Rdf::Term,
-        _: &HashMap<String, Rdf::Term>,
-        _: &mut dyn Engine<Rdf>,
-        _: &IRSchema,
+        focus: &Rdf::Term,
+        scope: &HashMap<String, Rdf::Term>,
+        runner: &mut dyn Engine<Rdf>,
+        ir: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
-        let cls: Rdf::Term = self.iri.clone().into();
+        let classes = self.classes.evaluate(store, focus, scope, runner, ir)?;
+        if let Some(class) = classes.iter().find(|class| !class.is_iri()) {
+            return Err(NodeExprEvalError::ClassNotIri(class.to_string()).into());
+        }
 
-        let instances = store
-            .shacl_instances_of(&cls)
-            .map_err(|e| IRError::from_rdf_err::<Rdf>("compute SHACL instances", e))?;
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for class in &classes {
+            let instances = store
+                .shacl_instances_of(class)
+                .map_err(|e| IRError::from_rdf_err::<Rdf>("compute SHACL instances", e))?;
+            out.extend(
+                instances
+                    .map(Rdf::Term::from)
+                    .filter(|instance| seen.insert(instance.clone())),
+            );
+        }
 
-        Ok(instances.map(Rdf::Term::from).collect())
+        Ok(out)
     }
 }
 
 impl Display for InstancesOf {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "InstancesOf({})", self.iri())
+        write!(f, "InstancesOf({})", self.classes())
     }
 }
