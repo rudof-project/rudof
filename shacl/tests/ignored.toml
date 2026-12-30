@@ -171,10 +171,6 @@ reason = "sh:someValue is not implemented"
 test = "shacl12::urn:x-shacl-test:/core/property/someValue-002"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/uniqueLang-003"
-reason = "sh:uniqueLang reports a result per language of the rdf:dirLangString values, instead of one"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/uniqueMembers-001"
 reason = "sh:uniqueMembers is not implemented"
 

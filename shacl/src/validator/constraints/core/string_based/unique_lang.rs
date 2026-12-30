@@ -7,7 +7,7 @@ use crate::validator::engine::Engine;
 use crate::validator::nodes::ValueNodes;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::term::literal::Literal;
+use rudof_rdf::rdf_core::term::literal::{ConcreteLiteral, Literal};
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -35,12 +35,18 @@ impl<S: NeighsRDF + Debug> Validator<S> for UniqueLang {
         // Collect langs
         for (fnode, nodes) in value_nodes.iter() {
             let fnode_obj = S::term_as_object(fnode)?;
+            // `ar`, `ar--ltr` and `ar--rtl` are different languages here
             let mut langs_map: HashMap<String, Vec<S::Term>> = HashMap::new();
             for node in nodes.iter() {
                 if let Ok(lit) = S::term_as_literal(node)
                     && let Some(lang) = lit.lang()
                 {
-                    langs_map.entry(lang.to_string()).or_default().push(node.clone());
+                    let direction = lit.try_into().ok().and_then(|lit: ConcreteLiteral| lit.direction());
+                    let lang = match direction {
+                        Some(direction) => format!("{lang}--{direction}"),
+                        None => lang.to_string(),
+                    };
+                    langs_map.entry(lang).or_default().push(node.clone());
                 }
             }
 

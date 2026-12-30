@@ -1982,4 +1982,15 @@ prefix : <http://example.org/>
             );
         }
     }
+
+    #[test]
+    fn unique_lang_includes_the_base_direction() {
+        let shapes = ":S sh:targetNode :a , :b , :c ; sh:property [ sh:path :p ; sh:uniqueLang true ] .";
+        let data =
+            r#":a :p "A"@ar , "A"@ar--ltr , "A"@ar--rtl . :b :p "A"@ar--ltr , "B"@ar--ltr . :c :p "A"@ar , "B"@ar ."#;
+        assert_eq!(
+            violations(&format!("{shapes} {data}")),
+            ["http://example.org/b", "http://example.org/c"]
+        );
+    }
 }

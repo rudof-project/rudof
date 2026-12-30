@@ -19,6 +19,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Fixed
 
 - `shacl_testsuite`: each test of a file has its own result. Before, all the tests of a file failed if one of them failed. 20 tests of the SHACL 1.2 test suite are not in the list of known failures now.
+- `shacl`: `sh:uniqueLang` uses the base direction of the literals. `"A"@ar`, `"A"@ar--ltr` and `"A"@ar--rtl` have different languages. Before, a shape with `sh:uniqueLang true` reported them as repeated.
 
 ## 0.3.56
 
