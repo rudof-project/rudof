@@ -1,6 +1,6 @@
 //! Runs every approved entry of the vendored W3C SHACL test suites and of the rudof test
 //! suite in `tests/rudof-test-suite`: `sht:Validate`,
-//! `sht:EvalNodeExpr` and `sht:Infer`.
+//! `sht:EvalNodeExpr`, `sht:EvalOrder` and `sht:Infer`.
 //!
 //! You can run a given test by name:
 //! ```sh

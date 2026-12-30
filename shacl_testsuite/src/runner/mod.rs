@@ -1,5 +1,6 @@
 mod infer;
 mod node_expr;
+mod order;
 mod validate;
 
 use crate::TestSuiteError;
@@ -93,6 +94,7 @@ pub fn run_entry(entry: &ManifestTestEntry, engine: Engine) -> TestOutcome {
             TestKind::Validate => validate::run(entry, engine).map(TestOutcome::from),
             TestKind::EvalNodeExpr => node_expr::run(entry).map(TestOutcome::from),
             TestKind::Infer => infer::run(entry).map(TestOutcome::from),
+            TestKind::EvalOrder => order::run(entry).map(TestOutcome::from),
             TestKind::Other(kind) => Ok(TestOutcome::Untested(format!(
                 "rudof does not support the tests of type sht:{kind}"
             ))),

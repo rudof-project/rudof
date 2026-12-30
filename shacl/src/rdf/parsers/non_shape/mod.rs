@@ -13,5 +13,5 @@ pub(crate) use description::description;
 pub(crate) use group::group;
 pub(crate) use message::message;
 pub(crate) use name::name;
-pub(crate) use order::order;
+pub(crate) use order::{order, parse_order_value};
 pub(crate) use severity::severity;

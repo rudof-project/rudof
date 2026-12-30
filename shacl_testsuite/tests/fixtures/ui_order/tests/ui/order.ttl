@@ -1,0 +1,68 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+@prefix shui: <http://www.w3.org/ns/shacl-ui/> .
+
+<> a mf:Manifest ;
+  mf:entries (
+    <groups-pass> <groups-wrong-member> <groups-wrong-order>
+    <roles-pass> <roles-missing>
+    <columns-pass> <columns-extra>
+    <unknown-context>
+  ) .
+
+<groups-pass> a sht:EvalOrder ;
+  mf:action _:groups ;
+  mf:result ( ex:Name [ sht:group ex:Contact ; sht:members ( ex:Phone ex:Email ) ] ) .
+
+<groups-wrong-member> a sht:EvalOrder ;
+  mf:action _:groups ;
+  mf:result ( ex:Name [ sht:group ex:Contact ; sht:members ( ex:Phone ) ] ex:Email ) .
+
+<groups-wrong-order> a sht:EvalOrder ;
+  mf:action _:groups ;
+  mf:result ( ex:Name [ sht:group ex:Contact ; sht:members ( ex:Email ex:Phone ) ] ) .
+
+<roles-pass> a sht:EvalOrder ;
+  mf:action _:roles ;
+  mf:result ( ex:Phone ex:Name ) .
+
+<roles-missing> a sht:EvalOrder ;
+  mf:action _:roles ;
+  mf:result ( ex:Phone ) .
+
+<columns-pass> a sht:EvalOrder ;
+  mf:action _:columns ;
+  mf:result ( ex:Name ex:Phone ex:Email ) .
+
+<columns-extra> a sht:EvalOrder ;
+  mf:action _:columns ;
+  mf:result ( ex:Name ex:Phone ex:Email ex:Knows ) .
+
+<unknown-context> a sht:EvalOrder ;
+  mf:action [ sht:shapesGraph <> ; sht:orderingContext sht:OtherOrder ; sht:nodeShape ex:Person ] ;
+  mf:result ( ex:Name ) .
+
+_:groups sht:shapesGraph <> ; sht:orderingContext sht:PresentationOrder ; sht:nodeShape ex:Person .
+_:roles sht:shapesGraph <> ; sht:orderingContext sht:RolePrecedence ; sht:nodeShape ex:Person ;
+  sht:propertyRole shui:LabelRole .
+_:columns sht:shapesGraph <> ; sht:orderingContext sht:TableColumnOrder ; sht:propertyShape ex:Knows .
+
+ex:Person a sh:NodeShape ;
+  sh:property ex:Email , ex:Phone , ex:Name .
+ex:Contact a sh:PropertyGroup ;
+  sh:order 2 .
+ex:Name sh:path ex:name ;
+  sh:order 1 ;
+  shui:propertyRole shui:LabelRole .
+ex:Phone sh:path ex:phone ;
+  sh:group ex:Contact ;
+  sh:order 1 ;
+  shui:propertyRole [ shui:propertyRole shui:LabelRole ; sh:order 1 ] .
+ex:Email sh:path ex:email ;
+  sh:group ex:Contact ;
+  sh:order 2 .
+ex:Knows a sh:PropertyShape ;
+  sh:path ex:knows ;
+  sh:node ex:Person .

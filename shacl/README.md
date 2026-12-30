@@ -47,6 +47,14 @@ The `node_functions` module supports the [custom functions](https://www.w3.org/T
 
 The `constraint_components` module supports the [constraint components](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) that a shapes graph declares with `sh:ConstraintComponent`. The parser reads the declarations first. Then it makes a `RecordParser` of `rudof_rdf` for each component, and applies it to each shape with the parsers of the SHACL Core constraints. The validation needs the `sparql` feature.
 
+### Order of a user interface
+
+The `ui` module gives the order of the property shapes in a user interface, as [SHACL 1.2 UI](https://www.w3.org/TR/shacl12-ui/) defines it. It reads the shapes graph and does not draw the user interface:
+
+- `ui::presentation_order` gives the property shapes of a node shape, with their property groups. It uses `sh:order`, `sh:group`, `shui:parentGroup` and `shui:defaultOrder`.
+- `ui::role_precedence` gives the property shapes with a role, such as `shui:LabelRole`. The preferred one is the first.
+- `ui::table_columns` gives the columns of a `shui:ValueTableViewer`.
+
 ## Documentation
 
 See the [API reference](https://docs.rs/shacl) for all public types and functions.
@@ -64,6 +72,7 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `constraint_components` | The custom constraint components: declarations, constraints and writer. |
 | `rules` | Runs the inference rules of a shapes graph. |
 | `visualizer` | Draws a shapes graph as a class diagram. |
+| `ui` | The order of the property shapes in a user interface. |
 | `types` | Shared types. |
 
 The `visualizer` module draws the compiled shapes with the backends of [`rudof_viz`](https://crates.io/crates/rudof_viz). `VisualShaclSchema::to_diagram` makes one class box for each named shape and each shape with targets. The first compartment has the targets and the node constraints. The second compartment has a line for each property shape, such as `:name : xsd:string ?`. A `sh:node` reference is an arrow, and `sh:or`, `sh:and`, `sh:xone` and `sh:not` are small boxes, as in the diagrams of ShEx schemas. `ShaclVisualizationConfig` sets the styles of the boxes.

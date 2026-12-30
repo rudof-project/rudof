@@ -8,7 +8,7 @@
 <> a mf:Manifest ;
   mf:entries ( <order-001> ) .
 
-<order-001> a sht:EvalOrder ;
+<order-001> a sht:EvalUnknown ;
   rdfs:label "The order of the properties" ;
   mf:action [ sht:shapesGraph <> ; sht:nodeShape ex:Person ] ;
   mf:result ( ex:PersonName ) ;

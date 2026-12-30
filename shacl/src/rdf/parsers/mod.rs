@@ -23,7 +23,7 @@ pub(crate) use cardinality::{max_count, min_count};
 pub(crate) use list::{max_list_length, member_shape, min_list_length, unique_members};
 pub(crate) use logical::{and, not, or, xone};
 pub(crate) use node_expr_based::{expression, node_by_expression};
-pub(crate) use non_shape::{deactivated, message, severity};
+pub(crate) use non_shape::{deactivated, message, parse_order_value, severity};
 pub(crate) use other::{closed, has_value, in_component, root_class, unique_values_for};
 pub(crate) use property_pair::{disjoint, equals, less_than, less_than_or_equals, subset_of};
 pub(crate) use rules::parse_rules;

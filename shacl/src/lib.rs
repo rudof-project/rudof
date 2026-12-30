@@ -9,6 +9,7 @@ pub mod rdf;
 pub mod rules;
 pub mod sparql_functions;
 pub mod types;
+pub mod ui;
 pub mod validator;
 pub mod visualizer;
 

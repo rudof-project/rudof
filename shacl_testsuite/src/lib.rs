@@ -1,4 +1,4 @@
-//! Runner for the W3C SHACL test suites (`sht:Validate`, `sht:EvalNodeExpr`, `sht:Infer`).
+//! Runner for the W3C SHACL test suites (`sht:Validate`, `sht:EvalNodeExpr`, `sht:EvalOrder`, `sht:Infer`).
 //!
 //! [`suite::TestSuite`] reads the manifests and runs the tests. [`print_result_mode`] shows the
 //! results as text, and [`earl`] writes them as an implementation report for the W3C.

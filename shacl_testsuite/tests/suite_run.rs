@@ -58,10 +58,37 @@ mod tests {
     fn a_test_of_an_unknown_type_is_untested() {
         let result = run(&RunOptions::default());
         match outcome(&result, "ui/order-001") {
-            TestOutcome::Untested(reason) => assert!(reason.contains("EvalOrder"), "{reason}"),
+            TestOutcome::Untested(reason) => assert!(reason.contains("EvalUnknown"), "{reason}"),
             other => panic!("{other:?}"),
         }
         assert_eq!((result.passed(), result.failed(), result.untested()), (3, 2, 1));
+    }
+
+    #[test]
+    fn the_tests_of_the_order_compare_the_sequence_and_the_groups() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/ui_order");
+        let result = TestSuite::load(Path::new(folder)).unwrap().run(&RunOptions::default());
+        let result = result.unwrap();
+        for (key, expected) in [
+            ("ui/groups-pass", None),
+            ("ui/groups-wrong-member", Some("( ex:Phone ex:Email )")),
+            ("ui/groups-wrong-order", Some("( ex:Phone ex:Email )")),
+            ("ui/roles-pass", None),
+            ("ui/roles-missing", Some("( ex:Phone ex:Name )")),
+            ("ui/columns-pass", None),
+            ("ui/columns-extra", Some("( ex:Name ex:Phone ex:Email )")),
+            ("ui/unknown-context", Some("ex:OtherOrder")),
+        ] {
+            match (outcome(&result, key), expected) {
+                (TestOutcome::Passed, None) => {},
+                (TestOutcome::Failed(reason), Some(text)) => {
+                    let reason = reason.replace("<http://example.org/", "ex:").replace('>', "");
+                    let reason = reason.replace("<http://www.w3.org/ns/shacl-test#", "ex:");
+                    assert!(reason.contains(text), "{key}: {reason}");
+                },
+                (other, _) => panic!("{key}: {other:?}"),
+            }
+        }
     }
 
     #[test]

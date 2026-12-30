@@ -28,11 +28,11 @@ NodeExpr                 284     284       0         0  100%
 SPARQLValidation          89      89       0         0  100%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       5       0         0  100%
-Unspecified                4       0       0         4    0%
-Passed: 605, Failed: 0, Untested: 4, Total: 609
+Unspecified                4       4       0         0  100%
+Passed: 609, Failed: 0, Untested: 0, Total: 609
 ```
 
-The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
+The table has the conformance criteria of the W3C page. A test can have several criteria. `Unspecified` has the tests without a criterion, which are the tests of SHACL UI. `Untested` is for the tests that the runner cannot execute. The W3C page counts all the tests of the suite, also the tests that are not approved.
 
 The runner rejects `SERVICE` in the queries of the shapes, because one test expects this failure. `rudof` accepts `SERVICE` by default. See the key [`allow_service`](../docs/src/references/config.md).
 

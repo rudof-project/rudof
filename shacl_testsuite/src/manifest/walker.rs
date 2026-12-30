@@ -14,6 +14,7 @@ const TESTS_BASE: &str = "urn:x-shacl-test:/";
 pub enum TestKind {
     Validate,
     EvalNodeExpr,
+    EvalOrder,
     Infer,
     /// A type that the runner does not support
     Other(String),
@@ -24,6 +25,7 @@ impl From<&str> for TestKind {
         match name {
             "Validate" => Self::Validate,
             "EvalNodeExpr" => Self::EvalNodeExpr,
+            "EvalOrder" => Self::EvalOrder,
             "Infer" => Self::Infer,
             other => Self::Other(other.to_owned()),
         }
@@ -35,6 +37,7 @@ impl Display for TestKind {
         f.write_str(match self {
             Self::Validate => "Validate",
             Self::EvalNodeExpr => "EvalNodeExpr",
+            Self::EvalOrder => "EvalOrder",
             Self::Infer => "Infer",
             Self::Other(name) => name,
         })

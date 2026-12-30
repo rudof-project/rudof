@@ -15,7 +15,7 @@ pub(crate) fn order<RDF: FocusRDF>() -> impl RDFNodeParse<RDF, Output = OrderVal
     })
 }
 
-fn parse_order_value(concrete_literal: ConcreteLiteral) -> Result<OrderValue, RDFError> {
+pub(crate) fn parse_order_value(concrete_literal: ConcreteLiteral) -> Result<OrderValue, RDFError> {
     match concrete_literal {
         ConcreteLiteral::NumericLiteral(NumericLiteral::Integer(i)) => Ok(OrderValue::Integer(i)),
         ConcreteLiteral::NumericLiteral(NumericLiteral::Decimal(d)) => Ok(OrderValue::Decimal(d)),

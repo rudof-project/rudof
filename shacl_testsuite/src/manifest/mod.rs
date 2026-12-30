@@ -7,6 +7,7 @@ mod entry;
 mod graph;
 mod infer;
 mod node_expr;
+mod order;
 mod validate;
 mod walker;
 
@@ -15,6 +16,7 @@ pub use entry::ManifestEntry;
 pub use graph::ManifestGraph;
 pub use infer::{ExpectedInference, InferManifest, InferTest};
 pub use node_expr::{NodeExprManifest, NodeExprTest};
+pub use order::{OrderManifest, OrderTest, OrderingContext};
 pub use validate::{TestInstance, ValidateManifest};
 pub use walker::{ManifestTestEntry, ManifestWalker, TestKind};
 
