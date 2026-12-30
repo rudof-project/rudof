@@ -113,21 +113,6 @@ test = "shacl12::urn:x-shacl-test:/node-expr/custom/namedParameter-nested"
 test = "shacl12::urn:x-shacl-test:/node-expr/custom/namedParameter-optional-parameter-missing"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/ceil-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/divide-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/floor-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/round-example"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/node-expr/shnex-sparql/seconds-example"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/component/message-001"
 
 [[ignored]]

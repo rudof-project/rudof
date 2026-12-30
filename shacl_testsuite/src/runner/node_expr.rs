@@ -1,7 +1,10 @@
 use crate::TestSuiteError;
 use crate::manifest::{ManifestTestEntry, NodeExprManifest};
 use crate::runner::one_line;
-use oxrdf::Term;
+use oxrdf::vocab::xsd;
+use oxrdf::{Literal, Term};
+use oxsdatatypes::Decimal;
+use std::str::FromStr;
 
 /// Runs a `sht:EvalNodeExpr` test. The result is the reason of the failure.
 pub(super) fn run(entry: &ManifestTestEntry) -> Result<Option<String>, TestSuiteError> {
@@ -26,16 +29,7 @@ pub(super) fn run(entry: &ManifestTestEntry) -> Result<Option<String>, TestSuite
         },
     };
 
-    let equals = if test.ignore_order {
-        let sorted = |terms: &[Term]| {
-            let mut terms: Vec<_> = terms.iter().map(ToString::to_string).collect();
-            terms.sort();
-            terms
-        };
-        sorted(&actual) == sorted(expected)
-    } else {
-        &actual == expected
-    };
+    let equals = same_nodes(&actual, expected, test.ignore_order);
 
     Ok((!equals).then(|| {
         format!(
@@ -46,8 +40,67 @@ pub(super) fn run(entry: &ManifestTestEntry) -> Result<Option<String>, TestSuite
     }))
 }
 
+fn same_nodes(actual: &[Term], expected: &[Term], ignore_order: bool) -> bool {
+    let nodes = |terms: &[Term]| {
+        let mut nodes: Vec<_> = terms.iter().map(canonical).collect();
+        if ignore_order {
+            nodes.sort();
+        }
+        nodes
+    };
+    nodes(actual) == nodes(expected)
+}
+
+/// The text of a term. The suite writes decimals as `4.0` and `"00"`, and SPARQL only defines their
+/// value, so all the forms of a decimal have the same text.
+fn canonical(term: &Term) -> String {
+    match term {
+        Term::Literal(literal) if literal.datatype() == xsd::DECIMAL => match Decimal::from_str(literal.value()) {
+            Ok(decimal) => Literal::from(decimal).to_string(),
+            Err(_) => term.to_string(),
+        },
+        _ => term.to_string(),
+    }
+}
+
 /// The terms, as a Turtle list
 fn show(terms: &[Term]) -> String {
     let terms: String = terms.iter().map(|t| format!("{t} ")).collect();
     format!("( {terms})")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn term(value: &str, datatype: oxrdf::NamedNodeRef<'_>) -> Term {
+        Literal::new_typed_literal(value, datatype).into()
+    }
+
+    fn decimal(value: &str) -> Term {
+        term(value, xsd::DECIMAL)
+    }
+
+    #[test]
+    fn decimals_are_compared_by_value() {
+        // SPARQL does not define which form of a decimal a function returns
+        assert!(same_nodes(&[decimal("4")], &[decimal("4.0")], false));
+        assert!(same_nodes(&[decimal("0")], &[decimal("00")], false));
+        assert!(!same_nodes(&[decimal("4")], &[decimal("4.1")], false));
+        assert!(!same_nodes(&[term("4", xsd::INTEGER)], &[decimal("4.0")], false));
+        assert!(!same_nodes(
+            &[term("4", xsd::STRING)],
+            &[term("4.0", xsd::STRING)],
+            false
+        ));
+    }
+
+    #[test]
+    fn the_order_counts_unless_the_test_ignores_it() {
+        let (one, two) = (decimal("1"), decimal("2"));
+        let (actual, expected) = ([one.clone(), two.clone()], [two, one]);
+        assert!(!same_nodes(&actual, &expected, false));
+        assert!(same_nodes(&actual, &expected, true));
+        assert!(!same_nodes(&actual, &expected[..1], true));
+    }
 }

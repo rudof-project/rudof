@@ -18,6 +18,7 @@ anyhow.workspace = true
 chrono.workspace = true
 clap.workspace = true
 oxrdf.workspace = true
+oxsdatatypes.workspace = true
 oxttl.workspace = true
 rudof_earl.workspace = true
 rudof_iri.workspace = true

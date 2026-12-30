@@ -5276,6 +5276,7 @@ dependencies = [
  "chrono",
  "clap",
  "oxrdf",
+ "oxsdatatypes",
  "oxttl",
  "rudof_earl",
  "rudof_iri",
