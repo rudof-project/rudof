@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :knows :bob .
+:bob a :Person ; :knows :alice , :carol .
+:carol a :Person ; :knows :carol .

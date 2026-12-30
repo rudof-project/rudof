@@ -35,7 +35,3 @@ test = "shacl12::urn:x-shacl-test:/sparql/node/prefixes-003"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/node/prefixes-004"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/node/sparql-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/node/sparql-001'"

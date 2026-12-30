@@ -1,5 +1,6 @@
 use crate::ast::ASTComponent;
 use crate::rdf::parsers::non_shape::message;
+use crate::rdf::parsers::severity;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
@@ -31,6 +32,8 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
 
             let message = message().optional().parse_focused(rdf)?;
 
+            let severity = severity().optional().parse_focused(rdf)?;
+
             let deactivated = SingleBoolPropertyParser::new(ShaclVocab::sh_deactivated())
                 .optional()
                 .parse_focused(rdf)?;
@@ -42,6 +45,7 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
                 deactivated,
                 select,
                 message,
+                severity,
             })
         }
 

@@ -1,6 +1,6 @@
 use crate::error::ValidationError;
 use crate::ir::{IRComponent, IRShape};
-use crate::types::{MessageMap, object_to_message_value};
+use crate::types::{MessageMap, Severity, object_to_message_value};
 use crate::validator::nodes::ValueNodes;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use rudof_rdf::rdf_core::SHACLPath;
@@ -14,6 +14,7 @@ use rudof_rdf::rdf_core::term::Object;
 pub(super) fn validate_select<RDF: QueryRDF>(
     component: &IRComponent,
     shape: &IRShape,
+    severity: &Severity,
     value_nodes: &ValueNodes<RDF>,
     maybe_path: Option<&SHACLPath>,
     select: impl Fn(&RDF::Term) -> Result<QuerySolutions<RDF>, String>,
@@ -79,7 +80,7 @@ pub(super) fn validate_select<RDF: QueryRDF>(
 
             any_violation = true;
             outcome.push_violation(
-                ValidationResult::new(result_focus, constraint_component.clone(), shape.severity().clone())
+                ValidationResult::new(result_focus, constraint_component.clone(), severity.clone())
                     .with_source(Some(shape.id().clone()))
                     .with_path(result_path)
                     .with_value(value)

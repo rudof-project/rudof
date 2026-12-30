@@ -25,11 +25,11 @@ Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
 InferenceRules            48      48       0         0  100%
 NodeExpr                 284     284       0         0  100%
-SPARQLValidation          89      85       4         0   95%
+SPARQLValidation          89      86       3         0   96%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 596, Failed: 9, Untested: 4, Total: 609
+Passed: 597, Failed: 8, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
@@ -41,12 +41,12 @@ The runner rejects `SERVICE` in the queries of the shapes, because one test expe
 `-p failed-simple` shows only the names. `-p failed` also shows a short reason:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/node/sparql-001 -p failed
+cargo run -p shacl_testsuite -- -e sparql/functions/instanceCount-example -p failed
 ```
 
 ```
 --- Failed ---
-sparql/node/sparql-001: native engine: 3 missing results, 3 unexpected results
+sparql/functions/instanceCount-example: native engine: expected a report, got a failure: Validation error: Query error: SELECT query failed: Running query PREFIX ex: <http://example.com/ns#> SELECT $this ?value WHERE { BIND (ex:instanceCount(ex:Name) AS ?value) . } error: Error executing query: The custom function <http://example.com/ns#instanceCount> is not supported
 Passed: 0, Failed: 1, Untested: 0, Total: 1
 ```
 
@@ -55,26 +55,19 @@ Passed: 0, Failed: 1, Untested: 0, Total: 1
 `-p detail` shows the complete difference between the expected and the actual result, and then the test file. Use `-e` to select the test:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/node/sparql-001 -p detail
+cargo run -p shacl_testsuite -- -e sparql/functions/instanceCount-example -p detail
 ```
 
 ```
-=== sparql/node/sparql-001 ===
-Label:    Test of sh:sparql at node shape 001
+=== sparql/functions/instanceCount-example ===
+Label:    Test of instanceCount function from spec
 Type:     sht:Validate
-Criteria: SPARQLValidation
+Criteria: SPARQLCustomFunctions
 Status:   approved
-File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/node/sparql-001.ttl
+File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/functions/instanceCount-example.ttl
 Result:   failed
 
-native engine: 3 missing results, 3 unexpected results
-Missing results:
-- focus node: http://example.com/ns#InvalidResource2
-  component: http://www.w3.org/ns/shacl#SPARQLConstraintComponent
-  path: http://www.w3.org/2000/01/rdf-schema#label
-  value: "Invalid label 2"
-  severity: http://www.w3.org/ns/shacl#Warning
-...
+native engine: expected a report, got a failure: Validation error: Query error: SELECT query failed: Running query PREFIX ex: <http://example.com/ns#> SELECT $this ?value WHERE { BIND (ex:instanceCount(ex:Name) AS ?value) . } error: Error executing query: The custom function <http://example.com/ns#instanceCount> is not supported
 
 --- Test file ---
 @prefix dash: <http://datashapes.org/dash#> .

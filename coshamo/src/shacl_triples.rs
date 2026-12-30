@@ -88,6 +88,7 @@ fn find_errors(asserted: bool) -> ASTComponent {
     ASTComponent::BasicSparql {
         select,
         message: None,
+        severity: None,
         deactivated: None,
         prefixes: None,
     }

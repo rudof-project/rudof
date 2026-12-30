@@ -191,6 +191,7 @@ impl IRComponent {
                 deactivated,
                 prefixes,
                 message,
+                severity,
             } => {
                 #[cfg(feature = "sparql")]
                 check_prebinding(&select, prefixes.as_ref(), &["this"])?;
@@ -200,7 +201,8 @@ impl IRComponent {
                     BasicSparql::new(select)
                         .with_deactivated(deactivated)
                         .with_prefixes(prefixes)
-                        .with_message(message),
+                        .with_message(message)
+                        .with_severity(severity),
                 )
             },
             ASTComponent::Custom(constraint) => {
@@ -427,6 +429,11 @@ impl IRComponent {
                     message
                         .iter_literals()
                         .try_for_each(|lit| register_literal(&lit, ShaclVocab::sh_message(), &bn_obj, graph))?;
+                }
+
+                if let Some(severity) = sparql.severity() {
+                    let severity: IriS = severity.into();
+                    register_iri(&severity, ShaclVocab::sh_severity(), &bn_obj, graph)?;
                 }
 
                 if let Some(deactivated) = sparql.deactivated() {

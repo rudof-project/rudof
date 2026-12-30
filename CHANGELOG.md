@@ -30,6 +30,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`, `rudof_lib`, `rudof_cli`: [custom constraint components](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) of SHACL 1.2. A shapes graph can declare a `sh:ConstraintComponent` with parameters and SPARQL validators, and its shapes can use it as any other constraint.
 - `rudof_rdf`: `prebind_query` returns the text of a SPARQL query with the values of its pre-bound variables, for endpoints.
 - `shacl`, `rudof_lib`, `rudof_cli`: the option `--allow-service false` of `shacl-validate` and `validate` rejects the shapes with `SERVICE` in a SPARQL query. No query runs. The key `allow_service` of the section `[shacl]` does the same, also for `infer`. The default is `true`, as before.
+- Documentation: the page of `shacl-validate` has a new section about SPARQL constraints, with an example.
 
 ### Changed
 
@@ -45,6 +46,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl_testsuite`: the runner compares the `xsd:decimal` values of a node expression by value, so `4` is equal to `4.0`. SPARQL does not define the form of the decimals that a function returns.
 - `shacl`: `sh:targetNode` accepts a node expression with `sh:select` or `sh:sparqlExpr` if the query does not use `$this`. Before, it always gave an error.
 - `shacl`: `$this` and the parameters had no value in some groups and subqueries of a SPARQL query, such as the parts of a `UNION`. [Pre-binding](https://www.w3.org/TR/shacl12-sparql/#pre-binding) now follows the definition of SHACL 1.2 in the SPARQL-based constraints, the constraint components and the node expressions. Queries with blank nodes are also much faster.
+- `shacl`: a `sh:sparql` constraint can have its own `sh:severity`, as SHACL 1.2 defines. Before, `rudof` ignored it, and the results had the severity of the shape.
 
 ## 0.3.56
 

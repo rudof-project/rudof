@@ -679,6 +679,69 @@ The only employee of `:initech` is 25 years old, so the average is less than 30.
 A function can call other functions, and it can also call itself.
 rudof stops with an error if there are more than 64 calls inside other calls.
 
+## SPARQL constraints
+A shape can have a constraint in SPARQL, with [`sh:sparql`](https://www.w3.org/TR/shacl12-sparql/#sparql-constraints).
+The constraint has a `SELECT` query in `sh:select`.
+`rudof` runs the query for each focus node, and `$this` is the focus node.
+Each solution of the query is a violation. The variable `?value` gives the value of the result.
+
+These are the shapes `examples/shacl/sparql_constraint.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:sparql [
+    sh:message "{$this} knows itself" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select "SELECT $this WHERE { $this :knows $this }"
+  ] , [
+    sh:severity sh:Warning ;
+    sh:message "{$this} knows {?value}, but {?value} does not know {$this}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value WHERE {
+      $this :knows ?value .
+      FILTER NOT EXISTS { ?value :knows $this }
+    }"""
+  ] .
+```
+
+This is the data `examples/shacl/sparql_constraint_data.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :knows :bob .
+:bob a :Person ; :knows :alice , :carol .
+:carol a :Person ; :knows :carol .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/sparql_constraint.ttl examples/shacl/sparql_constraint_data.ttl
+╭──────────────┬────────┬──────────────────────────────┬──────┬────────┬──────────────┬──────────────────────────────────────────────────────────────────────────────────╮
+│ Severity     │ Node   │ Component                    │ Path │ Value  │ Source shape │ Details                                                                          │
+├──────────────┼────────┼──────────────────────────────┼──────┼────────┼──────────────┼──────────────────────────────────────────────────────────────────────────────────┤
+│ sh:Warning   │ :bob   │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/bob knows http://example.org/carol, but http://example.org/ │
+│              │        │                              │      │        │              │ carol does not know http://example.org/bob                                       │
+│              │        │                              │      │        │              │                                                                                  │
+├──────────────┼────────┼──────────────────────────────┼──────┼────────┼──────────────┼──────────────────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :carol │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/carol knows itself                                          │
+│              │        │                              │      │        │              │                                                                                  │
+╰──────────────┴────────┴──────────────────────────────┴──────┴────────┴──────────────┴──────────────────────────────────────────────────────────────────────────────────╯
+```
+
+Each constraint can have its own `sh:severity` and `sh:message`.
+The first constraint has no `sh:severity`, so its results have the severity of the shape. The default is `sh:Violation`.
+The results of the second constraint are warnings.
+
 ## Custom constraint components
 A shapes graph can declare new constraints with SPARQL.
 A [constraint component](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) has parameters and validators.

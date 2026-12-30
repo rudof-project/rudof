@@ -1,6 +1,6 @@
 use crate::ast::node_expr::ASTNodeExpr;
 use crate::constraint_components::CustomConstraint;
-use crate::types::{LanguageRange, MessageMap, NodeKind, Value};
+use crate::types::{LanguageRange, MessageMap, NodeKind, Severity, Value};
 use itertools::Itertools;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
@@ -83,6 +83,7 @@ pub enum ASTComponent {
     BasicSparql {
         select: String,
         message: Option<MessageMap>,
+        severity: Option<Severity>,
         deactivated: Option<bool>,
         prefixes: Option<PrefixMap>,
     },
@@ -189,13 +190,19 @@ impl Display for ASTComponent {
             ASTComponent::BasicSparql {
                 prefixes,
                 message,
+                severity,
                 deactivated,
                 select,
             } => write!(
                 f,
-                "basic_sparql: (select: {select}{}{}{})",
+                "basic_sparql: (select: {select}{}{}{}{})",
                 if let Some(deactivated) = deactivated {
                     format!(", deactivated: {deactivated}")
+                } else {
+                    "".to_owned()
+                },
+                if let Some(severity) = severity {
+                    format!(", severity: {severity}")
                 } else {
                     "".to_owned()
                 },

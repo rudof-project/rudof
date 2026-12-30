@@ -1,4 +1,4 @@
-use crate::types::MessageMap;
+use crate::types::{MessageMap, Severity};
 use prefixmap::PrefixMap;
 use std::fmt::{Display, Formatter};
 
@@ -6,6 +6,7 @@ use std::fmt::{Display, Formatter};
 pub struct BasicSparql {
     select: String,
     message: Option<MessageMap>,
+    severity: Option<Severity>,
     deactivated: Option<bool>,
     prefixes: Option<PrefixMap>,
 }
@@ -15,6 +16,7 @@ impl BasicSparql {
         Self {
             select,
             message: None,
+            severity: None,
             deactivated: None,
             prefixes: None,
         }
@@ -23,6 +25,12 @@ impl BasicSparql {
     #[must_use]
     pub fn with_message(mut self, message: Option<MessageMap>) -> Self {
         self.message = message;
+        self
+    }
+
+    #[must_use]
+    pub fn with_severity(mut self, severity: Option<Severity>) -> Self {
+        self.severity = severity;
         self
     }
 
@@ -46,6 +54,11 @@ impl BasicSparql {
         self.message.as_ref()
     }
 
+    /// The severity of the results. Without one, they have the severity of the shape.
+    pub fn severity(&self) -> Option<&Severity> {
+        self.severity.as_ref()
+    }
+
     pub fn deactivated(&self) -> Option<bool> {
         self.deactivated
     }
@@ -59,10 +72,11 @@ impl Display for BasicSparql {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "Sparql: select: {}, deactivated: {:?}, message: {:?}, prefixes: {:?}",
+            "Sparql: select: {}, deactivated: {:?}, message: {:?}, severity: {:?}, prefixes: {:?}",
             self.select(),
             self.deactivated(),
             self.message(),
+            self.severity(),
             self.prefixes(),
         )
     }

@@ -7,6 +7,7 @@ mod custom_validator;
 pub(crate) mod prebound;
 #[cfg(feature = "sparql")]
 mod select;
+mod test;
 
 /// Converts a [`SHACLPath`] to its SPARQL property path [String] representation.
 ///

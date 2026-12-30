@@ -1,0 +1,24 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:sparql [
+    sh:message "{$this} knows itself" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select "SELECT $this WHERE { $this :knows $this }"
+  ] , [
+    sh:severity sh:Warning ;
+    sh:message "{$this} knows {?value}, but {?value} does not know {$this}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value WHERE {
+      $this :knows ?value .
+      FILTER NOT EXISTS { ?value :knows $this }
+    }"""
+  ] .

@@ -61,6 +61,7 @@ impl<RDF: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<RDF> for 
         validate_select(
             component,
             shape,
+            self.severity().unwrap_or(shape.severity()),
             value_nodes,
             maybe_path,
             |focus_node| select_prebound(store, &select, &[("this", focus_node)]),
