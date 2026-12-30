@@ -56,7 +56,7 @@ rudof.load_shex_schema(&shex_schema_input)
 
 // Serialize the loaded ShEx schema to standard output
 rudof.serialize_shex_schema(&mut std::io::stdout())
-    .with_shape(&"http://example.org/PersonShape")
+    .with_shape(&"<http://example.org/PersonShape>")
     .with_show_statistics(true)
     .with_show_dependencies(true)
     .with_show_time(true)

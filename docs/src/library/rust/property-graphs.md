@@ -59,7 +59,7 @@ rudof.validate_pgschema().execute().unwrap();
 
 // Serialize the validation results to standard output
 rudof.serialize_pgschema_validation_results(&mut std::io::stdout())
-    .with_result_pg_schema_validation_format(&ResultPgSchemaValidationFormat::Details)
+    .with_result_pg_schema_validation_format(&ResultPgSchemaValidationFormat::Compact)
     .with_show_colors(false)
     .execute()
     .unwrap();
@@ -110,6 +110,7 @@ rudof includes an embedded property graph database. It needs the `pg-db` feature
 ```rust
 use rudof_lib::{Rudof, RudofConfig};
 use rudof_lib::formats::{DataFormat, DdlDialect, InputSpec};
+use std::path::Path;
 use std::str::FromStr;
 
 let mut rudof = Rudof::new(RudofConfig::default());
@@ -129,8 +130,8 @@ let ddl = rudof.pg_db_ddl(&data)
     .unwrap();
 println!("{ddl}");
 
-// Connect to an in-memory database and load the data
-let info = rudof.connect_pg_db(None).with_in_memory(true).execute().unwrap();
+// Create the database in the folder of the program, connect to it and load the data
+let info = rudof.connect_pg_db(Some(Path::new("people.lbug"))).execute().unwrap();
 println!("storage version {}", info.storage_version);
 let (nodes, edges) = rudof.load_pg_db(&data, &mut std::io::stdout())
     .with_data_format(&DataFormat::Turtle)

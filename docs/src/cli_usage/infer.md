@@ -166,8 +166,8 @@ rudof> infer --rule-set :Squares -r ntriples
 
 ## Options
 
-```sh
-rudof infer --help
+```text
+$ rudof infer --help
 Infer RDF triples from data with SPARQL 1.2 RL rules or SHACL 1.2 inference rules
 
 Usage: rudof infer [OPTIONS] [DATA]...

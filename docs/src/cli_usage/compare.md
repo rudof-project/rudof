@@ -1,10 +1,13 @@
 # rudof compare
 
-`rudof compare` compares two schemas or shapes, given with `--schema1` and `--schema2`. It also compares two RDF graphs, given with `--data1` and `--data2` (see [below](#comparing-rdf-data)). The options tell what to compare. `--mode schema` or `--mode data` can also say it. Then it must agree with the options.
+`rudof compare` compares two shapes, or two RDF graphs:
 
+- To compare shapes, give the schemas with `--schema1` and `--schema2`.
+- To compare [RDF graphs](#comparing-rdf-data), give the graphs with `--data1` and `--data2`.
 
-## Example
-The following command can be used to compare the shape `http://example.org/Person` in the schemas `examples/shex/compare1.shex` and `examples/shex/compare2.shex`:
+## Comparing shapes
+
+This command compares the shape `http://example.org/Person` in the schemas `examples/shex/compare1.shex` and `examples/shex/compare2.shex`:
 
 ```sh
 $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person"
@@ -56,7 +59,7 @@ Shapes Comparison:
   - cardinality: 1
 ```
 
-The output of the comparison can be in compact form (by default) or in JSON using the option `-r json`:
+Use `-r json` to get the result as JSON:
 
 ```sh
 $ rudof compare --schema1 examples/shex/compare1.shex --format1 shexc --mode1 shex --schema2 examples/shex/compare2.shex --format2 shexc --mode2 shex --shape1 "http://example.org/Person" --shape2 "http://example.org/Person" -r json
@@ -397,10 +400,10 @@ The two shapes accept the same values for `:worksFor`, but they need different r
 
 ### Python
 
-In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
+In Python, the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) has the method [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).
 
 ## Comparing RDF data
-With `--data1` and `--data2`, `compare` tells whether two RDF graphs are the same up to blank node renaming (isomorphic), or whether one contains the other. RDF 1.2 triple terms are supported. Blank nodes inside triple terms are mapped like other blank nodes.
+With `--data1` and `--data2`, `compare` tells if two RDF graphs are equal, or if one contains the other. The labels of the blank nodes can be different. The graphs can have RDF 1.2 triple terms.
 
 The result is one of:
 
@@ -493,8 +496,17 @@ Both lists come from one mapping, from one graph into the other. With `--subgrap
 
 rudof reads both graphs as Turtle, unless `--format1` or `--format2` gives another format (`turtle`, `ntriples`, `rdfxml`, `trig`, `n3`, `nquads` or `jsonld`). `--base1` and `--base2` set their base IRIs. `--shape1`, `--shape2`, `--mode1`, `--mode2` and `--target-folder` apply only to schemas.
 
+For example, these commands write `alice.ttl` as N-Triples and compare the two files:
+
+```turtle
+prefix : <http://example.org/>
+:alice :name "Alice" ; :knows _:b .
+_:b :name "Bob" .
+```
+
 ```sh
-$ rudof compare --data1 data.ttl --data2 data.nt --format2 ntriples
+$ rudof data alice.ttl -r ntriples -o alice.nt
+$ rudof compare --data1 alice.ttl --data2 alice.nt --format2 ntriples
 isomorphic: the first graph and the second graph are equal up to blank node renaming (mode: injective)
 ```
 
@@ -627,3 +639,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ```
+
+## See also
+
+- [`rudof convert`](./convert.md): convert a schema to another language.
+- [`rudof data`](./data.md): read, convert and merge RDF data.
+- [Library: conversion and comparison](../library/rust/conversion.md): compare schemas from Rust.

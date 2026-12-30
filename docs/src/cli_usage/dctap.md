@@ -1,37 +1,35 @@
 # rudof dctap
 
-`rudof` supports [DCTAP (Dublin Core Tabular Application Profiles)](https://www.dublincore.org/specifications/dctap/).
+`rudof dctap` reads a [DCTAP (Dublin Core Tabular Application Profile)](https://www.dublincore.org/specifications/dctap/) and shows its shapes.
 
-DCTAP is a simple tabular template that can be used to describe application profiles.
+A DCTAP profile is a table that describes the structure of the data. Each row describes one property of a shape, and its constraints.
 
-As an example, the following example represents 2 shapes: `Person` and `Company`.
-Each row in DCTAP can contain a statement template that describes a property of that shape and some constraints.
-For example, the shape `Person` has 4 templates about the properties `name`, `birthDate`, `knows` and `gender`.
+## Example
 
-| shapeId  | propertyId | valueShape | valueDatatype | valueConstraint | mandatory | repeatable |
-|-------|------|-------|------|-------|---|---|
-| Person | name |  | xsd:string |  |  true | false |
-|  | birthDate |  | xsd:date |  |  false | false |
-| | knows | Person | | | false | true |
+This table has two shapes, `Person` and `Company`. The shape `Person` has five properties:
+
+| shapeId | propertyId | valueShape | valueDatatype | valueConstraint | mandatory | repeatable |
+|---|---|---|---|---|---|---|
+| Person | name | | xsd:string | | true | false |
+| | birthDate | | xsd:date | | false | false |
 | | gender | | | male female other | false | false |
-| Company| founder | Person | |  | false | false |
+| | knows | Person | | | false | true |
+| | worksFor | Company | | | false | true |
+| Company | founder | Person | | | false | false |
 
-`rudof` supports DCTAP files in both CSV format and Excel spreadsheets.
-
-Assuming the previous table is represented in a `user.csv` file as this one:
+The file `user.csv` has the same table as CSV:
 
 ```csv
-shapeId,propertyId,valueShape, valueDatatype, valueConstraint, mandatory, repeatable
+shapeId,propertyId,valueShape,valueDatatype,valueConstraint,mandatory,repeatable
 Person,name,,xsd:string,,true,false
 ,birthDate,,xsd:date,,false,false
 ,gender,,,male female other,false,false
-,knows, Person,,,false,true
-,worksFor, Company,,,false,true
-,,,,
-Company,founder, Person,,,false,false
+,knows,Person,,,false,true
+,worksFor,Company,,,false,true
+Company,founder,Person,,,false,false
 ```
 
-The following command can process the file and represent the shapes that it contains:
+This command shows the shapes:
 
 ```sh
 $ rudof dctap -s user.csv
@@ -45,50 +43,72 @@ Shape(Company)
  founder @Person ?
 ```
 
-To write the profile as CSV with the columns of DCTAP, use `-r csv`. The [`convert`](convert.md) command converts profiles to and from ShEx, SHACL and CoShaMo.
+A property that is not mandatory has `?`. A repeatable property has `*`, or `+` if it is also mandatory.
 
-rudof also reads spreadsheet formats such as `xlsx`. If the table above is in the file `user.xlsx`, run:
+To write the profile as CSV with the columns of DCTAP, use `-r csv`.
+
+## Spreadsheets
+
+rudof also reads spreadsheet files such as `xlsx`. For example, this command reads the file [`examples/user.xlsx`](https://github.com/rudof-project/rudof/tree/master/examples/user.xlsx):
 
 ```sh
-$ rudof dctap -s user.xlsx -f xlsx
+rudof dctap -s examples/user.xlsx -f xlsx
 ```
 
-## DCTAP command
-The general format of the DCTAP subcommand is:
+## Convert a profile
 
+The [`convert`](convert.md#from-dctap) command converts profiles to and from ShEx, SHACL, rdf-config and CoShaMo. It also draws them.
 
-`--source-file` is optional: a bare `rudof dctap` shows the DCTap already loaded in the current session (relevant inside `rudof shell`).
+## Use the loaded profile
 
-## DCTAP Configuration file
-The parameter `--config-file` (`-c` in short form) can be used to pass a configuration file in [TOML](https://toml.io/) format.
+`--source-file` is optional. In [`rudof shell`](./shell.md), `dctap` without it shows the profile that is already loaded.
 
-The fields that it can contain are:
+## Configuration file
 
-- delimiter: field delimiter to use when parsing CSV. The default value is `,`. Another typical value is `;`.
-- quote: The quote character to use when parsing CSV. The default is `"`. It can be used to indicate single quotes instead of double quotes.
-- flexible: whether records can have different numbers of fields. If it is off, a record with a different number of fields than the previous records is an error. It is on by default.
-- picklist_delimiter: character that is used to separate values in a picklist cell. The default value is a bar `|`.
+`--config-file` (`-c`) passes a [configuration file](../general/configuration.md). The `[tap]` table has the keys for DCTAP:
 
-These fields are experimental, and they can change:
+- `delimiter`: the character between columns. The default is `,`. Another typical value is `;`.
+- `quote`: the quote character. The default is `"`.
+- `flexible`: if it is `false`, each row must have the same number of cells. The default is `true`.
+- `picklist_delimiter`: the character between the values of a picklist. The default is `|`.
+- `value_shape_delimiter`: the character between the shapes of a `valueShape` cell. The default is a space.
 
-- property_placeholders: a table that generates values for some keys. If a cell contains one of those keys, rudof generates a value with the placeholder resolver of the key. The only placeholder resolver is `Stem`, which replaces the key with a stem value. For example, the entry `x` has the resolver `Stem` and the value `stem = "Pending"`. A cell with `x:User` then gives `pending:User`.
+These keys are experimental, and they can change:
 
-- empty_property_placeholder: Indicates how to generate a value for a row whose property ID is empty.
-The value is a placeholder resolver similar to the values in `property_placeholders`.
+- `property_placeholders`: a table of names that rudof replaces in the `propertyId` column. Each name has a `stem`. rudof replaces the name with the stem and a number.
+- `empty_property_placeholder`: a `stem` for the rows without a `propertyId`.
 
-The following TOML file can be an example:
+For example, in `pending.csv` two properties do not have their final name. They have the name `x`:
+
+```csv
+shapeId,propertyId,valueDatatype,mandatory,repeatable
+Person,name,xsd:string,true,false
+,x,xsd:date,false,false
+,x,xsd:integer,false,false
+```
+
+This is `dctap.toml`:
 
 ```toml
-[dctap]
+[tap]
 delimiter = ","
-picklist_delimiter = " "
+picklist_delimiter = "|"
 
-[property_placeholders.x.Stem]
+[tap.property_placeholders.x]
 stem = "pending"
-
-[empty_property_placeholder.Stem]
-stem = "empty"
 ```
+
+rudof gives a different name to each `x`:
+
+```sh
+$ rudof dctap -s pending.csv -c dctap.toml
+Shape(Person)
+ name xsd:string
+ pending0 xsd:date ?
+ pending1 xsd:integer ?
+```
+
+The [configuration reference](../references/config.md#tap--dctap-csv-handling) has all the keys.
 
 ## Options
 
@@ -107,3 +127,8 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof convert`](./convert.md#from-dctap): convert a profile to other languages, and draw it.
+- [Configuration reference](../references/config.md#tap--dctap-csv-handling): the keys of the `[tap]` table.

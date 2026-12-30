@@ -26,6 +26,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shapes_comparator`: the comparison of two shapes includes the constraints on the reifiers of a triple.
 - `shapes_converter`, `rudof_lib`, `rudof_cli`: the UML diagrams draw the RDF 1.2 features. An arrow with reifiers has a node `{| |}` with a dashed line to each reifier. The arrows of the non-asserted triples are dashed. The lines `subject`, `predicate` and `object` join a triple term to its shapes. rudof can also read these diagrams. The new table `[shex2uml.reifiers]` changes the look of the node.
 - Documentation: the user manual has new pages about [RDF 1.2](docs/src/guides/rdf12.md), [SHACL for RDF 1.2](docs/src/guides/shacl-rdf12.md) and [the conversion of schemas with RDF 1.2](docs/src/guides/convert-rdf12.md). The page about ShEx for RDF 1.2 has a small example for each feature. The files of the examples are in `examples/rdf12`.
+- Documentation: a review of the rest of the user manual. Each command page has examples with their output, the current options and links to related pages. The page about shell completion tells how to install the scripts. The configuration reference has the missing keys of `[shex_validator]` and the six default endpoints. The review also corrects examples that did not work, for example the `[tap]` configuration, the conversion of `book.csv` and some Rust programs.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 # rudof shell
 
-`rudof shell` starts an interactive REPL. Each line is one of the regular `rudof` subcommands, without the leading `rudof`. State loaded by one command (RDF data, a schema, a shapemap, an active endpoint, ...) stays loaded for the next command in the same session.
+`rudof shell` starts an interactive session. Each line is a rudof command, without the word `rudof`. The data and the schemas stay loaded, so the next commands can use them.
 
 ## Starting
 ```sh
@@ -19,11 +19,11 @@ rudof>
 ```
 
 ## Running commands
-Same syntax as the CLI, minus the `rudof` prefix:
+The commands have the same syntax as on the command line, without `rudof`:
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 ```
 
 `data`, `shex`, `shacl`, `dctap`, `pgschema` and `service` load a resource and, on the command line, print it in full. In the shell, these commands print a short line like this instead, when they load something new. Because of this, a session that runs several of them stays readable.
@@ -41,7 +41,7 @@ rudof> query -q 'SELECT ?s ?p ?o WHERE {
    ... }' examples/user.ttl
 ```
 
-If input ends (Ctrl-D) while a quote is still open, the whole pending command is discarded with a warning instead of being misparsed.
+If you press Ctrl-D while a quote is open, the shell discards the command and writes a warning.
 
 Ctrl-J inserts a newline instead of running the line. Use it with a command from the history (↑) whose quotes are already balanced. Enter runs such a command immediately. Ctrl-J lets you add more lines first. Alt-Enter does the same in terminals that pass it to the shell. Some terminals use Alt-Enter for their own functions, so Ctrl-J is the reliable choice.
 
@@ -50,7 +50,7 @@ Load data and a schema in separate lines, then validate without repeating either
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 rudof> shex examples/user.shex
 1 shape(s) loaded
 rudof> shex-validate -n :a -l :User
@@ -61,7 +61,7 @@ rudof> shex-validate -n :a -l :User
 ╰──────┴───────┴────────┴───────────────────────╯
 ```
 
-A bare command with no arguments shows whatever is currently loaded, in full, instead of erroring:
+A command with no arguments shows what is loaded:
 
 ```
 rudof> data
@@ -75,7 +75,7 @@ On the command line, each process runs one `data` command. The shell can run sev
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 rudof> data examples/simple.ttl
 14 triple(s) loaded
 rudof> data
@@ -86,9 +86,9 @@ Add `--merge` to merge into the currently loaded data instead:
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 rudof> data examples/simple.ttl --merge
-25 triple(s) loaded
+31 triple(s) loaded
 rudof> data
 @prefix ... # both files' data
 ```
@@ -101,7 +101,7 @@ rudof> data
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 rudof> compare --data2 other.ttl
 subgraph: the loaded data is contained in the given graph, but not the other way round (mode: injective)
 rudof> compare --data2 other.ttl --subgraph-mode entailment
@@ -109,7 +109,11 @@ equivalent: the loaded data and the given graph contain each other, but are not 
 ```
 
 ## Bare resource shorthand
-For `shex`, `shacl`, `shapemap`, `pgschema`, `dctap`, `service`, `materialize`, `generate`, `rdf-config`, a single argument with no other flags is shorthand for that command's `-s` flag. `node` works the same way with `-n`, and `sparql` with `-q`. This only applies inside the shell.
+In the shell, some commands accept a single argument without its option:
+
+- `shex`, `shacl`, `shapemap`, `pgschema`, `dctap`, `service`, `materialize`, `generate` and `rdf-config`: the argument is the value of `-s`.
+- `node`: the argument is the value of `-n`.
+- `sparql`: the argument is the value of `-q`.
 
 ```
 rudof> shex examples/user.shex
@@ -132,7 +136,7 @@ rudof> node -n :a
 ```
 
 ## Redirecting one command's output
-`-o`/`--output-file` on a single line writes only that command's output to a file, the rest of the session still prints to the terminal:
+`-o` (`--output-file`) writes the output of one command to a file. The other commands still write to the terminal:
 
 ```
 rudof> data examples/user.ttl -o out.ttl
@@ -148,12 +152,14 @@ CREATE NODE TABLE Person (id STRING, knows STRING, name STRING, status STRING, P
 CREATE REL TABLE knows (FROM Person TO Person);
 ```
 
-`connect`, `load` and `query --dialect cypher` also have no state in the session. They do not use the in-memory session state (`ctx.rudof`), unlike `data`, `shex` and `shacl`. Instead, `connect` writes the database path to a connection file (`.rudof-connection.toml` by default), and `load` and `query --dialect cypher` read it. This file carries the connection from one shell line to the next, in the same way as between separate `rudof` runs on the command line:
+`connect`, `load` and `query --dialect cypher` do not use the data of the session. `connect` writes the database path to a connection file (`.rudof-connection.toml` by default), and `load` and `query --dialect cypher` read it. This file carries the connection from one shell line to the next, in the same way as between separate `rudof` runs on the command line:
 
 ```
 rudof> connect examples/db.lbug
 LadybugDB database opened successfully
   Path: examples/db.lbug
+  Builder storage version: 43
+  Library source: release:LadybugDB/ladybug/latest
   Connection details stored in '.rudof-connection.toml' (used by `load` and `query --dialect cypher`)
 rudof> load examples/user_no_errors.ttl --shapes examples/user_shapes.ttl
 Loaded 19 triples from RDF data
@@ -175,7 +181,7 @@ The connection is in the file, not in the session, so `reset` and `reset all` do
 rudof> endpoint
 No endpoint is currently active.
 Use 'endpoint NAME' to activate one.
-Registered endpoints: DBpedia, UniProt, Wikidata
+Registered endpoints: DBpedia, UniProt, Wikidata, Wikidata_qlever, mardi, togoid
 ```
 
 `endpoint NAME` activates an endpoint registered in the [TOML configuration](../general/configuration.md) for the rest of the session. `NAME` is not case sensitive, so `wikidata`, `Wikidata` and `WikiData` activate the same endpoint. The shell always shows the registered name:
@@ -210,7 +216,7 @@ Active endpoint: My Endpoint (https://example.org/sparql)
 
 Like `config set`, this applies only to the session. rudof does not write it to `rudof.toml`. To keep it, save the effective configuration, which now includes the endpoint, with `rudof config -o rudof.toml`.
 
-The default endpoints (`Wikidata`, `DBpedia`, `UniProt`) are files of the same format in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints). rudof embeds them at compile time and registers every `*.toml` file in that folder. To add or change a default endpoint, add or edit a file there and open a pull request. No Rust code change is necessary.
+The [default endpoints](../references/config.md#rdfendpointsname) are files of the same format, in the folder [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints) of the repository. To propose a new default endpoint, add a file there and open a pull request.
 
 ## Default prefixes
 `prefixes` manages a list of default prefix declarations for the session. When you load Turtle with `data` or `shacl`, ShExC with `shex`, or SPARQL with `query`, rudof resolves undeclared aliases with these defaults. Without them, the text does not parse. The declarations of a document always have priority: a default only fills in an alias that the document does not declare.
@@ -224,7 +230,7 @@ rudof> prefixes
 No default prefixes are defined.
 ```
 
-`prefixes add ALIAS IRI` adds one (overwriting any existing declaration for that alias):
+`prefixes add ALIAS IRI` adds a prefix. If the alias exists, the new IRI replaces the old one:
 
 ```
 rudof> prefixes add rdf http://www.w3.org/1999/02/22-rdf-syntax-ns#
@@ -301,13 +307,13 @@ rudof does not change a value that is already a URL, an existing file path or `-
 
 ```
 rudof> data examples/user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 rudof> shex examples/user.shex
 1 shape(s) loaded
 rudof> reset
 Reset all session state.
 rudof> data
-Error: Data error: No data loaded: No data loaded
+Error: Data error: No data loaded
 ```
 
 `reset TARGET` clears one piece of state and keeps the rest of the session. The targets are `data`, `shex`, `shex-validation`, `shacl`, `shacl-validation`, `pgschema`, `pgschema-validation`, `shapemap`, `dctap`, `service`, `query`, `sparql`, `typemap`, `rdf-config`, `rules` and `endpoint`. `sparql` clears only the loaded query text. `query` clears the loaded query and its results. To clear several, give several targets:
@@ -318,7 +324,7 @@ rudof> shex examples/user.shex
 rudof> reset shex
 Reset: shex.
 rudof> shex
-Error: ShEx error: No ShEx schema loaded: No ShEx schema loaded
+Error: ShEx error: No ShEx schema loaded
 ```
 
 `reset shex` does not change the data loaded earlier in the session. To clear several pieces of state, give several targets, for example `reset data shex`.
@@ -342,7 +348,7 @@ rudof> cd
 /home/user/project
 rudof> cd examples
 rudof> data user.ttl
-11 triple(s) loaded
+17 triple(s) loaded
 ```
 
 Unlike `!cd DIR`, this changes the working directory of the process. Later relative paths (`data FILE`, `shex FILE`, `!ls` and others) use the new folder for the rest of the session.
@@ -380,7 +386,13 @@ rudof> data -r svg
 This works for the options of every subcommand, because it uses the same option metadata as `--help`. An option that takes a free value, such as a file path or a string, gets filename completion, like any other argument. The only exception is the `VALUE` of `config set logging.level`, which completes from its fixed list: `error`, `warn`, `info`, `debug` and `trace`.
 
 ## Exiting
-`exit`, `quit`, or Ctrl-D.
+Type `exit` or `quit`, or press Ctrl-D.
+
+## See also
+
+- [Command line reference](./index.md): all the commands that you can use in the shell.
+- [`rudof infer`](./infer.md#use-infer-in-the-shell): rules in the shell.
+- [Configuration](../general/configuration.md): the settings that the shell reads at startup.
 
 ## Options
 

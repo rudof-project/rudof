@@ -1,12 +1,12 @@
 # rudof connect
 
-`rudof connect` opens a [LadybugDB](https://github.com/LadybugDB/ladybug) database, and creates it if necessary. It writes the connection details to a small file, so that later commands, which have no state, can reuse them.
+`rudof connect` opens a [LadybugDB](https://github.com/LadybugDB/ladybug) database, and creates it if necessary. It writes the connection details to a small file. The next commands read this file.
 
 ```sh
 rudof connect <path-to-db>
 ```
 
-Also works inside [`rudof shell`](./shell.md#working-with-a-ladybugdb-database), the same as any other subcommand.
+You can also use it in [`rudof shell`](./shell.md#working-with-a-ladybugdb-database).
 
 Example:
 
@@ -20,35 +20,30 @@ LadybugDB database opened successfully
 ```
 
 ## Why a connection file?
-The `rudof` CLI is intentionally stateless: every command takes all its parameters and is deterministic. `connect` is the only command with a side effect: it writes the connection details to a file that `load` and `query --dialect cypher` consume.
+On the command line, rudof keeps nothing in memory between two commands. So `connect` writes the connection details to a file, and `load` and `query --dialect cypher` read it.
 
-The connection file is a regular TOML file that can be inspected, committed or edited:
+The connection file is a normal TOML file. You can read it and edit it:
 
 ```toml
 backend = "lbug"
-path = "/absolute/path/to/db.lbug"
+path = "examples/db.lbug"
 read_only = false
 ```
 
 ## Backends
-`--backend` is the same option as in the rest of rudof (see [RDF backends](../guides/backends.md)): `memory`, `qlever`, `endpoint=<URL_OR_NAME>` and `lbug`. At the moment, `connect` can open only `lbug` ([LadybugDB](https://github.com/LadybugDB/ladybug)), so it is the default. Any other value is rejected with a clear error, for example:
+`--backend` is the same option as in the rest of rudof (see [RDF backends](../guides/backends.md)): `memory`, `qlever`, `endpoint=<URL_OR_NAME>` and `lbug`. At the moment, `connect` can open only `lbug` ([LadybugDB](https://github.com/LadybugDB/ladybug)), so it is the default. Any other value is an error, for example:
 
 ```sh
 $ rudof connect --backend memory some/path
 Error: Property Graph database error: Unsupported database engine 'memory'. Valid engines are: lbug
 ```
 
-`connect` uses the shared `--backend` option, not an option of its own. So a future backend that supports connections, such as a networked triple store like Jena Fuseki or GraphDB, needs only a new `BackendSpec` variant. The connection file stores the choice in its `backend` field. `load` and `query --dialect cypher` read that field to open the database.
+The connection file has the backend in its `backend` field.
 
 ## Full workflow
-Connect, preview the DDL, validate and load, then query.
-
-You usually use `connect`, `ddl`, `load` and `query --dialect cypher` together. Connect to a database, optionally preview the schema that rudof derives, validate and load RDF data, and then query it with Cypher.
-
-Given a small dataset and matching SHACL shapes:
+This example connects to a database, shows the schema, loads RDF data and runs a query. The file `data.ttl` has two users:
 
 ```turtle
-# data.ttl
 @prefix : <http://example.org/> .
 
 :alice a :User ;
@@ -59,8 +54,9 @@ Given a small dataset and matching SHACL shapes:
     :name "Bob" .
 ```
 
+The file `shapes.ttl` has a SHACL shape. Each user needs a name:
+
 ```turtle
-# shapes.ttl
 @prefix : <http://example.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -74,16 +70,18 @@ Given a small dataset and matching SHACL shapes:
     ] .
 ```
 
-1. Connect to the database, and create it. This is the only command that changes something: it writes `.rudof-connection.toml`, so the next commands do not repeat the path.
+1. Create the database and connect to it. The command writes `.rudof-connection.toml`, so the next commands do not need the path.
 
    ```sh
    $ rudof connect db.lbug
    LadybugDB database opened successfully
      Path: db.lbug
+     Builder storage version: 43
+     Library source: release:LadybugDB/ladybug/latest
      Connection details stored in '.rudof-connection.toml' (used by `load` and `query --dialect cypher`)
    ```
 
-2. Preview the DDL that rudof derives from the data (see [`ddl`](./ddl.md)). This command has no state and does not change the database. Use it to make sure that the schema is correct before you load anything:
+2. Show the DDL that rudof makes from the data (see [`ddl`](./ddl.md)). This command does not change the database. Make sure that the schema is correct before you load the data:
 
    ```sh
    $ rudof ddl data.ttl --dialect cypher
@@ -91,7 +89,7 @@ Given a small dataset and matching SHACL shapes:
    CREATE REL TABLE knows (FROM User TO User);
    ```
 
-3. **Validate and load** the data (see [`load`](./load.md)): validates against the SHACL shapes, aborting on any violation, then applies that same DDL and inserts the data.
+3. Validate and load the data (see [`load`](./load.md)). If the data does not conform to the shapes, the command stops. If it conforms, the command creates the tables and inserts the data:
 
    ```sh
    $ rudof load data.ttl --shapes shapes.ttl
@@ -112,38 +110,51 @@ Given a small dataset and matching SHACL shapes:
    $ rudof query --dialect cypher -q "MATCH (n:User) RETURN n.name ORDER BY n.name"
    Query result (2 tuples, 1 columns):
    Columns: ["n.name"]
+   Compiling time: 12.93ms, Execution time: 1.34ms
      ["Alice"]
      ["Bob"]
    ```
 
-The same four commands work in the same way in [`rudof shell`](./shell.md#working-with-a-ladybugdb-database), one per line. The connection stays between lines, as it does between separate CLI runs.
+The same four commands work in [`rudof shell`](./shell.md#working-with-a-ladybugdb-database).
 
 ## Querying with Cypher
 The [`query`](./query.md) command also runs Cypher queries against a LadybugDB database. Give the query with `-q`/`--query`, as for SPARQL. Select the database with `--db <PATH>`, or with the connection file that `rudof connect` writes:
 
 ```sh
 rudof query --dialect cypher -q "MATCH (n:User) RETURN n.name"
-rudof query --dialect cypher -q "MATCH (a:User)-[:knows]->(b:User) RETURN a.name, b.name" --db examples/db.lbug
-rudof query --dialect cypher -q query.cypher
+rudof query --dialect cypher -q "MATCH (a:User)-[:knows]->(b:User) RETURN a.name, b.name" --db db.lbug
 ```
 
-`--dialect` defaults to `sparql`, so `rudof query -q ...` works as before. `--db`, `--connection` and `--read-only` are errors without `--dialect cypher`, because they have no meaning for a SPARQL query.
+The query can also be in a file, for example `-q query.cypher`.
+
+The default value of `--dialect` is `sparql`. `--db`, `--connection` and `--read-only` are errors without `--dialect cypher`, because they have no meaning for a SPARQL query.
+
+## In-memory databases
+
+`--in-memory` (`-m`) creates a database in memory. The database disappears when the command ends. So `connect` does not write the connection file, and the next commands cannot use this database.
 
 ## Options
 
-| Option | Description |
-|--------|-------------|
-| `<PATH>` | Path to the database directory |
-| `--backend <BACKEND>` | The backend to connect to. The default is `lbug`, the only one that supports connections at the moment. See [Backends](#backends) |
-| `--in-memory`, `-m` | Create a transient in-memory database |
-| `--read-only`, `-r` | Open the database in read-only mode |
-| `--connection <FILE>` | Connection details file (default: `.rudof-connection.toml`) |
+```text
+$ rudof connect --help
+Connect to (or create) a LadybugDB database and store the connection details
 
-In-memory databases cannot be reused by later commands because they do not outlive the process, so `connect --in-memory` explicitly refuses to store connection details.
+Usage: rudof connect [OPTIONS] [PATH]
+
+Arguments:
+  [PATH]  Path to the database directory Path to the database directory (not needed with --in-memory)
+
+Options:
+      --backend <BACKEND>  Backend to connect to (memory | qlever | lbug | endpoint=<URL_OR_NAME>). Only lbug can actually be connected to today; other values are rejected with a clear error. [default: lbug]
+  -m, --in-memory          Create the database in memory (transient: connection details cannot be persisted)
+  -r, --read-only          Open the database in read-only mode
+      --connection <FILE>  File where connection details are stored (default: .rudof-connection.toml)
+  -h, --help               Print help
+```
 
 ## See also
 
 - [`rudof load`](./load.md): validate RDF data with SHACL and copy it into the connected database
 - [`rudof query --dialect cypher`](./connect.md#querying-with-cypher): run Cypher queries against the connected database
 - [`rudof ddl`](./ddl.md): generate the DDL for a property graph database without opening one
-- [The `--backend` flag](../guides/backends.md): the same flag/type as `--backend` above, used by `data`/`node`/`query`/`shacl*`/`validate` to select an RDF backend
+- [RDF backends](../guides/backends.md): the values of `--backend` for the commands that read RDF data

@@ -7,7 +7,7 @@
 Show the service description of UniProt:
 
 ```sh
-$ rudof service -s https://sparql.uniprot.org/sparql
+$ rudof service -s https://sparql.uniprot.org/sparql -r internal
 Service
   endpoint: https://sparql.uniprot.org/sparql
   supportedLanguage: [SPARQL11Query]
@@ -16,9 +16,31 @@ Service
   default_dataset: Dataset: base://#_1
 ```
 
-With no `--service`, the command shows the service description that is already loaded. This is useful in [`rudof shell`](./shell.md).
+The service description can also be in a file. For example, this is `service.ttl`:
 
-With `-r mie`, the result is a [MIE](https://crates.io/crates/mie) document that describes the endpoint.
+```turtle
+prefix sd: <http://www.w3.org/ns/sparql-service-description#>
+
+<http://example.org/sparql> a sd:Service ;
+  sd:endpoint <http://example.org/sparql> ;
+  sd:supportedLanguage sd:SPARQL11Query ;
+  sd:feature sd:BasicFederatedQuery .
+```
+
+```sh
+$ rudof service -s service.ttl -r internal
+Service
+ endpoint: http://example.org/sparql
+  supportedLanguage: [SPARQL11Query]
+  feature: [BasicFederatedQuery]
+  result_format: []
+  default_dataset: None
+  availableGraphs:
+```
+
+The default result format is `json`. With `-r mie`, the result is a [MIE](https://crates.io/crates/mie) document that describes the endpoint.
+
+With no `--service`, the command shows the service description that is already loaded. This is useful in [`rudof shell`](./shell.md).
 
 ## Configuration file
 
@@ -43,3 +65,8 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof query`](./query.md#query-sparql-endpoints): query a SPARQL endpoint.
+- [RDF backends](../guides/backends.md): validate and show the data of an endpoint.

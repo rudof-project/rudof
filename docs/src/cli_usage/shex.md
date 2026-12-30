@@ -1,11 +1,11 @@
 # rudof shex
 
-The command `shex` can be used to obtain information about [ShEx](https://shex.io/) schemas.
+`rudof shex` reads a [ShEx](https://shex.io/) schema. It shows the schema, converts it to other formats and draws it.
 
 > [!NOTE]
 > To validate RDF data with ShEx, use the [`shex-validate`](./shex_validate.md) or [`validate`](./validate.md) command.
 
-For executing the examples in this page we assume you have a file called `user.shex` in your folder with the following contents:
+The examples use the file `user.shex`:
 
 ```shexc
 prefix : <http://example.org/>
@@ -21,20 +21,26 @@ start = @:User
 }
 ```
 
-It is located in the [examples folder](https://github.com/rudof-project/rudof/tree/master/examples) and can directly be downloaded running the following commands:
+The file is in the [examples folder](https://github.com/rudof-project/rudof/tree/master/examples). You can download it:
 
 ```sh
 curl -o user.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/user.shex
 ```
 
-## Information about the ShEx schema
-You can obtain information about a ShEx schema using the following command:
+The commands use the path `examples/user.shex`. If you download the file, use `user.shex`.
+
+## Show a schema
+
+This command shows the schema:
 
 ```sh
 rudof shex -s examples/user.shex
 ```
 
-## Checking if the schema is well formed
+`--statistics true` also shows the number of shapes, and `--show-dependencies true` shows which shapes refer to other shapes.
+
+## Make sure that a schema is well-formed
+
 A ShEx schema must meet some [requirements](https://shex.io/shex-semantics/index.html#schema-requirements) before validation. For example, a schema with recursive shapes and negations must have no cycles with negative references. In other words, the negation must be stratified. This schema is not stratified:
 
 ```shex
@@ -45,28 +51,49 @@ prefix :       <http://example.org/>
 }
 ```
 
-If you try to check that schema with rudof, it informs about the error:
+rudof reports the error:
 
 ```sh
 $ rudof shex -s examples/shex/non_stratified.shex
 Error: ShEx error: Failed to compile ShEx schema: Schema contains negative cycles in its dependency graph. Found 1 negative cycle(s): [:S]
 ```
 
-## Obtaining information about a shape
-Sometimes, it can be useful to obtain information about a specific shape in a schema:
+To check a schema without showing it, use [`shex-check`](./shex_check.md).
 
-```
+## Show one shape
+
+Use `-l` to show only one shape. rudof shows how it reads the shape, with the shapes that it extends. After that, it shows the schema:
+
+```sh
 $ rudof shex -s examples/shex/figures.shex -l ":ColouredFigure"
+# Shape http://example.org/ColouredFigure
+  Shape EXTENDS [3] Preds: http://example.org/attr, TripleExpr: RBE [C0], Keys: [http://example.org/attr -> {C0}], conds: [C0 -> @2]  # Triple expressions with extends:
+    Current -> RBE [C0], Keys: [http://example.org/attr -> {C0}], conds: [C0 -> @2]
+    3 -> RBE [C0], Keys: [http://example.org/coord -> {C0}], conds: [C0 -> @0]
+Predicates:
+  # Predicates: [http://example.org/coord http://example.org/attr]
+prefix : <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+base <file:///home/alice/schemas/>
+:Coord { :x xsd:decimal; :y xsd:decimal }
+:Attribute { :name xsd:string; :value . }
+:Colour EXTENDS @:Attribute { :scope xsd:string } AND { :name  [ "colour" ] }
+ABSTRACT :Figure { :coord @:Coord }
+:Circle EXTENDS @:Figure { :attr @:Radius }
+:Radius EXTENDS @:Attribute {  } AND { :name  [ "radius" ]; :value xsd:decimal }
+:ColouredFigure EXTENDS @:Figure { :attr @:Colour }
+:ColouredCircle EXTENDS @:Circle EXTENDS @:ColouredFigure {  }
 ```
 
-## Conversion between ShEx formats
-It is possible to use `rudof` to convert between different ShEx formats as:
+## Convert between ShEx formats
+
+A ShEx schema has several formats. `-r` sets the output format. For example, `shexj` is the JSON format:
 
 ```sh
 $ rudof shex -s examples/user.shex -r shexj
 ```
 
-the output will be:
+The output is:
 
 ```json
 {
@@ -194,37 +221,12 @@ The `html` result format writes the UML diagram as an interactive web page. You 
 rudof shex -s examples/user.shex -r html --viz-engine d3 -o user.html
 ```
 
-## ShEx-based validation
-It is also possible to use `rudof` to validate ShEx schemas.
+## Validate data
 
-As an example, assuming you have the `user.shex` file as in the previous section and the following `user.ttl` file:
-
-and a file called `user.ttl` with the contents:
-
-```turtle
-prefix : <http://example.org/>
-prefix schema: <http://schema.org/>
-
-:a schema:name  "Alice" ;
-   :status      :Active ;
-   schema:knows :a, :b  .
-
-:b schema:name  "Bob"    ;
-   :status      :Waiting ;
-   schema:knows :c       .
-
-:c schema:name  "Carol"  .
-
-:d schema:name  23      .  # Should fail
-
-:e schema:name  "Emily" ;  # Should fail
-   schema:knows :d      .
-```
-
-The command runs ShEx validation:
+To validate RDF data with the schema, use [`shex-validate`](./shex_validate.md). For example, this command validates the node `:a`:
 
 ```sh
-rudof shex-validate --schema user.shex --node :a --shape-label :User user.ttl
+$ rudof shex-validate -s examples/user.shex -n :a -l :User examples/user.ttl
 ╭──────┬───────┬────────┬───────────────────────╮
 │ Node │ Shape │ Status │ Summary               │
 ├──────┼───────┼────────┼───────────────────────┤
@@ -232,82 +234,67 @@ rudof shex-validate --schema user.shex --node :a --shape-label :User user.ttl
 ╰──────┴───────┴────────┴───────────────────────╯
 ```
 
-## Precompiling the schema to a SchemaIR cache
-`binary` is a `ShExFormat` like `shexc`, `shexj` or `turtle`. It is the precompiled `SchemaIR` cache. So the usual `-s`, `-f`, `-r` and `-o` options also compile a schema and load a compiled cache. No special options are necessary:
+## Precompile the schema
+
+The format `binary` is a compiled schema. If you validate many times with a large schema, compile it once and use the compiled file:
 
 ```sh
-# Compile: load ShExC, write the compiled cache with -r binary -o.
+# Read the ShExC schema and write the cache.
 rudof shex -s examples/user.shex -r binary -o user.ircache
 
-# Load the cache back with -f binary -s, e.g. to inspect it.
+# Read the cache and show it.
 rudof shex -f binary -s user.ircache -r internal --statistics true
 ```
 
-This is equivalent to the dedicated `--compile-to`/`--compiled-schema`
-flags, which still work and produce byte-identical caches:
+The options `--compile-to` and `--compiled-schema` do the same, and the files are identical:
 
 ```sh
 rudof shex --schema examples/user.shex --compile-to user.ircache
 rudof shex --compiled-schema user.ircache -r internal --statistics true
 ```
 
-`shex-validate` accepts `-f binary` the same way, in addition to its own
-`--compiled-schema`/`--compile-to` flags:
+`shex-validate` has the same options:
 
 ```sh
 rudof shex-validate -s user.ircache -f binary --shapemap examples/user.sm examples/user.ttl
 ```
 
-A schema loaded from `binary` supports only `-r internal` as a result format, and `--statistics` and `--show-dependencies`, which read the same `SchemaIR`. The other result formats need the parsed schema (the AST), and the cache does not keep it. For those formats, load the original source with `-s`/`--schema`, or set `-f`/`--schema-format` to a format other than `binary`.
+With a `binary` schema, you can use `-r internal`, `--statistics` and `--show-dependencies`. The other result formats need the original schema, because the cache does not keep it.
 
-If you need no result, for example to load the cache only for `shex-validate`, add `--no-show-schema`. Otherwise, rudof tries the default `-r shexc` output, which fails for the same reason:
+The default result format is `shexc`, so it fails with a `binary` schema. If you need no result, for example to load the cache in the shell, add `--no-show-schema`:
 
 ```sh
 rudof shex -f binary -s user.ircache --no-show-schema
 ```
 
-Compiling to a cache (`-r binary -o FILE` or `--compile-to FILE`) prints a
-short confirmation to stderr instead of leaving the terminal silent:
+After it writes the cache, rudof prints a short message to stderr:
 
 ```
 $ rudof shex -s examples/user.shex -r binary -o user.ircache
 2 shape(s) saved in user.ircache
 ```
 
-The count comes from the compiled `SchemaIR`. It includes `start` if the schema declares it, next to each named shape. So it can be one more than the number of shape declarations in the file.
+The number includes `start`, if the schema has it. So it can be one more than the number of shapes in the file.
 
 See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)
-for the full compile - validate workflow.
+for the full workflow.
 
-## ShEx command
-The general format of the ShEx subcommand is:
+## Use the loaded schema
 
+`--schema` is optional. In [`rudof shell`](./shell.md), `shex` without it shows the schema that is already loaded.
 
-`--schema` is optional: a bare `rudof shex` shows the schema already loaded in the current session (relevant inside `rudof shell`).
+## Configuration file
 
-## ShEx configuration file
-The parameter `--config-file`  (`-c` in short form) can be used to pass a configuration file in TOML format.
-
-The fields that it can contain are:
-
-- show_extends (Boolean value): If enabled it shows information about extended shapes
-- show_imports (Boolean value): If enabled it shows information about imported schemas
-- show_shapes (Boolean value): If enabled it shows information about the shapes in the schema
-- show_dependencies (Boolean value): If enabled it shows dependencies between shapes
-- show_ir (Boolean value): If enabled it shows the ShEx schema's internal representation
-- check_well_formed (Boolean value): If enabled it checks the schema meets the ShEx well-formedness requirements
-- shex_format (shexc|shexj|turtle|ntriples|rdfxml|trig|n3|nquads|...): Default ShEx format (it can be overridden with the `--format` option)
-- base_iri (IRI): Default base declaration to resolve relative IRIs
-- rdf (TOML record): Configuration used when the schema format is RDF, following the structure of the `[rdf]` section
-
-The following TOML file can be an example:
+`--config-file` (`-c`) passes a [configuration file](../general/configuration.md). The `[shex]` table has the keys for ShEx schemas. For example:
 
 ```toml
 [shex]
-show_extends = true
-show_imports = true
-shex_format = shexc
+shex_format = "shexc"
+base_iri = "http://example.org/"
+show_dependencies = true
 ```
+
+The [configuration reference](../references/config.md#shex--shex-schema-handling) has all the keys.
 
 ## Options
 
@@ -337,3 +324,11 @@ Options:
       --force-overwrite           Force overwrite to output file if it already exists
   -h, --help                      Print help
 ```
+
+## See also
+
+- [`rudof shex-validate`](./shex_validate.md): validate RDF data with the schema.
+- [`rudof shex-check`](./shex_check.md): make sure that the schema is well-formed.
+- [`rudof shex-path`](./shex_path.md): select parts of the schema.
+- [`rudof convert`](./convert.md#from-shex): convert the schema to other languages.
+- [ShEx for RDF 1.2](../guides/shex-rdf12.md): triple terms, reifiers and base directions.

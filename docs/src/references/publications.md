@@ -15,8 +15,8 @@ The [rudof tutorials](https://rudof-project.github.io/tutorials) are Jupyter not
 
 These projects are related to rudof:
 
-- [ShEx-s](https://www.weso.es/shex-s/), a Scala implementation of ShEx rudof started as a Rust version of ShEx-s.
+- [ShEx-s](https://www.weso.es/shex-s/), a Scala implementation of ShEx. rudof started as a Rust version of ShEx-s.
 - [SHACL-s](https://www.weso.es/shacl-s/), a Scala implementation of SHACL.
-- [ShEx.js](https://github.com/shexjs/shex.js), a Javascript implementation of ShEx.
+- [ShEx.js](https://github.com/shexjs/shex.js), a JavaScript implementation of ShEx.
 - [Oxigraph](https://github.com/oxigraph/oxigraph), a SPARQL implementation in Rust that also contains RDF libraries.
 - [Nemo](https://github.com/knowsys/nemo), an in-memory rule engine that also contains some `nom` parsers.

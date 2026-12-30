@@ -1,9 +1,11 @@
 # rudof shex-validate
 
-This command can be used to validate RDF data using ShEx. This is a specific command for ShEx.
+`rudof shex-validate` validates RDF data with a ShEx schema.
 
 ## Examples
-### Validate data using a ShEx schema and ShapeMap
+### Validate data with a schema and a ShapeMap
+
+The [ShapeMap](./shapemap.md) says which nodes must conform to which shapes. The example files are in the [examples folder](https://github.com/rudof-project/rudof/tree/master/examples).
 
 ```sh
 $ rudof shex-validate -s examples/user.shex -m examples/user.sm examples/user.ttl
@@ -87,7 +89,9 @@ entry also has two more fields:
 
 The paths use the prefixes of the schema. Thus, you can evaluate them against the schema.
 
-### Validate data using ShEx schema, a node and a shape
+### Validate one node
+
+Without a ShapeMap, give a node (`-n`) and a shape (`-l`):
 
 ```sh
 $ rudof shex-validate -s examples/user.shex -n "http://example.org/a" -l "http://example.org/User" examples/user.ttl
@@ -200,35 +204,11 @@ rudof> shex-validate -m map.sm --statistics --valid valid.ttl --invalid invalid.
 A ShEx schema can have constraints about triple terms, reifiers and base directions. Refer to [ShEx for RDF 1.2](../guides/shex-rdf12.md).
 
 ## Precompiled schemas
-For workloads that validate against the same schema many times the AST to IR compilation step can be
-done once and cached to a file. See the [precompiled ShEx schemas how-to](../guides/precompiled-shex-schemas.md)
-for the full workflow.
+If you validate many times with the same schema, you can compile the schema once and save it to a file. See the [precompiled ShEx schemas guide](../guides/precompiled-shex-schemas.md) for the full workflow.
 
-### Loading a precompiled cache
+### Compile the schema
 
-`--compiled-schema <FILE>` replaces `--schema`. Conflicts with `--schema`, `--schema-format`,
-`--base-schema`, and `--external-resolver`.
-
-```sh
-rudof shex-validate \
-  --compiled-schema user.ircache \
-  --shapemap examples/user.sm \
-  examples/user.ttl
-```
-
-`binary` is also a normal value of `-f`/`--schema-format`. So `-s`/`--schema` with it also loads a cache, with no special option:
-
-```sh
-rudof shex-validate \
-  --schema user.ircache --schema-format binary \
-  --shapemap examples/user.sm \
-  examples/user.ttl
-```
-
-### Compiling as a side-effect
-
-`--compile-to <FILE>` can be passed alongside `--schema`. Subsequent runs can then drop `--schema` and `--compile-to` and use
-`--compiled-schema` instead.
+`--compile-to <FILE>` validates the data and also writes the compiled schema to a file:
 
 ```sh
 rudof shex-validate \
@@ -238,10 +218,30 @@ rudof shex-validate \
   examples/user.ttl
 ```
 
+### Use the compiled schema
+
+`--compiled-schema <FILE>` reads the compiled schema. Use it instead of `--schema`. You cannot use it with `--schema`, `--schema-format`, `--base-schema` or `--external-resolver`:
+
+```sh
+rudof shex-validate \
+  --compiled-schema user.ircache \
+  --shapemap examples/user.sm \
+  examples/user.ttl
+```
+
+You can also use `--schema` with the format `binary`:
+
+```sh
+rudof shex-validate \
+  --schema user.ircache --schema-format binary \
+  --shapemap examples/user.sm \
+  examples/user.ttl
+```
+
 ## External-shape resolvers
 A ShEx schema can declare a shape as `EXTERNAL`. Its definition is outside the schema, and the implementation decides how to resolve it. By default, rudof rejects every `EXTERNAL` shape with the built-in `reject-all` resolver. So the validation against an external shape without a replacement always fails.
 
-Without any resolver, `:alice` already fails because `:Address` is rejected outright:
+For example, in `examples/person.shex` the shape `:Address` is `EXTERNAL`. Without a resolver, `:alice` does not conform:
 
 ```sh
 $ rudof shex-validate -s examples/person.shex -n "http://example.org/alice" -l "http://example.org/Person" examples/person.ttl
@@ -277,7 +277,7 @@ When `--list-external-resolvers` is set, the other arguments (including `--schem
 
 The `schema` resolver loads a separate ShEx file. During the compilation from AST to IR, it replaces each `EXTERNAL` shape declaration of the main schema with the matching definition from that file.
 
-With the externs file plugged in, `:alice` validates and `:bob` still fails because his address is missing `:city`:
+With the definition in `examples/address.shex`, `:alice` conforms. `:bob` does not conform, because the address has no `:city`:
 
 ```sh
 $ rudof shex-validate -s examples/person.shex --external-resolver schema:examples/address.shex -n "http://example.org/alice" -l "http://example.org/Person" examples/person.ttl
@@ -302,9 +302,9 @@ $ rudof shex-validate -s examples/person.shex --external-resolver schema:example
       └── property :city: expected exactly 1 value, found 0 (at @:Address~:city)
 ```
 
-### Invalid specs
+### Unknown resolvers
 
-A malformed spec is reported up-front with a hint listing the recognised kinds:
+An unknown resolver is an error. The error lists the valid kinds:
 
 ```sh
 $ rudof shex-validate -s examples/person.shex --external-resolver bogus examples/person.ttl
@@ -313,32 +313,31 @@ Error: ShEx error: Invalid external-shape resolver spec 'bogus': Unknown externa
 ```
 
 ## IRI normalization modes
-The `--node` and `--shape-label` values are parsed as ShapeMap selectors, which normally require IRIs to be enclosed in angle brackets (`<http://example.org/Alice>`). `rudof` supports two modes to control how plain strings are handled.
+rudof reads the values of `--node` and `--shape-label` as in a ShapeMap. In a ShapeMap, a full IRI needs angle brackets: `<http://example.org/a>`. rudof has two modes for IRIs without angle brackets.
 
 ### Lax mode (default)
 
-In lax mode any string that contains `://` and is not already wrapped in `<>` is automatically wrapped before parsing:
+In lax mode, rudof adds the angle brackets to a value that contains `://`. So these two commands are equivalent:
 
 ```sh
-# Equivalent in lax mode:
-rudof shex-validate -s schema.shex -n "http://example.org/a" -l "http://example.org/User" data.ttl
-rudof shex-validate -s schema.shex -n "<http://example.org/a>" -l "<http://example.org/User>" data.ttl
+rudof shex-validate -s examples/user.shex -n "http://example.org/a" -l "http://example.org/User" examples/user.ttl
+rudof shex-validate -s examples/user.shex -n "<http://example.org/a>" -l "<http://example.org/User>" examples/user.ttl
 ```
 
 Limitations: the `://` rule does not recognize IRIs without `://`, such as URNs, `mailto:` and `data:` IRIs. It can also take a prefixed name that contains `://` for an IRI. See [IRI normalization](../guides/iri-normalization.md).
 
 ### Strict mode
 
-Pass `--strict-iris` to require angle brackets on every IRI. Bare IRIs produce a parse error immediately.
+With `--strict-iris`, an IRI without angle brackets is an error.
 
 ```sh
-rudof shex-validate -s schema.shex \
+rudof shex-validate -s examples/user.shex \
   -n "<http://example.org/a>" \
   -l "<http://example.org/User>" \
-  data.ttl --strict-iris
+  examples/user.ttl --strict-iris
 ```
 
-Use strict mode in automated pipelines or when the data contains non-`http` IRI schemes.
+Use strict mode in scripts, or with IRIs that do not start with `http`.
 
 ## Wikibase endpoints
 
@@ -370,7 +369,7 @@ Options:
           ShEx Schema format
 
           [default: shexc]
-          [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
+          [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
 
   -m, --shapemap <INPUT>
           ShapeMap

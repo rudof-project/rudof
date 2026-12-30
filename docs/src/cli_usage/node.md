@@ -1,76 +1,127 @@
 # rudof node
 
-`rudof` can be used to obtain information about nodes in an RDF graph.
+`rudof node` shows the neighborhood of a node in an RDF graph: its predicates and its values.
 
-For example, it is possible to show information about an RDF node in a graph.
-Given the following RDF graph:
+For example, the file `simple.ttl` has this RDF graph:
 
 ```turtle
-prefix : <http://example.org/>
-prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+@prefix : <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-:a :name       "Alice"                  ;
-   :birthdate  "1990-05-02"^^xsd:date   ;
-   :enrolledIn :cs101                   .
+:a :name       "Alice" ;
+   :birthdate  "1990-05-02"^^xsd:date ;
+   :enrolledIn :cs101 ;
+   :knows      :b, :c .
 
-:b :name "Bob", "Robert" .
+:b :name "Bob", "Robert";
+   :knows :c, :a .
 
-:cs101 :name "Computer Science" .
+:c :name "Charlie" ;
+   :knows :a, :b .
+
+:cs101 :name "Computer Science" ;
+       :homePage <http://cs.example.org> .
 ```
 
-You can directly download the file with:
+You can download the file:
 
 ```sh
 curl -o simple.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
 ```
 
-We can obtain information about the node `:a` (or any other node) by running the following command:
+This command shows the node `:a`:
 
 ```sh
-rudof node --node "<http://example.org/a>" simple.ttl
+$ rudof node -n :a simple.ttl
+Outgoing arcs
+:a
+├─── :birthdate ─► "1990-05-02"^^xsd:date
+├─── :enrolledIn ─► :cs101
+├─── :knows ─► :b
+├─── :knows ─► :c
+└─── :name ─► "Alice"
 ```
 
-You can write the previous command in a shorter form: `-n` instead of `--node`, and the prefixed name `:a` instead of the full IRI:
+`-n` is the short form of `--node`. The value can be a prefixed name, such as `:a`, or a full IRI, such as `"<http://example.org/a>"`.
+
+## Incoming arcs
+
+By default, rudof shows the outgoing arcs: the triples that have the node as their subject. Use `-m incoming` to show the triples that have the node as their object. Use `-m both` to show the two:
 
 ```sh
-rudof node -n :a simple.ttl
+$ rudof node -n :cs101 -m both simple.ttl
+Outgoing arcs
+:cs101
+├─── :homePage ─► <http://cs.example.org>
+└─── :name ─► "Computer Science"
+
+Incoming arcs
+:cs101
+▲
+└─── :enrolledIn ── :a
 ```
 
-## Obtaining information from URLs
-Most of the commands that require a filename can also be used with dereferentiable URLs. In case the filename starts by `http://` or `https://`, `rudof` will try to get the contents of those URLs and process them.
+## Select predicates
 
-So you can also run the previous example as:
+Use `-p` to show only some predicates:
 
+```sh
+$ rudof node -n :a -p :name -p :knows simple.ttl
+Outgoing arcs
+:a
+├─── :knows ─► :b
+├─── :knows ─► :c
+└─── :name ─► "Alice"
 ```
+
+## Show more levels
+
+Use `-d` to also show the nodes that the node points to. For example, `-d 2` shows two levels:
+
+```sh
+$ rudof node -n :a -p :enrolledIn -p :name -d 2 simple.ttl
+Outgoing arcs
+:a
+├─── :enrolledIn ─► :cs101
+│  └─── :name ─► "Computer Science"
+└─── :name ─► "Alice"
+```
+
+## Data from a URL or from the standard input
+
+The data can also be a URL that starts with `http://` or `https://`:
+
+```sh
 rudof node -n :a https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
 ```
 
-## Obtaining information from stdin
-It is also possible to get the information directly from stdin by replacing the filename by a hyphen ('-') .
+Use a hyphen (`-`) to read the data from the standard input:
 
-For example, if you type:
-
+```sh
+$ cat simple.ttl | rudof node -n :b -
+Outgoing arcs
+:b
+├─── :knows ─► :a
+├─── :knows ─► :c
+├─── :name ─► "Bob"
+└─── :name ─► "Robert"
 ```
-rudof node -n :a -
-```
-
-You can type the contents of an RDF file, followed by CTRL-D and rudof will process that as the input.
 
 ## IRI normalization modes
-The `--node` value is parsed as a ShapeMap node selector, which normally requires IRIs to be enclosed in angle brackets (`<http://example.org/a>`). For convenience, `rudof` supports two modes that control how plain strings are treated.
+rudof reads the value of `--node` as a node selector of a ShapeMap. In a node selector, a full IRI needs angle brackets: `<http://example.org/a>`. rudof has two modes for IRIs without angle brackets.
 
 ### Lax mode (default)
 
-In lax mode any string that contains `://` and is not already wrapped in `<>` is automatically wrapped before parsing. This means the following two commands are equivalent:
+In lax mode, rudof adds the angle brackets to a value that contains `://`. So these two commands are equivalent:
 
 ```sh
 rudof node -n "http://example.org/a" simple.ttl
 rudof node -n "<http://example.org/a>" simple.ttl
 ```
 
-**Limitations.** The `://` heuristic is intentionally simple and will fail in some cases:
+This rule is simple, and it has two limits:
 
-- **URNs** (`urn:isbn:0451450523`), **`mailto:`**, and **`data:`** URIs do not contain `://` and will *not* be auto-wrapped, causing a parse error. Use angle brackets explicitly for these schemes.
+- IRIs such as `urn:isbn:0451450523`, `mailto:` and `data:` IRIs do not contain `://`. They give an error. Write them in angle brackets.
 - A prefixed name that contains `://` (for example `ex:path//resource`) is treated as a full IRI by mistake.
 
 See [IRI normalization internals](../guides/iri-normalization.md) for details and planned improvements.
@@ -180,4 +231,5 @@ Options:
 
 ## See also
 
+- [`rudof data`](./data.md): show all the triples of a graph.
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

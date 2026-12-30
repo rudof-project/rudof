@@ -2,15 +2,67 @@
 
 `rudof rdf-config` reads a model description in the [rdf-config](https://github.com/dbcls/rdf-config) YAML format and shows it. rdf-config, from DBCLS, describes the structure of an RDF dataset: its classes, properties and example values.
 
-```sh
-rudof rdf-config -s model.yaml
+For example, this is `model.yaml`. A person has a name, and works for any number of companies:
+
+```yaml
+- Person ex:alice ex:bob:
+    - a: ex:Person
+    - ex:name:
+        - person_name: "Alice"
+    - ex:worksFor*:
+        - company: Company
+- Company ex:acme:
+    - a: ex:Company
+    - ex:name:
+        - company_name: "Acme"
 ```
 
-The default result format, `internal`, shows the model as rudof reads it. With `-r yaml`, the command writes the model back as YAML.
+`-r yaml` writes the model as YAML:
+
+```sh
+$ rudof rdf-config -s model.yaml -r yaml
+---
+- "Person ex:alice ex:bob":
+    - a: "ex:Person"
+    - "ex:name":
+        - person_name: Alice
+    - "ex:worksFor*":
+        - company: Company
+- "Company ex:acme":
+    - a: "ex:Company"
+    - "ex:name":
+        - company_name: Acme
+```
+
+The default result format, `internal`, shows the YAML structure that rudof reads. It is useful to find errors in a model.
 
 The rdf-config repository has [example models](https://github.com/dbcls/rdf-config/tree/master/config).
 
-This command does not read the file `prefix.yaml`. The [`convert`](convert.md#rdf-config) command reads it, and converts models to and from ShEx, SHACL, DCTAP and CoShaMo.
+## Convert a model
+
+The [`convert`](convert.md#rdf-config) command converts models to and from ShEx, SHACL, DCTAP and CoShaMo. It also reads the file `prefix.yaml`, in the same folder as the model:
+
+```yaml
+ex: <http://example.org/>
+```
+
+```sh
+$ rudof convert -m rdf-config -s model.yaml -b http://example.org/ -x shex
+prefix ex: <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:Person {
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>  [ ex:Person ];
+    ex:name xsd:string // <http://www.w3.org/2000/01/rdf-schema#label> "person_name"
+    // <http://www.w3.org/2004/02/skos/core#example> "Alice";
+    ex:worksFor @ex:Company * // <http://www.w3.org/2000/01/rdf-schema#label> "company"
+} // <http://www.w3.org/2004/02/skos/core#example> ex:alice
+// <http://www.w3.org/2004/02/skos/core#example> ex:bob
+ex:Company {
+    <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>  [ ex:Company ];
+    ex:name xsd:string // <http://www.w3.org/2000/01/rdf-schema#label> "company_name"
+    // <http://www.w3.org/2004/02/skos/core#example> "Acme"
+} // <http://www.w3.org/2004/02/skos/core#example> ex:acme
+```
 
 ## Options
 

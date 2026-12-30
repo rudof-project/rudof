@@ -175,4 +175,4 @@ The [convert page](../cli_usage/convert.md) lists all the supported conversions,
 Most commands are of one of two types:
 
 - Technology commands, named after a technology, give information about an input: `data`, `node`, `shex`, `shacl`, `shapemap`, `dctap`, `service`, `sparql`.
-- Action commands, named with a verb, do a task: `validate`, `query`, `convert`, `compare`, `generate`.
+- Action commands, named with a verb, do a task: `validate`, `query`, `infer`, `convert`, `compare`, `generate`.

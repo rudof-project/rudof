@@ -89,3 +89,8 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof pgschema-validate`](./pgschema_validate.md): validate a property graph with a PG-Schema.
+- [`rudof generate`](./generate.md#pg-schema-and-property-graphs): generate a property graph from a PG-Schema.

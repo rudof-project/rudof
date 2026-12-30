@@ -1,16 +1,50 @@
 # rudof shacl-validate
 
-`rudof shacl-validate` validates RDF data with SHACL shapes. Validation makes sure that a dataset is correct and complete.
+`rudof shacl-validate` validates RDF data with SHACL shapes.
 
-The examples use the [UserShape example](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLExample) of the [Validating RDF Data](https://book.validatingrdf.com/) book. To follow them, download the file [`simple_shacl.ttl`](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl).
+The examples use the [UserShape example](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLExample) of the book [Validating RDF Data](https://book.validatingrdf.com/). Download the files to follow them:
 
 ```sh
 curl -o shapes.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/book.ttl
 curl -o data.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/book_conformant.ttl
+curl -o non-conformant.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/book_non-conformant.ttl
 ```
 
-The graph from the example is a simple one but will be sufficient for the purposes of this page.
-Below you can see the contents of it.
+## Data that conforms
+
+The file `shapes.ttl` has the shape `:UserShape`. The listings on this page do not show the prefixes:
+
+```turtle
+:UserShape a sh:NodeShape;
+   sh:targetClass :User ;
+   sh:property [                  # Blank node 1
+    sh:path     schema:name ;
+    sh:minCount 1;
+    sh:maxCount 1;
+    sh:datatype xsd:string ;
+  ] ;
+  sh:property [                   # Blank node 2
+   sh:path schema:gender ;
+   sh:minCount 1;
+   sh:maxCount 1;
+   sh:or (
+    [ sh:in (schema:Male schema:Female) ]
+    [ sh:datatype xsd:string]
+   )
+  ] ;
+  sh:property [                   # Blank node 3
+   sh:path     schema:birthDate ;
+   sh:maxCount 1;
+   sh:datatype xsd:date ;
+  ] ;
+  sh:property [                   # Blank node 4
+   sh:path     schema:knows ;
+   sh:nodeKind sh:IRI ;
+   sh:class    :User ;
+  ] .
+```
+
+The file `data.ttl` has three users:
 
 ```turtle
 :alice a :User;                             #Passes as a :UserShape
@@ -29,39 +63,18 @@ Below you can see the contents of it.
        foaf:name             "Carol" .
 ```
 
-> For SHACL validation, we can use the generic `validate` command and the specific `shacl-validate` command. The key difference is that the latter is less verbose, as it does not require the `--mode` argument to be specified.
-
-## Using the generic `validate` command
-In case you want to use the generic `validate` command, you need to specify the `--mode` argument and a `--schema`.
-Refer to the [Example in the book](https://book.validatingrdf.com/bookHtml011.html#ch050GoodRDFGraph) for further details on validation.
-
-> [!NOTE]
-> The data graph conforms to the shapes, so the validation report has no validation results.
+This command validates the users:
 
 ```sh
-rudof validate -M shacl -f turtle --schema shapes.ttl data.ttl
+$ rudof shacl-validate --shapes shapes.ttl data.ttl
+No Errors found
 ```
 
-## Using the specific `shacl-validate` command
-In case you want to use the specific `shacl-validate` command, you need to specify the `--shapes`.
-This is because of the naming conventions in the SHACL Recommendation, where schemas (ShEx) are called shapes (SHACL).
+## Data that does not conform
 
-> Expect the same result as in the previous case.
+The file `non-conformant.ttl` has users with errors:
 
-```sh
-rudof shacl-validate --shapes shapes.ttl data.ttl
-```
-
-## Non-conforming datasets
-In case you want to try a non-conforming dataset, you can always download the one that is provided in the examples.
-
-```sh
-curl -o non-conformant.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/book_non-conformant.ttl
-```
-
-Which is the simple graph below.
-
-```Turtle
+```turtle
 :dave  a :User ;                        #Fails as a :UserShape
        schema:name       "Dave";
        schema:gender     :Unknown ;
@@ -82,32 +95,53 @@ _:x    a :User;                         #Fails as a :UserShape
        schema:knows      _:x .
 ```
 
-We can perform the validation of the aforementioned graph against the same shape as in the previous examples using the specific `shacl-validate` command.
-Refer to the [Example in the book](https://book.validatingrdf.com/bookHtml011.html#ch050SHACLBadDataGraph) for further details on validation.
-
-> Expect a Report containing 6 different results. One per fault that was found by the SHACL processor.
+The report has one row for each error. `-r compact` gives a smaller table:
 
 ```sh
-rudof shacl-validate --shapes shapes.ttl non-conformant.ttl
+$ rudof shacl-validate --shapes shapes.ttl non-conformant.ttl -r compact
+╭──────────────┬────────┬────────────────────────────────┬──────────────────┬─────────────────────┬──────────────╮
+│ Severity     │ Node   │ Component                      │ Path             │ Value               │ Source shape │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :frank │ sh:MinCountConstraintComponent │ schema:name      │                     │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ _:x    │ sh:NodeKindConstraintComponent │ schema:knows     │ _:x                 │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :emily │ sh:MaxCountConstraintComponent │ schema:name      │                     │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :dave  │ sh:OrConstraintComponent       │ schema:gender    │ :Unknown            │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :dave  │ sh:ClassConstraintComponent    │ schema:knows     │ :grace              │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :dave  │ sh:DatatypeConstraintComponent │ schema:birthDate │ "1980"^^xsd:integer │ _:…          │
+╰──────────────┴────────┴────────────────────────────────┴──────────────────┴─────────────────────┴──────────────╯
 ```
 
-## Controlling what the report contains
-By default, a validation report lists every violation but no explanation of *why* the
-conforming nodes conform. Two flags change that:
+The default format, `details`, also has a column that explains each error. To get the report as RDF, use `-r turtle` or another RDF format. For CSV, use `-r csv`.
+
+The source shapes of this example are blank nodes. The table above shows them as `_:…`, because their labels are long.
+
+## Use the generic command
+
+The [`validate`](./validate.md) command does the same with `-M shacl`. The option for the shapes is `--schema`, and you must give its format:
 
 ```sh
-rudof shacl-validate --shapes shapes.ttl data.ttl --no-errors
-rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences
+$ rudof validate -M shacl -f turtle --schema shapes.ttl data.ttl
+No Errors found
 ```
 
-- `--no-errors` drops the per-violation detail from the report, keeping only the overall
-  conforms/does-not-conform verdict. Useful when you only need the boolean and want a
-  smaller report.
-- `--with-evidences` adds the opposite information: for every `(node, shape)` pair that
-  *does* conform, a record of why. Off by default, since most validation runs only care
-  about failures.
+## Select what the report contains
 
-The two options are independent, so all four combinations are available. The default is errors only. In the `-r details` and `-r compact` tables, evidence rows show `Conforms` in green instead of a severity, next to the violation rows. With `--with-evidences`, one table shows what failed and what passed.
+By default, the report lists the errors. It does not list the nodes that conform. Two options change this:
+
+- `--no-errors` removes the list of errors. The report says only if the data conforms.
+- `--with-evidences` adds the nodes that conform, and why. In the tables, these rows have `Conforms` instead of a severity.
+
+You can use the two options together.
+
+```sh
+$ rudof shacl-validate --shapes shapes.ttl non-conformant.ttl --no-errors
+Does not conform (violation details were not retained; set store_errors = true to see them)
+```
 
 With `--with-evidences`, rudof records evidence at two levels:
 
@@ -117,10 +151,19 @@ With `--with-evidences`, rudof records evidence at two levels:
 A shape with several constraints gives many rows. `--evidences-shapes-only` keeps only the summary entries:
 
 ```sh
-rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences --evidences-shapes-only
+$ rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences --evidences-shapes-only -r compact
+╭──────────┬────────┬────────────┬──────┬───────┬──────────────╮
+│ Severity │ Node   │ Component  │ Path │ Value │ Source shape │
+├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
+│ Conforms │ :alice │ :UserShape │      │       │              │
+├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
+│ Conforms │ :carol │ :UserShape │      │       │              │
+├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
+│ Conforms │ :bob   │ :UserShape │      │       │              │
+╰──────────┴────────┴────────────┴──────┴───────┴──────────────╯
 ```
 
-It has no effect without `--with-evidences`, and never affects violations.
+This option has no effect without `--with-evidences`, and it does not change the errors.
 
 You can set these keys in `rudof.toml`. See [`[shacl]`](../references/config.md#shacl--shacl-validation) in the configuration reference.
 
@@ -141,9 +184,11 @@ The numbers do not include these data:
 - The data that `--fetch-strategy by-shape` gets before the validation.
 
 ```sh
-$ rudof shacl-validate --shapes examples/book.ttl examples/book_conformant.ttl --statistics --visited read.ttl
+$ rudof shacl-validate --shapes shapes.ttl data.ttl --statistics --visited read.ttl
 No Errors found
 Triples read: 12 (distinct: 11)
+Valid triples: 11
+Invalid triples: 0
 ```
 
 > [!NOTE]
@@ -174,7 +219,7 @@ To compute the subgraphs (with `--valid`, `--invalid` or `--statistics`), the va
 Each output has a format option: `--visited-format`, `--valid-format` and `--invalid-format`. The default format is `turtle`. A Turtle output declares the prefixes of the data. The `validate` command with `-M shacl` has the same options.
 
 ```sh
-$ rudof shacl-validate --shapes shapes.ttl data.ttl --valid valid.ttl --invalid invalid.nt --invalid-format ntriples
+rudof shacl-validate --shapes shapes.ttl non-conformant.ttl --valid valid.ttl --invalid invalid.nt --invalid-format ntriples
 ```
 
 ## Which shape caused a violation
@@ -213,31 +258,77 @@ and the data `:a :p :b . :b :p :a .`, the report (`-r turtle`) contains:
 In the default `-r details` table, the nested results are in the Details column, under "Caused by (sh:detail)". Nested results have no details of their own. So a chain of `sh:node` references shows one level of causes, and the report stays small for long chains.
 
 ## Recursive shapes
-A shape can reference itself, directly or through other shapes. For example, the `knows` property of a `Person` shape must point to a `Person`. If the data has a cycle (`:alice knows :bob`, `:bob knows :alice`), the validation comes back to a node that it is still validating. `--recursion-semantics` sets the rule for this case:
 
-```sh
-rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics lfp
-rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics gfp
-rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
+A shape can refer to itself, directly or through other shapes. For example, this is `recursive-shapes.ttl`. Each value of `:knows` must also conform to `:Person`:
+
+```turtle
+prefix :    <http://example.org/>
+prefix sh:  <http://www.w3.org/ns/shacl#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :PersonName , :PersonKnows .
+
+:PersonName sh:path :name ;
+  sh:datatype xsd:string ;
+  sh:minCount 1 .
+
+:PersonKnows sh:path :knows ;
+  sh:node :Person .
 ```
 
-- `lfp` (least fixed point, the default): a node in a cycle does not conform, unless rudof can show conformance without the cycle. In the example above, if nothing else makes `:alice` or `:bob` a `Person`, the cycle does not conform.
-- `gfp` (greatest fixed point): a node in a cycle conforms, if that assumption contradicts nothing else in the shape. The same cycle then conforms.
-- `none` rejects the shapes graph when it loads, before any data is validated:
+In `friends.ttl`, Alice knows Bob and Bob knows Alice:
 
-  ```sh
-  $ rudof shacl-validate --shapes recursive-shapes.ttl data.ttl --recursion-semantics none
-  Error: SHACL error: ... Dependency graph has cycles: [_:b0, :Person]
-  ```
+```turtle
+prefix : <http://example.org/>
 
-A shape with no cycles gives the same result with all three values. If you have no recursive shapes, you can leave `--recursion-semantics` unset.
+:alice a :Person ; :name "Alice" ; :knows :bob .
+:bob   a :Person ; :name "Bob"   ; :knows :alice .
+```
 
-`cautious` and `brave`, the names these modes had up to 0.3.26, are still accepted as
-aliases of `lfp` and `gfp`.
+To validate `:alice`, rudof must validate `:bob`. To validate `:bob`, it must validate `:alice` again. `--recursion-semantics` sets the rule for this cycle:
+
+- `lfp` (least fixed point, the default): a node in a cycle does not conform, unless rudof can show it without the cycle.
+- `gfp` (greatest fixed point): a node in a cycle conforms, unless it has another error.
+- `none`: recursive shapes are an error.
+
+With `lfp`, the two people do not conform:
+
+```sh
+$ rudof shacl-validate --shapes recursive-shapes.ttl friends.ttl -r compact --recursion-semantics lfp
+╭──────────────┬────────┬────────────────────────────┬────────┬────────┬──────────────╮
+│ Severity     │ Node   │ Component                  │ Path   │ Value  │ Source shape │
+├──────────────┼────────┼────────────────────────────┼────────┼────────┼──────────────┤
+│ sh:Violation │ :bob   │ sh:NodeConstraintComponent │ :knows │ :alice │ :PersonKnows │
+├──────────────┼────────┼────────────────────────────┼────────┼────────┼──────────────┤
+│ sh:Violation │ :alice │ sh:NodeConstraintComponent │ :knows │ :bob   │ :PersonKnows │
+╰──────────────┴────────┴────────────────────────────┴────────┴────────┴──────────────╯
+```
+
+With `gfp`, they conform:
+
+```sh
+$ rudof shacl-validate --shapes recursive-shapes.ttl friends.ttl -r compact --recursion-semantics gfp
+No Errors found
+```
+
+With `none`, rudof does not validate the data:
+
+```sh
+$ rudof shacl-validate --shapes recursive-shapes.ttl friends.ttl --recursion-semantics none
+Error: SHACL error: Failed to parse SHACL schema from 'recursive-shapes.ttl' with format 'turtle': Dependency graph has cycles: [:Person, :PersonKnows]
+```
+
+If the shapes are recursive, rudof also writes warnings to stderr. The outputs above do not show them.
+
+Without recursive shapes, the three values give the same result.
+
+`cautious` and `brave` are the old names of `lfp` and `gfp`. You can continue to use them.
 
 ### Recursion and negation
 
-A cycle of monotonic constraints only (`sh:and`, `sh:or`, `sh:node`, `sh:property`, `sh:minCount`, `sh:closed` and similar) is always safe with `lfp` and `gfp`.
+A cycle that has only monotonic constraints (`sh:and`, `sh:or`, `sh:node`, `sh:property`, `sh:minCount`, `sh:closed` and similar) is always safe with `lfp` and `gfp`.
 
 A cycle with a negating constraint (`sh:not`, `sh:xone`, `sh:qualifiedMaxCount`, `sh:qualifiedValueShapesDisjoint`) needs one more condition, stratification. Every negating constraint in the cycle must point to a shape that does not depend on recursion, directly or through other shapes. rudof can resolve such a shape on its own, apart from the cycle, so the order is not a problem. A schema like this one:
 
@@ -251,7 +342,7 @@ A cycle with a negating constraint (`sh:not`, `sh:xone`, `sh:qualifiedMaxCount`,
     sh:property [ sh:path :isRobot ; sh:hasValue true ] .
 ```
 
-compiles and validates normally with `lfp` and `gfp`. rudof evaluates `sh:not :RobotShape` as it does outside a cycle, and resolves the recursive `:knows` property with the selected semantics.
+works with `lfp` and `gfp`. rudof evaluates `sh:not :RobotShape` as it does outside a cycle, and resolves the recursive `:knows` property with the selected semantics.
 
 rudof still rejects a negating constraint that points back into a cycle, with every `--recursion-semantics` value. The cycle can be its own or the cycle of another recursive shape. There is no safe order to evaluate it, because the meaning of the negation depends on the result of the cycle.
 
@@ -263,6 +354,8 @@ Its targets are the instances of the class, and the instances of its subclasses.
 You declare it with the `sh:ShapeClass` type of SHACL 1.2.
 It has the same meaning as the two types `rdfs:Class` and `sh:NodeShape`.
 
+For example, this is `person_class.ttl`:
+
 ```turtle
 prefix sh:   <http://www.w3.org/ns/shacl#>
 prefix :     <http://example.org/>
@@ -270,6 +363,8 @@ prefix :     <http://example.org/>
 :Person a sh:ShapeClass ;
   sh:property [ sh:path :name ; sh:minCount 1 ] .
 ```
+
+The file `students.ttl` has three people:
 
 ```turtle
 prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -283,7 +378,7 @@ prefix :     <http://example.org/>
 ```
 
 ```sh
-$ rudof shacl-validate --shapes shapes.ttl data.ttl
+$ rudof shacl-validate --shapes person_class.ttl students.ttl
 ╭──────────────┬────────┬────────────────────────────────┬───────┬───────┬────────────────────────────────────┬─────────────────────────────╮
 │ Severity     │ Node   │ Component                      │ Path  │ Value │ Source shape                       │ Details                     │
 ├──────────────┼────────┼────────────────────────────────┼───────┼───────┼────────────────────────────────────┼─────────────────────────────┤
@@ -314,7 +409,7 @@ A node expression can be a constant, a `shnex:` expression, a SHACL-SPARQL expre
 `sh:sparqlExpr` computes the value of one SPARQL expression.
 In both, `$this` holds the focus node, and `sh:prefixes` gives the prefixes of the query.
 
-In the shapes below, `:fullName` joins the first and last names, and `:country` is `:Spain` when the data has no country.
+For example, this is `computed.ttl`. `:fullName` joins the first and last names, and `:country` is `:Spain` when the data has no country:
 
 ```turtle
 prefix sh:    <http://www.w3.org/ns/shacl#>
@@ -339,6 +434,8 @@ prefix :      <http://example.org/>
   ] .
 ```
 
+The file `names.ttl` has two people:
+
 ```turtle
 prefix : <http://example.org/>
 
@@ -347,7 +444,7 @@ prefix : <http://example.org/>
 ```
 
 ```sh
-$ rudof shacl-validate --shapes shapes.ttl data.ttl
+$ rudof shacl-validate --shapes computed.ttl names.ttl
 ╭──────────────┬────────┬─────────────────────────────────┬───────────┬─────────────────────┬────────────────────────────────────┬────────────────────────────────────────────────────────────────────╮
 │ Severity     │ Node   │ Component                       │ Path      │ Value               │ Source shape                       │ Details                                                            │
 ├──────────────┼────────┼─────────────────────────────────┼───────────┼─────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────────────────────────┤

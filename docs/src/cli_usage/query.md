@@ -1,13 +1,10 @@
 # rudof query
 
-`rudof` has some basic support for SPARQL queries, run with the `query` command. It is possible not only to perform SPARQL queries on SPARQL endpoints, but also on local files. To load and inspect a query without running it, see [`sparql`](./sparql.md).
+`rudof query` runs a SPARQL query on local files or on a SPARQL endpoint. To show a query without running it, see [`sparql`](./sparql.md).
 
-## Querying over local files
-For querying over local files you need both a SPARQL file and a data graph.
-The idea is that we will apply the SPARQL query over the provided graph.
-For us to do so you just need to use the `query` command.
+## Query local files
 
-For example, the file `user.sparql` contains this query:
+The file `user.sparql` has this query:
 
 ```sparql
 prefix : <http://example.org/>
@@ -19,45 +16,91 @@ select ?person ?name ?status where {
 }
 ```
 
-and the following content in a file called `user.ttl`:
+The file [`user.ttl`](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/user.ttl) has this data:
 
 ```turtle
 prefix : <http://example.org/>
 prefix schema: <http://schema.org/>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 
-:a schema:name  "Alice" ;
+:a a :Person ;
+   schema:name  "Alice" ;
    :status      :Active ;
    schema:knows :a, :b  .
 
-:b schema:name  "Bob"    ;
+:b a :Person ;
+   schema:name  "Bob"    ;
    :status      :Waiting ;
    schema:knows :c       .
 
-:c schema:name  "Carol"  .
+:c a :Person ;
+   :status      :Active ;
+   schema:name  "Carol"  .
 
-:d schema:name  23      .
+:d a :Person ;
+   schema:name  23      .  # Should fail
 
-:e schema:name  "Emily" ;
+:e a :Person ;
+   schema:name  "Emily" ;  # Should fail
    schema:knows :d      .
 ```
 
-Then you can run the instruction below.
+This command runs the query on the data:
 
 ```sh
-rudof query -q user.sparql user.ttl
+$ rudof query -q user.sparql user.ttl
 ╭───┬─────────┬─────────┬──────────╮
 │   │ ?person │ ?name   │ ?status  │
 ├───┼─────────┼─────────┼──────────┤
-│ 1 │ :b      │ "Bob"   │ :Waiting │
+│ 1 │ :a      │ "Alice" │ :Active  │
 ├───┼─────────┼─────────┼──────────┤
-│ 2 │ :a      │ "Alice" │ :Active  │
+│ 2 │ :c      │ "Carol" │ :Active  │
+├───┼─────────┼─────────┼──────────┤
+│ 3 │ :b      │ "Bob"   │ :Waiting │
 ╰───┴─────────┴─────────┴──────────╯
 ```
 
-## Querying over SPARQL endpoints
-A query can also get its data from a SPARQL endpoint. The command is the same as above, but you give the endpoint with the `-e` argument.
+The order of the rows can change between runs.
 
-Assuming you have the following content in a file called `wikidata_query.sparql`:
+## Write the query in the command
+
+The value of `-q` can also be the text of the query. For example, an `ASK` query gives `true` or `false`:
+
+```sh
+$ rudof query -q 'PREFIX : <http://example.org/> PREFIX schema: <http://schema.org/> ASK { :a schema:knows :b }' user.ttl
+true
+```
+
+A `CONSTRUCT` query gives an RDF graph:
+
+```sh
+$ rudof query -q 'PREFIX : <http://example.org/> PREFIX schema: <http://schema.org/> CONSTRUCT { ?y :knownBy ?x } WHERE { ?x schema:knows ?y }' user.ttl
+<http://example.org/d> <http://example.org/knownBy> <http://example.org/e> .
+<http://example.org/c> <http://example.org/knownBy> <http://example.org/b> .
+<http://example.org/b> <http://example.org/knownBy> <http://example.org/a> .
+<http://example.org/a> <http://example.org/knownBy> <http://example.org/a> .
+```
+
+## Choose the output format
+
+`-r` sets the format of the result. For `SELECT` queries, use `internal` (the default table), `csv`, `json` or `markdown`. For `CONSTRUCT` and `DESCRIBE` queries, use an RDF format such as `turtle` or `ntriples`.
+
+```sh
+$ rudof query -q user.sparql user.ttl -r markdown
+╭───┬─────────┬─────────┬──────────╮
+│   │ ?person │ ?name   │ ?status  │
+├───┼─────────┼─────────┼──────────┤
+│ 1 │ :c      │ "Carol" │ :Active  │
+├───┼─────────┼─────────┼──────────┤
+│ 2 │ :b      │ "Bob"   │ :Waiting │
+├───┼─────────┼─────────┼──────────┤
+│ 3 │ :a      │ "Alice" │ :Active  │
+╰───┴─────────┴─────────┴──────────╯
+```
+
+## Query SPARQL endpoints
+
+A query can also get its data from a SPARQL endpoint. Give the endpoint with `-e`. For example, the file `wikidata.sparql` has this query:
 
 ```sparql
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -72,10 +115,10 @@ select * where {
 } limit 10
 ```
 
-You can run the following command to run the SPARQL query:
+This command runs the query on Wikidata:
 
 ```sh
-rudof query -q wikidata.sparql -e wikidata
+$ rudof query -q wikidata.sparql -e wikidata
 ╭────┬──────────────┬───────────────────┬───────────────────────┬─────────────╮
 │    │ ?birth_place │ ?birth_place_name │ ?label                │ ?person     │
 ├────┼──────────────┼───────────────────┼───────────────────────┼─────────────┤
@@ -102,7 +145,7 @@ rudof query -q wikidata.sparql -e wikidata
 ```
 
 ## Registered endpoints
-rudof registers `Wikidata`, `DBpedia` and `UniProt` by default. `-e <NAME>` selects them by name instead of a full URL. The name is not case sensitive: `wikidata`, `Wikidata` and `WikiData` all work. To see the full list, including the endpoints of your own TOML configuration, run `rudof config`. In `rudof shell`, `endpoint <NAME>` activates one for the rest of the session. See [shell](./shell.md).
+`-e` accepts a URL or a name. rudof registers [some endpoints](../references/config.md#rdfendpointsname) by default, for example `wikidata`, `dbpedia` and `uniprot`. The name is not case sensitive. To see the full list, with the endpoints of your configuration, run `rudof config`. In `rudof shell`, `endpoint <NAME>` activates one for the rest of the session. See [shell](./shell.md).
 
 ## Querying a property graph database with Cypher
 `query` also runs Cypher queries against a connected LadybugDB database, with `--dialect cypher`. See [Querying with Cypher](./connect.md#querying-with-cypher).
@@ -212,5 +255,7 @@ Options:
 
 ## See also
 
+- [Query RDF 1.2 data](../guides/rdf12.md): triple terms and reifiers in SPARQL.
+- [`rudof infer`](./infer.md): infer new triples with rules.
 - [`rudof sparql`](./sparql.md): load and show a SPARQL query without running it
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

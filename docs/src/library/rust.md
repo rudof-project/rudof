@@ -55,7 +55,7 @@ An `InputSpec` is inline content, a file path or a URL.
 | [SHACL](./rust/shacl.md) | Validate with SHACL. |
 | [Property graphs](./rust/property-graphs.md) | PG-Schema validation and the embedded property graph database. |
 | [SPARQL queries](./rust/query.md) | Run SPARQL queries. |
-| [Rules and inference](./rust/rules.md) | Infer RDF triples with SPARQL 1.2 RL rules. |
+| [Rules and inference](./rust/rules.md) | Infer RDF triples with SPARQL 1.2 RL rules and SHACL 1.2 inference rules. |
 | [Conversion and comparison](./rust/conversion.md) | Convert and compare schemas. DCTAP and rdf-config. |
 | [Data generation and materialization](./rust/generation.md) | Generate synthetic data, and build RDF from Map semantic actions. |
 | [Low-level RDF](./rust/rdf.md) | The `rudof_rdf` traits, backends and parser combinators. |
@@ -69,6 +69,10 @@ All crates are on crates.io, and their API reference is on docs.rs. The README o
 | [`rudof_lib`](https://crates.io/crates/rudof_lib) | The main library. Use it first. |
 | [`rudof_rdf`](https://crates.io/crates/rudof_rdf) | RDF model, parsers, serializers, SPARQL endpoints and backends. |
 | [`rudof_rdf_sink`](https://crates.io/crates/rudof_rdf_sink) | Destinations for the RDF triples that rudof produces. |
+| [`rudof_microdata`](https://crates.io/crates/rudof_microdata) | RDF from the microdata of HTML pages. |
+| [`rudof_rdfa`](https://crates.io/crates/rudof_rdfa) | RDF from the RDFa of HTML pages. |
+| [`rudof_jsonld`](https://crates.io/crates/rudof_jsonld) | RDF from the JSON-LD in HTML pages. |
+| [`rudof_rl`](https://crates.io/crates/rudof_rl) | SPARQL 1.2 RL rules and inference. |
 | [`rudof_iri`](https://crates.io/crates/rudof_iri) | IRI types. |
 | [`prefixmap`](https://crates.io/crates/prefixmap) | Prefix maps. |
 | [`shex_ast`](https://crates.io/crates/shex_ast) | ShEx abstract syntax, parsers and ShapeMaps. |
@@ -81,7 +85,7 @@ All crates are on crates.io, and their API reference is on docs.rs. The README o
 | [`rdf_config`](https://crates.io/crates/rdf_config) | rdf-config documents. |
 | [`mie`](https://crates.io/crates/mie) | MIE documents. |
 | [`shapes_converter`](https://crates.io/crates/shapes_converter) | Conversion between shape languages. |
-| [`coshamo`](https://crates.io/crates/coshamo) | CoShaMo, a common model for ShEx and SHACL. |
+| [`coshamo`](https://crates.io/crates/coshamo) | CoShaMo, a common model for ShEx, SHACL, DCTAP and rdf-config. |
 | [`shapes_comparator`](https://crates.io/crates/shapes_comparator) | Comparison of shapes. |
 | [`sparql_service`](https://crates.io/crates/sparql_service) | SPARQL service descriptions and the query processor. |
 | [`rudof_generate`](https://crates.io/crates/rudof_generate) | Synthetic data generation. |

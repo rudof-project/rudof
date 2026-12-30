@@ -1,8 +1,11 @@
 # rudof shex-path
 
-The command `shex-path` evaluates a [ShExPath](https://shexspec.github.io/spec/ShExPath) against a ShEx schema and prints the elements of the schema it selects. A ShExPath addresses shape expressions, triple constraints, value sets, annotations and the other elements of a schema: `@:Person~:knows` is the `:knows` triple constraint of the shape `:Person`.
+`rudof shex-path` selects parts of a ShEx schema with a [ShExPath](https://shexspec.github.io/spec/ShExPath). For example, `@:Person~:knows` selects the `:knows` triple constraint of the shape `:Person`.
 
-The path is written with the prefixes and base the schema declares, and it is evaluated over the ShExJ form of the schema. Each selected element is printed as a JSON object with its `location`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into that ShExJ document, and its `value`, the element as ShExJ. The elements come in the order the path selects them, with their duplicates.
+The path uses the prefixes and the base of the schema. The result is a JSON array. Each selected element has two fields:
+
+- `location`: where the element is in the ShExJ form of the schema, as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901).
+- `value`: the element, as ShExJ.
 
 See [ShExPath](../guides/shexpath.md) for the language.
 
@@ -28,7 +31,7 @@ $ rudof shex-path -s "PREFIX : <http://example.org/> :Person { :name . ; :knows 
 
 ### Select an atomic value
 
-A reference to a shape is an IRI, not the shape it names:
+In ShExJ, a reference to a shape is the IRI of the shape:
 
 ```sh
 $ rudof shex-path -s "PREFIX : <http://example.org/> :Person { :name . ; :knows @:Person * }" \
@@ -50,7 +53,7 @@ $ rudof shex-path -s "PREFIX : <http://example.org/> :Person { :name . }" -p "@:
 
 ### A failed assertion
 
-`[assert ...]` makes the path an error when the assertion does not hold. The error is written to the standard error, and the command exits with a non-zero code:
+With `[assert ...]`, the path is an error if the condition is false. rudof writes the error to stderr, and the exit code is not zero:
 
 ```sh
 $ rudof shex-path -s "PREFIX : <http://example.org/> :Person { :name . ; :knows @:Person * }" \
@@ -58,16 +61,28 @@ $ rudof shex-path -s "PREFIX : <http://example.org/> :Person { :name . ; :knows 
 Error: ShEx error: Failed to evaluate the ShExPath '@:Person/expression/expressions/*[assert count() = 1]': ShExPath assertion failed on the item at "/shapes/0/shapeExpr/expression/expressions/0"
 ```
 
-A path that is not a ShExPath is reported the same way.
+A path with a syntax error gives an error too.
 
 ## Options
 
-| Option | Description |
-|---|---|
-| `-s, --schema INPUT` | Schema, file, URI, or `-` for stdin (required) |
-| `-p, --path SHEXPATH` | ShExPath to evaluate, written with the prefixes and base of the schema (required) |
-| `-f, --format FORMAT` | Schema format (ShExC, ShExJ, Turtle, ...), default `ShExC` |
-| `-b, --base IRI` | Base IRI for resolving relative IRIs in the schema |
-| `-c, --config-file FILE` | Config file name |
-| `-o, --output-file FILE` | Output file name, default terminal |
-| `--force-overwrite` | Overwrite the output file if it already exists |
+```text
+$ rudof shex-path --help
+Select elements of a ShEx schema with a ShExPath
+
+Usage: rudof shex-path [OPTIONS] --schema <INPUT> --path <SHEXPATH>
+
+Options:
+  -s, --schema <INPUT>      Schema, FILE, URI or - for stdin
+  -f, --format <FORMAT>     Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+  -b, --base <IRI>          Base IRI
+  -p, --path <SHEXPATH>     ShExPath to evaluate, written with the prefixes and base of the schema
+  -c, --config-file <FILE>  Config file name
+  -o, --output-file <FILE>  Output file name, default = terminal
+      --force-overwrite     Force overwrite to output file if it already exists
+  -h, --help                Print help
+```
+
+## See also
+
+- [ShExPath](../guides/shexpath.md): the language, and how to use it from Rust, Python and JavaScript.
+- [Read the ShEx validation results](./shex_validate.md#reading-the-results): the errors have ShExPaths.

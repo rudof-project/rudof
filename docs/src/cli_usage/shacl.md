@@ -2,9 +2,9 @@
 
 `rudof shacl` reads SHACL shapes and shows them, converts them to other formats, and shows how rudof classifies recursive shapes. [SHACL](https://www.w3.org/TR/shacl/) is the W3C Recommendation for the validation of RDF data.
 
-The SHACL command can be used to obtain information about a SHACL shapes graph.
+## Show the shapes
 
-Assuming that a file `simple_shacl.ttl` contains the following data:
+The file [`simple_shacl.ttl`](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl) has these shapes:
 
 ```turtle
 @prefix :       <http://example.org/> .
@@ -38,41 +38,71 @@ Assuming that a file `simple_shacl.ttl` contains the following data:
   ] .
 ```
 
-The file can also obtained from the [examples/simple_shacl.ttl](https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl).
+You can download the file:
 
 ```sh
 curl -o simple_shacl.ttl https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple_shacl.ttl
 ```
 
-The following command can be used to get information about a SHACL shapes graph:
+This command shows the shapes as Turtle:
 
 ```sh
 rudof shacl -s simple_shacl.ttl
 ```
 
-## Convert from one format to another
-It is also possible to read a SHACL shapes graph and convert it to some format
+## Convert to another format
 
-In the example below, `rudof` will read a SHACL file in Turle and convert it to RDF/XML.
+`-r` sets the output format, for example `ntriples`, `rdfxml` or `jsonld`. This command converts the shapes to RDF/XML and writes them to a file:
 
 ```sh
 rudof shacl -s simple_shacl.ttl -r rdfxml -o output.rdf
 ```
 
-## Checking whether shapes are recursive
-`-r internal` shows the internal representation of the shapes graph. It includes a "Recursive shapes" section, which classifies each shape in a cyclic shape reference:
+To convert the shapes to ShEx, DCTAP or other languages, use [`rudof convert`](./convert.md).
 
-```sh
-rudof shacl -s recursive_shapes.ttl -r internal
+## Find the recursive shapes
+
+A shape is recursive if it refers to itself, directly or through other shapes. For example, this is `recursive-shapes.ttl`. Each value of `:knows` must also be a `:Person`:
+
+```turtle
+prefix :    <http://example.org/>
+prefix sh:  <http://www.w3.org/ns/shacl#>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Person a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :PersonName , :PersonKnows .
+
+:PersonName sh:path :name ;
+  sh:datatype xsd:string ;
+  sh:minCount 1 .
+
+:PersonKnows sh:path :knows ;
+  sh:node :Person .
 ```
 
-Each recursive shape is reported as one of:
+`-r internal` shows how rudof reads the shapes. At the end, it lists the recursive shapes:
+
+```sh
+$ rudof shacl -s recursive-shapes.ttl -r internal
+...
+Dependency graph: Dependency Graph:
+  0 --[+]--> 1
+  0 --[+]--> 2
+  2 --[+]--> 0
+
+Recursive shapes:
+  http://example.org/Person: positive recursive
+  http://example.org/PersonKnows: positive recursive
+```
+
+rudof has three classes of recursive shapes:
 
 - Positive recursive: the cycle uses only monotonic constraints (`sh:and`, `sh:or`, `sh:node`, `sh:property` and others). It works with `lfp` and `gfp`.
 - Stratified recursive: the cycle also has a negating constraint (`sh:not`, `sh:xone` and others), but it points to a shape outside any recursion. rudof can resolve that shape on its own. It works with `lfp` and `gfp`.
 - Non-stratified recursive: a negating constraint in the cycle points back into a recursive shape, its own or another. There is no safe order to resolve it. rudof always rejects such a schema when it loads `-s`/`--shapes`.
 
-The section does not list shapes outside cycles. If the schema has no recursion, the section shows "none". See [Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation, and for the choice between `lfp` and `gfp` with `--recursion-semantics`.
+The list does not have the shapes outside cycles. If the schema has no recursion, the list is `none`. See [Recursive shapes](./shacl_validate.md#recursive-shapes) for the full explanation, and for the choice between `lfp` and `gfp` with `--recursion-semantics`.
 
 ## Shapes visualization
 
@@ -196,4 +226,7 @@ Options:
 
 ## See also
 
+- [`rudof shacl-validate`](./shacl_validate.md): validate data with the shapes.
+- [`rudof convert`](./convert.md): convert the shapes to other languages.
+- [SHACL for RDF 1.2](../guides/shacl-rdf12.md): reifiers, triple terms and base directions.
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

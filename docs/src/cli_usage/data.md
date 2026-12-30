@@ -1,60 +1,75 @@
 # rudof data
 
-The `data` command can be used to parse one or more RDF data files in different formats.
+`rudof data` reads RDF data from one or more files. It shows the data, converts it to other formats, merges it and draws it.
 
-## Obtaining information about an RDF data file
-Assuming the following content appears in a file called `simple.ttl`:
+## Show an RDF file
+
+For example, the file `simple.ttl` has this data:
 
 ```turtle
-prefix : <http://example.org/>
-prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+@prefix : <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-:a :name "Alice" ;
-   :birthdate "1990-05-02"^^xsd:date ;
-   :enrolledIn :cs101 .
+:a :name       "Alice" ;
+   :birthdate  "1990-05-02"^^xsd:date ;
+   :enrolledIn :cs101 ;
+   :knows      :b, :c .
 
-:b :name "Bob", "Robert" .
+:b :name "Bob", "Robert";
+   :knows :c, :a .
 
-:cs101 :name "Computer Science" .
+:c :name "Charlie" ;
+   :knows :a, :b .
+
+:cs101 :name "Computer Science" ;
+       :homePage <http://cs.example.org> .
 ```
 
-The following command parses the file `simple.ttl` and shows its contents:
+This command reads the file and shows its contents. If the file has a syntax error, rudof reports it:
 
 ```sh
-rudof data simple.ttl
+$ rudof data simple.ttl
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <http://example.org/> .
+:cs101 :name "Computer Science" ;
+	:homePage <http://cs.example.org> .
+:b :knows :c , :a ;
+	:name "Robert" , "Bob" .
+:c :knows :b , :a ;
+	:name "Charlie" .
+:a :knows :b , :c ;
+	:birthdate "1990-05-02"^^xsd:date ;
+	:name "Alice" ;
+	:enrolledIn :cs101 .
 ```
 
-## Converting between different RDF data syntaxes
-The `-r` option sets the output format, for example `rdfxml`, `ntriples` or `trig`:
+The order of the triples can change between runs.
+
+## Convert between RDF formats
+
+The `-r` option sets the output format, for example `rdfxml`, `ntriples`, `jsonld` or `trig`:
 
 ```sh
-rudof data -r rdfxml simple.ttl
+$ rudof data -r ntriples simple.ttl
+<http://example.org/b> <http://example.org/knows> <http://example.org/c> .
+<http://example.org/b> <http://example.org/knows> <http://example.org/a> .
+<http://example.org/b> <http://example.org/name> "Robert" .
+<http://example.org/b> <http://example.org/name> "Bob" .
+...
 ```
 
-The output is similar to this:
+If the input is not Turtle, set its format with `-t`. For example, these commands write the data as RDF/XML and read it again:
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rdf:RDF xmlns="http://example.org/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsd="http://www.w3.org/2001/XMLSchema#" xmlns:its="http://www.w3.org/2005/11/its">
-	<rdf:Description rdf:about="http://example.org/b">
-		<name>Bob</name>
-		<name>Robert</name>
-	</rdf:Description>
-	<rdf:Description rdf:about="http://example.org/cs101">
-		<name>Computer Science</name>
-	</rdf:Description>
-	<rdf:Description rdf:about="http://example.org/a">
-		<name>Alice</name>
-		<birthdate rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1990-05-02</birthdate>
-		<enrolledIn rdf:resource="http://example.org/cs101"/>
-	</rdf:Description>
-</rdf:RDF>
+```sh
+rudof data -r rdfxml simple.ttl -o simple.rdf
+rudof data -t rdfxml simple.rdf
 ```
 
-It is possible to convert RDF data to a visual representation using the options `svg`, `png` or `plantuml` (see [RDF visualization](#rdf-visualization) section).
+The formats `svg`, `png`, `plantuml` and `html` draw the graph. See [RDF visualization](#rdf-visualization).
 
-## Obtaining information about an RDF data located remotely
-It is also possible to get RDF data from files which are remotely available through URIs like:
+## Read data from a URL
+
+The data can also be a URL:
 
 ```sh
 rudof data https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/simple.ttl
@@ -166,24 +181,18 @@ To change the default, set `html_extraction` in the `[rdf]` section of the confi
 See [Configuration](../references/config.md).
 
 ## Merging RDF data
-`data` can also read several RDF files, merge them, and write the result in any supported RDF format.
-
-We carse several files, merge and serialize them in any of the RDF supported formats.
+`data` can read several RDF files. It merges them and writes one graph:
 
 ```sh
 rudof data user.ttl simple.ttl -r rdfxml -o output.rdf
 ```
 
-> You can also write the merged data in another format, such as `ntriples` or `rdfxml`.
-
-This merges several files in the same `data` command. In `rudof shell`, you can run several `data` commands in a session. There, a second `data FILE` replaces the loaded data by default. Add `--merge` to merge. See [shell](./shell.md#loading-data-again-replace-or-merge).
+In [`rudof shell`](./shell.md), a second `data FILE` replaces the loaded data. Add `--merge` to merge it. See [Loading data again](./shell.md#loading-data-again-replace-or-merge).
 
 ## Reader mode
-`--reader-mode` says how much the parser checks what it reads. It applies to every command that
-reads RDF data, not just `data`.
+`--reader-mode` sets how strict the parser is. All the commands that read RDF data have this option.
 
-In `strict` mode, the default, every term is validated. The first error stops
-the whole document.
+In `strict` mode, the default, rudof checks every term. The first error stops the command. For example, the literal in `langstring.ttl` has no language tag:
 
 ```sh
 $ cat langstring.ttl
@@ -195,32 +204,28 @@ $ rudof data langstring.ttl
 Error: ... Parser error at line 3 between columns 16 and 30: The datatype of a literal without a language tag must not be rdf:langString
 ```
 
-In `lax` mode, rudof assumes that the document is valid. It skips those checks, so parsing is faster. Parts that it cannot read at all are skipped, and the rest of the document is read.
+In `lax` mode, rudof does not do these checks, so it reads the data faster. It skips the parts that it cannot read, and it reads the rest:
 
 ```sh
 rudof data --reader-mode lax langstring.ttl
 ```
 
 ## RDF visualization
-`data` can draw simple RDF graphs. Set `--result-format` to a visual format, such as `svg` or `png`.
+`data` can draw RDF graphs. Set `--result-format` to a visual format, such as `svg` or `png`.
 
-The default engine is PlantUML. It needs the PlantUML binary, with its path in the `PLANTUML` variable. See [convert: Prerequisites](./convert.md#prerequisites) for the setup. That page also describes the `--viz-engine graphviz` alternative, which needs the Graphviz `dot` command on the `PATH` and no environment variable.
-
-Another alternative is to use the `plantuml` result format to generate an intermediate file and pass that file to some PlantUML processor.
-
-As an example, the following command generates a `plantuml` file:
-
-```sh
-rudof data examples/simple.ttl -r plantuml -o file.plantuml
-```
-
-If you have PlantUML available you can use directly:
+The default engine is PlantUML. It needs the PlantUML JAR file, with its path in the `PLANTUML` environment variable. See [Prerequisites](./convert.md#prerequisites) for the setup:
 
 ```sh
 rudof data examples/simple.ttl -r svg -o file.svg
 ```
 
-To render with Graphviz instead, pass `--viz-engine graphviz`:
+The `plantuml` format writes the text of the diagram. It needs no external tool:
+
+```sh
+rudof data examples/simple.ttl -r plantuml -o file.plantuml
+```
+
+To draw with Graphviz, use `--viz-engine graphviz`. It needs the `dot` command on the `PATH`:
 
 ```sh
 rudof data examples/simple.ttl -r svg --viz-engine graphviz -o file.svg
@@ -415,4 +420,7 @@ Options:
 
 ## See also
 
+- [`rudof node`](./node.md): show one node of the graph.
+- [`rudof query`](./query.md): query the data with SPARQL.
+- [`rudof compare`](./compare.md#comparing-rdf-data): compare two RDF graphs.
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

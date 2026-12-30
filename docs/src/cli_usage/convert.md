@@ -59,7 +59,7 @@ Download the [command line JAR file](https://plantuml.com/download) and set the 
 export PLANTUML=/path/to/plantuml.jar
 ```
 
-PlantUML also requires [Java](https://www.oracle.com/java/technologies) 8 or higher to be installed. You can check if you Java is already installed by running the following command.
+PlantUML also requires [Java](https://www.oracle.com/java/technologies) 8 or higher to be installed. To make sure that it is installed, run:
 
 ```sh
 java --version
@@ -102,7 +102,7 @@ The `plantuml` and `graphviz` engines cannot write `html`, and the `d3`, `cytosc
 
 #### Diagram layouts
 
-The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. Every engine reads it. By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector:
+The `[viz]` table of the [configuration file](../references/config.md#viz--diagram-appearance) changes how the diagram looks. Every engine reads it. By default, the page uses a force layout with straight connectors. The `layered` layout puts the boxes in rows that follow the connectors. Graphviz computes the position of each box and the shape of each connector. For example, this is `layered.toml`:
 
 ```toml
 [viz]
@@ -126,7 +126,7 @@ edges = "orthogonal"
 [viz.d3]
 ```
 
-The `graphviz` and `plantuml` engines also read `[viz]`. For example, this file draws the diagram from left to right, with orthogonal connectors:
+The `graphviz` and `plantuml` engines also read `[viz]`. For example, `lr.toml` draws the diagram from left to right, with orthogonal connectors:
 
 ```toml
 [viz]
@@ -157,7 +157,9 @@ rudof convert -s simple.shex -m shex -x uml -r svg --viz-engine graphviz -o simp
 
 Both engines use the same style configuration, so the `svg` or `png` output looks the same with either engine. To change the colors of UML class diagrams, see [`[shex2uml].class_skin`](../references/config.md#shex2umlclass_skin) in the configuration reference.
 
-For sucessfully following the examples provided, download the files from the Github repository.
+### Example files
+
+Some examples on this page use these files. Download them to follow the examples:
 
 ```sh
 curl -o book.csv https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/dctap/book.csv
@@ -166,15 +168,13 @@ curl -o simple.shex https://raw.githubusercontent.com/rudof-project/rudof/refs/h
 ```
 
 ## Configuration files
-Configuration files can be used to pass additional parameters to the conversion process.
-In the Github repository, an example configuration file is provided.
-Note that those are TOML files.
+A [configuration file](../general/configuration.md) sets more parameters of the conversion. It is a TOML file. For example, a DCTAP profile has no prefix declarations, so the configuration file gives them. Download this example:
 
 ```sh
 curl -o config.toml https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/examples/dctap/book_converter_config.toml
 ```
 
-Whose contents are described below.
+The file `config.toml` has these lines:
 
 ```toml
 [tap2shex]
@@ -311,19 +311,41 @@ A profile also has no targets. The conversion does not write them, and it does n
 
 ### From DCTAP to ShEx
 
-It is possible to convert from a DCTap (CSV) to ShEx.
-In the first example, the most simple DCTap to ShEx schema conversion is described.
+For example, this is the profile `book.csv`:
 
-```sh
-rudof convert -m dctap -s book.csv -f csv -x shex -r shexc
+```csv
+shapeID    , propertyID    , propertyLabel,mandatory, repeatable, valueNodeType,valueDataType,valueConstraint,valueConstraintType,valueShape,note,severity
+BookShape  , dct:title     , Title        ,TRUE     , FALSE     , Literal      ,rdf:langString,,,,,Violation
+BookShape  , dct:creator   , Author      , FALSE    , TRUE      , IRI BNODE    ,,,,AuthorShape,,Warning
+BookShape  , sdo:isbn      , ISBN-13     , FALSE    , FALSE     , Literal      ,xsd:string,,,,"Just the 13 numbers, no spaces or separators.",Violation
+BookShape  , rdf:type      , Type        , TRUE     , FALSE     , IRI          ,,sdo:Book,,,,Warning
+AuthorShape, rdf:type      , Type        , TRUE     , TRUE      , IRI          ,,foaf:Person,,,,Warning
+AuthorShape, foaf:givenName, Given name  , FALSE    , TRUE      , Literal      , xsd:string,,,,,
+AuthorShape, foaf:familyName,Family name , FALSE    , TRUE      , Literal      , xsd:string,,,,,
 ```
 
-However, the converter contains a parameter that can be used to add configuration information (`--config-file`).
-For example, instead of the basic *prefix map*, we can use custom *prefix map* declarations as follows.
-Refer to the [Configuration files](#configuration-files) section.
+This command converts it to ShEx. The [configuration file](#configuration-files) has the prefixes `dct`, `sdo` and the others:
 
 ```sh
-rudof convert -s book.csv -m dctap -x shex -f csv -c config.toml -r shexc
+$ rudof convert -m dctap -s book.csv -x shex -c config.toml
+prefix dct: <http://purl.org/dc/terms/>
+prefix ex: <http://example.org/>
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix sdo: <https://schema.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+ex:BookShape {
+    dct:title rdf:langString // <http://www.w3.org/2000/01/rdf-schema#label> "Title";
+    dct:creator NONLITERAL AND @ex:AuthorShape * // <http://www.w3.org/2000/01/rdf-schema#label> "Author";
+    sdo:isbn xsd:string ? // <http://www.w3.org/2000/01/rdf-schema#label> "ISBN-13"
+    // <http://www.w3.org/2000/01/rdf-schema#comment> "Just the 13 numbers, no spaces or separators.";
+    rdf:type  [ sdo:Book ] // <http://www.w3.org/2000/01/rdf-schema#label> "Type"
+}
+ex:AuthorShape {
+    rdf:type  [ foaf:Person ] + // <http://www.w3.org/2000/01/rdf-schema#label> "Type";
+    foaf:givenName xsd:string * // <http://www.w3.org/2000/01/rdf-schema#label> "Given name";
+    foaf:familyName xsd:string * // <http://www.w3.org/2000/01/rdf-schema#label> "Family name"
+}
 ```
 
 rudof converts all the columns of DCTAP:
@@ -380,37 +402,27 @@ ex:Author { foaf:name xsd:string }
 
 ### From DCTAP to UML
 
-Conversion for DCTap (CSV) to UML-like visualizations is possible.
-In fact, it is possible to serialize the resulting diagram in two possible formats, namely, `svg` and `png`.
-For indicating `rudof` the desired format use the `--result-format` (`-r` for short) argument.
-
-To generate `svg` visualizations it can be done as follows:
+This command draws the profile as an SVG image. For a PNG image, use `-r png`. For a web page, use `-r html`:
 
 ```sh
-rudof convert -s book.csv -m dctap -x uml -f csv -r svg -o simple.svg
-```
-
-To generate `png` visualizations it can be done as follows:
-
-```sh
-rudof convert -s book.csv -m dctap -x uml -f csv -r png -o simple.png
+rudof convert -m dctap -s book.csv -x uml -r svg -c config.toml -o book.svg
 ```
 
 To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
 
 ### From DCTAP to HTML
 
-```sh
-rudof convert -s book.csv -m dctap -f csv -x html -t book_html -c book_converter_config.toml
-```
+These commands write the HTML pages to the folder `book_html`. The folder `templates` has the [templates](#from-shex-to-html) of the pages:
 
-The HTML pages go to the `book_html` folder.
+```sh
+mkdir book_html
+rudof convert -m dctap -s book.csv -x html -t book_html -e templates -c config.toml
+```
 
 ## From SHACL
 ### From SHACL to ShEx
 
-It is possible to convert between a subset of SHACL shapes to ShEx schemas.
-As an example, the following command:
+This command converts SHACL shapes to a ShEx schema:
 
 ```sh
 rudof convert -m shacl -x shex -s simple_shacl.ttl -f turtle -o simple.shex
@@ -519,7 +531,7 @@ PREFIX sh: <http://www.w3.org/ns/shacl#>
 $ rudof convert -m shacl -x shex -s order.ttl -f turtle -r shexc
 prefix sh: <http://www.w3.org/ns/shacl#>
 prefix : <http://example.org/>
-:Order EXTRA :tag{ :state  [ :Open ]; :tag  [ :Urgent ] }
+:Order EXTRA :tag { :state  [ :Open ]; :tag  [ :Urgent ] }
 ```
 
 An order can have other tags, but it has only one state, so `:state` needs no `EXTRA`.
@@ -623,7 +635,7 @@ rudof shex-validate -s staff.shex -m staff.sm data.ttl
 
 ### Specifying base IRI to handle relative IRIs
 
-If the RDF data contains relative IRIs, it is necessary to resolve them by specifying a base IRI. It can be done by providing a base declaration in the `[rdf]` entry of the configuration file. For example, assuming the configuration file contains `examples/config/data_config.toml`
+If the data has relative IRIs, rudof needs a base IRI to resolve them. Set `base_iri` in the `[rdf]` table of the configuration file. For example, this is `examples/config/data_config.toml`:
 
 ```toml
 [rdf]
@@ -1129,17 +1141,10 @@ All the incoming triples with the predicate must match a constraint, as in the S
 
 ### From ShEx to UML
 
-As in the case of DCTap, it is possible to convert from a simple ShEx schema to UML like visualization in `svg` and `png`.
-To generate `svg` visualizations it can be done as follows:
+This command draws a schema as an SVG image. For a PNG image, use `-r png`:
 
 ```sh
 rudof convert -s simple.shex -m shex -x uml -r svg -o simple.svg
-```
-
-To generate `png` visualizations it can be done as follows:
-
-```sh
-rudof convert -s simple.shex -m shex -x uml -r png -o simple.png
 ```
 
 To use Graphviz instead of PlantUML, add `--viz-engine graphviz`. See [Choosing a visualization engine](#choosing-a-visualization-engine).
@@ -1307,17 +1312,30 @@ If the schema is already loaded and you do not need DCTAP or SHACL input, `rudof
 
 ### From ShEx to HTML
 
-It is possible to convert from ShEx schema to a set of HTML pages representing the schema.
-The content of the HTML pages can be customized using [Jinja](https://docs.rs/minijinja/latest/minijinja/index.html) templates. The generated pages will be stored in an output folder that must be specified with the `--target-folder` option.
+`-x html` writes one HTML page for each shape, and an index page. The conversion needs these things:
+
+- An output folder that exists. Give it with `--target-folder` (`-t`).
+- A folder with the templates of the pages. Give it with `--templates-folder` (`-e`).
+- PlantUML, for the diagram of each page. See [Prerequisites](#prerequisites).
+
+The repository has [default templates](https://github.com/rudof-project/rudof/tree/master/shapes_converter/default_templates). Download the two files to a folder:
 
 ```sh
-rudof convert -s simple.shex -m shex -x html -t output-folder -e templates-folder
+mkdir templates
+curl -o templates/index.html https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/shapes_converter/default_templates/index.html
+curl -o templates/shape.html https://raw.githubusercontent.com/rudof-project/rudof/refs/heads/master/shapes_converter/default_templates/shape.html
 ```
 
-> The HTML pages that are generated can be highly configured as `rudof`'s approach is based on templates.
-Thus, it takes a set of [default templates](https://github.com/rudof-project/rudof/tree/master/shapes_converter/default_templates)
-which define the appearance of the resulting HTML. However, it is possible to use customized templates based on the
-[minininja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
+These commands write the pages of the [schema `people.shex`](#from-shex-to-shacl) to the folder `people_html`:
+
+```sh
+mkdir people_html
+rudof convert -m shex -s people.shex -x html -t people_html -e templates
+```
+
+The start page is `people_html/index.html`.
+
+To change the pages, edit the templates. They use the syntax of the [MiniJinja](https://docs.rs/minijinja/latest/minijinja/index.html) template engine.
 
 ## From UML
 
@@ -1407,3 +1425,10 @@ Options:
       --force-overwrite            Force overwrite to output file if it already exists
   -h, --help                       Print help
 ```
+
+## See also
+
+- [Convert schemas with RDF 1.2](../guides/convert-rdf12.md): triple terms, reifiers and base directions.
+- [`rudof compare`](./compare.md): compare two schemas.
+- [`rudof shex`](./shex.md): show a ShEx schema and convert between its formats.
+- [`rudof shacl`](./shacl.md): show SHACL shapes and convert between RDF formats.

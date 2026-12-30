@@ -4,8 +4,9 @@ rudof is a semantic-less tool for the Semantic Web. It describes, validates and 
 
 | Area | Supported standards |
 | --- | --- |
-| Data | [RDF](https://www.w3.org/RDF/) and [RDF 1.2](https://www.w3.org/TR/rdf12-concepts/) in Turtle, N-Triples, N-Quads, TriG, N3, RDF/XML and JSON-LD. [Property graphs](https://en.wikipedia.org/wiki/Property_graph) in [YARS-PG](https://github.com/lszeremeta/yarspg) syntax. |
+| Data | [RDF](https://www.w3.org/RDF/) and [RDF 1.2](https://www.w3.org/TR/rdf12-concepts/) in Turtle, N-Triples, N-Quads, TriG, N3, RDF/XML and JSON-LD. RDF in HTML pages, as microdata, RDFa or JSON-LD. [Property graphs](https://en.wikipedia.org/wiki/Property_graph) in [YARS-PG](https://github.com/lszeremeta/yarspg) syntax. |
 | Queries | [SPARQL 1.1](https://www.w3.org/TR/sparql11-query/) and [SPARQL 1.2](https://www.w3.org/TR/sparql12-query/), on local data or remote endpoints such as Wikidata. |
+| Rules | [SPARQL 1.2 RL](https://www.w3.org/TR/sparql12-rl/) and [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/). |
 | RDF validation | [ShEx](https://shex.io/) and [SHACL](https://www.w3.org/TR/shacl/). |
 | Data models | [DCTAP](https://www.dublincore.org/specifications/dctap/), [rdf-config](https://github.com/dbcls/rdf-config) and [SPARQL service descriptions](https://www.w3.org/TR/sparql12-service-description/). |
 | Property graph schemas | [PG-Schema](https://arxiv.org/abs/2211.10962) with property constraints. |
@@ -15,7 +16,9 @@ With rudof you can:
 - Inspect RDF data and the neighborhood of its nodes.
 - Validate RDF data with ShEx or SHACL, and property graphs with PG-Schema.
 - Run SPARQL queries on files or on SPARQL endpoints.
-- Convert between data modeling languages (for example between SHACL and ShEx, or rdf-config to ShEx), and create UML diagrams and HTML pages from schemas.
+- [Infer new triples](./cli_usage/infer.md) with rules.
+- [Convert](./cli_usage/convert.md) between ShEx, SHACL, DCTAP and rdf-config, in all directions.
+- Create UML diagrams and HTML pages from schemas.
 - Compare schemas, also across languages.
 - Validate and convert the [new features of RDF 1.2](./guides/rdf12.md): triple terms, reifiers and base directions.
 - Generate synthetic data from a schema.

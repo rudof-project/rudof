@@ -1,13 +1,11 @@
 # rudof materialize
 
-The `materialize` command generates an RDF graph from a ShEx schema that contains [Map semantic actions](https://shex.io/shex-semantics/index.html#semantic-actions) and a MapState file that binds the mapped variables to RDF nodes.
+`rudof materialize` creates an RDF graph from two files:
 
-A MapState is a JSON file that maps each variable IRI declared in a Map semantic action to an RDF node (IRI or literal).
-It is typically produced as the output of ShEx validation with Map extensions, and then passed to `materialize` to construct the corresponding RDF graph.
+- A ShEx schema with [Map semantic actions](https://shex.io/shex-semantics/index.html#semantic-actions). Each action gives a variable to a property.
+- A MapState. It is a JSON file with the value of each variable, an IRI or a literal.
 
-For the examples below we assume the following files are available in the `examples/shex` folder.
-
-`person_map.shexj` — a ShEx schema with Map semantic actions:
+The examples use two files of the `examples/shex` folder. The file `person_map.shexj` is the schema, in ShExJ:
 
 ```json
 {
@@ -46,7 +44,7 @@ For the examples below we assume the following files are available in the `examp
 }
 ```
 
-`person_map_state.json` — a MapState file binding the mapped variables to RDF nodes:
+The file `person_map_state.json` is the MapState:
 
 ```json
 {
@@ -106,14 +104,20 @@ Usage: rudof materialize [OPTIONS]
 
 Options:
   -s, --schema <INPUT>          ShEx schema, FILE, URI or - for stdin. If omitted, reuses the currently loaded schema
-  -f, --schema-format <FORMAT>  ShEx schema format (ShExC, ShExJ, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
+  -f, --schema-format <FORMAT>  ShEx schema format (ShExC, ShExJ, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
       --reader-mode <MODE>      RDF reader mode (strict or lax) [default: strict] [possible values: lax, strict]
   -b, --base <IRI>              Base IRI for the schema
   -m, --map-state <FILE>        JSON file containing the MapState produced by ShEx validation with Map semantic actions
   -n, --node <IRI>              IRI of the root subject node; a fresh blank node is used when omitted
-  -r, --result-format <FORMAT>  RDF output format for the materialized graph (Turtle, NTriples, ...) [default: turtle] [possible values: turtle, ntriples, jsonld, rdfxml, trig, n3, nquads, compact, json, plantuml, svg, png]
+  -r, --result-format <FORMAT>  RDF output format for the materialized graph (Turtle, NTriples, ...) [default: turtle] [possible values: turtle, ntriples, jsonld, rdfxml, trig, n3, nquads, compact, json, plantuml, svg, png, html]
   -c, --config-file <FILE>      Config file name
   -o, --output-file <FILE>      Output file name, default = terminal
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof shex-validate`](./shex_validate.md): validate data with a ShEx schema.
+- [`rudof shex`](./shex.md): show and convert a ShEx schema.
+- [Library: data generation and materialization](../library/rust/generation.md): materialize from Rust.

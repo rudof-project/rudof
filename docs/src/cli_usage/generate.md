@@ -210,11 +210,18 @@ one line per node:
 
 ### PG-Schema and property graphs
 
-A `.pgs` schema generates a property graph:
+A `.pgs` schema generates a property graph. For example, this is `persons.pgs`:
 
-```sh
-rudof generate -s persons.pgs --generator-config pg.toml
+```text
+CREATE NODE TYPE ( PersonType : Person {
+    name: STRING,
+    OPTIONAL age: INTEGER CHECK (>= 18)
+}) ;
+
+CREATE EDGE TYPE (:@PersonType) -[KnowsType : knows]-> (:@PersonType)
 ```
+
+This is `pg.toml`:
 
 ```toml
 version = 2
@@ -234,18 +241,25 @@ dir = "out"
 formats = ["pg", "turtle"]      # out/data.pg, out/data.typemap, out/data.ttl, out/data.shapemap
 ```
 
+This command writes the files to the folder `out`:
+
+```sh
+rudof generate -s persons.pgs --generator-config pg.toml
+```
+
 `data.pg` is the graph in the property graph format of rudof. `data.typemap` gives the type of each node and edge, for `rudof pgschema-validate`. With `turtle`, rudof also writes the graph as RDF. In this RDF encoding, a ShEx or SHACL schema can express the same rules as the PG-Schema. With errors, `labels.jsonl` reports the results for PG-Schema, by node and edge. `labels-rdf.jsonl` reports the results for ShEx and SHACL on the RDF copy, with the defaults of `[violations.rdf]`.
 
 ### Validate the output
 
-`--validate` validates the generated data against the schema it came from, and exits with
-an error on violations:
+`--validate` validates the generated data with the same schema. If the data has errors, the command fails:
 
 - ShEx: each node against the shape that generated it, through the ShapeMap.
 - SHACL: through the targets of the shapes.
 
+For example, `users.ttl` has 10 users that conform to `user.shex`:
+
 ```sh
-rudof generate -s schema.shex -n 1000 -o out/data.ttl --validate
+rudof generate -s user.shex -n 10 --seed 42 -o users.ttl --validate
 ```
 
 ## Output files
@@ -281,7 +295,7 @@ With an output file, the generator also writes a statistics file next to it, for
 | SHACL | Node shapes and property shapes. `sh:minCount`, `sh:maxCount`. `sh:datatype`, `sh:nodeKind`. `sh:in`, `sh:hasValue`, `sh:pattern` and ranges. `sh:node`, `sh:class`, `sh:qualifiedValueShape`. `sh:closed`. `sh:languageIn`, `sh:uniqueLang`. |
 | PG-Schema | Node types with one or more labels. Required, `OPTIONAL` and list keys (`T *`, `T {m,n}`). `CHECK` ranges and `REGEX` patterns. Edge types between typed endpoints (`(:@T)`). |
 
-Edge types with properties are not supported. The generator skips them and writes a warning.
+The generator does not support edge types with required properties. It skips them and writes a warning.
 
 ## Troubleshooting
 

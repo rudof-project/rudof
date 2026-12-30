@@ -92,8 +92,30 @@ A path uses the prefixes and base of the schema for its IRIs. In the example abo
 
 The [`shex-path`](../cli_usage/shex_path.md) command prints what a path selects as JSON:
 
+The file `issue.shex` has the schema of the example above:
+
 ```sh
-rudof shex-path -s issue.shex -p "@<#IssueShape>~:category"
+$ rudof shex-path -s issue.shex -p "@<#IssueShape>~:category"
+[
+  {
+    "location": "/shapes/0/shapeExpr/expression/expressions/1",
+    "value": {
+      "predicate": "http://ex.example/ns#category",
+      "type": "TripleConstraint",
+      "valueExpr": {
+        "type": "NodeConstraint",
+        "values": [
+          {
+            "value": "bug"
+          },
+          {
+            "value": "feature request"
+          }
+        ]
+      }
+    }
+  }
+]
 ```
 
 ### From Rust
@@ -171,10 +193,32 @@ The validation writes the paths with the shortcuts, and with the prefixes of the
 | `@:N/shapeExpr` | The shape expression that the `NOT` of `:N` negates. |
 | `/start~:p` | The triple constraint on `:p` in the `start` shape expression. |
 
-Each path selects exactly one item when you evaluate it against the schema:
+Each path selects exactly one element of the schema. For example, this is `product.shex`. It has two triple constraints on `:code`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:Product { :code xsd:string ; :code xsd:integer }
+```
+
+This command selects the second one:
 
 ```sh
-rudof shex-path -s schema.shex -p "@:Product~:code/self::[1]"
+$ rudof shex-path -s product.shex -p "@:Product~:code/self::[1]"
+[
+  {
+    "location": "/shapes/0/shapeExpr/expression/expressions/1",
+    "value": {
+      "predicate": "http://example.org/code",
+      "type": "TripleConstraint",
+      "valueExpr": {
+        "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+        "type": "NodeConstraint"
+      }
+    }
+  }
+]
 ```
 
 A shape in an imported schema is also named by its label. The `shex-path` command evaluates a path against the ShExJ form of one schema only, so evaluate the path against the imported schema. A ShExPath cannot name a blank node label. So validation results use no paths for the shapes inside a shape with a blank node label.

@@ -1,6 +1,8 @@
 # rudof shex-check
 
-The command `shex-check` checks whether a ShEx schema is well-formed: it parses the schema, compiles it, and checks for negative dependency cycles. Unlike `shex`, it never loads the schema into session state, and unlike `shex-validate`, it needs no RDF data or ShapeMap — it only checks the schema itself.
+`rudof shex-check` tells if a ShEx schema is well-formed. It reads the schema, compiles it and looks for negative cycles. It needs no RDF data and no ShapeMap.
+
+A negative cycle is a shape that depends on its own negation. A validator cannot give a result for such a shape.
 
 ## Examples
 ### Check a well-formed schema
@@ -25,12 +27,29 @@ Negative cycle #1:
     :S <--[NOT]-- :T <-- :S
 ```
 
-`shex-check` always exits successfully (exit code `0`) whether or not the schema is well-formed — the report itself communicates the result, the same way `shex-validate`'s validation report does for data conformance.
+The shape `:S` needs a `:T`, and `:T` needs a node that is not an `:S`.
+
+The exit code is `0` in both cases. Read the report to know the result. In [`rudof shell`](./shell.md), `shex-check` does not change the loaded schema.
 
 ## Options
 
-| Option | Description |
-|---|---|
-| `-s, --schema INPUT` | Schema, file, URI, or `-` for stdin (required) |
-| `-f, --format FORMAT` | Schema format (ShExC, ShExJ, Turtle, ...), default `ShExC` |
-| `-b, --base IRI` | Base IRI for resolving relative IRIs in the schema |
+```text
+$ rudof shex-check --help
+Check whether a ShEx schema is well-formed
+
+Usage: rudof shex-check [OPTIONS] --schema <INPUT>
+
+Options:
+  -s, --schema <INPUT>      Schema, FILE, URI or - for stdin
+  -f, --format <FORMAT>     Schema format (ShExC, ShExJ, Turtle, ...), default = ShExC [default: shexc] [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
+  -b, --base <IRI>          Base IRI
+  -c, --config-file <FILE>  Config file name
+  -o, --output-file <FILE>  Output file name, default = terminal
+      --force-overwrite     Force overwrite to output file if it already exists
+  -h, --help                Print help
+```
+
+## See also
+
+- [`rudof shex`](./shex.md): show and convert a ShEx schema.
+- [`rudof shex-validate`](./shex_validate.md): validate RDF data with the schema.

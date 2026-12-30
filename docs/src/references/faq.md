@@ -6,7 +6,7 @@ Yes. rudof started as a ShEx implementation, and its scope grew later to SHACL a
 
 ## Does rudof support SHACL?
 
-Yes. Issue [#94](https://github.com/rudof-project/rudof/issues/94) tracks the SHACL support. rudof has two SHACL engines: a native engine for in-memory data, and a SPARQL engine for remote endpoints. See [shacl-validate](../cli_usage/shacl_validate.md).
+Yes. Issue [#94](https://github.com/rudof-project/rudof/issues/94) tracks the SHACL support. rudof has two SHACL engines: a native engine for in-memory data, and a SPARQL engine, which runs SPARQL queries. See [shacl-validate](../cli_usage/shacl_validate.md).
 
 ## Does rudof support RDF 1.2?
 
@@ -19,10 +19,16 @@ rudof is a tool for RDF practitioners. It helps them to make sure that their RDF
 The project covers:
 
 - RDF data, from files or SPARQL endpoints.
+- Property graphs in YARS-PG syntax.
 - Data models: ShEx, SHACL, DCTAP, PG-Schema and rdf-config.
-- Tasks on them: get information, validate data, validate data models, and convert between formats and data models.
+- Tasks on them: get information, validate data, compare and convert data models, draw diagrams, and generate data.
+- Rules: infer RDF triples with SPARQL 1.2 RL rules and SHACL 1.2 inference rules. See [infer](../cli_usage/infer.md).
 
-These topics are out of scope at the moment: other data types (XML, JSON) and their schema languages, ontologies and OWL reasoning, rules and inference, and RDF triple stores.
+These topics are out of scope at the moment:
+
+- Other data types, such as XML and JSON, and their schema languages.
+- Ontologies and OWL reasoning.
+- RDF triple stores.
 
 ## Why is the name rudof?
 

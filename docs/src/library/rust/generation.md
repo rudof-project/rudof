@@ -10,11 +10,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 let rudof = Rudof::new(RudofConfig::default());
-let schema_input = InputSpec::from_str(
-    r#"
-        prefix : <http://example.org/>
-        :User { :name . }
-    "#).unwrap();
+// The schema must be a file or a URL
+let schema_input = InputSpec::from_str("examples/user.shex").unwrap();
 
 // Generate synthetic data asynchronously.
 // `execute` is async, so it needs an async runtime such as Tokio.

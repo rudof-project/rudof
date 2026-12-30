@@ -1,22 +1,27 @@
 # rudof load
 
-`rudof load` copies RDF data into a LadybugDB property graph database. It validates the data with SHACL and derives a property graph schema. The DDL of the database then constrains later changes. It is the load step of the [full `connect`/`ddl`/`load`/`query` workflow](./connect.md#full-workflow).
+`rudof load` copies RDF data into a LadybugDB property graph database. It first validates the data with SHACL. It is the load step of the [full `connect`/`ddl`/`load`/`query` workflow](./connect.md#full-workflow).
 
 ```sh
 rudof load <data...> [--shapes <shapes...>]
 ```
 
-Also works inside [`rudof shell`](./shell.md#working-with-a-ladybugdb-database), the same as any other subcommand.
+You can also use it in [`rudof shell`](./shell.md#working-with-a-ladybugdb-database).
 
-The database can be selected in two ways (in this order of precedence):
+There are two ways to select the database. The first one has priority:
 
 1. `--db <PATH>`: open the LadybugDB database at the given path.
 2. A connection details file written by [`rudof connect`](./connect.md) (default: `.rudof-connection.toml` in the current directory, or the file given with `--connection <FILE>`).
 
-Example:
+For example, connect to a database first:
 
 ```sh
-$ rudof connect examples/db.lbug
+rudof connect examples/db.lbug
+```
+
+Then load the data:
+
+```sh
 $ rudof load examples/user_no_errors.ttl --shapes examples/user_shapes.ttl
 Loaded 19 triples from RDF data
 Loaded SHACL shapes (4 shapes)
@@ -30,11 +35,14 @@ Creating schema (1 node table(s), 1 relationship table(s)) and loading data...
 ```
 
 ## What it does
-1. **Loads the RDF data** into an in-memory store.
-2. **Validates the data with SHACL** (unless `--skip-validation` is given): either against the shapes graph given with `--shapes`, or against shapes embedded in the data itself. Any validation violation aborts the load, so the database only ever receives conforming data.
-3. It derives a property graph schema from the data: classes from `rdf:type`, properties from predicates, and relationships from predicates with IRI objects. This is the same schema that [`rudof ddl`](./ddl.md) prints.
-4. **Applies the DDL**: creates the node and relationship tables (existing tables are left untouched).
-5. **Copies the data**: inserts nodes and relationships through Cypher `CREATE` statements.
+
+`load` does these steps:
+
+1. It reads the RDF data.
+2. It validates the data with SHACL. The shapes come from `--shapes`, or from the data. If the data does not conform, the command stops and the database does not change. `--skip-validation` skips this step.
+3. It makes a property graph schema from the data: classes from `rdf:type`, properties from predicates, and relationships from predicates with IRI objects. This is the same schema that [`rudof ddl`](./ddl.md) prints.
+4. It creates the tables of the nodes and the relationships. It does not change the tables that exist.
+5. It inserts the nodes and the relationships.
 
 The node and relationship tables are the schema of the database, so the database rejects later changes that do not conform to the DDL. This is necessary, but it does not guarantee full SHACL conformance. To validate the data again, run `rudof shacl-validate` on the RDF source again, or load it again.
 
@@ -43,15 +51,30 @@ Use [`rudof query --dialect cypher`](./connect.md#querying-with-cypher) to run C
 
 ## Options
 
-| Option | Description |
-|--------|-------------|
-| `<DATA>...` | RDF data files to load |
-| `--db <PATH>` | Path to the LadybugDB database (overrides connection details) |
-| `--connection <FILE>` | Connection details file (default: `.rudof-connection.toml`) |
-| `--skip-validation` | Copy the data without SHACL validation |
-| `-s, --shapes <INPUT>` | The shapes graph: a file, a URI or `-`. If not set, the shapes come from the data |
-| `-f, --shapes-format <FORMAT>` | Shapes file format (default: `turtle`) |
-| `--base-shapes <IRI>` | Base IRI for the shapes |
-| `-t, --data-format <FORMAT>` | RDF data format (default: `turtle`) |
-| `--base-data <IRI>` | Base IRI for the data |
-| `--reader-mode <MODE>` | RDF reader mode (default: `strict`) |
+```text
+$ rudof load --help
+Load RDF data into a LadybugDB property graph database
+
+Usage: rudof load [OPTIONS] <DATA>...
+
+Arguments:
+  <DATA>...  RDF data files to load
+
+Options:
+      --db <PATH>               Path to the LadybugDB database directory (overrides connection details)
+      --connection <FILE>       Connection details file written by `rudof connect` (default: .rudof-connection.toml)
+      --skip-validation         Skip SHACL validation and just copy the data (the database DDL enforces conformance)
+  -t, --data-format <FORMAT>    RDF Data format [default: turtle] [possible values: turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, pg, html]
+      --base-data <IRI>         Base IRI for data
+      --reader-mode <MODE>      RDF Reader mode [default: strict] [possible values: lax, strict]
+  -s, --shapes <INPUT>          Shapes graph: file, URI or -, if not set, it assumes the shapes come from the data
+  -f, --shapes-format <FORMAT>  Shapes file format [default: turtle] [possible values: internal, turtle, ntriples, rdfxml, trig, n3, nquads, jsonld, json, plantuml, svg, png, html]
+      --base-shapes <IRI>       Base IRI for shapes
+  -h, --help                    Print help
+```
+
+## See also
+
+- [`rudof connect`](./connect.md): create a database, or connect to one.
+- [`rudof ddl`](./ddl.md): show the schema of the database without loading the data.
+- [`rudof shacl-validate`](./shacl_validate.md): validate the data with the same shapes.

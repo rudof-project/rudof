@@ -1,20 +1,86 @@
 # rudof validate
 
-The `validate` command is a wrapper on top of `shex-validate` and `shacl-validate` (and, for property graphs, `pgschema-validate`). It takes the same parameters as those commands, plus `--mode` to pick which one to run.
+`rudof validate` validates data with ShEx, SHACL or PG-Schema. It is one command for the three languages. `--mode` (`-M`) selects the language:
 
-`--schema` is optional: if you already loaded a schema in the same session (for example inside `rudof shell`), a bare `rudof validate` reuses it. See the [RDF backend (`--backend`) reference](../guides/backends.md) for `--backend`/`--endpoint`, and [recursive shapes](./shacl_validate.md#recursive-shapes) for `--recursion-semantics`.
+| `--mode` | Language | The same as |
+| --- | --- | --- |
+| `shex` (default) | ShEx | [`shex-validate`](./shex_validate.md) |
+| `shacl` | SHACL | [`shacl-validate`](./shacl_validate.md) |
+| `pgschema` | PG-Schema | [`pgschema-validate`](./pgschema_validate.md) |
 
-## Tip: Changing the shapemap in the input
-A typical scenario validating RDF with ShEx is to use the same ShEx schema and the same RDF data but trying different shapemaps.
-Providing those different shapemap attempts in a file can be boring. One possibility is to use the '-' for the shapemap and `rudof` will expect that the shapemap comes from the stdin.
+The commands below use the files of the [examples folder](https://github.com/rudof-project/rudof/tree/master/examples).
 
-For example:
+## Validate with ShEx
+
+`-s` gives the schema, and `-m` gives the ShapeMap:
 
 ```sh
-rudof validate -s examples/simple.shex examples/simple.ttl -m -
+$ rudof validate -s examples/user.shex -m examples/user.sm examples/user.ttl -r compact
+╭──────┬───────┬────────╮
+│ Node │ Shape │ Status │
+├──────┼───────┼────────┤
+│ :a   │ :User │ OK     │
+├──────┼───────┼────────┤
+│ :b   │ :User │ OK     │
+├──────┼───────┼────────┤
+│ :c   │ :User │ OK     │
+├──────┼───────┼────────┤
+│ :d   │ :User │ FAIL   │
+├──────┼───────┼────────┤
+│ :e   │ :User │ FAIL   │
+├──────┼───────┼────────┤
+│ :f   │ :User │ FAIL   │
+╰──────┴───────┴────────╯
 ```
 
-will expect that the shapemap comes from stdin. Once it is typed followed by CTRL-D, the system will ouput the result of the validation.
+## Validate with SHACL
+
+The default schema format is ShExC. So give the format of the shapes with `-f`:
+
+```sh
+$ rudof validate -M shacl -f turtle -s examples/book.ttl examples/book_conformant.ttl
+No Errors found
+```
+
+## Validate a property graph
+
+Give the format of the data with `-t pg`, and the type map with `-m`:
+
+```sh
+rudof validate -M pgschema -s examples/property_graphs/demo.pgs -t pg -m examples/property_graphs/demo.map examples/property_graphs/demo.pg
+```
+
+## Type the ShapeMap
+
+You can try several ShapeMaps with the same data and the same schema. Use a hyphen (`-`) to read the ShapeMap from the standard input:
+
+```sh
+$ echo ':a@:User, :d@:User' | rudof validate -s examples/user.shex -m - examples/user.ttl -r compact
+╭──────┬───────┬────────╮
+│ Node │ Shape │ Status │
+├──────┼───────┼────────┤
+│ :a   │ :User │ OK     │
+├──────┼───────┼────────┤
+│ :d   │ :User │ FAIL   │
+╰──────┴───────┴────────╯
+```
+
+If you do not use a pipe, type the ShapeMap in the terminal, and then press Ctrl + D.
+
+You can also use `-n` and `-l` to give one node and one shape:
+
+```sh
+$ rudof validate -s examples/user.shex -n :a -l :User examples/user.ttl
+╭──────┬───────┬────────╮
+│ Node │ Shape │ Status │
+├──────┼───────┼────────┤
+│ :a   │ :User │ OK     │
+╰──────┴───────┴────────╯
+```
+
+## Use the loaded schema
+
+In [`rudof shell`](./shell.md), `--schema` is optional. Without it, `validate` uses the schema that is already loaded.
 
 ## Options
 
@@ -42,7 +108,7 @@ Options:
           Schema format
 
           [default: shexc]
-          [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, binary]
+          [possible values: internal, simple, shexc, shexj, json, jsonld, turtle, ntriples, rdfxml, trig, n3, nquads, plantuml, svg, png, html, binary]
 
   -m, --shapemap <INPUT>
           ShapeMap used for validation, FILE, URI or - for stdin
@@ -200,4 +266,7 @@ Options:
 
 ## See also
 
+- [`shex-validate`](./shex_validate.md): how to read the results, and more ShEx options.
+- [`shacl-validate`](./shacl_validate.md): reports, and [recursive shapes](./shacl_validate.md#recursive-shapes) for `--recursion-semantics`.
+- [`pgschema-validate`](./pgschema_validate.md): type maps for property graphs.
 - [RDF backends](../guides/backends.md): where the data is (memory, QLever or a SPARQL endpoint).

@@ -18,6 +18,14 @@ rudof> shapemap -m examples/user.sm
 :f@:User
 ```
 
+The nodes and the shapes can also be full IRIs, and a [node selector](https://shexspec.github.io/shape-map/#shapemap-structure) can select nodes by their triples:
+
+| ShapeMap | Nodes |
+| --- | --- |
+| `:a@:User` | The node `:a` |
+| `{FOCUS schema:name _}@:User` | Every node with a `schema:name` |
+| `{FOCUS a :Person}@:User` | Every instance of `:Person` |
+
 With `-r json`, the result is the ShapeMap in JSON, with its node and shape prefix maps. With no `-m`, the command shows the ShapeMap that is already loaded.
 
 A ShapeMap can also select RDF 1.2 triple terms. Refer to [ShEx for RDF 1.2](../guides/shex-rdf12.md#shape-maps).
@@ -42,3 +50,9 @@ Options:
       --force-overwrite         Force overwrite to output file if it already exists
   -h, --help                    Print help
 ```
+
+## See also
+
+- [`rudof shex-validate`](./shex_validate.md): validate data with a schema and a ShapeMap.
+- [Convert SHACL targets to a ShapeMap](./convert.md#from-shacl-targets-to-a-shape-map): get a ShapeMap from SHACL shapes.
+- [IRI normalization](../guides/iri-normalization.md): IRIs with and without angle brackets.

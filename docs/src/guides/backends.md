@@ -1,6 +1,6 @@
 # RDF backends
 
-The `--backend` option sets where rudof loads the data and how it queries it. These commands accept it: `data`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate`. [`rudof connect`](../cli_usage/connect.md) also uses it, to select a database engine.
+The `--backend` option sets where rudof loads the data and how it queries it. These commands accept it: `data`, `infer`, `node`, `query`, `shacl`, `shacl-validate`, `shex-validate` and `validate`. [`rudof connect`](../cli_usage/connect.md) also uses it, to select a database engine.
 
 ## Accepted values
 
@@ -47,7 +47,7 @@ rudof node -n :a --endpoint https://my.sparql.server/sparql
 
 In `rudof shell`, `endpoint <NAME>` activates a registered endpoint for the rest of the session, so you do not repeat `-e` on every line. The name is not case sensitive: `wikidata`, `Wikidata` and `WikiData` are the same endpoint. `endpoint FILE.toml` registers a new endpoint from a local file. See [shell](../cli_usage/shell.md#registering-a-new-endpoint-from-a-file).
 
-`Wikidata`, `DBpedia` and `UniProt` are registered by default. They are defined in [`rudof_rdf/endpoints/`](https://github.com/rudof-project/rudof/tree/master/rudof_rdf/endpoints), and rudof registers every file in that folder. To register your own endpoints in `rudof.toml`, use `[rdf.endpoints.<name>]` tables. See the [configuration reference](../references/config.md#rdfendpointsname).
+rudof registers [some endpoints](../references/config.md#rdfendpointsname) by default, for example `Wikidata`, `DBpedia` and `UniProt`. To register your own endpoints in `rudof.toml`, use `[rdf.endpoints.<name>]` tables. See the [configuration reference](../references/config.md#rdfendpointsname).
 
 ### Request rate: `--min-request-interval`
 

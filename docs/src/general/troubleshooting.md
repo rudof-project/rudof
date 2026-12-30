@@ -59,6 +59,14 @@ RDF data with relative IRIs needs a base IRI. Pass one with the `--base` option 
 
 In lax mode (the default), rudof recognizes a bare node argument as an IRI only when it contains `://`. For other IRIs, such as `urn:` or `mailto:` IRIs, write them in angle brackets: `<urn:isbn:0451450523>`. See [IRI normalization](../guides/iri-normalization.md).
 
+### A prefixed name is not recognized
+
+rudof resolves a prefixed name such as `:alice` with the prefixes of the data. If the data has no prefixes, write the full IRI: `"<http://example.org/alice>"`. In DCTAP profiles, the prefixes come from the [configuration file](../cli_usage/convert.md#configuration-files).
+
+### The diagram needs PlantUML
+
+The error `Required external resource not found at plantuml.jar` means that rudof does not find PlantUML. Set the `PLANTUML` environment variable to the path of the JAR file. You can also use Graphviz (`--viz-engine graphviz`) or the interactive `html` format. See [Prerequisites](../cli_usage/convert.md#prerequisites).
+
 ### A remote endpoint is slow or rejects requests
 
 Public endpoints limit the request rate. Use `--min-request-interval`, `--max-concurrent-requests` and `--max-nodes-per-query` to reduce the load. See [RDF backends](../guides/backends.md).

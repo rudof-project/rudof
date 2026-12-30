@@ -379,8 +379,8 @@ use std::str::FromStr;
 let mut rudof = Rudof::new(RudofConfig::default());
 let service_description_input = InputSpec::from_str(
     r#"
-        prefix sd: <http://www.w3.org/ns/sparql-service-description#> .
-        prefix ent: <http://www.w3.org/ns/entailment/> .
+        prefix sd: <http://www.w3.org/ns/sparql-service-description#>
+        prefix ent: <http://www.w3.org/ns/entailment/>
 
         <http://example.org/sparql> a sd:Service ;
             sd:endpoint <http://example.org/sparql> ;

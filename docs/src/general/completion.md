@@ -2,36 +2,29 @@
 
 ## Overview
 
-Shell completion scripts enables tab completion for commands, subcommands, options, and arguments in your preferred shell.
+A completion script tells your shell the commands, the options and the values of rudof. After you install it, you can:
 
-Once installed, shell completion allows you to:
-
-- **Tab-complete commands**: Type `rudof val<TAB>` → `rudof validate`
-- **Tab-complete options**: Type `rudof validate --sh<TAB>` → `rudof validate --schema`
-- **Tab-complete file paths**: Automatically suggest files and directories for file arguments
-- **View available options**: Press `TAB` twice to see all available options at any point
-- **Reduce typos**: Let the shell validate command names and options before execution
+- Complete commands: type `rudof val<TAB>` to get `rudof validate`.
+- Complete options: type `rudof validate --sch<TAB>` to see the options that start with `--sch`.
+- Complete file names and the fixed values of an option.
+- See the possible options: press `TAB` twice.
 
 ## Supported Shells
 
-Completion scripts are generated for the following shells:
-
-- **Bash** - The Bourne Again SHell, default on most Linux distributions
-- **Zsh** - Z shell, default on macOS (10.15+) and popular among advanced users
-- **Fish** - The friendly interactive shell with built-in completion support
-- **PowerShell** - Microsoft PowerShell for Windows, Linux, and macOS
-- **Elvish** - A modern shell with a unique approach to scripting
-- **Nushell** - A modern shell with structured data pipelines
+| Shell | Name of the shell for `rudof-completions` | File in the release |
+| --- | --- | --- |
+| Bash | `bash` | `rudof.bash` |
+| Zsh | `zsh` | `_rudof` |
+| Fish | `fish` | `rudof.fish` |
+| PowerShell | `powershell` | `_rudof.ps1` |
+| Elvish | `elvish` | `rudof.elv` |
+| Nushell | `nushell` | `rudof.nu` |
 
 ## Getting the scripts
 
 ### From a release (recommended)
 
-Every [GitHub release](https://github.com/rudof-project/rudof/releases) ships a
-`rudof_completions.zip` asset containing the completion script for each shell
-above. Download the archive matching the release you installed, pick
-the file for your shell, and skip to [Installation Instructions](#installation-instructions)
-below.
+Each [GitHub release](https://github.com/rudof-project/rudof/releases) has the file `rudof_X.Y.Z_completions.zip`, with the script of each shell. `X.Y.Z` is the release version. Download the file of the release that you installed. Then follow the [installation instructions](#installation-instructions).
 
 ### Via the Nix module
 
@@ -39,15 +32,49 @@ If you use the `programs.rudof` NixOS or home-manager module (see the [Nix modul
 
 ### Generating them yourself
 
-A small helper binary of the `rudof_cli` crate, `rudof-completions`, generates the scripts from the argument parser of rudof. It is not a `rudof` subcommand. From a checkout:
+The program `rudof-completions` writes the script of a shell to the terminal. It is a separate program, not a `rudof` subcommand. `cargo install rudof_cli` installs both programs. For example, this command writes the script for Bash:
 
-```bash
-cargo run --release --bin rudof-completions -- <SHELL>
+```sh
+rudof-completions bash > rudof.bash
+```
+
+From a copy of the repository, use Cargo:
+
+```sh
+cargo run --release --bin rudof-completions -- bash > rudof.bash
 ```
 
 ## Installation Instructions
 
-After obtaining the completion script, you need to install it in the appropriate location for your shell. The installation process varies by shell.
+Put the script where your shell looks for completion scripts. Then open a new terminal.
+
+For Bash, with the package `bash-completion`:
+
+```sh
+mkdir -p ~/.local/share/bash-completion/completions
+cp rudof.bash ~/.local/share/bash-completion/completions/rudof
+```
+
+For Fish:
+
+```sh
+mkdir -p ~/.config/fish/completions
+cp rudof.fish ~/.config/fish/completions/
+```
+
+For Zsh, copy the script to a folder of your `fpath`:
+
+```sh
+mkdir -p ~/.zfunc
+cp _rudof ~/.zfunc/
+```
+
+Then add these lines to `~/.zshrc`:
+
+```sh
+fpath+=~/.zfunc
+autoload -Uz compinit && compinit
+```
 
 > [!NOTE]
 > The official documentation of each completion system has more information:

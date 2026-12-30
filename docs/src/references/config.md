@@ -20,8 +20,8 @@ Every other key is a `[table]` for one subsystem, listed below.
 
 After loading, `RudofConfig` resolves cross-section values (`RudofConfig::resolve()`):
 
-- Any section with its own `base_iri` unset (`[rdf]`, `[shex]`, `[service]`, `[tap2shex]`)
-  inherits the top-level `base_iri` (or `http://base` if `auto_base = true`).
+- If `[rdf]`, `[shex]` or `[service]` has no `base_iri`, it gets the top-level `base_iri`. With `auto_base = true` and no top-level `base_iri`, it gets `http://base`.
+- `[tap2shex]` always has its own `base_iri`. Its default value is `http://default/`.
 - Some sections contain a copy of another section in the Rust structs:
   - `[shex_validator]` contains copies of `[rdf]` and `[shex]`.
   - `[shacl]` contains a copy of `[rdf]`.
@@ -72,7 +72,7 @@ Source: [`rudof_rdf/src/rdf_core/rdf_data_config.rs`](https://github.com/rudof-p
 | `html_extraction` | `"microdata"` \| `"rdfa"` \| `"jsonld"` \| `"any"` | `"any"` | The kinds of RDF that rudof reads from HTML data. With `"any"`, rudof merges the RDF of the microdata, the RDFa and the JSON-LD `<script>` elements of the page. The `--html-extract` option overrides this key. |
 | `pretty_json` | boolean | `true` | Indent `json`/`jsonld` result-format output instead of emitting it as compact single-line JSON. |
 | `colorize_json` | boolean | `false` | Style `json`/`jsonld` output with ANSI colors (keys, strings, numbers, ...). Only takes effect when `pretty_json` is also `true`, and only on a real terminal (auto-disabled when output is redirected or piped). |
-| `endpoints` | table of tables | `Wikidata`, `DBpedia`, `UniProt` | Named SPARQL endpoints. See [`[rdf.endpoints.<name>]`](#rdfendpointsname). |
+| `endpoints` | table of tables | [six endpoints](#rdfendpointsname) | Named SPARQL endpoints. See [`[rdf.endpoints.<name>]`](#rdfendpointsname). |
 | `min_request_interval_ms` | integer, optional | unset | The default minimum interval, in milliseconds, between two requests to a SPARQL endpoint. It applies to endpoints without their own `min_request_interval_ms`, also to endpoints given by URL. If unset, rudof waits 1100 ms between requests to a remote host, and does not wait for a loopback host (`localhost`, `127.0.0.1`, `[::1]`). See [Request rate limiting](#request-rate-limiting). |
 | `max_concurrent_requests` | integer, optional | unset (1) | The default maximum number of simultaneous requests to an endpoint. It applies when rudof has several independent requests to send, for example when it prefetches the nodes of a shapemap. See [Batching and concurrent requests](#batching-and-concurrent-requests). |
 | `max_nodes_per_query` | integer, optional | unset (20) | The default maximum number of nodes in one SPARQL query when rudof prefetches the arcs of the nodes of a shapemap. `1` turns off batching. See [Batching and concurrent requests](#batching-and-concurrent-requests). |
@@ -83,7 +83,20 @@ Source: [`rudof_rdf/src/rdf_core/rdf_data_config.rs`](https://github.com/rudof-p
 
 Each key under `endpoints` is one registered endpoint. The registered name is the `name` field of the endpoint. The `<name>` in the table header is only its position in the TOML tree. Give both the same value, although rudof does not enforce it.
 
-`-e NAME`, `--endpoint NAME` and the `endpoint NAME` shell command compare `NAME` with `name` without case sensitivity: `wikidata`, `Wikidata` and `WikiData` select the same endpoint. rudof registers three endpoints by default: `Wikidata`, `DBpedia` and `UniProt`. You can override them or add more.
+`-e NAME`, `--endpoint NAME` and the `endpoint NAME` shell command compare `NAME` with `name` without case sensitivity: `wikidata`, `Wikidata` and `WikiData` select the same endpoint. You can change the default endpoints or add more.
+
+rudof registers these endpoints by default:
+
+| Name | Data |
+|---|---|
+| `Wikidata` | Wikidata, with its official query service |
+| `Wikidata_qlever` | Wikidata, on a public QLever server |
+| `DBpedia` | DBpedia |
+| `UniProt` | UniProt |
+| `mardi` | The [MaRDI portal](https://portal.mardi4nfdi.de/) |
+| `togoid` | TogoID, on the [RDF portal](https://rdfportal.org/) |
+
+Each endpoint has these keys:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -141,7 +154,7 @@ Before rudof validates a shapemap with ShEx against an endpoint, it fetches the 
 
 The validation still fetches one at a time the nodes that it reaches only through shape references. Each request also waits for the minimum request interval. Concurrent requests help only when the interval is shorter than the response time of the endpoint. For a public endpoint with 1100 ms, `max_concurrent_requests` changes nothing.
 
-`max_nodes_per_query = 1` turns off batching. Some endpoints cut results at a maximum number of rows without a warning. For this reason, if the result of a batch reaches 1000 rows, rudof does not use it, and fetches the nodes of that batch one at a time. With the `dereference` strategy, each node is one request, but `max_concurrent_requests` lets several requests run at the same time.
+`max_nodes_per_query = 1` turns off batching. Some endpoints cut results at a maximum number of rows without a warning. For this reason, rudof does not use the result of a batch that has 1000 rows or more. It fetches the nodes of that batch one at a time. With the `dereference` strategy, each node is one request, but `max_concurrent_requests` lets several requests run at the same time.
 
 These options override the configuration for one run:
 
@@ -320,6 +333,9 @@ Source: [`shex_validation/src/validator_config.rs`](https://github.com/rudof-pro
 | `max_steps` | integer, optional | unset (unbounded) | Maximum number of validation steps before giving up. |
 | `check_negation` | boolean | `true` | Check the ShEx negation requirement during validation. |
 | `width` | integer | `80` | Line width used when pretty-printing validation output. |
+| `show_intermediate_results` | boolean | `false` | Print the result of each node and shape as soon as the validator knows it. |
+| `conformant_color` | color name | `"green"` | Color of the word `conformant` in the intermediate results. |
+| `non_conformant_color` | color name | `"red"` | Color of the word `non-conformant` in the intermediate results. |
 | `shapemap` | table | see below | ShapeMap display settings. |
 
 External-shape resolvers (used to resolve `EXTERNAL` shape declarations) are configured
@@ -478,7 +494,7 @@ Source: [`shapes_converter/src/shex_to_html/shex2html_config.rs`](https://github
 | `title` | string | `"ShEx schema"` | Title used in the generated HTML pages. |
 | `landing_page` | string | `"index.html"` | Filename of the generated landing page. |
 | `shape_template` | string | `"shape.html"` | Filename of the per-shape page template. |
-| `template_folder` | string, optional | unset (built-in templates) | Folder with custom Tera/HTML templates, if overriding the built-in ones. |
+| `template_folder` | string, optional | unset | The folder with the [templates](../cli_usage/convert.md#from-shex-to-html) of the pages. The conversion needs this key or the `--templates-folder` option. |
 | `css_file` | string | `"shex2html.css"` | Generated stylesheet filename. |
 | `target_folder` | path | `"."` | Output directory for the generated site. |
 | `property_color` | string | `"blue"` | Color used for property names in the generated pages. |
@@ -514,8 +530,7 @@ Source: [`dctap/src/tap_config.rs`](https://github.com/rudof-project/rudof/blob/
 | `property_placeholders` | table, optional | empty | Experimental. Value generators for each property ID. See below. |
 | `empty_property_placeholder` | table, optional | unset | *Experimental.* Value generator used for rows with an empty property ID. |
 
-Placeholder resolvers are tables of the form `{ stem = "..." }` (currently the only kind is
-`stem`, which generates `"<stem><row number>"`-style values):
+A placeholder is a table with a `stem`. If a `propertyId` cell is exactly `x`, this example replaces it with `pending0`, `pending1` and so on. See [`rudof dctap`](../cli_usage/dctap.md#configuration-file).
 
 ```toml
 [tap.property_placeholders.x]
@@ -528,7 +543,7 @@ Source: [`shapes_converter/src/tap_to_shex/tap2shex_config.rs`](https://github.c
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `base_iri` | IRI string | unset (inherits the top-level `base_iri`) | Base IRI for the generated ShEx schema. |
+| `base_iri` | IRI string | `"http://default/"` | Base IRI for the names of the profile without a prefix, such as `Person`. |
 | `datatype_base_iri` | IRI string, optional | unset | Base IRI used to resolve bare datatype names from the DCTAP `valueDatatype` column. |
 | `prefixmap` | table (`alias = "iri"`) | `dc`, `rdf`, `rdfs`, `sh`, `xsd`, and an empty-alias prefix for `http://example.org/` | Prefixes used in the generated ShEx schema. |
 

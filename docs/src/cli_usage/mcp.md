@@ -10,15 +10,12 @@ This starts the server with the `stdio` transport. The client starts `rudof` as 
 
 The other transport is `streamable-http`. The server runs on its own and serves several clients over HTTP POST and GET. It can stream messages back with Server-Sent Events. By default, it listens on `127.0.0.1:8000`, at the route `/rudof`.
 
-Exporting RDF data to PlantUML, SVG or PNG needs [plantuml.jar](https://github.com/plantuml/plantuml/releases)
-on disk and the `PLANTUML` environment variable pointing at it. Set it in the client
-configuration (see [Connecting a client](#connecting-a-client)) or in the environment the server
-is started from.
+To export RDF data to SVG or PNG, the server needs the file [plantuml.jar](https://github.com/plantuml/plantuml/releases). Set the `PLANTUML` environment variable to its path. You can set it in the [client configuration](#connecting-a-client) or in the environment of the server.
 
 ## What the server offers
 | Capability | Feature |
 |---------------|------------------------------------------------------|
-| `tools` | 13 tools for validation, querying, data and session operations |
+| `tools` | 15 tools for validation, querying, data and session operations |
 | `prompts` | Guided templates for common workflows |
 | `resources` | Access to the loaded RDF data and to the external-resolver kinds |
 | `resource templates` | URI template for reading the data in any supported format |
@@ -50,7 +47,6 @@ ShEx and SHACL:
 |------|-------------|
 | `validate_shex` | Validate RDF data against a ShEx schema |
 | `check_shex` | Check if a ShEx schema is well-formed |
-| `generate_data` | `triple_count`, the generated `data` (Turtle), and the `shapemap` of every generated node, ready for `validate_shex`. From a PG-Schema, also `property_graph` and `type_map`. With violations, the `violations` report, and `rdf_violations` for the RDF version of a property graph |
 | `show_shex` | Serialize a ShEx schema, with optional statistics and dependencies |
 | `validate_shacl` | Validate RDF data against a SHACL schema |
 
@@ -92,6 +88,7 @@ Each tool answers with both halves of an MCP tool result:
 | `infer_rdf` | `triples`, the number of inferred triples, and the inferred triples in `results` |
 | `node_info` | `outgoing_arcs` and `incoming_arcs`, each arc with its direction, depth, predicate and the term at its far end, plus `stats` |
 | `show_shex` | `schema`, and `statistics` / `dependencies` when asked for with `show_statistics` / `show_dependencies` |
+| `generate_data` | `triple_count`, the generated `data` (Turtle), and the `shapemap` of every generated node, ready for `validate_shex`. From a PG-Schema, also `property_graph` and `type_map`. With violations, the `violations` report, and `rdf_violations` for the RDF version of a property graph |
 | `check_shex` | `well_formed`, and the checker's `report`. A schema that is not well-formed is an answer, not a tool error |
 
 ### Resources
@@ -351,3 +348,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ```
+
+## See also
+
+- [Command line reference](./index.md): the same operations on the command line.

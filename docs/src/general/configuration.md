@@ -1,16 +1,12 @@
 # Configuration
 
-Most commands can be customized either by passing parameters at run-time or through a
-configuration file. Config files use [TOML syntax](https://toml.io/).
+You can change the behavior of rudof with command line options or with a configuration file. Configuration files use [TOML syntax](https://toml.io/).
 
-For a complete, field-by-field listing of every setting (with types and defaults), see the
-[Config reference](../references/config.md). This page only covers how configuration is
-loaded, merged, and structured.
+This page tells how rudof loads and merges the configuration. The [configuration reference](../references/config.md) lists all the keys, with their types and defaults.
 
 ## Where configuration comes from
 
-rudof builds its effective configuration by layering several sources. From lowest to
-highest precedence:
+rudof merges several sources. A later source in this list has priority over the earlier ones:
 
 1. Built-in defaults. Every key has a default, so a configuration file needs only the keys that you want to change.
 2. The system configuration file: a `config.toml` for the whole system, in the configuration folder of the platform:
@@ -26,15 +22,13 @@ highest precedence:
 
 rudof merges sources 1 to 3 key by key ("deep merge"). A file overrides only the keys that it sets. It gets all other keys from the layers below it.
 
-### An explicit --config-file skips the discovery
+### Use only one file
 
-Passing an explicit file with `--config-file` / `-c` flag makes the tool use only that configuration file.
-There is no discovery when the flag is present.
+With `--config-file` (`-c`), rudof uses only that file and the built-in defaults. It does not look for other configuration files.
 
 ## Inspecting the effective configuration
 
-To see exactly what rudof resolved from all of the above, use the `config` command, which
-dumps the effective configuration as TOML:
+The [`config`](../cli_usage/config.md) command shows the result of the merge as TOML:
 
 ```sh
 rudof config                 # print to stdout
@@ -63,20 +57,17 @@ show_imports = true
 max_steps = 100
 check_negation = true
 
-# Diagnostic output (progress, retries, warnings) — see "Logging" below.
+# Diagnostic output (progress, retries, warnings). See "Logging" below.
 [logging]
 level = "info"
 
-# Other subsystems: [shacl], [tap], [tap2shex], [shex2uml], [shex2html],
-# [shex2sparql], [service], [comparator].
+# Other tables: [shacl], [shacl2shex], [tap], [tap2shex], [shex2uml], [shex2html],
+# [shex2sparql], [service], [comparator], [pg], [viz].
 ```
 
-See the [Config reference](../references/config.md) for every key each of these tables
-accepts.
+The [configuration reference](../references/config.md) lists the keys of each table.
 
 A `base_iri` in a section (for example in `[rdf]`) overrides the top-level `base_iri` for that section only. Sections without their own `base_iri` use the top-level one. rudof copies shared sections, such as `[rdf]`, `[shex]` and `[tap]`, into the subsystems that use them (validation, conversion, SHACL). So you configure them once.
-
-> You can generate a starting template with `rudof config -o rudof.toml` and then edit it to your needs.
 
 ## Logging
 
@@ -84,17 +75,14 @@ A `base_iri` in a section (for example in `[rdf]`) overrides the top-level `base
 
 A bare level applies only to the rudof crates. Dependencies, such as the HTTP and TLS libraries and the line editor of the shell, stay at `warn`, so `debug` and `trace` show only rudof messages. To see the logs of a dependency too, write a filter with `=` or `,`, for example `"debug,reqwest=trace"`.
 
-If unset, rudof uses the `$RUST_LOG` environment variable, and `"info"` if that is also unset. rudof reads `$RUST_LOG` only at startup. In the [shell](../cli_usage/shell.md), `config set logging.level <LEVEL>` changes the level for the rest of the session. See the [configuration reference](../references/config.md#logging--diagnostic-output).
+The `RUST_LOG` environment variable has priority over `[logging].level`. If both are unset, the level is `"info"`. rudof reads `RUST_LOG` only at startup. In the [shell](../cli_usage/shell.md), `config set logging.level <LEVEL>` changes the level for the rest of the session. See the [configuration reference](../references/config.md#logging--diagnostic-output).
 
-## Loading configs programmatically
+## Load a configuration from Rust
 
-Every configuration struct in rudof implements the `TomlConfig` trait from the
-[`rudof_config`](https://github.com/rudof-project/rudof/tree/master/rudof_config) crate,
-which provides a uniform API:
+Each configuration struct of rudof implements the `TomlConfig` trait of the [`rudof_config`](https://crates.io/crates/rudof_config) crate:
 
 - `from_toml_str(&str)`: parse from a TOML string.
 - `from_path(path)`: load from a TOML file.
 - `to_toml_string()`: serialize to TOML.
 
-The aggregate [`RudofConfig`](https://github.com/rudof-project/rudof/blob/master/rudof_lib/src/config/rudof.rs)
-additionally offers `discover()`, which implements the layered precedence described above.
+[`RudofConfig`](https://docs.rs/rudof_lib/latest/rudof_lib/struct.RudofConfig.html) has the configuration of all the subsystems. Its `discover()` function merges the sources in the same order as the command line tool.

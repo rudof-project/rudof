@@ -13,9 +13,9 @@ use std::str::FromStr;
 
 let mut rudof = Rudof::new(RudofConfig::default());
 let data_with_shapes_input = InputSpec::from_str(r#"
-        prefix ex: <http://example.org/> .
-        prefix sh: <http://www.w3.org/ns/shacl#> .
-        prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+        prefix ex: <http://example.org/>
+        prefix sh: <http://www.w3.org/ns/shacl#>
+        prefix xsd: <http://www.w3.org/2001/XMLSchema#>
 
         # SHACL Shape
         ex:PersonShape
