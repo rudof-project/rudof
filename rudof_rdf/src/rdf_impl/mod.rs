@@ -17,7 +17,7 @@ pub use oxigraph::{
     OxigraphEndpointError, SparqlVars,
 };
 #[cfg(feature = "sparql")]
-pub use oxigraph::{QueryFunctions, called_functions};
+pub use oxigraph::{QueryFunctions, called_functions, prebind};
 #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
 pub use qlever::{
     Bzip2Strategy, CliKind, Compression, CompressionStrategy, DecompressorCandidate, DecompressorProbe, GzipStrategy,

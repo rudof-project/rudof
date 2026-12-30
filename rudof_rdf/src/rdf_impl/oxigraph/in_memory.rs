@@ -2,9 +2,7 @@
 use super::functions::QueryFunctions;
 use super::in_memory_error::OxigraphInMemoryError;
 #[cfg(feature = "sparql")]
-use crate::rdf_core::query::prebinding::{
-    PrebindingError, insert_values, is_triples_block, prebound_variable, values_pattern,
-};
+use super::prebind::prebind;
 #[cfg(feature = "sparql")]
 use crate::rdf_core::query::{
     QueryRDF, QueryResultFormat, QuerySolution, QuerySolutions, VarName, add_zero_length_paths,
@@ -43,12 +41,8 @@ use {
         sparql::{QueryResults, SparqlEvaluator},
         store::Store,
     },
-    oxrdf::Variable,
     sparesults::QuerySolution as SparQuerySolution,
-    spargebra::{
-        Query, SparqlParser,
-        algebra::{Expression, Function, GraphPattern},
-    },
+    spargebra::{Query, SparqlParser},
 };
 
 /// An RDF graph stored entirely in memory.
@@ -1673,9 +1667,6 @@ fn parse_query(query: &str) -> Result<Query, OxigraphInMemoryError> {
 }
 
 /// Runs a query with the values of `bindings` in its algebra.
-///
-/// The triple patterns are in a `LATERAL` after the values, so the store looks for the values in its
-/// indexes. The evaluation of a subquery in a `LATERAL` is not reliable.
 #[cfg(feature = "sparql")]
 fn execute_prebound<'a>(
     graph: &OxigraphInMemory,
@@ -1683,39 +1674,9 @@ fn execute_prebound<'a>(
     query_str: &str,
     bindings: &[(&str, &OxTerm)],
 ) -> Result<QueryResults<'a>, OxigraphInMemoryError> {
-    let parsing_error = |msg: String| OxigraphInMemoryError::ParsingQueryError { msg };
     let mut query = parse_query(query_str)?;
-    let bindings: Vec<_> = bindings
-        .iter()
-        .map(|(name, term)| Ok((prebound_variable(name)?, *term)))
-        .collect::<Result<_, PrebindingError>>()
-        .map_err(|e| parsing_error(e.to_string()))?;
-
-    // Only a function can return a given blank node
-    let function =
-        |variable: &Variable| OxNamedNode::new_unchecked(format!("urn:x-rudof:prebound:{}", variable.as_str()));
-    let mut evaluator = SparqlEvaluator::new();
-    for (variable, term) in values_pattern(&bindings).1 {
-        let term = term.clone();
-        evaluator = evaluator.with_custom_function(function(&variable), move |_| Some(term.clone()));
-    }
-    insert_values(&mut query, &bindings, |pattern, bindings| {
-        let (mut values, blank_nodes) = values_pattern(bindings);
-        for (variable, _) in blank_nodes {
-            values = GraphPattern::Extend {
-                inner: Box::new(values),
-                expression: Expression::FunctionCall(Function::Custom(function(&variable)), Vec::new()),
-                variable,
-            };
-        }
-        let (left, right) = (Box::new(values), Box::new(pattern));
-        if is_triples_block(&right) {
-            GraphPattern::Lateral { left, right }
-        } else {
-            GraphPattern::Join { left, right }
-        }
-    });
-
+    let evaluator =
+        prebind(&mut query, bindings).map_err(|e| OxigraphInMemoryError::ParsingQueryError { msg: e.to_string() })?;
     graph
         .functions
         .register(&mut query, graph, evaluator)

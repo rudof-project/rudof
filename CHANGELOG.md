@@ -53,6 +53,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: `sh:prefixes` and `owl:imports` can give the `owl:versionIRI` of a graph. A node expression can have more than one value for `sh:prefixes`.
 - `shacl`: the RDF output of the shapes keeps the prefix declarations of a `sh:sparql` constraint. Before, it had `sh:prefixes` with the namespaces, without declarations.
 - `rudof_rdf`, `shacl`, `rudof_lib`, `rudof_cli`: the property paths `p*` and `p?` of a SPARQL query on data in memory always match a term with itself, as SPARQL defines. Before, a query such as `SELECT ?x { :a :p* ?x }` had no solutions if `:a` was not a subject or an object in the data. The change also applies to the queries of SHACL shapes and SHACL rules.
+- `shacl`, `rudof_lib`, `rudof_cli`: a SPARQL rule can read `$this` and its parameters in all the parts of its query, also if the focus node is a blank node. Before, a rule that had `$this` only in a `BIND`, a `FILTER` or the template inferred no triples, without an error.
 
 ## 0.3.56
 

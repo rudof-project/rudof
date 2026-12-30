@@ -1,15 +1,13 @@
 //! The execution of SPARQL rules.
 
 use crate::ast::SparqlRuleQuery;
-use oxigraph::model::{GraphName, NamedNode, Quad, Term, Triple, Variable};
-use oxigraph::sparql::{QueryEvaluationError, QueryResults, SparqlEvaluator};
+use oxigraph::model::{GraphName, NamedNode, Quad, Term, Triple};
+use oxigraph::sparql::QueryResults;
 use oxigraph::store::Store;
 use oxrdf::Graph;
 use rudof_rdf::rdf_core::query::add_zero_length_paths;
-use rudof_rdf::rdf_impl::OxigraphInMemory;
+use rudof_rdf::rdf_impl::{OxigraphInMemory, prebind};
 use spargebra::SparqlParser;
-use spargebra::algebra::GraphPattern;
-use spargebra::term::GroundTerm;
 
 /// The named graph with the triples of the base graph.
 const BASE_GRAPH: &str = "urn:graph:base";
@@ -57,116 +55,21 @@ impl RuleStore {
             return Err("the query of a SPARQL rule must be a CONSTRUCT query".to_owned());
         }
         add_zero_length_paths(&mut parsed);
-        let mut substitutions: Vec<(Variable, Term)> = query
+        let values: Vec<(&str, Term)> = query
             .bindings
             .iter()
-            .map(|(name, value)| (Variable::new_unchecked(name), value.clone().into()))
+            .map(|(name, value)| (name.as_str(), value.clone().into()))
             .collect();
-        if let Some(focus) = focus {
-            substitutions.push((Variable::new_unchecked("this"), focus.clone()));
+        let mut bindings: Vec<_> = values.iter().map(|(name, value)| (*name, value)).collect();
+        bindings.extend(focus.map(|focus| ("this", focus)));
+
+        let evaluator = prebind(&mut parsed, &bindings).map_err(|e| e.to_string())?;
+        let evaluator = graph.query_functions().register(&mut parsed, graph, evaluator);
+        match evaluator.for_query(parsed).on_store(&self.store).execute() {
+            Ok(QueryResults::Graph(triples)) => triples.map(|t| t.map_err(|e| e.to_string())).collect(),
+            Ok(_) => Err("the query of a SPARQL rule must be a CONSTRUCT query".to_owned()),
+            Err(e) => Err(e.to_string()),
         }
-
-        // oxigraph only substitutes the variables of the graph patterns. The others, such as
-        // those that only appear in expressions, are bound by a VALUES clause joined with the pattern.
-        let mut values: Vec<(Variable, GroundTerm)> = Vec::new();
-        loop {
-            let mut query = with_values(parsed.clone(), &values);
-            let functions = graph.query_functions();
-            let mut prepared = functions
-                .register(&mut query, graph, SparqlEvaluator::new())
-                .for_query(query);
-            for (variable, term) in &substitutions {
-                prepared = prepared.substitute_variable(variable.clone(), term.clone());
-            }
-            match prepared.on_store(&self.store).execute() {
-                Ok(QueryResults::Graph(triples)) => {
-                    return triples.map(|t| t.map_err(|e| e.to_string())).collect();
-                },
-                Ok(_) => return Err("the query of a SPARQL rule must be a CONSTRUCT query".to_owned()),
-                Err(QueryEvaluationError::NotExistingSubstitutedVariable(variable)) => {
-                    let Some(pos) = substitutions.iter().position(|(v, _)| *v == variable) else {
-                        return Err(format!("cannot pre-bind the variable {variable}"));
-                    };
-                    let (variable, term) = substitutions.remove(pos);
-                    let ground = GroundTerm::try_from(term)
-                        .map_err(|()| format!("cannot pre-bind the variable {variable} to a blank node"))?;
-                    values.push((variable, ground));
-                },
-                Err(e) => return Err(e.to_string()),
-            }
-        }
-    }
-}
-
-/// `query`, with `VALUES` that binds `values` at the start of its `WHERE` clause.
-fn with_values(query: spargebra::Query, values: &[(Variable, GroundTerm)]) -> spargebra::Query {
-    match query {
-        spargebra::Query::Construct {
-            template,
-            dataset,
-            pattern,
-            base_iri,
-        } if !values.is_empty() => spargebra::Query::Construct {
-            template,
-            dataset,
-            pattern: {
-                let values = GraphPattern::Values {
-                    variables: values.iter().map(|(v, _)| v.clone()).collect(),
-                    bindings: vec![values.iter().map(|(_, t)| Some(t.clone())).collect()],
-                };
-                // The parser puts the WHERE clause of a CONSTRUCT query in a projection
-                match pattern {
-                    GraphPattern::Project { inner, variables } => GraphPattern::Project {
-                        inner: Box::new(push_values(*inner, values)),
-                        variables,
-                    },
-                    pattern => push_values(pattern, values),
-                }
-            },
-            base_iri,
-        },
-        query => query,
-    }
-}
-
-/// `pattern` with `values` first, as in `{ VALUES ... pattern }`, so that the expressions of
-/// `pattern`, such as those of `BIND` and `FILTER`, see the values.
-fn push_values(pattern: GraphPattern, values: GraphPattern) -> GraphPattern {
-    match pattern {
-        GraphPattern::Extend {
-            inner,
-            variable,
-            expression,
-        } => GraphPattern::Extend {
-            inner: Box::new(push_values(*inner, values)),
-            variable,
-            expression,
-        },
-        GraphPattern::Filter { expr, inner } => GraphPattern::Filter {
-            expr,
-            inner: Box::new(push_values(*inner, values)),
-        },
-        GraphPattern::Join { left, right } => GraphPattern::Join {
-            left: Box::new(push_values(*left, values)),
-            right,
-        },
-        GraphPattern::LeftJoin {
-            left,
-            right,
-            expression,
-        } => GraphPattern::LeftJoin {
-            left: Box::new(push_values(*left, values)),
-            right,
-            expression,
-        },
-        GraphPattern::Minus { left, right } => GraphPattern::Minus {
-            left: Box::new(push_values(*left, values)),
-            right,
-        },
-        pattern => GraphPattern::Join {
-            left: Box::new(values),
-            right: Box::new(pattern),
-        },
     }
 }
 

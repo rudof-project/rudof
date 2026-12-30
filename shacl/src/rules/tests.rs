@@ -169,3 +169,81 @@ fn a_rule_that_never_stops_is_a_failure() {
     let result = Execution::new(&schema, Graph::new()).with_max_iterations(5).run(&rules);
     assert!(matches!(result, Err(RulesError::MaxIterations(5))), "{result:?}");
 }
+
+/// The objects of the triples that a SPARQL rule infers for `:a` and a blank node.
+fn sparql_rule(template: &str, condition: &str) -> Vec<String> {
+    let query = format!("PREFIX : <http://example.org/> CONSTRUCT {{ {template} }} WHERE {{ {condition} }}");
+    let shapes = compile(&format!(
+        ":S a sh:NodeShape ; sh:targetSubjectsOf :n ; sh:rule [ a sh:SPARQLRule ; sh:construct \"\"\"{query}\"\"\" ] ."
+    ));
+    let data = rdf(":a :n 1 , 2 . [] :n 3 . :b :n2 4 .");
+    let inferred = infer(&shapes, &data).unwrap_or_else(|e| panic!("{query}: {e}"));
+    let mut objects: Vec<_> = inferred.graph().iter().map(|t| show(t.object)).collect();
+    objects.sort();
+    objects
+}
+
+fn show(object: oxrdf::TermRef<'_>) -> String {
+    match object {
+        oxrdf::TermRef::Literal(literal) => literal.value().to_owned(),
+        oxrdf::TermRef::BlankNode(_) => "_".to_owned(),
+        object => object.to_string().replace("http://example.org/", ":"),
+    }
+}
+
+#[test]
+fn a_sparql_rule_reads_the_focus_node_everywhere() {
+    for (template, condition, expected) in [
+        ("$this :q ?v", "$this :n ?v", vec!["1", "2", "3"]),
+        ("$this :q ?v", "BIND (isIRI($this) AS ?v)", vec!["false", "true"]),
+        ("$this :q true", "FILTER (isBlank($this))", vec!["true"]),
+        ("$this :q $this", "", vec!["<:a>", "_"]),
+        (
+            ":x :q ?v",
+            "{ BIND (isIRI($this) AS ?v) } UNION { $this :n ?v }",
+            vec!["1", "2", "3", "false", "true"],
+        ),
+        (
+            "$this :q ?v",
+            "OPTIONAL { $this :none ?w } BIND (COALESCE(?w, isIRI($this)) AS ?v)",
+            vec!["false", "true"],
+        ),
+        (
+            "$this :q ?v",
+            "{ SELECT $this (COUNT(?x) AS ?v) { $this :n ?x } GROUP BY $this }",
+            vec!["1", "2"],
+        ),
+        ("$this :q true", "FILTER NOT EXISTS { $this :n 1 }", vec!["true"]),
+        (
+            "$this :q ?v",
+            "{ SELECT ?v { $this :n ?v } ORDER BY DESC(?v) LIMIT 1 }",
+            vec!["2", "3"],
+        ),
+        (
+            "$this :q ?v",
+            "GRAPH <urn:graph:base> { $this :n ?v }",
+            vec!["1", "2", "3"],
+        ),
+        ("$this :q ?v", "GRAPH ?g { $this :n ?v }", vec!["1", "2", "3"]),
+    ] {
+        assert_eq!(sparql_rule(template, condition), expected, "{template} | {condition}");
+    }
+}
+
+/// The variables of the query keep their values.
+#[test]
+fn a_sparql_rule_can_have_modifiers() {
+    let limited = |modifiers: &str| {
+        let query =
+            format!("PREFIX : <http://example.org/> CONSTRUCT {{ $this :q ?v }} WHERE {{ $this :n ?v }} {modifiers}");
+        let shapes = compile(&format!(
+            ":S a sh:NodeShape ; sh:targetNode :a ; sh:rule [ a sh:SPARQLRule ; sh:construct \"{query}\" ] ."
+        ));
+        let inferred = infer(&shapes, &rdf(":a :n 1 , 2 , 3 .")).unwrap();
+        let mut objects: Vec<_> = inferred.graph().iter().map(|t| show(t.object)).collect();
+        objects.sort();
+        objects
+    };
+    assert_eq!(limited("ORDER BY DESC(?v) LIMIT 2"), ["2", "3"]);
+    assert_eq!(limited("ORDER BY ?v OFFSET 1"), ["2", "3"]);
+}
