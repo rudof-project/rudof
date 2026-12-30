@@ -400,7 +400,7 @@ impl ShaclToUnified {
             Value::Literal(lit) => {
                 UnifiedValue::Literal(lit.lexical_form().to_string(), Some(lit.datatype().to_string()))
             },
-            Value::TripleTerm(_) => return None,
+            Value::BlankNode(_) | Value::TripleTerm(_) => return None,
         })
     }
 }

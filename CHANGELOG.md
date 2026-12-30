@@ -38,6 +38,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 - `shacl`: `IRNodeExpr::evaluate` has a `node_functions::Scope` argument in place of a map of variables. `Scope::from` converts a map.
 - `rudof_lib`: `Table::table` has a new parameter, `sort_by`, with the order of the rows. Without a value, the severity sorts the rows.
+- `shacl`: the enumeration `Value` has a new variant, `BlankNode`, with the label of the blank node.
 
 ### Fixed
 
@@ -57,6 +58,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`, `rudof_lib`, `rudof_cli`: a SPARQL rule can read `$this` and its parameters in all the parts of its query, also if the focus node is a blank node. Before, a rule that had `$this` only in a `BIND`, a `FILTER` or the template inferred no triples, without an error.
 - `rudof_lib`, `rudof_cli`, `rudof_mcp`: `shacl-validate --sort_by` sorts the table of the results. Before, the option had no effect, and the order of the rows could change between runs. By default, the most severe results are first. The messages of a result in several languages also have a fixed order.
 - `shacl`, `rudof_lib`, `rudof_cli`: rudof can write shapes that have a triple term in `sh:hasValue`, such as `sh:hasValue <<( :a :p :b )>>`. Before, commands such as `rudof shacl` and `rudof convert` stopped with an internal error.
+- `shacl`, `rudof_generate`, `rudof_lib`, `rudof_cli`: `sh:hasValue` and `sh:in` accept blank nodes. Before, a blank node in `sh:hasValue` was an error. In `sh:in`, rudof ignored the blank nodes of the list, so correct data had violations. The conversion of these shapes to ShEx now gives an error, because ShEx cannot represent them.
 
 ## 0.3.56
 

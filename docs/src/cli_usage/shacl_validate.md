@@ -167,6 +167,42 @@ This option has no effect without `--with-evidences`, and it does not change the
 
 You can set these keys in `rudof.toml`. See [`[shacl]`](../references/config.md#shacl--shacl-validation) in the configuration reference.
 
+## Blank nodes as values
+`sh:hasValue` and `sh:in` accept blank nodes. This is useful if one file has the shapes and the data.
+In the file `addresses.ttl`, the address of each employee must be the node of the office:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+:EmployeeShape a sh:NodeShape ;
+  sh:targetClass :Employee ;
+  sh:property :addressShape .
+
+:addressShape a sh:PropertyShape ;
+  sh:path :address ;
+  sh:hasValue _:office .
+
+:alice a :Employee ; :address _:office .
+:bob a :Employee ; :address _:home .
+
+_:office :city "Oviedo" .
+_:home :city "Gijon" .
+```
+
+Bob has another address:
+
+```sh
+$ rudof shacl-validate addresses.ttl -r compact
+╭──────────────┬──────┬────────────────────────────────┬──────────┬───────┬───────────────╮
+│ Severity     │ Node │ Component                      │ Path     │ Value │ Source shape  │
+├──────────────┼──────┼────────────────────────────────┼──────────┼───────┼───────────────┤
+│ sh:Violation │ :bob │ sh:HasValueConstraintComponent │ :address │       │ :addressShape │
+╰──────────────┴──────┴────────────────────────────────┴──────────┴───────┴───────────────╯
+```
+
+rudof compares the labels of the blank nodes, such as `_:office`. If the shapes and the data are in different files, two different nodes can have the same label. Then rudof handles them as the same node. Use IRIs in this case.
+
 ## Sort the results
 The tables show the most severe results first. The results with the same severity are in the order of their nodes.
 The rows that conform are the last ones.

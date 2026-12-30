@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests {
     use crate::error::ValidationError;
-    use crate::ir::IRSchema;
+    use crate::ir::{IRComponent, IRSchema};
     use crate::rdf::ShaclParser;
     use crate::validator::RecursionSemantics;
     use crate::validator::ShaclConfig;
@@ -11,6 +11,7 @@ mod tests {
     use crate::validator::report::Evidence;
     use crate::validator::report::ValidationReport;
     use rudof_rdf::rdf_core::RDFFormat;
+    use rudof_rdf::rdf_core::term::Object;
     use rudof_rdf::rdf_impl::ReaderMode;
     use sparql_service::RdfData;
 
@@ -2067,6 +2068,42 @@ prefix : <http://example.org/>
             let report = report.unwrap_or_else(|e| panic!("{value}: {e}\n{shapes}"));
             assert_eq!(report.results().len(), 1, "{value}:\n{shapes}");
         }
+    }
+
+    #[test]
+    fn blank_nodes_as_values_of_constraints() {
+        let data = ":a :p _:b1 . :b :p _:b2 . :c :p :d .";
+        for (constraint, expected) in [
+            ("sh:hasValue _:b1", ["b", "c"].as_slice()),
+            ("sh:in ( _:b1 )", &["b", "c"]),
+            ("sh:in ( _:b1 :d )", &["b"]),
+        ] {
+            let shapes = format!(":S sh:targetNode :a , :b , :c ; sh:property [ sh:path :p ; {constraint} ] .");
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{shapes} {data}")), expected, "{constraint}");
+        }
+    }
+
+    #[test]
+    fn blank_nodes_as_values_are_written() {
+        let shapes = ":S sh:property [ sh:path :p ; sh:hasValue _:b ; sh:in ( _:b ) ] .";
+        let shapes = serialize_shapes(&format!("{PREFIXES}{shapes}"));
+        let rdf = RdfData::from_str(&shapes, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let schema = ShaclParser::new(rdf).parse().unwrap();
+        let schema = IRSchema::compile_with_recursion(&schema, RecursionSemantics::default()).unwrap();
+
+        let components = schema.iter().flat_map(|(_, shape)| shape.components().to_vec());
+        let (mut has_value, mut values) = (None, Vec::new());
+        for component in components {
+            match component {
+                IRComponent::HasValue(c) => has_value = Some(c.value().clone()),
+                IRComponent::In(c) => values = c.values().to_vec(),
+                _ => {},
+            }
+        }
+        // The label can change, but both constraints have the same node
+        assert!(matches!(has_value, Some(Object::BlankNode(_))), "{shapes}");
+        assert_eq!(values, [has_value.unwrap()], "{shapes}");
     }
 
     #[test]

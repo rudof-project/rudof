@@ -8,6 +8,8 @@ use std::fmt::{Display, Formatter};
 pub enum Value {
     Iri(IriRef),
     Literal(ConcreteLiteral),
+    /// The label of the blank node, without `_:`.
+    BlankNode(String),
     /// Always an [`Object::Triple`].
     TripleTerm(Object),
 }
@@ -29,6 +31,7 @@ impl Display for Value {
         match self {
             Value::Iri(iri) => write!(f, "value({iri})"),
             Value::Literal(lit) => write!(f, "literal({lit})"),
+            Value::BlankNode(label) => write!(f, "blankNode(_:{label})"),
             Value::TripleTerm(triple) => write!(f, "tripleTerm({triple})"),
         }
     }

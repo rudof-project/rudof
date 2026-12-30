@@ -7,7 +7,7 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
 };
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
-use rudof_rdf::rdf_core::term::{Iri, Object, Term};
+use rudof_rdf::rdf_core::term::{BlankNode as _, Iri, Object, Term};
 use rudof_rdf::rdf_core::vocabs::RdfVocab;
 use rudof_rdf::rdf_core::{FocusRDF, RDFError, Rdf};
 use std::fmt::Display;
@@ -35,11 +35,8 @@ pub(crate) fn terms_as_nodes<RDF: Rdf>(terms: Vec<RDF::Term>) -> Result<Vec<Obje
 }
 
 pub(crate) fn term_to_value<RDF: Rdf>(term: &RDF::Term, msg: &str) -> Result<Value, RDFError> {
-    if term.is_blank_node() {
-        Err(RDFError::ExpectedIriOrBlankNodeError {
-            term: term.to_string(),
-            error: msg.to_owned(),
-        })
+    if let Ok(bnode) = RDF::term_as_bnode(term) {
+        Ok(Value::BlankNode(bnode.id().to_owned()))
     } else if let Ok(iri) = RDF::term_as_iri(term) {
         let iri: RDF::IRI = iri;
         let iri_string = iri.as_str();
