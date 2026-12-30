@@ -25,11 +25,11 @@ Criterion              Tests  Passed  Failed  Untested
 Core                     174     174       0         0  100%
 InferenceRules            48      48       0         0  100%
 NodeExpr                 284     284       0         0  100%
-SPARQLValidation          89      67      22         0   75%
+SPARQLValidation          89      77      12         0   86%
 SPARQLNodeExpr             5       5       0         0  100%
 SPARQLCustomFunctions      5       0       5         0    0%
 Unspecified                4       0       0         4    0%
-Passed: 578, Failed: 27, Untested: 4, Total: 609
+Passed: 588, Failed: 17, Untested: 4, Total: 609
 ```
 
 The table has the conformance criteria of the W3C page. A test can have several criteria. `Untested` is for the tests that the runner cannot execute, such as the tests of SHACL UI. The W3C page counts all the tests of the suite, also the tests that are not approved.
@@ -39,19 +39,17 @@ The table has the conformance criteria of the W3C page. A test can have several 
 `-p failed-simple` shows only the names. `-p failed` also shows a short reason:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/component -p failed
+cargo run -p shacl_testsuite -- -e sparql/pre-binding -p failed
 ```
 
 ```
 --- Failed ---
-sparql/component/message-001: native engine: 2 missing results, 0 unexpected results, sh:conforms is true
-sparql/component/noValidator-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/component/nodeValidator-select-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/component/optional-001: native engine: 4 missing results, 0 unexpected results, sh:conforms is true
-sparql/component/propertyValidator-select-001: native engine: 2 missing results, 0 unexpected results, sh:conforms is true
-sparql/component/propertyValidator-select-002: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-sparql/component/validator-001: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
-Passed: 0, Failed: 7, Untested: 0, Total: 7
+sparql/pre-binding/pre-binding-002: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/pre-binding/pre-binding-003: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/pre-binding/pre-binding-005: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/pre-binding/pre-binding-007: native engine: 1 missing result, 0 unexpected results, sh:conforms is true
+sparql/pre-binding/unsupported-sparql-003: native engine: expected a failure, got a report
+Passed: 8, Failed: 5, Untested: 0, Total: 13
 ```
 
 ### See one test
@@ -59,23 +57,23 @@ Passed: 0, Failed: 7, Untested: 0, Total: 7
 `-p detail` shows the complete difference between the expected and the actual result, and then the test file. Use `-e` to select the test:
 
 ```sh
-cargo run -p shacl_testsuite -- -e sparql/component/validator-001 -p detail
+cargo run -p shacl_testsuite -- -e sparql/pre-binding/pre-binding-002 -p detail
 ```
 
 ```
-=== sparql/component/validator-001 ===
-Label:    Test of sh:validator 001
+=== sparql/pre-binding/pre-binding-002 ===
+Label:    Test of pre-binding in UNION
 Type:     sht:Validate
 Criteria: SPARQLValidation
 Status:   approved
-File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/component/validator-001.ttl
+File:     /home/alice/rudof/shacl/tests/data-shapes/shacl12-test-suite/tests/sparql/pre-binding/pre-binding-002.ttl
 Result:   failed
 
 native engine: 1 missing result, 0 unexpected results, sh:conforms is true
 Missing results:
-- focus node: "Hallo Welt"
-  component: http://example.com/ns#TestConstraintComponent
-  value: "Hallo Welt"
+- focus node: http://example.com/ns#InvalidResource
+  component: http://www.w3.org/ns/shacl#SPARQLConstraintComponent
+  value: http://example.com/ns#InvalidResource
   severity: http://www.w3.org/ns/shacl#Violation
   source shape: http://example.com/ns#TestShape
 
