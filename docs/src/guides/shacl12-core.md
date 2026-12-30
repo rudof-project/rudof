@@ -2,7 +2,7 @@
 
 [SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/) adds new constraints and new targets to SHACL. This page has a small example of each one. [SHACL for RDF 1.2](./shacl-rdf12.md) describes the shapes for reifiers and triple terms.
 
-The files are in [`examples/shacl12`](https://github.com/rudof-project/rudof/tree/master/examples/shacl12). Run the commands from the root folder of the repository. The order of the rows in the results can change between runs.
+The files are in [`examples/shacl12`](https://github.com/rudof-project/rudof/tree/master/examples/shacl12). Run the commands from the root folder of the repository.
 
 ## Alternatives in a list
 
@@ -44,9 +44,9 @@ $ rudof shacl-validate --shapes examples/shacl12/alternatives_shapes.ttl example
 ╭──────────────┬──────┬────────────────────────────────┬────────────┬─────────────────────┬─────────────────╮
 │ Severity     │ Node │ Component                      │ Path       │ Value               │ Source shape    │
 ├──────────────┼──────┼────────────────────────────────┼────────────┼─────────────────────┼─────────────────┤
-│ sh:Violation │ :bob │ sh:ClassConstraintComponent    │ :worksFor  │ :alice              │ :worksForShape  │
-├──────────────┼──────┼────────────────────────────────┼────────────┼─────────────────────┼─────────────────┤
 │ sh:Violation │ :bob │ sh:DatatypeConstraintComponent │ :birthDate │ "1980"^^xsd:integer │ :birthDateShape │
+├──────────────┼──────┼────────────────────────────────┼────────────┼─────────────────────┼─────────────────┤
+│ sh:Violation │ :bob │ sh:ClassConstraintComponent    │ :worksFor  │ :alice              │ :worksForShape  │
 ╰──────────────┴──────┴────────────────────────────────┴────────────┴─────────────────────┴─────────────────╯
 ```
 
@@ -100,11 +100,11 @@ $ rudof shacl-validate --shapes examples/shacl12/lists_shapes.ttl examples/shacl
 ╭──────────────┬──────────┬─────────────────────────────────────┬───────────┬──────────────────────────────────────────────────┬────────────────╮
 │ Severity     │ Node     │ Component                           │ Path      │ Value                                            │ Source shape   │
 ├──────────────┼──────────┼─────────────────────────────────────┼───────────┼──────────────────────────────────────────────────┼────────────────┤
+│ sh:Violation │ :logic   │ sh:UniqueMembersConstraintComponent │ :speakers │ _:…                                              │ :speakersShape │
+├──────────────┼──────────┼─────────────────────────────────────┼───────────┼──────────────────────────────────────────────────┼────────────────┤
 │ sh:Violation │ :music   │ sh:MemberShapeConstraintComponent   │ :speakers │ _:…                                              │ :speakersShape │
 ├──────────────┼──────────┼─────────────────────────────────────┼───────────┼──────────────────────────────────────────────────┼────────────────┤
 │ sh:Violation │ :physics │ sh:MinListLengthConstraintComponent │ :speakers │ <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> │ :speakersShape │
-├──────────────┼──────────┼─────────────────────────────────────┼───────────┼──────────────────────────────────────────────────┼────────────────┤
-│ sh:Violation │ :logic   │ sh:UniqueMembersConstraintComponent │ :speakers │ _:…                                              │ :speakersShape │
 ╰──────────────┴──────────┴─────────────────────────────────────┴───────────┴──────────────────────────────────────────────────┴────────────────╯
 ```
 
@@ -407,9 +407,9 @@ $ rudof shacl-validate --shapes examples/shacl12/annotations_shapes.ttl examples
 ╭──────────────┬────────┬────────────────────────────────┬───────┬───────────────────┬──────────────╮
 │ Severity     │ Node   │ Component                      │ Path  │ Value             │ Source shape │
 ├──────────────┼────────┼────────────────────────────────┼───────┼───────────────────┼──────────────┤
-│ sh:Warning   │ :bob   │ sh:MinCountConstraintComponent │ :name │                   │ :nameShape   │
-├──────────────┼────────┼────────────────────────────────┼───────┼───────────────────┼──────────────┤
 │ sh:Violation │ :carol │ sh:DatatypeConstraintComponent │ :name │ "23"^^xsd:integer │ :nameShape   │
+├──────────────┼────────┼────────────────────────────────┼───────┼───────────────────┼──────────────┤
+│ sh:Warning   │ :bob   │ sh:MinCountConstraintComponent │ :name │                   │ :nameShape   │
 ╰──────────────┴────────┴────────────────────────────────┴───────┴───────────────────┴──────────────╯
 ```
 

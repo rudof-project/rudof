@@ -1,7 +1,10 @@
 use crate::display::Color;
 use colored::{ColoredString, Colorize};
 use prefixmap::PrefixMap;
-use shacl::validator::report::{ValidationReport, ValidationResult};
+use rudof_rdf::rdf_core::term::Object;
+use shacl::types::Severity;
+use shacl::validator::report::{ValidationReport, ValidationReportSorting, ValidationResult};
+use std::cmp::Ordering;
 use std::io::{Error, Write};
 use tabled::builder::Builder;
 use tabled::settings::object::Segment;
@@ -9,10 +12,10 @@ use tabled::settings::{Modify, Style, Width};
 
 // Maybe this could be implemented as a builder?
 pub trait Table {
-    // Maybe add sort mode
     fn table<W: Write>(
         &self,
         writer: W,
+        sort_by: Option<ValidationReportSorting>,
         detailed: Option<bool>,
         colored: Option<bool>,
         termial_width: Option<usize>,
@@ -23,6 +26,7 @@ impl Table for ValidationReport {
     fn table<W: Write>(
         &self,
         mut writer: W,
+        sort_by: Option<ValidationReportSorting>,
         detailed: Option<bool>,
         colored: Option<bool>,
         terminal_width: Option<usize>,
@@ -57,6 +61,7 @@ impl Table for ValidationReport {
             PrefixMap::basic()
         };
 
+        let mut rows = Vec::new();
         for result in self.results() {
             let severity_str = pm.qualify(&result.severity().into());
             let severity = match colored {
@@ -72,21 +77,30 @@ impl Table for ValidationReport {
 
             let mut record = vec![severity, node, component, path, value, source];
 
-            if detailed {
-                let mut details = result
-                    .message()
-                    .iter()
-                    .fold(String::new(), |acc, (lang, msg)| match lang {
-                        None => format!("{acc}- {msg}\n"),
-                        Some(lang) => format!("{acc}- {lang}: {msg}\n"),
-                    });
-                if !result.details().is_empty() {
-                    details.push_str("Caused by (sh:detail):\n");
-                    write_nested_results(&mut details, result.details(), self.nodes_prefixmap(), 1);
-                }
-                record.push(details);
+            // The messages are in a hash map
+            let mut messages: Vec<_> = result.message().iter().collect();
+            messages.sort();
+            let mut details = messages.into_iter().fold(String::new(), |acc, (lang, msg)| match lang {
+                None => format!("{acc}- {msg}\n"),
+                Some(lang) => format!("{acc}- {lang}: {msg}\n"),
+            });
+            if !result.details().is_empty() {
+                details.push_str("Caused by (sh:detail):\n");
+                write_nested_results(&mut details, result.details(), self.nodes_prefixmap(), 1);
             }
-            builder.push_record(record);
+            if detailed {
+                record.push(details.clone());
+            }
+            rows.push(Row {
+                severity: severity_rank(result.severity()),
+                node: result.focus_node(),
+                component: result.constraint_component(),
+                path: result.path().map(ToString::to_string),
+                value: result.value(),
+                source: result.source(),
+                details,
+                record,
+            });
         }
 
         // Nodes/shapes that conform, shown alongside the violations so a
@@ -108,15 +122,29 @@ impl Table for ValidationReport {
 
             let mut record = vec![status, node, component.clone(), path, value, source];
 
+            let details = format!("- {component} satisfied\n");
             if detailed {
-                let details = format!("- {component} satisfied\n");
-                let details = match colored {
+                record.push(match colored {
                     true => details.green().to_string(),
-                    false => details,
-                };
-                record.push(details);
+                    false => details.clone(),
+                });
             }
-            builder.push_record(record);
+            rows.push(Row {
+                severity: CONFORMS_RANK,
+                node: evidence.focus_node(),
+                component: evidence.constraint_component(),
+                path: evidence.path().map(ToString::to_string),
+                value: evidence.value(),
+                source: evidence.source(),
+                details,
+                record,
+            });
+        }
+
+        let sort_by = sort_by.unwrap_or(ValidationReportSorting::Severity);
+        rows.sort_by(|a, b| a.compare(b, sort_by));
+        for row in rows {
+            builder.push_record(row.record);
         }
 
         let table = builder
@@ -126,6 +154,77 @@ impl Table for ValidationReport {
             .to_string();
         write!(writer, "{table}")
     }
+}
+
+/// A row of the table, with what sorts it.
+struct Row<'a> {
+    severity: u8,
+    node: &'a Object,
+    component: &'a Object,
+    path: Option<String>,
+    value: Option<&'a Object>,
+    source: Option<&'a Object>,
+    details: String,
+    record: Vec<String>,
+}
+
+/// The rows of the evidences go after the results.
+const CONFORMS_RANK: u8 = u8::MAX;
+
+/// The most severe one is the first one. A severity of the user goes after those of SHACL.
+fn severity_rank(severity: &Severity) -> u8 {
+    match severity {
+        Severity::Violation => 0,
+        Severity::Warning => 1,
+        Severity::Info => 2,
+        Severity::Debug => 3,
+        Severity::Trace => 4,
+        Severity::Generic(_) => 5,
+    }
+}
+
+impl Row<'_> {
+    /// The order of `sort_by`. The other columns decide between equal values, so the order of the
+    /// rows does not change between runs.
+    fn compare(&self, other: &Self, sort_by: ValidationReportSorting) -> Ordering {
+        let by = |sorting| match sorting {
+            ValidationReportSorting::Severity => self.severity.cmp(&other.severity),
+            ValidationReportSorting::Node => compare_terms(Some(self.node), Some(other.node)),
+            ValidationReportSorting::Component => compare_terms(Some(self.component), Some(other.component)),
+            ValidationReportSorting::Path => self.path.cmp(&other.path),
+            ValidationReportSorting::Value => compare_terms(self.value, other.value),
+            ValidationReportSorting::Shape | ValidationReportSorting::Source => {
+                compare_terms(self.source, other.source)
+            },
+            ValidationReportSorting::Details => self.details.cmp(&other.details),
+        };
+        by(sort_by)
+            .then_with(|| by(ValidationReportSorting::Severity))
+            .then_with(|| by(ValidationReportSorting::Node))
+            .then_with(|| by(ValidationReportSorting::Path))
+            .then_with(|| by(ValidationReportSorting::Component))
+            .then_with(|| by(ValidationReportSorting::Value))
+            .then_with(|| by(ValidationReportSorting::Source))
+            .then_with(|| by(ValidationReportSorting::Details))
+            .then_with(|| self.record.cmp(&other.record))
+    }
+}
+
+/// Numbers go before other terms, and their value sorts them. The order of `Object` cannot compare
+/// all the literals.
+fn compare_terms(a: Option<&Object>, b: Option<&Object>) -> Ordering {
+    let number = |term: Option<&Object>| match term {
+        Some(Object::Literal(literal)) => literal.numeric_value()?.to_decimal(),
+        _ => None,
+    };
+    let text = |term: Option<&Object>| term.map(ToString::to_string);
+    match (number(a), number(b)) {
+        (Some(x), Some(y)) => x.cmp(&y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+    .then_with(|| text(a).cmp(&text(b)))
 }
 
 /// Appends one line per nested (`sh:detail`) result, indented by `depth`,

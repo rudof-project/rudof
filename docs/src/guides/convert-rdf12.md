@@ -151,9 +151,9 @@ $ rudof shacl-validate --shapes works_shacl.ttl examples/rdf12/shex/works.ttl -r
 ╭──────────────┬────────┬──────────────────────────────────┬──────┬────────┬──────────────╮
 │ Severity     │ Node   │ Component                        │ Path │ Value  │ Source shape │
 ├──────────────┼────────┼──────────────────────────────────┼──────┼────────┼──────────────┤
-│ sh:Violation │ :carol │ sh:ExpressionConstraintComponent │      │ :carol │ :Person      │
-├──────────────┼────────┼──────────────────────────────────┼──────┼────────┼──────────────┤
 │ sh:Violation │ :bob   │ sh:ExpressionConstraintComponent │      │ :bob   │ :Person      │
+├──────────────┼────────┼──────────────────────────────────┼──────┼────────┼──────────────┤
+│ sh:Violation │ :carol │ sh:ExpressionConstraintComponent │      │ :carol │ :Person      │
 ╰──────────────┴────────┴──────────────────────────────────┴──────┴────────┴──────────────╯
 ```
 

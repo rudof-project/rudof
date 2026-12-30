@@ -102,17 +102,17 @@ $ rudof shacl-validate --shapes shapes.ttl non-conformant.ttl -r compact
 ╭──────────────┬────────┬────────────────────────────────┬──────────────────┬─────────────────────┬──────────────╮
 │ Severity     │ Node   │ Component                      │ Path             │ Value               │ Source shape │
 ├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
-│ sh:Violation │ :frank │ sh:MinCountConstraintComponent │ schema:name      │                     │ _:…          │
-├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
 │ sh:Violation │ _:x    │ sh:NodeKindConstraintComponent │ schema:knows     │ _:x                 │ _:…          │
 ├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
-│ sh:Violation │ :emily │ sh:MaxCountConstraintComponent │ schema:name      │                     │ _:…          │
+│ sh:Violation │ :dave  │ sh:DatatypeConstraintComponent │ schema:birthDate │ "1980"^^xsd:integer │ _:…          │
 ├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
 │ sh:Violation │ :dave  │ sh:OrConstraintComponent       │ schema:gender    │ :Unknown            │ _:…          │
 ├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
 │ sh:Violation │ :dave  │ sh:ClassConstraintComponent    │ schema:knows     │ :grace              │ _:…          │
 ├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
-│ sh:Violation │ :dave  │ sh:DatatypeConstraintComponent │ schema:birthDate │ "1980"^^xsd:integer │ _:…          │
+│ sh:Violation │ :emily │ sh:MaxCountConstraintComponent │ schema:name      │                     │ _:…          │
+├──────────────┼────────┼────────────────────────────────┼──────────────────┼─────────────────────┼──────────────┤
+│ sh:Violation │ :frank │ sh:MinCountConstraintComponent │ schema:name      │                     │ _:…          │
 ╰──────────────┴────────┴────────────────────────────────┴──────────────────┴─────────────────────┴──────────────╯
 ```
 
@@ -157,15 +157,36 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl --with-evidences --evidences
 ├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
 │ Conforms │ :alice │ :UserShape │      │       │              │
 ├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
-│ Conforms │ :carol │ :UserShape │      │       │              │
-├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
 │ Conforms │ :bob   │ :UserShape │      │       │              │
+├──────────┼────────┼────────────┼──────┼───────┼──────────────┤
+│ Conforms │ :carol │ :UserShape │      │       │              │
 ╰──────────┴────────┴────────────┴──────┴───────┴──────────────╯
 ```
 
 This option has no effect without `--with-evidences`, and it does not change the errors.
 
 You can set these keys in `rudof.toml`. See [`[shacl]`](../references/config.md#shacl--shacl-validation) in the configuration reference.
+
+## Sort the results
+The tables show the most severe results first. The results with the same severity are in the order of their nodes.
+The rows that conform are the last ones.
+`--sort_by` selects another column, for example the constraint component:
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl12/alternatives_shapes.ttl examples/shacl12/alternatives_data.ttl -r compact --sort_by component
+╭──────────────┬──────┬────────────────────────────────┬────────────┬─────────────────────┬─────────────────╮
+│ Severity     │ Node │ Component                      │ Path       │ Value               │ Source shape    │
+├──────────────┼──────┼────────────────────────────────┼────────────┼─────────────────────┼─────────────────┤
+│ sh:Violation │ :bob │ sh:ClassConstraintComponent    │ :worksFor  │ :alice              │ :worksForShape  │
+├──────────────┼──────┼────────────────────────────────┼────────────┼─────────────────────┼─────────────────┤
+│ sh:Violation │ :bob │ sh:DatatypeConstraintComponent │ :birthDate │ "1980"^^xsd:integer │ :birthDateShape │
+╰──────────────┴──────┴────────────────────────────────┴────────────┴─────────────────────┴─────────────────╯
+```
+
+The values are `severity`, `node`, `component`, `value`, `path`, `sourceshape` and `details`.
+Numbers are in the order of their value, so `9` is before `10`.
+If two rows have the same value, the other columns decide their order.
+This option only changes the formats `compact` and `details`.
 
 ## Show the triples that the validation reads
 Use `--statistics` to show these numbers:
@@ -300,9 +321,9 @@ $ rudof shacl-validate --shapes recursive-shapes.ttl friends.ttl -r compact --re
 ╭──────────────┬────────┬────────────────────────────┬────────┬────────┬──────────────╮
 │ Severity     │ Node   │ Component                  │ Path   │ Value  │ Source shape │
 ├──────────────┼────────┼────────────────────────────┼────────┼────────┼──────────────┤
-│ sh:Violation │ :bob   │ sh:NodeConstraintComponent │ :knows │ :alice │ :PersonKnows │
-├──────────────┼────────┼────────────────────────────┼────────┼────────┼──────────────┤
 │ sh:Violation │ :alice │ sh:NodeConstraintComponent │ :knows │ :bob   │ :PersonKnows │
+├──────────────┼────────┼────────────────────────────┼────────┼────────┼──────────────┤
+│ sh:Violation │ :bob   │ sh:NodeConstraintComponent │ :knows │ :alice │ :PersonKnows │
 ╰──────────────┴────────┴────────────────────────────┴────────┴────────┴──────────────╯
 ```
 
@@ -667,9 +688,9 @@ $ rudof shacl-validate --shapes examples/shacl/custom_functions.ttl examples/sha
 ╭──────────────┬──────────┬──────────────────────────────────┬───────┬──────────┬───────────────╮
 │ Severity     │ Node     │ Component                        │ Path  │ Value    │ Source shape  │
 ├──────────────┼──────────┼──────────────────────────────────┼───────┼──────────┼───────────────┤
-│ sh:Violation │ :initech │ sh:ExpressionConstraintComponent │       │ :initech │ :CompanyShape │
-├──────────────┼──────────┼──────────────────────────────────┼───────┼──────────┼───────────────┤
 │ sh:Violation │ :bob     │ sh:ExpressionConstraintComponent │ :name │ "Bob"    │ :nameShape    │
+├──────────────┼──────────┼──────────────────────────────────┼───────┼──────────┼───────────────┤
+│ sh:Violation │ :initech │ sh:ExpressionConstraintComponent │       │ :initech │ :CompanyShape │
 ╰──────────────┴──────────┴──────────────────────────────────┴───────┴──────────┴───────────────╯
 ```
 
@@ -730,11 +751,11 @@ $ rudof shacl-validate --shapes examples/shacl/sparql_constraint.ttl examples/sh
 ╭──────────────┬────────┬──────────────────────────────┬──────┬────────┬──────────────┬──────────────────────────────────────────────────────────────────────────────────╮
 │ Severity     │ Node   │ Component                    │ Path │ Value  │ Source shape │ Details                                                                          │
 ├──────────────┼────────┼──────────────────────────────┼──────┼────────┼──────────────┼──────────────────────────────────────────────────────────────────────────────────┤
-│ sh:Warning   │ :bob   │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/bob knows http://example.org/carol, but http://example.org/ │
-│              │        │                              │      │        │              │ carol does not know http://example.org/bob                                       │
+│ sh:Violation │ :carol │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/carol knows itself                                          │
 │              │        │                              │      │        │              │                                                                                  │
 ├──────────────┼────────┼──────────────────────────────┼──────┼────────┼──────────────┼──────────────────────────────────────────────────────────────────────────────────┤
-│ sh:Violation │ :carol │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/carol knows itself                                          │
+│ sh:Warning   │ :bob   │ sh:SPARQLConstraintComponent │      │ :carol │ :PersonShape │ - http://example.org/bob knows http://example.org/carol, but http://example.org/ │
+│              │        │                              │      │        │              │ carol does not know http://example.org/bob                                       │
 │              │        │                              │      │        │              │                                                                                  │
 ╰──────────────┴────────┴──────────────────────────────┴──────┴────────┴──────────────┴──────────────────────────────────────────────────────────────────────────────────╯
 ```

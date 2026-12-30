@@ -16,7 +16,7 @@ pub fn serialize_shacl_validation_results<W: io::Write>(
     result_shacl_validation_format: Option<&ResultShaclValidationFormat>,
     writer: &mut W,
 ) -> Result<()> {
-    let (_shacl_validation_sort_order_mode, result_shacl_validation_format) =
+    let (shacl_validation_sort_order_mode, result_shacl_validation_format) =
         init_defaults(shacl_validation_sort_order_mode, result_shacl_validation_format);
 
     let serialize_shacl_validation_results = rudof
@@ -24,18 +24,31 @@ pub fn serialize_shacl_validation_results<W: io::Write>(
         .as_ref()
         .ok_or(ShaclError::NoShaclValidationResultsAvailable)?;
 
+    let sorting = shacl_validation_sort_order_mode.into();
     match result_shacl_validation_format {
         ResultShaclValidationFormat::Minimal => {
             serialize_shacl_validation_results_minimal(serialize_shacl_validation_results, writer)?;
         },
         ResultShaclValidationFormat::Compact => {
             serialize_shacl_validation_results
-                .table(writer, Some(false), Some(terminal_colors()), Some(terminal_width()))
+                .table(
+                    writer,
+                    Some(sorting),
+                    Some(false),
+                    Some(terminal_colors()),
+                    Some(terminal_width()),
+                )
                 .map_err(|e| ShaclError::FailedIoOperation { error: e.to_string() })?;
         },
         ResultShaclValidationFormat::Details => {
             serialize_shacl_validation_results
-                .table(writer, Some(true), Some(terminal_colors()), Some(terminal_width()))
+                .table(
+                    writer,
+                    Some(sorting),
+                    Some(true),
+                    Some(terminal_colors()),
+                    Some(terminal_width()),
+                )
                 .map_err(|e| ShaclError::FailedIoOperation { error: e.to_string() })?;
         },
         ResultShaclValidationFormat::Json => {

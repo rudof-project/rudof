@@ -11,7 +11,7 @@ SHACL 1.2 can validate triple terms, reifiers and base directions. This page has
 | That each triple has a reifier | [`sh:reificationRequired`](#reifiers) |
 | The direction of a text | [`sh:expression` with `sparql:langdir`](#base-directions) |
 
-The files are in [`examples/rdf12`](https://github.com/rudof-project/rudof/tree/master/examples/rdf12). The order of the rows in the results can change between runs.
+The files are in [`examples/rdf12`](https://github.com/rudof-project/rudof/tree/master/examples/rdf12).
 
 ## A value is a triple term
 
@@ -129,9 +129,9 @@ $ rudof shacl-validate --shapes examples/rdf12/shacl/says_knows_shapes.ttl examp
 ╭──────────────┬────────┬──────────────────────────────────┬───────┬──────────────────────────┬──────────────╮
 │ Severity     │ Node   │ Component                        │ Path  │ Value                    │ Source shape │
 ├──────────────┼────────┼──────────────────────────────────┼───────┼──────────────────────────┼──────────────┤
-│ sh:Violation │ :carol │ sh:ExpressionConstraintComponent │ :says │ "Hello"                  │ :saysShape   │
-├──────────────┼────────┼──────────────────────────────────┼───────┼──────────────────────────┼──────────────┤
 │ sh:Violation │ :bob   │ sh:ExpressionConstraintComponent │ :says │ <<:carol :likes :alice>> │ :saysShape   │
+├──────────────┼────────┼──────────────────────────────────┼───────┼──────────────────────────┼──────────────┤
+│ sh:Violation │ :carol │ sh:ExpressionConstraintComponent │ :says │ "Hello"                  │ :saysShape   │
 ╰──────────────┴────────┴──────────────────────────────────┴───────┴──────────────────────────┴──────────────╯
 ```
 
@@ -192,9 +192,9 @@ $ rudof shacl-validate --shapes examples/rdf12/shacl/works_shapes.ttl examples/r
 ╭──────────────┬────────┬────────────────────────────────────┬───────────┬───────┬────────────────╮
 │ Severity     │ Node   │ Component                          │ Path      │ Value │ Source shape   │
 ├──────────────┼────────┼────────────────────────────────────┼───────────┼───────┼────────────────┤
-│ sh:Violation │ :carol │ sh:ReifierShapeConstraintComponent │ :worksFor │ :acme │ :worksForShape │
-├──────────────┼────────┼────────────────────────────────────┼───────────┼───────┼────────────────┤
 │ sh:Violation │ :bob   │ sh:ReifierShapeConstraintComponent │ :worksFor │ :acme │ :worksForShape │
+├──────────────┼────────┼────────────────────────────────────┼───────────┼───────┼────────────────┤
+│ sh:Violation │ :carol │ sh:ReifierShapeConstraintComponent │ :worksFor │ :acme │ :worksForShape │
 ╰──────────────┴────────┴────────────────────────────────────┴───────────┴───────┴────────────────╯
 ```
 

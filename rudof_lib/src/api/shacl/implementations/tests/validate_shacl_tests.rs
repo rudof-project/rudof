@@ -1,3 +1,4 @@
+use crate::display::Table;
 use crate::{
     Rudof, RudofConfig,
     api::data::implementations::load_data,
@@ -842,15 +843,15 @@ fn validate_with_shacl_config(config: shacl::validator::ShaclConfig) -> shacl::v
 
 #[test]
 fn table_shows_conforming_evidence_rows_in_green_alongside_violations() {
-    use crate::display::Table;
-
     let config = shacl::validator::ShaclConfig::default().with_store_evidences(true);
     let report = validate_with_shacl_config(config);
 
     // :Alice conforms (an evidence row) and :Bob doesn't (a violation row) —
     // both should show up in the same table.
     let mut colored = Vec::new();
-    report.table(&mut colored, Some(true), Some(true), Some(120)).unwrap();
+    report
+        .table(&mut colored, None, Some(true), Some(true), Some(120))
+        .unwrap();
     let colored = String::from_utf8(colored).unwrap();
     assert!(colored.contains("Conforms"), "{colored}");
     assert!(colored.contains("Alice"), "{colored}");
@@ -859,7 +860,9 @@ fn table_shows_conforming_evidence_rows_in_green_alongside_violations() {
     // Same assertions with color turned off, to check the plain text
     // content isn't accidentally hidden inside escape codes only.
     let mut plain = Vec::new();
-    report.table(&mut plain, Some(true), Some(false), Some(120)).unwrap();
+    report
+        .table(&mut plain, None, Some(true), Some(false), Some(120))
+        .unwrap();
     let plain = String::from_utf8(plain).unwrap();
     assert!(plain.contains("Conforms"), "{plain}");
     assert!(plain.contains("satisfied"), "{plain}");
@@ -1407,4 +1410,120 @@ fn test_validate_shacl_valid_and_invalid_sinks_split_the_triples_read() {
     // For that run only
     rudof.validate_shacl().execute().unwrap();
     assert_eq!(valid.lock().unwrap().report().triples, 1);
+}
+
+/// Two violations of `:Low`, a warning and evidences, with values that text sorts in another way.
+fn report_to_sort() -> Rudof {
+    let config = shacl::validator::ShaclConfig::default().with_store_evidences(true);
+    let mut rudof = Rudof::new(RudofConfig::default().with_shacl(config));
+    let schema = InputSpec::str(
+        r#"
+        PREFIX : <http://example.org/>
+        PREFIX sh: <http://www.w3.org/ns/shacl#>
+
+        :Low sh:targetSubjectsOf :age ; sh:property :LowAge .
+        :LowAge sh:path :age ; sh:maxInclusive 8 ; sh:message "zz"@en , "aa"@es .
+        :Named sh:targetSubjectsOf :age ; sh:severity sh:Warning ; sh:message "bb" ;
+            sh:property [ sh:path :name ; sh:minCount 1 ; sh:severity sh:Warning ; sh:message "bb" ] .
+        "#,
+    );
+    load_shacl_schema(&mut rudof, Some(&schema), Some(&ShaclFormat::Turtle), None, None).unwrap();
+    let data = InputSpec::str(
+        r#"
+        PREFIX : <http://example.org/>
+        :carol :age 9 ; :name "Carol" .
+        :bob :age 1 .
+        :alice :age 100 ; :name "Alice" .
+        :dave :age 10 ; :name "Dave" .
+        "#,
+    );
+    load_data(
+        &mut rudof,
+        Some(&[data]),
+        Some(&DataFormat::Turtle),
+        None,
+        None,
+        None,
+        None,
+        None,
+        EndpointStrategy::default(),
+    )
+    .unwrap();
+    validate_shacl(&mut rudof, None).unwrap();
+    rudof
+}
+
+/// The cells of a column in the table, without the rows of the other lines of a cell.
+fn column(table: &str, index: usize) -> Vec<String> {
+    let rows = table.lines().filter(|line| line.starts_with('│')).skip(1);
+    rows.map(|row| row.split('│').nth(index + 1).unwrap().trim().to_owned())
+        .collect()
+}
+
+#[test]
+fn the_table_is_sorted_by_each_mode() {
+    let rudof = report_to_sort();
+    let report = rudof.shacl_validation_results.as_ref().unwrap();
+    let sorted = |mode: ShaclValidationSortByMode| {
+        let mut table = Vec::new();
+        report
+            .table(&mut table, Some(mode.into()), Some(false), Some(false), Some(200))
+            .unwrap();
+        String::from_utf8(table).unwrap()
+    };
+
+    let by_severity = sorted(ShaclValidationSortByMode::Severity);
+    let severities = column(&by_severity, 0);
+    assert_eq!(
+        severities[..4],
+        ["sh:Violation", "sh:Violation", "sh:Violation", "sh:Warning"]
+    );
+    assert!(
+        severities[4..].iter().all(|severity| severity == "Conforms"),
+        "{by_severity}"
+    );
+    // The rows with the same severity are in the order of their nodes
+    assert_eq!(column(&by_severity, 1)[..4], [":alice", ":carol", ":dave", ":bob"]);
+
+    for (mode, index) in [
+        (ShaclValidationSortByMode::Node, 1),
+        (ShaclValidationSortByMode::Component, 2),
+        (ShaclValidationSortByMode::Path, 3),
+    ] {
+        let cells = column(&sorted(mode), index);
+        assert!(cells.is_sorted(), "{mode}: {cells:?}");
+    }
+
+    let mut values = column(&sorted(ShaclValidationSortByMode::Value), 4);
+    values.truncate(4);
+    let numbers = ["1", "9", "10", "100"].map(|n| format!("\"{n}\"^^xsd:integer"));
+    assert_eq!(values, numbers);
+}
+
+#[test]
+fn the_sort_mode_reaches_the_table() {
+    let rudof = report_to_sort();
+    for format in [
+        ResultShaclValidationFormat::Compact,
+        ResultShaclValidationFormat::Details,
+    ] {
+        let table = |mode| serialize_validation_to_string(&rudof, mode, Some(format));
+        assert_eq!(table(None), table(Some(ShaclValidationSortByMode::Severity)));
+        assert_ne!(table(None), table(Some(ShaclValidationSortByMode::Node)));
+    }
+}
+
+/// The messages of a result are in the order of their languages.
+#[test]
+fn the_table_is_sorted_by_details() {
+    let rudof = report_to_sort();
+    let table = serialize_validation_to_string(
+        &rudof,
+        Some(ShaclValidationSortByMode::Details),
+        Some(ResultShaclValidationFormat::Details),
+    );
+    let position = |text: &str| table.find(text).unwrap_or_else(|| panic!("no {text}: {table}"));
+    assert!(position("- MaxInclusive") < position("- bb"), "{table}");
+    assert!(position("- bb") < position("- sh:MaxInclusive"), "{table}");
+    assert!(position("- en: zz") < position("- es: aa"), "{table}");
 }
