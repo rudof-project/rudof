@@ -1,11 +1,13 @@
+use crate::ast::node_expr::ASTNodeExpr;
 use crate::ast::rule::ASTRules;
 use crate::ast::shape::ASTShape;
+use crate::node_functions::NodeFunction;
 use crate::types::ClassHierarchy;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
-use std::collections::HashMap;
 use std::collections::hash_map::IntoIter;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::{Display, Formatter};
 
 #[derive(Debug, Clone, Default)]
@@ -17,6 +19,7 @@ pub struct ASTSchema {
     base: Option<IriS>,
     rules: ASTRules,
     class_hierarchy: ClassHierarchy,
+    node_functions: BTreeMap<IriS, NodeFunction<ASTNodeExpr>>,
 }
 
 impl ASTSchema {
@@ -27,6 +30,7 @@ impl ASTSchema {
             base: None,
             rules: ASTRules::default(),
             class_hierarchy: ClassHierarchy::default(),
+            node_functions: BTreeMap::new(),
         }
     }
 
@@ -56,6 +60,17 @@ impl ASTSchema {
     pub fn with_class_hierarchy(mut self, class_hierarchy: ClassHierarchy) -> Self {
         self.class_hierarchy = class_hierarchy;
         self
+    }
+
+    #[must_use]
+    pub fn with_node_functions(mut self, node_functions: BTreeMap<IriS, NodeFunction<ASTNodeExpr>>) -> Self {
+        self.node_functions = node_functions;
+        self
+    }
+
+    /// The custom node expression functions of the shapes graph.
+    pub fn node_functions(&self) -> &BTreeMap<IriS, NodeFunction<ASTNodeExpr>> {
+        &self.node_functions
     }
 
     /// The classes of the shapes graph. It is empty if no shape depends on them.

@@ -30,6 +30,15 @@ pub enum NodeExprEvalError {
     #[error("Evaluating the node expression for one focus node took more than {0} steps")]
     TooManySteps(usize),
 
+    #[error("The shapes graph does not declare the function {0}")]
+    UnknownFunction(String),
+
+    #[error("The function {function} must give at most one node, but its body gives {found}")]
+    MultipleFunctionNodes { function: String, found: usize },
+
+    #[error("The evaluation of a custom function has more than {0} calls inside other calls")]
+    TooManyCalls(usize),
+
     #[error("{0} depends on itself through sh:deactivated")]
     CyclicNodesMatching(String),
 

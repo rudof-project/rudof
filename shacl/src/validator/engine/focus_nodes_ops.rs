@@ -2,13 +2,13 @@ use crate::ast::error::ASTError;
 use crate::error::{IRError, ValidationError};
 use crate::ir::node_exprs::NodesMatching;
 use crate::ir::{IRNodeExpr, IRSchema, IRShape, IRTarget};
+use crate::node_functions::Scope;
 use crate::types::Target;
 use crate::validator::engine::Engine;
 use crate::validator::nodes::FocusNodes;
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclVocab};
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf};
-use std::collections::HashMap;
 use std::fmt::Debug;
 
 pub(crate) trait FocusNodesOps<RDF: Rdf> {
@@ -76,7 +76,7 @@ fn target_where<RDF: NeighsRDF + Debug>(
 
     let focus = RDF::object_as_term(&Object::iri(RdfVocab::rdf_nil()));
     runner.node_expr_state().steps = 0;
-    let nodes = NodesMatching::new(idx).evaluate(store, &focus, &HashMap::new(), runner, shapes_graph)?;
+    let nodes = NodesMatching::new(idx).evaluate(store, &focus, &Scope::new(), runner, shapes_graph)?;
 
     Ok(FocusNodes::from_iter(nodes))
 }
@@ -95,13 +95,13 @@ fn target_node_expr<RDF: NeighsRDF + Debug>(
     if let Some(node) = expr.as_constant() {
         return runner.target_node(store, &node);
     }
-    if expr.reads_focus() {
+    if expr.reads_focus(shapes_graph) {
         return Err(ValidationError::TargetNodeExprReadsFocus(expr.to_string()));
     }
 
     // Never read, as the expression does not read the focus node
     let focus = RDF::object_as_term(&Object::iri(RdfVocab::rdf_nil()));
-    let scope = HashMap::new();
+    let scope = Scope::new();
 
     // The expression is evaluated once, outside of any other one
     runner.node_expr_state().steps = 0;

@@ -158,6 +158,20 @@ vocab_term!(ShaclVocab, SH_NODE_VALIDATOR, "nodeValidator");
 vocab_term!(ShaclVocab, SH_PROPERTY_VALIDATOR, "propertyValidator");
 vocab_term!(ShaclVocab, SH_ASK, "ask");
 vocab_term!(ShaclVocab, SH_OPTIONAL, "optional");
+vocab_term!(ShaclVocab, SH_KEY_PARAMETER, "keyParameter"); // SHACL 1.2
+vocab_term!(ShaclVocab, SH_BODY_EXPRESSION, "bodyExpression"); // SHACL 1.2
+vocab_term!(ShaclVocab, SH_LIST_PARAMETER_EXPRESSION, "ListParameterExpression"); // SHACL 1.2
+vocab_term!(ShaclVocab, SH_NAMED_PARAMETER_EXPRESSION, "NamedParameterExpression"); // SHACL 1.2
+vocab_term!(
+    ShaclVocab,
+    SH_LIST_PARAMETER_EXPRESSION_FUNCTION,
+    "ListParameterExpressionFunction"
+); // SHACL 1.2
+vocab_term!(
+    ShaclVocab,
+    SH_NAMED_PARAMETER_EXPRESSION_FUNCTION,
+    "NamedParameterExpressionFunction"
+); // SHACL 1.2
 vocab_term!(ShaclVocab, SH_SPARQL_ASK_VALIDATOR, "SPARQLAskValidator");
 vocab_term!(ShaclVocab, SH_SPARQL_SELECT_VALIDATOR, "SPARQLSelectValidator");
 vocab_term!(ShaclVocab, SH_LABEL_TEMPLATE, "labelTemplate");

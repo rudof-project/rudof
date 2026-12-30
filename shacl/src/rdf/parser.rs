@@ -1,4 +1,5 @@
 use crate::ast::{ASTComponent, ASTNodeExpr, ASTSchema, ASTShape};
+use crate::node_functions::parse_node_functions;
 use crate::rdf::State;
 use crate::rdf::error::ShaclParserError;
 use crate::rdf::parsers::node_expr::node_expr_from_term;
@@ -34,6 +35,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
 
         // A path, node expression or list shared by many shapes is parsed for each of them, so they share one budget
         let budget = Arc::default();
+        let node_functions = parse_node_functions(self.rdf_parser.rdf_mut(), &budget)?;
         let rules = parse_rules(self.rdf_parser.rdf_mut(), &budget)?;
         let mut candidates = self.shapes_candidates(&budget)?;
         candidates.extend(rules.shapes);
@@ -53,6 +55,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
                 .with_prefixmap(pm)
                 .with_shapes(self.shapes.clone())
                 .with_class_hierarchy(self.class_hierarchy()?)
+                .with_node_functions(node_functions)
                 .with_rules(rules.rules), // TODO - Maybe avoid the shapes clone
         )
     }

@@ -2,13 +2,13 @@ use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::error::NodeExprEvalError;
 use crate::ir::node_expr::IRNodeExpr;
-use crate::ir::node_exprs::{has_blank_node, values_clause};
+use crate::ir::node_exprs::{has_blank_node, single_node, values_clause};
+use crate::node_functions::Scope;
 use crate::sparql_functions::SparqlFunction;
 use crate::sparql_functions::native::{Native, apply};
 use crate::sparql_functions::values::{boolean, effective_boolean_value};
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::NeighsRDF;
-use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
 
 /// A function of SPARQL applied to the values of other node expressions.
@@ -45,7 +45,7 @@ impl Function {
         &self,
         store: &Rdf,
         focus: &Rdf::Term,
-        scope: &HashMap<String, Rdf::Term>,
+        scope: &Scope<Rdf::Term>,
         runner: &mut dyn Engine<Rdf>,
         ir: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
@@ -54,16 +54,8 @@ impl Function {
             let Some(expr) = self.arguments.get(i) else {
                 return Ok(None);
             };
-            let mut values = expr.evaluate(store, focus, scope, runner, ir)?;
-            if values.len() > 1 {
-                return Err(NodeExprEvalError::MultipleArgumentNodes {
-                    expr: self.function.to_string(),
-                    arg: (i + 1).to_string(),
-                    found: values.len(),
-                }
-                .into());
-            }
-            Ok(values.pop())
+            let nodes = expr.evaluate(store, focus, scope, runner, ir)?;
+            single_node(nodes, &self.function, i)
         };
         // These functions accept an argument that is unbound or an error
         match self.function {
@@ -171,11 +163,16 @@ impl Display for Function {
     }
 }
 
-/// An argument that is an error is as an unbound one for some functions. The limit of steps is not an
-/// error of the expression.
+/// An argument that is an error is as an unbound one for some functions. The limits of the evaluation
+/// are not errors of the expression.
 fn recover<T>(value: Result<Option<T>, IRError>) -> Result<Option<T>, IRError> {
     match value {
-        Err(IRError::NodeExprEvalError(error)) if matches!(*error, NodeExprEvalError::TooManySteps(_)) => {
+        Err(IRError::NodeExprEvalError(error))
+            if matches!(
+                *error,
+                NodeExprEvalError::TooManySteps(_) | NodeExprEvalError::TooManyCalls(_)
+            ) =>
+        {
             Err(IRError::NodeExprEvalError(error))
         },
         Err(_) => Ok(None),

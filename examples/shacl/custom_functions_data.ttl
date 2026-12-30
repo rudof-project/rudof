@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice Cooper" ; :firstName "Alice" ; :lastName "Cooper" ; :age 25 .
+:bob a :Person ; :name "Bob" ; :firstName "Bob" ; :lastName "Smith" ; :age 45 .
+
+:acme a :Company ; :employee :alice , :bob .
+:initech a :Company ; :employee :alice .

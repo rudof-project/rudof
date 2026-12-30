@@ -39,6 +39,10 @@ The `rules` module runs the [SHACL 1.2 inference rules](https://www.w3.org/TR/sh
 
 The `sparql_functions` module evaluates the [SPARQL functions](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions) of node expressions, such as `[ sparql:plus ( 38 4 ) ]`. Rust code evaluates the functions about terms, the logical functions and the comparisons of integers. The other functions run a SPARQL query, so they need the `sparql` feature.
 
+### Custom node expression functions
+
+The `node_functions` module supports the [custom functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) that a shapes graph declares with `sh:bodyExpression`. The parser reads the declarations and finds the properties of each call in them. `node_functions::Scope` has the variables and the arguments that an expression can read.
+
 ## Documentation
 
 See the [API reference](https://docs.rs/shacl) for all public types and functions.
@@ -52,6 +56,7 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `ir` | The compiled internal representation that the validator uses. |
 | `validator` | The two engines, the validation report and the subgraph tracking. |
 | `sparql_functions` | The SPARQL functions of node expressions: table, parser and evaluation. |
+| `node_functions` | The custom functions of node expressions: declarations, calls and scope. |
 | `rules` | Runs the inference rules of a shapes graph. |
 | `visualizer` | Draws a shapes graph as a class diagram. |
 | `types` | Shared types. |

@@ -33,6 +33,7 @@ mod test;
 pub use component::IRComponent;
 pub use conditions::Conditions;
 pub use node_expr::IRNodeExpr;
+pub(crate) use node_expr_register::Shapes;
 pub use node_shape::IRNodeShape;
 pub use order_value::OrderValue;
 pub use property_shape::IRPropertyShape;

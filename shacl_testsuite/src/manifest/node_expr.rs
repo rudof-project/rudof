@@ -7,6 +7,7 @@ use rudof_rdf::rdf_core::{Any, NeighsRDF};
 use shacl::ast::ASTNodeExpr;
 use shacl::error::IRError;
 use shacl::ir::{IRNodeExpr, IRSchema};
+use shacl::node_functions::Scope;
 use shacl::rdf::ShaclParser;
 use shacl::validator::RecursionSemantics;
 use shacl::validator::engine::NativeEngine;
@@ -83,6 +84,6 @@ impl NodeExprManifest {
 
         let mut engine = NativeEngine::new(RecursionSemantics::default());
 
-        Ok(expr.evaluate(&store, &focus, &test.scope, &mut engine, &ir))
+        Ok(expr.evaluate(&store, &focus, &Scope::from(test.scope.clone()), &mut engine, &ir))
     }
 }

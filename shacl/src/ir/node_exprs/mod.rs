@@ -27,6 +27,9 @@ mod sum;
 mod triple_term;
 mod var;
 
+use crate::error::{IRError, NodeExprEvalError};
+use std::fmt::Display;
+
 pub use concat::Concat;
 pub use conforms_to_shape::ConformsToShape;
 pub use count::Count;
@@ -56,3 +59,16 @@ pub(crate) use sparql::{has_blank_node, values_clause};
 pub use sum::Sum;
 pub use triple_term::TripleTerm;
 pub use var::Var;
+
+/// The value of an argument that must be one node. An argument without nodes is unbound.
+pub(crate) fn single_node<T>(mut nodes: Vec<T>, function: &impl Display, i: usize) -> Result<Option<T>, IRError> {
+    if nodes.len() > 1 {
+        return Err(NodeExprEvalError::MultipleArgumentNodes {
+            expr: function.to_string(),
+            arg: (i + 1).to_string(),
+            found: nodes.len(),
+        }
+        .into());
+    }
+    Ok(nodes.pop())
+}

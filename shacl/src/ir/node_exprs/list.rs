@@ -1,9 +1,9 @@
 use crate::error::IRError;
 use crate::ir::IRSchema;
+use crate::node_functions::Scope;
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_core::term::Object;
-use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug, Clone)]
@@ -26,7 +26,7 @@ impl List {
         &self,
         _: &Rdf,
         _: &Rdf::Term,
-        _: &HashMap<String, Rdf::Term>,
+        _: &Scope<Rdf::Term>,
         _: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {

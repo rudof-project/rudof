@@ -1,11 +1,11 @@
 use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::node_expr::IRNodeExpr;
+use crate::node_functions::Scope;
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_core::term::Object;
 use std::cmp::Ordering;
-use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug, Clone)]
@@ -28,7 +28,7 @@ impl Min {
         &self,
         store: &Rdf,
         focus: &Rdf::Term,
-        scope: &HashMap<String, Rdf::Term>,
+        scope: &Scope<Rdf::Term>,
         runner: &mut dyn Engine<Rdf>,
         ir: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {

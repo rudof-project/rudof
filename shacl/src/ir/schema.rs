@@ -2,9 +2,11 @@ use crate::ast::{ASTSchema, ASTShape};
 use crate::error::ASTError;
 use crate::ir::dg::{DependencyGraph, PosNeg, ShapeRecursionKind};
 use crate::ir::error::IRError;
+use crate::ir::node_expr::IRNodeExpr;
 use crate::ir::shape::IRShape;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
 use crate::ir::{IRComponent, IRRules, IRTarget, RecursionSemantics};
+use crate::node_functions::{NodeFunction, register_function};
 use crate::rdf::ShaclParser;
 use crate::types::{ClassHierarchy, Target};
 use prefixmap::PrefixMap;
@@ -13,7 +15,7 @@ use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, RdfsVocab, ShaclVocab, XsdVocab};
 use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::{Display, Formatter};
 use std::io::{Cursor, Read};
 use tracing::warn;
@@ -32,6 +34,7 @@ pub struct IRSchema {
     shape_label_counter: usize,
     rules: IRRules,
     class_hierarchy: ClassHierarchy,
+    node_functions: BTreeMap<IriS, NodeFunction<IRNodeExpr>>,
     /// Whether a node expression or a constraint runs SPARQL queries.
     uses_sparql: bool,
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
@@ -51,6 +54,7 @@ impl IRSchema {
             shape_label_counter: 0,
             rules: IRRules::default(),
             class_hierarchy: ClassHierarchy::default(),
+            node_functions: BTreeMap::new(),
             uses_sparql: false,
             properties_by_type: HashMap::new(),
         }
@@ -286,6 +290,14 @@ impl IRSchema {
         }
         // Compiling a rule can register the shapes its node expressions refer to
         schema_ir.rules = IRRules::compile(ast, &mut schema_ir);
+        for (iri, function) in ast.node_functions() {
+            let function = NodeFunction {
+                kind: function.kind,
+                parameters: function.parameters.clone(),
+                body: IRNodeExpr::compile(&function.body, ast, &mut schema_ir)?,
+            };
+            schema_ir.node_functions.insert(iri.clone(), function);
+        }
 
         schema_ir.build_properties_by_type();
 
@@ -340,6 +352,11 @@ impl IRSchema {
         }
 
         Ok(schema_ir)
+    }
+
+    /// A custom node expression function of the shapes graph.
+    pub fn node_function(&self, iri: &IriS) -> Option<&NodeFunction<IRNodeExpr>> {
+        self.node_functions.get(iri)
     }
 
     /// Whether the evaluation of the schema runs SPARQL queries, so that the data needs a SPARQL store.
@@ -468,7 +485,7 @@ impl IRSchema {
         graph.add_prefix("rdf", RdfVocab::base_iri());
         graph.add_prefix("xsd", XsdVocab::base_iri());
         graph.add_prefix("sh", ShaclVocab::base_iri());
-        if self.class_hierarchy != ClassHierarchy::default() {
+        if self.class_hierarchy != ClassHierarchy::default() || !self.node_functions.is_empty() {
             graph.add_prefix("rdfs", RdfsVocab::base_iri());
         }
 
@@ -480,6 +497,10 @@ impl IRSchema {
             // rudof_rdf writes a SHACL path without a check, in about 410 KiB at the depth limit in a debug build
             crate::with_stack(|| shape.register(&mut graph, &self.shapes))
         })?;
+
+        for (iri, function) in &self.node_functions {
+            crate::with_stack(|| register_function(iri, function, &mut graph, &self.shapes))?;
+        }
 
         for class in self.class_hierarchy.classes() {
             let class: RDF::Subject = class.clone().try_into().unwrap_or_else(|_| unreachable!());

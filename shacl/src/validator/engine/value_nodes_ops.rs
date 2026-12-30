@@ -1,9 +1,9 @@
 use crate::error::ValidationError;
 use crate::ir::{IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape};
+use crate::node_functions::Scope;
 use crate::validator::engine::Engine;
 use crate::validator::nodes::{FocusNodes, ValueNodes};
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf};
-use std::collections::HashMap;
 use std::fmt::Debug;
 
 pub(crate) trait ValueNodesOps<RDF: Rdf> {
@@ -83,7 +83,7 @@ fn evaluate<RDF: NeighsRDF + Debug>(
     // count is put back afterwards
     let outer_steps = runner.node_expr_state().steps;
     runner.node_expr_state().steps = 0;
-    let out = expr.evaluate(store, focus, &HashMap::new(), runner, shapes_graph);
+    let out = expr.evaluate(store, focus, &Scope::new(), runner, shapes_graph);
     runner.node_expr_state().steps = outer_steps;
     Ok(out?)
 }

@@ -5,6 +5,7 @@
 #[cfg(test)]
 mod tests {
     use crate::ir::{IRNodeExpr, IRSchema};
+    use crate::node_functions::Scope;
     use crate::rdf::ShaclParser;
     use crate::sparql_functions::SparqlFunction;
     use crate::validator::RecursionSemantics;
@@ -13,7 +14,6 @@ mod tests {
     use rudof_rdf::rdf_core::vocabs::{RdfVocabulary, SparqlVocab};
     use rudof_rdf::rdf_core::{Any, BuildRDF, NeighsRDF, RDFFormat, Rdf};
     use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
-    use std::collections::HashMap;
 
     const PREFIXES: &str = "PREFIX : <http://example.org/>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -53,7 +53,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         let focus = rudof_iri::IriS::new_unchecked("http://example.org/focus").into();
         let mut engine = NativeEngine::new(RecursionSemantics::default());
         let values = expr
-            .evaluate(&graph, &focus, &HashMap::new(), &mut engine, &ir)
+            .evaluate(&graph, &focus, &Scope::new(), &mut engine, &ir)
             .map_err(|e| e.to_string())?;
         values
             .iter()

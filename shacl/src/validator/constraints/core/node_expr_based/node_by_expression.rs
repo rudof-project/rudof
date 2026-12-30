@@ -2,6 +2,7 @@ use crate::ast::error::ASTError;
 use crate::error::{IRError, ValidationError};
 use crate::ir::components::NodeByExpression;
 use crate::ir::{IRComponent, IRSchema, IRShape};
+use crate::node_functions::Scope;
 use crate::types::MessageMap;
 use crate::validator::constraints::Validator;
 use crate::validator::engine::{Engine, Validate};
@@ -9,7 +10,6 @@ use crate::validator::nodes::{FocusNodes, ValueNodes};
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
-use std::collections::HashMap;
 use std::fmt::Debug;
 
 impl<S: NeighsRDF + Debug> Validator<S> for NodeByExpression {
@@ -64,7 +64,7 @@ impl NodeByExpression {
             for node in nodes.iter() {
                 let node_obj = S::term_as_object(node)?;
                 // Each value node is the focus node of its own evaluation, with an empty scope
-                let scope = HashMap::new();
+                let scope = Scope::new();
 
                 engine.node_expr_state().steps = 0;
                 let shapes = self.expr().evaluate(store, node, &scope, engine, shapes_graph)?;

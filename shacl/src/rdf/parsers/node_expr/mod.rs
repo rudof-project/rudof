@@ -31,10 +31,10 @@ use std::collections::{HashMap, HashSet};
 use crate::ast::ASTNodeExpr;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::RDFNodeParse;
-use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ListParser;
+use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{ListParser, NeighborhoodParser};
 use rudof_rdf::rdf_core::parser::rdf_node_parser::utils::term_to_int;
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::vocabs::ShaclNodeExprVocab;
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclNodeExprVocab};
 use rudof_rdf::rdf_core::{FocusRDF, RDFError, Rdf};
 
 /// The outgoing arcs of the blank node a node expression is written on.
@@ -66,7 +66,7 @@ fn optional_expr<RDF: FocusRDF>(
 }
 
 /// Parses a SHACL list of node expressions, starting at `head`.
-pub(crate) fn expr_list<RDF: FocusRDF>(
+fn expr_list<RDF: FocusRDF>(
     head: &RDF::Term,
     rdf: &mut RDF,
     depth: usize,
@@ -79,6 +79,35 @@ pub(crate) fn expr_list<RDF: FocusRDF>(
         .iter()
         .map(|member| node_expr_from_term(member, rdf, depth, steps))
         .collect()
+}
+
+/// Parses the arguments of a list parameter function: the members of a list, or one expression.
+///
+/// https://www.w3.org/TR/shacl12-node-expr/#ListParameterFunctions
+pub(crate) fn argument_list<RDF: FocusRDF>(
+    value: &RDF::Term,
+    rdf: &mut RDF,
+    depth: usize,
+    steps: &mut usize,
+) -> Result<Vec<ASTNodeExpr>, RDFError> {
+    if is_list(value, rdf)? {
+        expr_list(value, rdf, depth, steps)
+    } else {
+        Ok(vec![node_expr_from_term(value, rdf, depth, steps)?])
+    }
+}
+
+fn is_list<RDF: FocusRDF>(term: &RDF::Term, rdf: &mut RDF) -> Result<bool, RDFError> {
+    match to_object::<RDF>(term)? {
+        Object::Iri(iri) => Ok(iri == RdfVocab::rdf_nil()),
+        Object::BlankNode(_) => {
+            rdf.set_focus(term);
+            let neighs: Neighs<RDF> = NeighborhoodParser::new().parse_focused(rdf)?;
+            let first: RDF::IRI = RdfVocab::rdf_first().into();
+            Ok(neighs.contains_key(&first))
+        },
+        Object::Literal(_) | Object::Triple { .. } => Ok(false),
+    }
 }
 
 /// Parses `shnex:nodes`, which these expressions require.

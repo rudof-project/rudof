@@ -593,6 +593,92 @@ If a function has an error, such as `[ sparql:divide ( 1 0 ) ]`, the validation 
 > Most functions run a SPARQL query, so they need data that answers SPARQL queries.
 > The functions about terms, the logical functions and the comparisons of integers work with any data.
 
+## Custom functions in node expressions
+A shapes graph can declare new functions for its node expressions.
+A function has a body in `sh:bodyExpression`.
+The body is a node expression that reads the arguments with `shnex:arg`.
+SHACL 1.2 has two types of functions:
+
+- [A list parameter function](https://www.w3.org/TR/shacl12-node-expr/#custom-list-parameter-functions) has a list of arguments, for example `[ :fullName ( "Alice" "Cooper" ) ]`. Each argument is one node. `[ shnex:arg 0 ]` is the first argument.
+- [A named parameter function](https://www.w3.org/TR/shacl12-node-expr/#custom-named-parameter-functions) has a property for each argument, for example `[ :average ( 25 45 ) ]`. An argument can have many nodes. `[ shnex:arg :average ]` is the argument of the property `:average`.
+
+These are the shapes `examples/shacl/custom_functions.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# Joins two strings with a space
+:fullName a sh:ListParameterExpressionFunction ;
+  sh:bodyExpression [ sparql:concat ( [ shnex:arg 0 ] " " [ shnex:arg 1 ] ) ] .
+
+# The average of some numbers
+:Average a sh:NamedParameterExpressionFunction ;
+  sh:parameter [ sh:path :average ; sh:keyParameter true ] ;
+  sh:bodyExpression [
+    sparql:divide (
+      [ shnex:sum [ shnex:arg :average ] ]
+      [ shnex:count [ shnex:arg :average ] ]
+    )
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape .
+
+# The name is the first name and the last name
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  sh:expression [
+    sparql:equals (
+      [ shnex:var "value" ]
+      [ :fullName ( [ shnex:pathValues :firstName ] [ shnex:pathValues :lastName ] ) ]
+    )
+  ] .
+
+# The average age of the employees is at least 30
+:CompanyShape a sh:NodeShape ;
+  sh:targetClass :Company ;
+  sh:expression [
+    sparql:greater-than-or-equal (
+      [ :average [ shnex:pathValues ( :employee :age ) ] ]
+      30
+    )
+  ] .
+```
+
+A named parameter function needs a key parameter. It has `sh:keyParameter true`, and it identifies the function in an expression.
+This is the data `examples/shacl/custom_functions_data.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice Cooper" ; :firstName "Alice" ; :lastName "Cooper" ; :age 25 .
+:bob a :Person ; :name "Bob" ; :firstName "Bob" ; :lastName "Smith" ; :age 45 .
+
+:acme a :Company ; :employee :alice , :bob .
+:initech a :Company ; :employee :alice .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/custom_functions.ttl examples/shacl/custom_functions_data.ttl -r compact
+╭──────────────┬──────────┬──────────────────────────────────┬───────┬──────────┬───────────────╮
+│ Severity     │ Node     │ Component                        │ Path  │ Value    │ Source shape  │
+├──────────────┼──────────┼──────────────────────────────────┼───────┼──────────┼───────────────┤
+│ sh:Violation │ :initech │ sh:ExpressionConstraintComponent │       │ :initech │ :CompanyShape │
+├──────────────┼──────────┼──────────────────────────────────┼───────┼──────────┼───────────────┤
+│ sh:Violation │ :bob     │ sh:ExpressionConstraintComponent │ :name │ "Bob"    │ :nameShape    │
+╰──────────────┴──────────┴──────────────────────────────────┴───────┴──────────┴───────────────╯
+```
+
+The name of Bob does not have the last name.
+The only employee of `:initech` is 25 years old, so the average is less than 30.
+
+A function can call other functions, and it can also call itself.
+rudof stops with an error if there are more than 64 calls inside other calls.
+
 ## Inference rules before validation
 
 A shapes graph can have [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/). If it has `sh:entailment sh:RulesEntailment`, `rudof` runs its rules before the validation. The validation then sees the inferred triples too.

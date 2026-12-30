@@ -159,6 +159,8 @@ impl Default for Retention {
 pub struct NodeExprState {
     /// Expressions evaluated for the current focus node.
     pub(crate) steps: usize,
+    /// Calls to custom functions that are not finished.
+    pub(crate) calls: usize,
     /// The nodes failing each `shnex:nodesMatching` shape, `None` while they are found.
     pub(crate) matching: HashMap<ShapeLabelIdx, Option<HashSet<Object>>>,
     /// Whether each shape whose `sh:deactivated` does not read the focus node is deactivated. The

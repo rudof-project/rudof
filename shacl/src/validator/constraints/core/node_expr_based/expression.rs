@@ -1,6 +1,7 @@
 use crate::error::ValidationError;
 use crate::ir::components::{EXPR_VALUE_VAR, Expression};
 use crate::ir::{IRComponent, IRSchema, IRShape, node_expr_is_true};
+use crate::node_functions::Scope;
 use crate::types::MessageMap;
 use crate::validator::constraints::Validator;
 use crate::validator::engine::Engine;
@@ -64,7 +65,7 @@ impl Expression {
                 let node_obj = S::term_as_object(node)?;
                 // The focus node of the shape is the focus node, and the value node is bound
                 // to the scope variable `value`
-                let scope = HashMap::from([(EXPR_VALUE_VAR.to_owned(), node.clone())]);
+                let scope = Scope::from(HashMap::from([(EXPR_VALUE_VAR.to_owned(), node.clone())]));
 
                 engine.node_expr_state().steps = 0;
                 let values = self.expr().evaluate(store, fnode, &scope, engine, shapes_graph)?;

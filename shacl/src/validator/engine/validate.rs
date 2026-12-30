@@ -1,5 +1,6 @@
 use crate::error::ValidationError;
 use crate::ir::{IRNodeExpr, IRSchema, IRShape, ReifierInfo, node_expr_is_true};
+use crate::node_functions::Scope;
 use crate::types::MessageMap;
 use crate::validator::engine::Engine;
 use crate::validator::engine::focus_nodes_ops::FocusNodesOps;
@@ -449,13 +450,13 @@ fn active_nodes<RDF: NeighsRDF + Debug>(
     // lists all the nodes of the graph, has one value for the whole run, so it is evaluated once
     let shared = shapes_graph
         .get_idx(shape.id())
-        .filter(|_| !deactivated.reads_focus())
+        .filter(|_| !deactivated.reads_focus(shapes_graph))
         .map(|idx| (*idx, position));
 
     // This shape may be validated for the shnex:nodesMatching of an expression being evaluated,
     // whose step count is put back after the ones counted here
     let outer_steps = runner.node_expr_state().steps;
-    let scope = HashMap::new();
+    let scope = Scope::new();
     let active: Result<Vec<_>, _> = focus_nodes
         .iter()
         .filter_map(|node| {

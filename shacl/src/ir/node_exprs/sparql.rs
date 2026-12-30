@@ -1,12 +1,12 @@
 use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::error::NodeExprEvalError;
+use crate::node_functions::Scope;
 use crate::validator::constraints::inject_values_into_where;
 use crate::validator::engine::Engine;
 use prefixmap::PrefixMap;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_core::term::Object;
-use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
 
 /// `sh:select`: the bindings of the only variable a SPARQL SELECT query projects.
@@ -33,7 +33,7 @@ impl Select {
         &self,
         store: &Rdf,
         focus: &Rdf::Term,
-        scope: &HashMap<String, Rdf::Term>,
+        scope: &Scope<Rdf::Term>,
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
@@ -81,7 +81,7 @@ impl SparqlExpr {
         &self,
         store: &Rdf,
         focus: &Rdf::Term,
-        scope: &HashMap<String, Rdf::Term>,
+        scope: &Scope<Rdf::Term>,
         runner: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
@@ -116,14 +116,18 @@ fn prefix_header(prefixes: &PrefixMap) -> String {
 /// `$this` bound to the focus node, and each scope variable bound to its value.
 fn bindings<'a, Rdf: NeighsRDF>(
     focus: &'a Rdf::Term,
-    scope: &'a HashMap<String, Rdf::Term>,
+    scope: &'a Scope<Rdf::Term>,
 ) -> Result<Vec<(&'a str, &'a Rdf::Term)>, IRError> {
-    if scope.contains_key("this") {
+    if scope.variables().contains_key("this") {
         return Err(NodeExprEvalError::SparqlThisInScope.into());
     }
     let mut bindings = vec![("this", focus)];
     // Sorted, so the query text does not depend on the order of the map
-    let mut vars: Vec<_> = scope.iter().map(|(name, term)| (name.as_str(), term)).collect();
+    let mut vars: Vec<_> = scope
+        .variables()
+        .iter()
+        .map(|(name, term)| (name.as_str(), term))
+        .collect();
     vars.sort_by(|a, b| a.0.cmp(b.0));
     bindings.extend(vars);
     Ok(bindings)

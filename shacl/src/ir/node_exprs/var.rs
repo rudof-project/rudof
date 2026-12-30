@@ -1,9 +1,9 @@
 use crate::error::IRError;
 use crate::ir::IRSchema;
 use crate::ir::error::NodeExprEvalError;
+use crate::node_functions::Scope;
 use crate::validator::engine::Engine;
 use rudof_rdf::rdf_core::NeighsRDF;
-use std::collections::HashMap;
 use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug, Clone)]
@@ -26,7 +26,7 @@ impl Var {
         &self,
         _: &Rdf,
         focus: &Rdf::Term,
-        scope: &HashMap<String, Rdf::Term>,
+        scope: &Scope<Rdf::Term>,
         _: &mut dyn Engine<Rdf>,
         _: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {
@@ -37,7 +37,7 @@ impl Var {
             return Ok(vec![focus.clone()]);
         }
 
-        Ok(match scope.get(&self.var) {
+        Ok(match scope.variables().get(&self.var) {
             None => Vec::new(),
             Some(item) => vec![item.clone()],
         })

@@ -1,0 +1,42 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+# Joins two strings with a space
+:fullName a sh:ListParameterExpressionFunction ;
+  sh:bodyExpression [ sparql:concat ( [ shnex:arg 0 ] " " [ shnex:arg 1 ] ) ] .
+
+# The average of some numbers
+:Average a sh:NamedParameterExpressionFunction ;
+  sh:parameter [ sh:path :average ; sh:keyParameter true ] ;
+  sh:bodyExpression [
+    sparql:divide (
+      [ shnex:sum [ shnex:arg :average ] ]
+      [ shnex:count [ shnex:arg :average ] ]
+    )
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape .
+
+# The name is the first name and the last name
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  sh:expression [
+    sparql:equals (
+      [ shnex:var "value" ]
+      [ :fullName ( [ shnex:pathValues :firstName ] [ shnex:pathValues :lastName ] ) ]
+    )
+  ] .
+
+# The average age of the employees is at least 30
+:CompanyShape a sh:NodeShape ;
+  sh:targetClass :Company ;
+  sh:expression [
+    sparql:greater-than-or-equal (
+      [ :average [ shnex:pathValues ( :employee :age ) ] ]
+      30
+    )
+  ] .

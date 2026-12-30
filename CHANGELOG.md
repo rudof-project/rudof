@@ -24,6 +24,11 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: `SortedValuesPropertyParser`, a parser of the values of a property in a stable order. The `shacl` parser uses it, so the constraints of a shape always have the same order.
 - `shacl`: explicit shape targets of SHACL 1.2. If the data has the triple `:n sh:shape :S`, the node `:n` is a target of the shape `:S`.
 - Documentation: a page of the user manual with an example of each new constraint and target of SHACL 1.2 Core. The files are in `examples/shacl12`.
+- `shacl`, `rudof_lib`, `rudof_cli`: [custom node expression functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) of SHACL 1.2. A shapes graph can declare list parameter functions and named parameter functions with `sh:bodyExpression`, and `shnex:arg` reads their arguments.
+
+### Changed
+
+- `shacl`: `IRNodeExpr::evaluate` has a `node_functions::Scope` argument in place of a map of variables. `Scope::from` converts a map.
 
 ### Fixed
 

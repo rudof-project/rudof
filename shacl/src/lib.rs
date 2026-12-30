@@ -3,6 +3,7 @@
 
 pub mod ast;
 pub mod ir;
+pub mod node_functions;
 pub mod rdf;
 pub mod rules;
 pub mod sparql_functions;

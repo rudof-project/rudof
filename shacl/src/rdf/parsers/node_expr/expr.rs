@@ -1,4 +1,5 @@
 use crate::ast::ASTNodeExpr;
+use crate::node_functions::{arg, function_call};
 use crate::rdf::parsers::node_expr::concat::concat;
 use crate::rdf::parsers::node_expr::conforms_to_shape::conforms_to_shape;
 use crate::rdf::parsers::node_expr::count::count;
@@ -152,6 +153,9 @@ fn blank_node_expr<RDF: FocusRDF>(
         match_all,
         select,
         sparql_expr,
+        arg,
+        // Last, because it searches the declarations of the shapes graph
+        function_call,
     ];
 
     for fun in expr_fns {

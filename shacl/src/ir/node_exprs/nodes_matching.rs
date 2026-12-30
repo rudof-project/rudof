@@ -1,11 +1,12 @@
 use crate::error::{IRError, NodeExprEvalError};
 use crate::ir::{IRSchema, ShapeLabelIdx};
+use crate::node_functions::Scope;
 use crate::validator::engine::{Engine, Validate};
 use crate::validator::nodes::FocusNodes;
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_core::term::Triple;
+use std::collections::HashSet;
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
 use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug, Clone)]
@@ -28,7 +29,7 @@ impl NodesMatching {
         &self,
         store: &Rdf,
         _focus: &Rdf::Term,
-        _scope: &HashMap<String, Rdf::Term>,
+        _scope: &Scope<Rdf::Term>,
         runner: &mut dyn Engine<Rdf>,
         ir: &IRSchema,
     ) -> Result<Vec<Rdf::Term>, IRError> {

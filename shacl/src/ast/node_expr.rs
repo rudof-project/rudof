@@ -1,5 +1,7 @@
+use crate::node_functions::{ArgKey, Arguments};
 use crate::sparql_functions::SparqlFunction;
 use prefixmap::{IriRef, PrefixMap};
+use rudof_iri::IriS;
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
@@ -89,6 +91,15 @@ pub enum ASTNodeExpr {
         arguments: Vec<ASTNodeExpr>,
     },
 
+    // Custom expressions
+    /// A call to a function that the shapes graph declares.
+    FunctionCall {
+        function: IriS,
+        arguments: Arguments<ASTNodeExpr>,
+    },
+    /// `shnex:arg`: an argument of the function whose body has the expression.
+    Arg(ArgKey),
+
     // SHACL-SPARQL expressions
     /// `sh:select`: the bindings of the only variable a SPARQL SELECT query projects.
     Select {
@@ -171,6 +182,8 @@ impl Display for ASTNodeExpr {
                 "{function}({})",
                 arguments.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
             ),
+            ASTNodeExpr::FunctionCall { function, arguments } => write!(f, "{function}({arguments})"),
+            ASTNodeExpr::Arg(key) => write!(f, "arg({key})"),
             ASTNodeExpr::Select { query, .. } => write!(f, "select({query})"),
             ASTNodeExpr::SparqlExpr { expr, .. } => write!(f, "sparqlExpr({expr})"),
         }
