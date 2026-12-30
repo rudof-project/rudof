@@ -105,13 +105,23 @@ impl Shacl2CoShaMo {
         )?;
         let properties = self.convert_properties(
             shape.property_shapes(),
-            shape.closed(),
+            self.is_closed(shape.components())?,
             shape.components(),
             schema,
             inlined,
         )?;
         let constraint = ValueConstraint::and(constraints.into_iter().chain([properties]));
         Ok(Shape::from(constraint).with_target_classes(target_classes))
+    }
+
+    fn is_closed(&self, components: &[IRComponent]) -> Result<bool> {
+        let closed = components.iter().find_map(|component| match component {
+            IRComponent::Closed(closed) => Some(closed),
+            _ => None,
+        });
+        let by_types = closed.is_some_and(|closed| closed.by_types());
+        self.options.unsupported_if(by_types, "sh:closed sh:ByTypes")?;
+        Ok(!by_types && closed.is_some_and(|closed| closed.is_closed()))
     }
 
     fn convert_targets(&self, targets: &[IRTarget]) -> Result<Vec<IriS>> {
@@ -293,7 +303,7 @@ impl Shacl2CoShaMo {
         let (mut constraints, others) = self.convert_components(shape.components(), schema, inlined)?;
         constraints.push(self.convert_properties(
             shape.property_shapes(),
-            shape.closed(),
+            self.is_closed(shape.components())?,
             shape.components(),
             schema,
             inlined,
@@ -1077,6 +1087,7 @@ impl ShapesBuilder<'_> {
                 }
                 components.push(ASTComponent::Closed {
                     is_closed: true,
+                    by_types: false,
                     ignored_properties: HashSet::new(),
                 });
             }
@@ -1485,7 +1496,7 @@ mod tests {
     }
 
     /// Each shapes graph has one feature that the model cannot represent.
-    const SKIPPABLE: [(&str, &str); 8] = [
+    const SKIPPABLE: [(&str, &str); 9] = [
         (
             ":S a sh:NodeShape ; sh:targetNode :n ; sh:property [ sh:path :p ] .",
             "targets that are not classes",
@@ -1517,6 +1528,10 @@ mod tests {
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:nodeKind sh:IRI ; sh:equals ( :q :r ) ] .",
             "sh:equals in a property shape",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:closed sh:ByTypes ; sh:property [ sh:path :p ] .",
+            "sh:closed sh:ByTypes",
         ),
     ];
 

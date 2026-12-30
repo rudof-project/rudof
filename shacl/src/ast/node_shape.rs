@@ -127,6 +127,7 @@ impl ASTNodeShape {
             if let ASTComponent::Closed {
                 is_closed,
                 ignored_properties,
+                ..
             } = component
             {
                 return (*is_closed, ignored_properties.clone());

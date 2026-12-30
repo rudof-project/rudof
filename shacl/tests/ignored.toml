@@ -58,14 +58,6 @@ reason = "sh:severity in a reified triple annotation is not implemented"
 test = "shacl12::urn:x-shacl-test:/core/misc/severity-006"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/node/closed-003"
-reason = "sh:closed sh:ByTypes is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/node/closed-004"
-reason = "sh:closed sh:ByTypes is not implemented"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/targets/shape-001"
 reason = "sh:shape in the data graph as a target of the shape it points to is not implemented"
 

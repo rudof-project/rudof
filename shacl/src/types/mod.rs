@@ -1,3 +1,4 @@
+mod class_hierarchy;
 mod closed_info;
 mod language_range;
 mod message_interpolation;
@@ -8,6 +9,7 @@ mod shacl_format;
 mod target;
 mod value;
 
+pub use class_hierarchy::ClassHierarchy;
 pub use closed_info::ClosedInfo;
 pub use language_range::LanguageRange;
 pub use message_interpolation::{interpolate_message, object_to_message_value};

@@ -59,6 +59,8 @@ pub enum ASTComponent {
     Xone(Vec<Object>),
     Closed {
         is_closed: bool,
+        /// Whether the types of the value node give the allowed properties (`sh:closed sh:ByTypes`).
+        by_types: bool,
         ignored_properties: HashSet<IriS>,
     },
     Node(Object),
@@ -136,10 +138,16 @@ impl Display for ASTComponent {
             },
             ASTComponent::Closed {
                 is_closed,
+                by_types,
                 ignored_properties,
             } => write!(
                 f,
-                "closed({is_closed}{})",
+                "closed({}{})",
+                if *by_types {
+                    "by types".to_owned()
+                } else {
+                    is_closed.to_string()
+                },
                 if ignored_properties.is_empty() {
                     "".to_owned()
                 } else {

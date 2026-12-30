@@ -4,12 +4,13 @@ use crate::ir::dg::{DependencyGraph, PosNeg, ShapeRecursionKind};
 use crate::ir::error::IRError;
 use crate::ir::shape::IRShape;
 use crate::ir::shape_label_idx::ShapeLabelIdx;
-use crate::ir::{IRRules, IRTarget, RecursionSemantics};
+use crate::ir::{IRComponent, IRRules, IRTarget, RecursionSemantics};
 use crate::rdf::ShaclParser;
+use crate::types::{ClassHierarchy, Target};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
-use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, ShaclVocab, XsdVocab};
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, RdfsVocab, ShaclVocab, XsdVocab};
 use rudof_rdf::rdf_core::{BuildRDF, RDFFormat};
 use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use std::collections::{HashMap, HashSet};
@@ -30,6 +31,10 @@ pub struct IRSchema {
     dependency_graph: DependencyGraph,
     shape_label_counter: usize,
     rules: IRRules,
+    class_hierarchy: ClassHierarchy,
+    /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
+    /// shape has it.
+    properties_by_type: HashMap<Object, HashSet<IriS>>,
 }
 
 impl IRSchema {
@@ -43,6 +48,8 @@ impl IRSchema {
             dependency_graph: DependencyGraph::new(),
             shape_label_counter: 0,
             rules: IRRules::default(),
+            class_hierarchy: ClassHierarchy::default(),
+            properties_by_type: HashMap::new(),
         }
     }
 
@@ -269,11 +276,15 @@ impl IRSchema {
     pub fn compile_with_recursion(ast: &ASTSchema, recursion_semantics: RecursionSemantics) -> Result<Self, IRError> {
         let mut schema_ir = Self::new(ast.prefixmap().clone()).with_base(ast.base().cloned());
 
+        schema_ir.class_hierarchy = ast.class_hierarchy().clone();
+
         for (id, shape) in ast.iter() {
             schema_ir.register_shape(id, Some(shape), ast)?;
         }
         // Compiling a rule can register the shapes its node expressions refer to
         schema_ir.rules = IRRules::compile(ast, &mut schema_ir);
+
+        schema_ir.build_properties_by_type();
 
         schema_ir.build_dependency_graph();
 
@@ -326,6 +337,66 @@ impl IRSchema {
         }
 
         Ok(schema_ir)
+    }
+
+    /// The properties that `sh:closed sh:ByTypes` allows for the instances of `class`.
+    pub(crate) fn properties_by_type(&self, class: &Object) -> impl Iterator<Item = &IriS> {
+        self.properties_by_type.get(class).into_iter().flatten()
+    }
+
+    fn build_properties_by_type(&mut self) {
+        let is_by_types = |c: &IRComponent| matches!(c, IRComponent::Closed(closed) if closed.by_types());
+        if !self
+            .shapes
+            .values()
+            .any(|shape| shape.components().iter().any(is_by_types))
+        {
+            return;
+        }
+        let mut class_shapes: HashMap<&Object, Vec<&Object>> = HashMap::new();
+        for (id, shape) in self.iter() {
+            for target in shape.targets() {
+                if let Target::Class(class) = target {
+                    class_shapes.entry(class).or_default().push(id);
+                }
+            }
+        }
+        let nodes = self.labels_idx_map.keys().chain(self.class_hierarchy.classes());
+        self.properties_by_type = nodes
+            .map(|node| (node.clone(), self.collect_properties(node, &class_shapes)))
+            .collect();
+    }
+
+    /// The function `collectProperties` of
+    /// <https://www.w3.org/TR/shacl12-core/#ClosedConstraintComponent>.
+    fn collect_properties(&self, node: &Object, class_shapes: &HashMap<&Object, Vec<&Object>>) -> HashSet<IriS> {
+        let mut properties = HashSet::new();
+        let mut visited = HashSet::new();
+        let mut pending = vec![node];
+        while let Some(node) = pending.pop() {
+            if !visited.insert(node) {
+                continue;
+            }
+            if self.class_hierarchy.is_class(node) {
+                pending.extend(self.class_hierarchy.superclasses(node));
+                pending.extend(class_shapes.get(node).into_iter().flatten().copied());
+            }
+            let Some(shape) = self.get_shape(node) else {
+                continue;
+            };
+            for idx in shape.property_shapes() {
+                if let Some(IRShape::PropertyShape(property)) = self.get_shape_from_idx(idx) {
+                    properties.extend(property.path().pred().cloned());
+                }
+            }
+            if let IRShape::NodeShape(shape) = shape {
+                pending.extend(shape.components().iter().filter_map(|component| match component {
+                    IRComponent::Node(node) => self.idx_labels_map.get(node.shape()),
+                    _ => None,
+                }));
+            }
+        }
+        properties
     }
 
     pub(crate) fn build_dependency_graph(&mut self) {
@@ -385,6 +456,9 @@ impl IRSchema {
         graph.add_prefix("rdf", RdfVocab::base_iri());
         graph.add_prefix("xsd", XsdVocab::base_iri());
         graph.add_prefix("sh", ShaclVocab::base_iri());
+        if self.class_hierarchy != ClassHierarchy::default() {
+            graph.add_prefix("rdfs", RdfsVocab::base_iri());
+        }
 
         graph.add_base(&self.base().cloned());
 
@@ -394,6 +468,23 @@ impl IRSchema {
             // rudof_rdf writes a SHACL path without a check, in about 410 KiB at the depth limit in a debug build
             crate::with_stack(|| shape.register(&mut graph, &self.shapes))
         })?;
+
+        for class in self.class_hierarchy.classes() {
+            let class: RDF::Subject = class.clone().try_into().unwrap_or_else(|_| unreachable!());
+            graph
+                .add_type(class, RdfsVocab::rdfs_class())
+                .map_err(|e| IRError::from_rdf_err::<RDF>("add type", e))?;
+        }
+        for (class, superclass) in self.class_hierarchy.subclass_pairs() {
+            let class: RDF::Subject = class.clone().try_into().unwrap_or_else(|_| unreachable!());
+            graph
+                .add_triple(
+                    class,
+                    RdfsVocab::rdfs_subclass_of_str(),
+                    RDF::object_as_term(superclass),
+                )
+                .map_err(IRError::add_triple::<RDF>)?;
+        }
 
         Ok(graph)
     }

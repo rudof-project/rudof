@@ -1,5 +1,6 @@
 use crate::ast::rule::ASTRules;
 use crate::ast::shape::ASTShape;
+use crate::types::ClassHierarchy;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
@@ -15,6 +16,7 @@ pub struct ASTSchema {
     prefixmap: PrefixMap,
     base: Option<IriS>,
     rules: ASTRules,
+    class_hierarchy: ClassHierarchy,
 }
 
 impl ASTSchema {
@@ -24,6 +26,7 @@ impl ASTSchema {
             prefixmap: PrefixMap::new(),
             base: None,
             rules: ASTRules::default(),
+            class_hierarchy: ClassHierarchy::default(),
         }
     }
 
@@ -47,6 +50,17 @@ impl ASTSchema {
     pub fn with_rules(mut self, rules: ASTRules) -> Self {
         self.rules = rules;
         self
+    }
+
+    #[must_use]
+    pub fn with_class_hierarchy(mut self, class_hierarchy: ClassHierarchy) -> Self {
+        self.class_hierarchy = class_hierarchy;
+        self
+    }
+
+    /// The classes of the shapes graph. It is empty if no shape depends on them.
+    pub fn class_hierarchy(&self) -> &ClassHierarchy {
+        &self.class_hierarchy
     }
 
     /// The SHACL inference rules of the shapes graph.

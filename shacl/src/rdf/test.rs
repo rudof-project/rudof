@@ -242,6 +242,7 @@ mod tests {
 
         let expected = ASTComponent::Closed {
             is_closed: true,
+            by_types: false,
             ignored_properties: [iri!("http://example.org/p"), iri!("http://example.org/q")].into(),
         };
         assert!(shape.components().contains(&expected), "{:?}", shape.components());
@@ -554,6 +555,24 @@ mod tests {
             let shape = Object::iri(IriS::new_unchecked(&format!("http://example.org/{shape}")));
             assert!(compile(&turtle).get_shape(&shape).is_some(), "{turtle}");
         }
+    }
+
+    #[test]
+    fn writes_closed_by_types_with_the_class_hierarchy() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :S a sh:NodeShape ; sh:closed sh:ByTypes ; sh:ignoredProperties ( :p ) .
+            :A a rdfs:Class ; rdfs:subClassOf :B .";
+        let turtle = write(&compile(shapes));
+        for text in ["sh:closed sh:ByTypes", "rdfs:Class", "rdfs:subClassOf"] {
+            let name = text.trim_start_matches("rdfs:");
+            assert!(turtle.contains(name), "{name}: {turtle}");
+        }
+        assert_round_trip(shapes, &[("S", 1)]);
+
+        // Without sh:ByTypes, the classes are not part of the shapes
+        let turtle = write(&compile(&shapes.replace("sh:ByTypes", "true")));
+        assert!(!turtle.contains("subClassOf"), "{turtle}");
     }
 
     /// Checks that some shapes, with their number of components, are the same after they are written.

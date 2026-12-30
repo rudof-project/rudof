@@ -3,15 +3,17 @@ use crate::rdf::State;
 use crate::rdf::error::ShaclParserError;
 use crate::rdf::parsers::node_expr::node_expr_from_term;
 use crate::rdf::parsers::{list_with_budget, node_shape, parse_rules, property_shape};
+use crate::types::ClassHierarchy;
 use itertools::Itertools;
+use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::RDFParse;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{ParseBudget, SuccessParser};
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::Object;
 use rudof_rdf::rdf_core::term::Triple;
-use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclNodeExprVocab, ShaclVocab};
+use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfsVocab, ShaclNodeExprVocab, ShaclVocab};
 use rudof_rdf::rdf_core::{Any, FocusRDF, Matcher};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 pub struct ShaclParser<RDF: FocusRDF> {
@@ -50,6 +52,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
             ASTSchema::new()
                 .with_prefixmap(pm)
                 .with_shapes(self.shapes.clone())
+                .with_class_hierarchy(self.class_hierarchy()?)
                 .with_rules(rules.rules), // TODO - Maybe avoid the shapes clone
         )
     }
@@ -188,6 +191,61 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
             .into_iter()
             .map(|s| RDF::subject_as_node(&s))
             .try_collect()?)
+    }
+
+    /// The classes of the shapes graph, only if a shape depends on them.
+    fn class_hierarchy(&self) -> Result<ClassHierarchy, ShaclParserError> {
+        let is_needed = !self
+            .get_triples::<_, RDF::IRI, RDF::Term>(
+                &Any,
+                &ShaclVocab::sh_closed().into(),
+                &ShaclVocab::sh_by_types().into(),
+            )?
+            .is_empty();
+        if !is_needed {
+            return Ok(ClassHierarchy::default());
+        }
+
+        let mut superclasses: BTreeMap<Object, BTreeSet<Object>> = BTreeMap::new();
+        let mut subclasses: HashMap<Object, Vec<Object>> = HashMap::new();
+        for (class, superclass) in self.pairs(&RdfsVocab::rdfs_subclass_of_str())? {
+            subclasses.entry(superclass.clone()).or_default().push(class.clone());
+            superclasses.entry(class).or_default().insert(superclass);
+        }
+        // The instances of rdfs:Class and of its subclasses, such as sh:ShapeClass
+        let mut metaclasses = HashSet::new();
+        let mut pending = vec![
+            Object::iri(RdfsVocab::rdfs_class()),
+            Object::iri(ShaclVocab::sh_shape_class()),
+        ];
+        while let Some(class) = pending.pop() {
+            if metaclasses.insert(class.clone()) {
+                pending.extend(subclasses.get(&class).into_iter().flatten().cloned());
+            }
+        }
+        let types = self.pairs(&RdfVocab::rdf_type())?;
+        let classes = types.into_iter().filter(|(_, class)| metaclasses.contains(class));
+        Ok(ClassHierarchy::new(
+            classes.map(|(node, _)| node).collect(),
+            superclasses,
+        ))
+    }
+
+    /// The subject and the object of each triple of a predicate.
+    fn pairs(&self, predicate: &IriS) -> Result<Vec<(Object, Object)>, ShaclParserError> {
+        let predicate: RDF::IRI = predicate.clone().into();
+        let to_object = |term: RDF::Term| {
+            RDF::term_as_object(&term).map_err(|e| ShaclParserError::TriplesLookupError(e.to_string()))
+        };
+        self.rdf_parser
+            .rdf()
+            .triples_matching(&Any, &predicate, &Any)
+            .map_err(|e| ShaclParserError::TriplesLookupError(e.to_string()))?
+            .map(|triple| {
+                let (subject, _, object) = triple.into_components();
+                Ok((to_object(subject.into())?, to_object(object)?))
+            })
+            .collect()
     }
 
     fn get_triples<S, P, O>(&self, s: &S, p: &P, o: &O) -> Result<HashSet<RDF::Subject>, ShaclParserError>

@@ -132,8 +132,12 @@ impl IRComponent {
             },
             ASTComponent::Closed {
                 is_closed,
+                by_types,
                 ignored_properties,
-            } => IRComponent::Closed(Closed::new(is_closed, ignored_properties.into_iter().collect_vec())),
+            } => {
+                let closed = Closed::new(is_closed, ignored_properties.into_iter().collect_vec());
+                IRComponent::Closed(closed.with_by_types(by_types))
+            },
             ASTComponent::Node(obj) => {
                 let idx = ir.register_shape(&obj, None, ast)?;
                 IRComponent::Node(Node::new(idx))
@@ -353,7 +357,11 @@ impl IRComponent {
                 )
             },
             IRComponent::Closed(closed) => {
-                register_boolean(closed.is_closed(), ShaclVocab::sh_closed(), id, graph)?;
+                if closed.by_types() {
+                    register_iri(&ShaclVocab::sh_by_types(), ShaclVocab::sh_closed(), id, graph)?;
+                } else {
+                    register_boolean(closed.is_closed(), ShaclVocab::sh_closed(), id, graph)?;
+                }
 
                 if closed.ignored_properties().is_empty() {
                     return Ok(());

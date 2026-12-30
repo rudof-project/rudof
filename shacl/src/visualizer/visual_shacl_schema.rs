@@ -491,11 +491,12 @@ fn param_text(component: &IRComponent, pm: &PrefixMap) -> Option<String> {
         IRComponent::LessThanOrEquals(c) => format!("lessThanOrEquals={}", path_text(c.path(), pm)),
         IRComponent::SubsetOf(c) => format!("subsetOf={}", path_text(c.path(), pm)),
         IRComponent::Closed(c) if c.is_closed() => {
+            let closed = if c.by_types() { "ByTypes" } else { "true" };
             if c.ignored_properties().is_empty() {
-                "closed=true".to_owned()
+                format!("closed={closed}")
             } else {
                 let ignored: Vec<_> = c.ignored_properties().iter().map(|p| pm.qualify(p)).collect();
-                format!("closed=true ignoredProperties=[{}]", ignored.join(" "))
+                format!("closed={closed} ignoredProperties=[{}]", ignored.join(" "))
             }
         },
         IRComponent::Deactivated(_) => "deactivated".to_owned(),

@@ -5,10 +5,13 @@ use crate::validator::constraints::NativeValidator;
 use crate::validator::engine::Engine;
 use crate::validator::nodes::ValueNodes;
 use crate::validator::report::{Evidence, ValidationOutcome, ValidationResult};
+use rudof_iri::IriS;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::term::Term;
 use rudof_rdf::rdf_core::term::{Object, Triple};
+use rudof_rdf::rdf_core::vocabs::RdfVocab;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
+use std::collections::HashSet;
 use std::fmt::Debug;
 
 #[cfg(feature = "sparql")]
@@ -25,6 +28,25 @@ fn closed_nodes<S: NeighsRDF>(value_nodes: &ValueNodes<S>) -> impl Iterator<Item
         .flat_map(|(focus, nodes)| nodes.iter().map(move |node| (focus, node)))
 }
 
+/// The properties that a value node can have.
+fn allowed_properties<S: NeighsRDF>(
+    closed: &Closed,
+    shape: &IRShape,
+    store: &S,
+    node: &S::Term,
+    shapes_graph: &IRSchema,
+) -> Result<HashSet<IriS>, ValidationError> {
+    if !closed.by_types() {
+        return Ok(shape.allowed_properties());
+    }
+    let mut allowed: HashSet<_> = closed.ignored_properties().iter().cloned().collect();
+    allowed.insert(RdfVocab::rdf_type().clone());
+    for class in store.objects_for(node, &RdfVocab::rdf_type().into())? {
+        allowed.extend(shapes_graph.properties_by_type(&S::term_as_object(&class)?).cloned());
+    }
+    Ok(allowed)
+}
+
 impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Closed {
     fn validate_native(
         &self,
@@ -35,13 +57,12 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Closed {
         value_nodes: &ValueNodes<S>,
         _: Option<&IRShape>,
         _: Option<&SHACLPath>,
-        _: &IRSchema,
+        shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
         if !self.is_closed() {
             return Ok(ValidationOutcome::new());
         }
 
-        let allowed_props = shape.allowed_properties();
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
 
@@ -51,6 +72,7 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Closed {
                 Err(_) => continue,
             };
 
+            let allowed_props = allowed_properties(self, shape, store, vnode, shapes_graph)?;
             let triples = store
                 .triples_with_subject(&subject)
                 .map_err(ValidationError::new_graph_error::<S>)?;
@@ -93,31 +115,30 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clos
         value_nodes: &ValueNodes<S>,
         _: Option<&IRShape>,
         _: Option<&SHACLPath>,
-        _: &IRSchema,
+        shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
         if !self.is_closed() {
             return Ok(ValidationOutcome::new());
         }
 
-        let allowed_props = shape.allowed_properties();
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
-
-        let not_in_clause = if allowed_props.is_empty() {
-            String::new()
-        } else {
-            let iris = allowed_props
-                .iter()
-                .map(|iri| format!("<{iri}>"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!(" FILTER (?p NOT IN ({iris}))")
-        };
 
         for (fnode, vnode) in closed_nodes(value_nodes) {
             let subject = match S::term_as_subject(vnode) {
                 Ok(s) => s,
                 Err(_) => continue,
+            };
+            let allowed_props = allowed_properties(self, shape, store, vnode, shapes_graph)?;
+            let not_in_clause = if allowed_props.is_empty() {
+                String::new()
+            } else {
+                let iris = allowed_props
+                    .iter()
+                    .map(|iri| format!("<{iri}>"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!(" FILTER (?p NOT IN ({iris}))")
             };
             let focus_obj = S::term_as_object(fnode)?;
 

@@ -2111,4 +2111,25 @@ prefix : <http://example.org/>
         assert_eq!(details("UniqueMembers"), 2);
         assert_eq!(details("MemberShape"), 3);
     }
+
+    #[test]
+    fn closed_by_types_allows_the_properties_of_the_types() {
+        let graph = "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :S sh:targetNode :ok , :a , :b , :c ; sh:closed sh:ByTypes ; sh:ignoredProperties ( :ignored ) .
+            :Person a rdfs:Class , sh:NodeShape ; rdfs:subClassOf :Agent ; sh:property [ sh:path :name ] .
+            :Agent a rdfs:Class ; rdfs:subClassOf :Person . # A cycle
+            :AgentShape sh:targetClass :Agent ; sh:node :Base ; sh:property [ sh:path :id ] , [ sh:path ( :x :y ) ] .
+            :Base a sh:NodeShape ; sh:property [ sh:path :base ] .
+            :ok a :Person ; :name 1 ; :id 2 ; :base 3 ; :ignored 4 .
+            :a a :Person ; :x 1 . :b :name 1 . :c a :Other ; :id 1 , 2 .";
+        assert_eq!(
+            violations(graph),
+            [
+                "http://example.org/a",
+                "http://example.org/b",
+                "http://example.org/c",
+                "http://example.org/c"
+            ]
+        );
+    }
 }

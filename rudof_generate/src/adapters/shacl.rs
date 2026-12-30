@@ -101,11 +101,12 @@ impl ShaclToUnified {
             .find_map(|c| match c {
                 ASTComponent::Closed {
                     is_closed,
+                    by_types,
                     ignored_properties,
                 } => {
                     let mut ignored: Vec<String> = ignored_properties.iter().map(|i| i.as_str().to_owned()).collect();
                     ignored.sort();
-                    Some((*is_closed, ignored))
+                    Some((*is_closed && !by_types, ignored))
                 },
                 _ => None,
             })
