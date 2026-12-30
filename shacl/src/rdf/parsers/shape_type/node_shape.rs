@@ -1,4 +1,5 @@
 use crate::ast::ASTNodeShape;
+use crate::constraint_components::Declared;
 use crate::rdf::parsers::annotations::annotations;
 use crate::rdf::parsers::components::components;
 use crate::rdf::parsers::non_shape::{conditions, description, message, name};
@@ -11,7 +12,10 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use std::sync::Arc;
 
-pub(crate) fn node_shape<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNodeParse<RDF, Output = ASTNodeShape> {
+pub(crate) fn node_shape<RDF: FocusRDF>(
+    budget: Arc<ParseBudget>,
+    custom: Declared,
+) -> impl RDFNodeParse<RDF, Output = ASTNodeShape> {
     NonEmptyValuesPropertyParser::new(ShaclVocab::sh_path()).not().with(
         ObjectParser::new()
             .then(move |t| SuccessParser::new(ASTNodeShape::new(t)))
@@ -38,12 +42,13 @@ pub(crate) fn node_shape<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNod
             })
             .then(move |ns| {
                 let budget = budget.clone();
+                let custom = custom.clone();
                 property()
                     .flat_map(move |ps| Ok(ns.clone().with_property_shapes(ps)))
                     .then(move |ns_with_ps| {
                         let ns_with_ps = ns_with_ps.clone();
                         let budget = budget.clone();
-                        components(budget.clone()).then(move |cs| {
+                        components(budget.clone(), custom.clone()).then(move |cs| {
                             let shape = ns_with_ps.clone().with_components(cs.clone());
                             annotations(cs, shape.property_shapes().to_vec(), budget.clone())
                                 .flat_map(move |annotations| Ok(shape.clone().with_annotations(annotations)))

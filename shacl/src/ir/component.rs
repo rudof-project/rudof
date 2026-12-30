@@ -1,4 +1,9 @@
 use crate::ast::{ASTComponent, ASTSchema};
+#[cfg(feature = "sparql")]
+use crate::constraint_components::SelectedValidator;
+use crate::constraint_components::{CustomConstraint, register_constraint};
+#[cfg(feature = "sparql")]
+use crate::ir::components::with_prefixes;
 use crate::ir::components::{
     And, BasicSparql, Class, Closed, Datatype, Deactivated, Disjoint, Equals, Expression, HasValue, In, LanguageIn,
     LessThan, LessThanOrEquals, MaxCount, MaxExclusive, MaxInclusive, MaxLength, MaxListLength, MemberShape, MinCount,
@@ -64,6 +69,8 @@ pub enum IRComponent {
     Expression(Expression),
     NodeByExpression(NodeByExpression),
     BasicSparql(BasicSparql),
+    /// The use of a constraint component that the shapes graph declares.
+    Custom(CustomConstraint),
 }
 
 impl IRComponent {
@@ -187,7 +194,7 @@ impl IRComponent {
                 message,
             } => {
                 #[cfg(feature = "sparql")]
-                check_prebinding(&select, prefixes.as_ref())?;
+                check_prebinding(&select, prefixes.as_ref(), &["this"])?;
                 ir.set_uses_sparql();
                 IRComponent::BasicSparql(
                     BasicSparql::new(select)
@@ -195,6 +202,12 @@ impl IRComponent {
                         .with_prefixes(prefixes)
                         .with_message(message),
                 )
+            },
+            ASTComponent::Custom(constraint) => {
+                #[cfg(feature = "sparql")]
+                check_validators(&constraint)?;
+                ir.set_uses_sparql();
+                IRComponent::Custom(constraint)
             },
         };
 
@@ -422,6 +435,7 @@ impl IRComponent {
                 // Register sh:sparql bnode
                 register_term(&bn_term, ShaclVocab::sh_sparql(), id, graph)
             },
+            IRComponent::Custom(constraint) => register_constraint(constraint, id, graph),
         }
     }
 }
@@ -531,7 +545,8 @@ impl IRComponent {
             | IRComponent::HasValue(_)
             | IRComponent::In(_)
             | IRComponent::Closed(_)
-            | IRComponent::BasicSparql(_) => {},
+            | IRComponent::BasicSparql(_)
+            | IRComponent::Custom(_) => {},
         }
     }
 }
@@ -689,6 +704,7 @@ impl From<&IRComponent> for IriS {
             IRComponent::Expression(_) => ShaclVocab::sh_expression_constraint_component(),
             IRComponent::NodeByExpression(_) => ShaclVocab::sh_node_by_expression_constraint_component(),
             IRComponent::BasicSparql(_) => ShaclVocab::sh_sparql_constraint_component(),
+            IRComponent::Custom(constraint) => constraint.component.iri.clone(),
         }
     }
 }
@@ -736,25 +752,40 @@ impl Display for IRComponent {
             IRComponent::Expression(expression) => write!(f, " {expression}"),
             IRComponent::NodeByExpression(nbe) => write!(f, " {nbe}"),
             IRComponent::BasicSparql(sparql) => write!(f, " {sparql}"),
+            IRComponent::Custom(constraint) => write!(f, " {constraint}"),
         }
     }
 }
 
-/// Fails if the query of a SPARQL-based constraint breaks a restriction of pre-binding.
+/// Fails if a query of a SPARQL-based constraint breaks a restriction of pre-binding.
 #[cfg(feature = "sparql")]
-fn check_prebinding(select: &str, prefixes: Option<&prefixmap::PrefixMap>) -> Result<(), IRError> {
-    let header: String = prefixes
-        .map(|p| {
-            p.iter()
-                .map(|(prefix, iri)| format!("PREFIX {prefix}: <{iri}>\n"))
-                .collect()
-        })
-        .unwrap_or_default();
-    match super::prebinding::prebinding_violation(&format!("{header}{select}"), &["this"]) {
+fn check_prebinding(query: &str, prefixes: Option<&prefixmap::PrefixMap>, prebound: &[&str]) -> Result<(), IRError> {
+    match super::prebinding::prebinding_violation(&with_prefixes(query, prefixes), prebound) {
         Some(violation) => Err(IRError::SparqlPrebinding {
-            query: select.to_owned(),
+            query: query.to_owned(),
             violation: violation.to_string(),
         }),
         None => Ok(()),
     }
+}
+
+/// Checks the pre-binding in the queries of a custom component.
+#[cfg(feature = "sparql")]
+fn check_validators(constraint: &CustomConstraint) -> Result<(), IRError> {
+    let component = &constraint.component;
+    let parameters = component.parameters.iter().map(|p| p.name.as_str());
+    let in_select: Vec<_> = std::iter::once("this").chain(parameters).collect();
+    let mut in_ask = in_select.clone();
+    in_ask.push("value");
+    for selected in [component.validator(false), component.validator(true)]
+        .into_iter()
+        .flatten()
+    {
+        let (validator, prebound) = match selected {
+            SelectedValidator::Select(validator) => (validator, &in_select),
+            SelectedValidator::Ask(validator) => (validator, &in_ask),
+        };
+        check_prebinding(&validator.query, validator.prefixes.as_ref(), prebound)?;
+    }
+    Ok(())
 }

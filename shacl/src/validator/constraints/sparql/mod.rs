@@ -2,6 +2,9 @@
 use rudof_rdf::rdf_core::SHACLPath;
 
 mod basic_validator;
+mod custom_validator;
+#[cfg(feature = "sparql")]
+mod select;
 
 /// Converts a [`SHACLPath`] to its SPARQL property path [String] representation.
 ///

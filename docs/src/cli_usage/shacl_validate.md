@@ -679,6 +679,121 @@ The only employee of `:initech` is 25 years old, so the average is less than 30.
 A function can call other functions, and it can also call itself.
 rudof stops with an error if there are more than 64 calls inside other calls.
 
+## Custom constraint components
+A shapes graph can declare new constraints with SPARQL.
+A [constraint component](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) has parameters and validators.
+A shape uses the component when it has a value for each mandatory parameter.
+
+These are the shapes `examples/shacl/custom_constraints.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+# The length of a text, with an optional minimum
+:LengthComponent a sh:ConstraintComponent ;
+  sh:parameter [ sh:path :maxChars ] ;
+  sh:parameter [ sh:path :minChars ; sh:optional true ] ;
+  sh:validator [
+    sh:message "{$value} must have {$maxChars} characters or fewer" ;
+    sh:ask """ASK {
+      BIND (strlen(str($value)) AS ?length)
+      FILTER (?length <= $maxChars && (!bound($minChars) || ?length >= $minChars))
+    }"""
+  ] .
+
+# The values of a property are not older than the focus node
+:NotOlderComponent a sh:ConstraintComponent ;
+  sh:parameter [ sh:path :notOlderBy ] ;
+  sh:propertyValidator [
+    sh:message "{?value} is {?years} years older than {$this}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value ?years WHERE {
+      $this :age ?age ; $PATH ?value .
+      ?value :age ?otherAge .
+      BIND (?otherAge - ?age AS ?years)
+      FILTER (?years > $notOlderBy)
+    }"""
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape , :knowsShape .
+
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  :minChars 2 ;
+  :maxChars 10 .
+
+:knowsShape a sh:PropertyShape ;
+  sh:path :knows ;
+  :notOlderBy 15 .
+```
+
+This is the data `examples/shacl/custom_constraints_data.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice" ; :age 25 ; :knows :bob .
+:bob a :Person ; :name "Bob" ; :age 45 ; :knows :alice .
+:carol a :Person ; :name "Carol Smith Cooper" ; :age 40 ; :knows :bob .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/custom_constraints.ttl examples/shacl/custom_constraints_data.ttl -r details
+╭──────────────┬────────┬────────────────────┬────────┬──────────────────────┬──────────────┬──────────────────────────────────────────────────────────────────────────╮
+│ Severity     │ Node   │ Component          │ Path   │ Value                │ Source shape │ Details                                                                  │
+├──────────────┼────────┼────────────────────┼────────┼──────────────────────┼──────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :alice │ :NotOlderComponent │ :knows │ :bob                 │ :knowsShape  │ - http://example.org/bob is 20 years older than http://example.org/alice │
+│              │        │                    │        │                      │              │                                                                          │
+├──────────────┼────────┼────────────────────┼────────┼──────────────────────┼──────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ sh:Violation │ :carol │ :LengthComponent   │ :name  │ "Carol Smith Cooper" │ :nameShape   │ - Carol Smith Cooper must have 10 characters or fewer                    │
+│              │        │                    │        │                      │              │                                                                          │
+╰──────────────┴────────┴────────────────────┴────────┴──────────────────────┴──────────────┴──────────────────────────────────────────────────────────────────────────╯
+```
+
+The name of Carol has 18 characters.
+Alice knows Bob, who is 20 years older.
+
+### Parameters
+Each parameter has a property in `sh:path`.
+The last part of the IRI is the name of the variable in the queries, so `:maxChars` is `$maxChars`.
+A parameter with `sh:optional true` can have no value.
+
+If a component has one parameter, each value is a different constraint.
+If a component has more parameters, a shape has at most one value for each.
+
+### Validators
+The type of the shape selects the validator:
+
+| Property | Query | Used in |
+| --- | --- | --- |
+| `sh:nodeValidator` | `sh:select` | Node shapes |
+| `sh:propertyValidator` | `sh:select` | Property shapes |
+| `sh:validator` | `sh:ask` | Shapes without one of the other two validators |
+
+- A `SELECT` query returns the errors. It reads the focus node in `$this`. In a property shape, `$PATH` is the path of the shape.
+- An `ASK` query runs for each value node. It reads the value in `$value`. It returns `false` if the value does not conform.
+
+If a component has no validator for a shape, `rudof` ignores the constraint.
+
+### Messages
+`rudof` uses the first message that it finds in this list:
+
+1. The variable `?message` of a `SELECT` query
+2. The `sh:message` of the validator
+3. The `sh:message` of the component
+4. The `sh:message` of the shape
+
+A message can contain variables and parameters, such as `{$value}` or `{?maxChars}`.
+
 ## Inference rules before validation
 
 A shapes graph can have [SHACL 1.2 inference rules](https://www.w3.org/TR/shacl12-rules/). If it has `sh:entailment sh:RulesEntailment`, `rudof` runs its rules before the validation. The validation then sees the inferred triples too.

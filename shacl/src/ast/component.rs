@@ -1,4 +1,5 @@
 use crate::ast::node_expr::ASTNodeExpr;
+use crate::constraint_components::CustomConstraint;
 use crate::types::{LanguageRange, MessageMap, NodeKind, Value};
 use itertools::Itertools;
 use prefixmap::{IriRef, PrefixMap};
@@ -85,6 +86,8 @@ pub enum ASTComponent {
         deactivated: Option<bool>,
         prefixes: Option<PrefixMap>,
     },
+    /// The use of a constraint component that the shapes graph declares.
+    Custom(CustomConstraint),
 }
 
 impl Display for ASTComponent {
@@ -207,6 +210,7 @@ impl Display for ASTComponent {
                     "".to_owned()
                 }
             ),
+            ASTComponent::Custom(constraint) => write!(f, "{constraint}"),
         }
     }
 }
@@ -254,6 +258,7 @@ impl From<ASTComponent> for IriS {
             ASTComponent::Expression { .. } => ShaclVocab::sh_expression(),
             ASTComponent::NodeByExpression(_) => ShaclVocab::sh_node_by_expression(),
             ASTComponent::BasicSparql { .. } => ShaclVocab::sh_sparql(),
+            ASTComponent::Custom(constraint) => constraint.component.iri.clone(),
         }
     }
 }

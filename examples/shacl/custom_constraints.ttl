@@ -1,0 +1,47 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+<http://example.org/> sh:declare [
+    sh:prefix "" ;
+    sh:namespace "http://example.org/"^^xsd:anyURI
+  ] .
+
+# The length of a text, with an optional minimum
+:LengthComponent a sh:ConstraintComponent ;
+  sh:parameter [ sh:path :maxChars ] ;
+  sh:parameter [ sh:path :minChars ; sh:optional true ] ;
+  sh:validator [
+    sh:message "{$value} must have {$maxChars} characters or fewer" ;
+    sh:ask """ASK {
+      BIND (strlen(str($value)) AS ?length)
+      FILTER (?length <= $maxChars && (!bound($minChars) || ?length >= $minChars))
+    }"""
+  ] .
+
+# The values of a property are not older than the focus node
+:NotOlderComponent a sh:ConstraintComponent ;
+  sh:parameter [ sh:path :notOlderBy ] ;
+  sh:propertyValidator [
+    sh:message "{?value} is {?years} years older than {$this}" ;
+    sh:prefixes <http://example.org/> ;
+    sh:select """SELECT $this ?value ?years WHERE {
+      $this :age ?age ; $PATH ?value .
+      ?value :age ?otherAge .
+      BIND (?otherAge - ?age AS ?years)
+      FILTER (?years > $notOlderBy)
+    }"""
+  ] .
+
+:PersonShape a sh:NodeShape ;
+  sh:targetClass :Person ;
+  sh:property :nameShape , :knowsShape .
+
+:nameShape a sh:PropertyShape ;
+  sh:path :name ;
+  :minChars 2 ;
+  :maxChars 10 .
+
+:knowsShape a sh:PropertyShape ;
+  sh:path :knows ;
+  :notOlderBy 15 .

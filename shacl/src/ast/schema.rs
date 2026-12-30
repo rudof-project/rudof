@@ -1,6 +1,7 @@
 use crate::ast::node_expr::ASTNodeExpr;
 use crate::ast::rule::ASTRules;
 use crate::ast::shape::ASTShape;
+use crate::constraint_components::ConstraintComponent;
 use crate::node_functions::NodeFunction;
 use crate::types::ClassHierarchy;
 use prefixmap::PrefixMap;
@@ -9,6 +10,7 @@ use rudof_rdf::rdf_core::term::Object;
 use std::collections::hash_map::IntoIter;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::{Display, Formatter};
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Default)]
 pub struct ASTSchema {
@@ -20,6 +22,7 @@ pub struct ASTSchema {
     rules: ASTRules,
     class_hierarchy: ClassHierarchy,
     node_functions: BTreeMap<IriS, NodeFunction<ASTNodeExpr>>,
+    constraint_components: Vec<Arc<ConstraintComponent>>,
 }
 
 impl ASTSchema {
@@ -31,6 +34,7 @@ impl ASTSchema {
             rules: ASTRules::default(),
             class_hierarchy: ClassHierarchy::default(),
             node_functions: BTreeMap::new(),
+            constraint_components: Vec::new(),
         }
     }
 
@@ -71,6 +75,17 @@ impl ASTSchema {
     /// The custom node expression functions of the shapes graph.
     pub fn node_functions(&self) -> &BTreeMap<IriS, NodeFunction<ASTNodeExpr>> {
         &self.node_functions
+    }
+
+    #[must_use]
+    pub fn with_constraint_components(mut self, components: Vec<Arc<ConstraintComponent>>) -> Self {
+        self.constraint_components = components;
+        self
+    }
+
+    /// The custom constraint components of the shapes graph.
+    pub fn constraint_components(&self) -> &[Arc<ConstraintComponent>] {
+        &self.constraint_components
     }
 
     /// The classes of the shapes graph. It is empty if no shape depends on them.

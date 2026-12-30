@@ -32,3 +32,4 @@ vocab_term!(XsdVocab, XSD_TIME, "time");
 vocab_term!(XsdVocab, XSD_G_YEAR_MONTH, "gYearMonth");
 vocab_term!(XsdVocab, XSD_G_YEAR, "gYear");
 vocab_term!(XsdVocab, XSD_DURATION, "duration");
+vocab_term!(XsdVocab, XSD_ANY_URI, "anyURI");

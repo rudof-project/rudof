@@ -227,6 +227,7 @@ impl<'a, S: NeighsRDF + Debug + 'static> ValidatorDeref<'a, dyn NativeValidator<
             IRComponent::Expression(inner) => inner,
             IRComponent::NodeByExpression(inner) => inner,
             IRComponent::BasicSparql(inner) => inner,
+            IRComponent::Custom(inner) => inner,
         }
     }
 }
@@ -277,6 +278,7 @@ impl<'a, S: QueryRDF + NeighsRDF + Debug + 'static> ValidatorDeref<'a, dyn Basic
             IRComponent::Expression(inner) => inner,
             IRComponent::NodeByExpression(inner) => inner,
             IRComponent::BasicSparql(inner) => inner,
+            IRComponent::Custom(inner) => inner,
         }
     }
 }

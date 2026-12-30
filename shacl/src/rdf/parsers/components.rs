@@ -1,4 +1,5 @@
 use crate::ast::ASTComponent;
+use crate::constraint_components::{Declared, custom_constraints};
 use crate::rdf::parsers::basic_sparql;
 use crate::rdf::parsers::{
     and, class, closed, datatype, deactivated, disjoint, equals, expression, has_value, in_component, language_in,
@@ -12,10 +13,12 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ParseBudget;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use std::sync::Arc;
 
+/// `custom` has the components that the shapes graph declares.
 pub(crate) fn components<RDF: FocusRDF>(
     budget: Arc<ParseBudget>,
+    custom: Declared,
 ) -> impl RDFNodeParse<RDF, Output = Vec<ASTComponent>> {
-    let parsers: Vec<Box<dyn RDFNodeParse<RDF, Output = Vec<ASTComponent>>>> = vec![
+    let mut parsers: Vec<Box<dyn RDFNodeParse<RDF, Output = Vec<ASTComponent>>>> = vec![
         // Value type
         Box::new(node_kind(budget.clone())),
         Box::new(datatype(budget.clone())),
@@ -71,6 +74,9 @@ pub(crate) fn components<RDF: FocusRDF>(
         // TODO: deactivated is not a shape component...move this code elsewhere?
         Box::new(deactivated(budget.clone())),
     ];
+    for component in custom.iter() {
+        parsers.push(Box::new(custom_constraints(component.clone())));
+    }
 
     Box::new(class(budget)).combine_many(parsers)
 }

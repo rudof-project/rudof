@@ -1,4 +1,5 @@
 use crate::ast::{ASTComponent, ASTNodeExpr, ASTSchema, ASTShape};
+use crate::constraint_components::{Declared, parse_constraint_components};
 use crate::node_functions::parse_node_functions;
 use crate::rdf::State;
 use crate::rdf::error::ShaclParserError;
@@ -36,11 +37,12 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         // A path, node expression or list shared by many shapes is parsed for each of them, so they share one budget
         let budget = Arc::default();
         let node_functions = parse_node_functions(self.rdf_parser.rdf_mut(), &budget)?;
+        let components = parse_constraint_components(self.rdf_parser.rdf_mut())?;
         let rules = parse_rules(self.rdf_parser.rdf_mut(), &budget)?;
-        let mut candidates = self.shapes_candidates(&budget)?;
+        let mut candidates = self.shapes_candidates(&budget, &components)?;
         candidates.extend(rules.shapes);
         let mut state: State = candidates.into();
-        let parser = shape(budget);
+        let parser = shape(budget, components.clone());
         while let Some(node) = state.pop_pending() {
             if !self.shapes.contains_key(&node) {
                 self.rdf_parser.rdf_mut().set_focus(&node.clone().into());
@@ -56,6 +58,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
                 .with_shapes(self.shapes.clone())
                 .with_class_hierarchy(self.class_hierarchy()?)
                 .with_node_functions(node_functions)
+                .with_constraint_components(components.to_vec())
                 .with_rules(rules.rules), // TODO - Maybe avoid the shapes clone
         )
     }
@@ -77,7 +80,11 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
     /// - s is subject of a triple that has a parameter as predicate.
     /// - s is a value of a shape-expecting, non-list-taking parameter such as sh:node,
     ///   or a member of a SHACL list that is a value of a shape-expecting and list-taking parameter such as sh:or.
-    fn shapes_candidates(&mut self, budget: &Arc<ParseBudget>) -> Result<Vec<Object>, ShaclParserError> {
+    fn shapes_candidates(
+        &mut self,
+        budget: &Arc<ParseBudget>,
+        components: &Declared,
+    ) -> Result<Vec<Object>, ShaclParserError> {
         // instances of `sh:NodeShape`
         let mut node_shapes_instances = self.get_triples::<_, RDF::IRI, RDF::Term>(
             &Any,
@@ -192,6 +199,11 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         node_shapes_instances.extend(shnex_filter_shape_values);
         node_shapes_instances.extend(shnex_find_first_values);
         node_shapes_instances.extend(shnex_match_all_values);
+        // subjects of the parameters of the custom constraint components
+        for parameter in components.iter().flat_map(|component| &component.parameters) {
+            let subjects = self.get_triples::<_, RDF::IRI, _>(&Any, &parameter.path.clone().into(), &Any)?;
+            node_shapes_instances.extend(subjects);
+        }
 
         Ok(node_shapes_instances
             .into_iter()
@@ -314,8 +326,11 @@ fn term_to_subject<RDF: FocusRDF>(term: &RDF::Term, context: &str) -> Result<RDF
     })
 }
 
-fn shape<RDF: FocusRDF + 'static>(budget: Arc<ParseBudget>) -> impl RDFNodeParse<RDF, Output = ASTShape> {
-    node_shape(budget.clone())
+fn shape<RDF: FocusRDF + 'static>(
+    budget: Arc<ParseBudget>,
+    components: Declared,
+) -> impl RDFNodeParse<RDF, Output = ASTShape> {
+    node_shape(budget.clone(), components.clone())
         .then(move |ns| SuccessParser::new(ASTShape::NodeShape(Box::new(ns))))
-        .or(property_shape(budget).then(|ps| SuccessParser::new(ASTShape::PropertyShape(Box::new(ps)))))
+        .or(property_shape(budget, components).then(|ps| SuccessParser::new(ASTShape::PropertyShape(Box::new(ps)))))
 }

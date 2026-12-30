@@ -1460,6 +1460,9 @@ fn component_name(component: &IRComponent) -> String {
     if let IRComponent::BasicSparql(_) = component {
         return "sh:sparql".to_owned();
     }
+    if let IRComponent::Custom(constraint) = component {
+        return constraint.component.iri.to_string();
+    }
     // For example, http://www.w3.org/ns/shacl#PatternConstraintComponent
     let iri = IriS::from(component);
     let local = iri.as_str().rsplit('#').next().unwrap_or_default();

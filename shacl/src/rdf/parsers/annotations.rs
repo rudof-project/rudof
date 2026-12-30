@@ -11,6 +11,7 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::{Object, Triple};
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, ShaclVocab};
 use rudof_rdf::rdf_core::{FocusRDF, RDFError};
+use std::mem::discriminant;
 use std::sync::Arc;
 
 /// Parses `sh:severity`, `sh:message` and `sh:deactivated` in the reifiers of the triples that declare
@@ -33,7 +34,7 @@ pub(crate) fn annotations<RDF: FocusRDF>(
         }
 
         let mut first = 0;
-        for same in components.chunk_by(|a, b| parameters(a)[0] == parameters(b)[0]) {
+        for same in components.chunk_by(is_same_component) {
             let parameters = parameters(&same[0]);
             for (i, parameter) in parameters.iter().enumerate() {
                 for (position, value) in values(rdf, parameter)?.iter().enumerate() {
@@ -129,6 +130,14 @@ fn values<RDF: FocusRDF>(rdf: &mut RDF, property: &IriS) -> Result<Vec<RDF::Term
     SortedValuesPropertyParser::new(property.clone()).parse_focused(rdf)
 }
 
+/// Two custom components can have the same parameter.
+fn is_same_component(a: &ASTComponent, b: &ASTComponent) -> bool {
+    match (a, b) {
+        (ASTComponent::Custom(a), ASTComponent::Custom(b)) => a.component.iri == b.component.iri,
+        _ => discriminant(a) == discriminant(b),
+    }
+}
+
 /// The parameters of a constraint. The first one has a value for each constraint.
 fn parameters(component: &ASTComponent) -> Vec<IriS> {
     match component {
@@ -177,5 +186,6 @@ fn parameters(component: &ASTComponent) -> Vec<IriS> {
         ASTComponent::Expression { .. } => vec![ShaclVocab::sh_expression()],
         ASTComponent::NodeByExpression(_) => vec![ShaclVocab::sh_node_by_expression()],
         ASTComponent::BasicSparql { .. } => vec![ShaclVocab::sh_sparql()],
+        ASTComponent::Custom(constraint) => constraint.arguments.iter().map(|(p, _)| p.path.clone()).collect(),
     }
 }

@@ -1,16 +1,4 @@
 [[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/component/optional-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/component/optional-001'"
-
-[[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/component/propertyValidator-select-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/component/propertyValidator-select-001'"
-
-[[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/component/validator-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/component/validator-001'"
-
-[[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-002"
 reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'data-shapes::urn:x-shacl-test:/sparql/pre-binding/pre-binding-002'"
 
@@ -42,33 +30,6 @@ test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003
 
 [[ignored]]
 test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-004"
-
-[[ignored]]
-test = "data-shapes::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/message-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/noValidator-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/nodeValidator-select-001"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/optional-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/component/optional-001'"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/propertyValidator-select-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/component/propertyValidator-select-001'"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/propertyValidator-select-002"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/component/validator-001"
-reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite -- 'shacl12::urn:x-shacl-test:/sparql/component/validator-001'"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/functions/blankNodeArgument-001"
@@ -118,19 +79,10 @@ reason = "needs a real reason - see: cargo test -p shacl --test shacl_testsuite 
 test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-003"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/pre-binding/unsupported-sparql-006"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/aggregate-subquery-iri-conforming/aggregate-subquery-iri-conforming"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/ask-validator-parameter-violating/ask-validator-parameter-violating"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/projected-subquery-iri-conforming/projected-subquery-iri-conforming"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/select-validator-parameter-violating/select-validator-parameter-violating"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/sparql/scope-interactions/union-absence-iri-violating/union-absence-iri-violating"

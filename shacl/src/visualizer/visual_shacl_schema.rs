@@ -515,6 +515,11 @@ fn param_text(component: &IRComponent, pm: &PrefixMap) -> Option<String> {
         IRComponent::Expression(_) => "expression".to_owned(),
         IRComponent::NodeByExpression(_) => "nodeByExpression".to_owned(),
         IRComponent::BasicSparql(_) => "sparql".to_owned(),
+        IRComponent::Custom(c) => {
+            let arguments = c.arguments.iter();
+            let text = arguments.map(|(p, value)| format!("{}={}", pm.qualify(&p.path), value.show_qualified(pm)));
+            text.collect::<Vec<_>>().join(" ")
+        },
         _ => return None,
     })
 }

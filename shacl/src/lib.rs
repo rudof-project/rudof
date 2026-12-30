@@ -2,6 +2,7 @@
 #![deny(rust_2018_idioms)]
 
 pub mod ast;
+pub mod constraint_components;
 pub mod ir;
 pub mod node_functions;
 pub mod rdf;

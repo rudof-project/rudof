@@ -279,8 +279,13 @@ impl<RDF: NeighsRDF + QueryRDF + Debug + 'static> Engine<RDF> for NativeEngine {
         maybe_path: Option<&SHACLPath>,
         shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        if let IRComponent::BasicSparql(basic_sparql) = component {
-            return basic_sparql.validate_sparql(
+        let sparql_validator: Option<&dyn BasicSparqlValidator<RDF>> = match component {
+            IRComponent::BasicSparql(constraint) => Some(constraint),
+            IRComponent::Custom(constraint) => Some(constraint),
+            _ => None,
+        };
+        if let Some(validator) = sparql_validator {
+            return validator.validate_sparql(
                 component,
                 shape,
                 store,

@@ -1,4 +1,5 @@
 use crate::ast::{ASTSchema, ASTShape};
+use crate::constraint_components::{ConstraintComponent, register_component};
 use crate::error::ASTError;
 use crate::ir::dg::{DependencyGraph, PosNeg, ShapeRecursionKind};
 use crate::ir::error::IRError;
@@ -18,6 +19,7 @@ use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::{Display, Formatter};
 use std::io::{Cursor, Read};
+use std::sync::Arc;
 use tracing::warn;
 
 #[derive(Clone, Debug)]
@@ -35,6 +37,7 @@ pub struct IRSchema {
     rules: IRRules,
     class_hierarchy: ClassHierarchy,
     node_functions: BTreeMap<IriS, NodeFunction<IRNodeExpr>>,
+    constraint_components: Vec<Arc<ConstraintComponent>>,
     /// Whether a node expression or a constraint runs SPARQL queries.
     uses_sparql: bool,
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
@@ -55,6 +58,7 @@ impl IRSchema {
             rules: IRRules::default(),
             class_hierarchy: ClassHierarchy::default(),
             node_functions: BTreeMap::new(),
+            constraint_components: Vec::new(),
             uses_sparql: false,
             properties_by_type: HashMap::new(),
         }
@@ -284,6 +288,7 @@ impl IRSchema {
         let mut schema_ir = Self::new(ast.prefixmap().clone()).with_base(ast.base().cloned());
 
         schema_ir.class_hierarchy = ast.class_hierarchy().clone();
+        schema_ir.constraint_components = ast.constraint_components().to_vec();
 
         for (id, shape) in ast.iter() {
             schema_ir.register_shape(id, Some(shape), ast)?;
@@ -357,6 +362,11 @@ impl IRSchema {
     /// A custom node expression function of the shapes graph.
     pub fn node_function(&self, iri: &IriS) -> Option<&NodeFunction<IRNodeExpr>> {
         self.node_functions.get(iri)
+    }
+
+    /// The custom constraint components of the shapes graph.
+    pub fn constraint_components(&self) -> &[Arc<ConstraintComponent>] {
+        &self.constraint_components
     }
 
     /// Whether the evaluation of the schema runs SPARQL queries, so that the data needs a SPARQL store.
@@ -500,6 +510,10 @@ impl IRSchema {
 
         for (iri, function) in &self.node_functions {
             crate::with_stack(|| register_function(iri, function, &mut graph, &self.shapes))?;
+        }
+
+        for component in &self.constraint_components {
+            register_component(component, &mut graph)?;
         }
 
         for class in self.class_hierarchy.classes() {

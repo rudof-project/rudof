@@ -1,5 +1,6 @@
 use crate::ast::ASTNodeExpr;
 use crate::ast::ASTPropertyShape;
+use crate::constraint_components::Declared;
 use crate::rdf::parsers::annotations::annotations;
 use crate::rdf::parsers::components::components;
 use crate::rdf::parsers::node_expr::NodeExprsPropertyParser;
@@ -16,9 +17,11 @@ use std::sync::Arc;
 
 pub(crate) fn property_shape<RDF: FocusRDF + 'static>(
     budget: Arc<ParseBudget>,
+    custom: Declared,
 ) -> impl RDFNodeParse<RDF, Output = ASTPropertyShape> {
     FocusParser::new().then(move |focus: RDF::Term| {
         let budget = budget.clone();
+        let custom = custom.clone();
         HasTypeParser::new(ShaclVocab::sh_property_shape())
             .optional()
             .with(
@@ -75,12 +78,13 @@ pub(crate) fn property_shape<RDF: FocusRDF + 'static>(
             })
             .then(move |ps| {
                 let budget = budget.clone();
+                let custom = custom.clone();
                 property()
                     .flat_map(move |prop_shapes| Ok(ps.clone().with_property_shapes(prop_shapes)))
                     .then(move |ps_with_props| {
                         let ps_with_props = ps_with_props.clone();
                         let budget = budget.clone();
-                        components(budget.clone()).then(move |cs| {
+                        components(budget.clone(), custom.clone()).then(move |cs| {
                             let shape = ps_with_props.clone().with_components(cs.clone());
                             annotations(cs, shape.property_shapes().to_vec(), budget.clone())
                                 .flat_map(move |annotations| Ok(shape.clone().with_annotations(annotations)))

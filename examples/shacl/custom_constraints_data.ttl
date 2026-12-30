@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+:alice a :Person ; :name "Alice" ; :age 25 ; :knows :bob .
+:bob a :Person ; :name "Bob" ; :age 45 ; :knows :alice .
+:carol a :Person ; :name "Carol Smith Cooper" ; :age 40 ; :knows :bob .

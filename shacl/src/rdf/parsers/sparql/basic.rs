@@ -3,7 +3,8 @@ use crate::rdf::parsers::non_shape::message;
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
-    SingleBoolPropertyParser, SingleStringPropertyParser, SortedValuesPropertyParser, ValuesPropertyParser,
+    ApplyRdfParser, SingleBoolPropertyParser, SingleStringPropertyParser, SortedValuesPropertyParser,
+    ValuesPropertyParser,
 };
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::vocabs::{OwlVocab, ShaclVocab};
@@ -34,21 +35,10 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
                 .optional()
                 .parse_focused(rdf)?;
 
-            let mut pm = PrefixMap::new();
-            let prefix_nodes = ValuesPropertyParser::new(ShaclVocab::sh_prefixes())
-                .parse_focused(rdf)
-                .unwrap_or_default();
-
-            for pn in prefix_nodes {
-                // Changes focus node, should be restored afterwards
-                collect_prefixes(rdf, &pn, &mut pm, &mut HashSet::new());
-            }
-            rdf.set_focus(&node);
-
-            let prefixes_opt = if pm.is_empty() { None } else { Some(pm) };
+            let prefixes = prefixes().parse_focused(rdf)?;
 
             result.push(ASTComponent::BasicSparql {
-                prefixes: prefixes_opt,
+                prefixes,
                 deactivated,
                 select,
                 message,
@@ -58,6 +48,19 @@ impl<RDF: FocusRDF> RDFNodeParse<RDF> for BasicSparqlConstraintParser<RDF> {
         rdf.set_focus(&fshape);
         Ok(result)
     }
+}
+
+/// The prefixes of a query, from the values of `sh:prefixes` of the focus node.
+pub(crate) fn prefixes<RDF: FocusRDF>() -> impl RDFNodeParse<RDF, Output = Option<PrefixMap>> {
+    ApplyRdfParser::new(|rdf: &mut RDF| {
+        let focus = rdf.get_focus_as_term()?.clone();
+        let mut pm = PrefixMap::new();
+        for node in ValuesPropertyParser::new(ShaclVocab::sh_prefixes()).parse_focused(rdf)? {
+            collect_prefixes(rdf, &node, &mut pm, &mut HashSet::new());
+        }
+        rdf.set_focus(&focus);
+        Ok((!pm.is_empty()).then_some(pm))
+    })
 }
 
 /// Collects `(prefix, namespace)` pairs from a SHACL prefix ontology node.

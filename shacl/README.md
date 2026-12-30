@@ -43,6 +43,10 @@ The `sparql_functions` module evaluates the [SPARQL functions](https://www.w3.or
 
 The `node_functions` module supports the [custom functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) that a shapes graph declares with `sh:bodyExpression`. The parser reads the declarations and finds the properties of each call in them. `node_functions::Scope` has the variables and the arguments that an expression can read.
 
+### Custom constraint components
+
+The `constraint_components` module supports the [constraint components](https://www.w3.org/TR/shacl12-sparql/#sparql-constraint-components) that a shapes graph declares with `sh:ConstraintComponent`. The parser reads the declarations first. Then it makes a `RecordParser` of `rudof_rdf` for each component, and applies it to each shape with the parsers of the SHACL Core constraints. The validation needs the `sparql` feature.
+
 ## Documentation
 
 See the [API reference](https://docs.rs/shacl) for all public types and functions.
@@ -57,6 +61,7 @@ See the [API reference](https://docs.rs/shacl) for all public types and function
 | `validator` | The two engines, the validation report and the subgraph tracking. |
 | `sparql_functions` | The SPARQL functions of node expressions: table, parser and evaluation. |
 | `node_functions` | The custom functions of node expressions: declarations, calls and scope. |
+| `constraint_components` | The custom constraint components: declarations, constraints and writer. |
 | `rules` | Runs the inference rules of a shapes graph. |
 | `visualizer` | Draws a shapes graph as a class diagram. |
 | `types` | Shared types. |
