@@ -83,7 +83,7 @@ impl<'a> Execution<'a> {
 
         let mut changed = false;
         for group in groups.values() {
-            let snapshot = Snapshot::new(&self.base, &self.inferred);
+            let snapshot = Snapshot::new(&self.base, &self.inferred, self.ir)?;
             let mut triples = Vec::new();
             for rule in group {
                 triples.extend(snapshot.execute(rule, self.ir)?);
@@ -108,7 +108,7 @@ impl<'a> Execution<'a> {
             return Ok(Vec::new());
         }
 
-        let snapshot = Snapshot::new(&self.base, &self.inferred);
+        let snapshot = Snapshot::new(&self.base, &self.inferred, self.ir)?;
         let triples = snapshot
             .derived_triples(&predicates, self.ir)
             .map_err(RulesError::DerivedTriples)?;
@@ -171,7 +171,7 @@ struct Snapshot<'a> {
 }
 
 impl<'a> Snapshot<'a> {
-    fn new(base: &'a Graph, inferred: &Graph) -> Self {
+    fn new(base: &'a Graph, inferred: &Graph, ir: &IRSchema) -> Result<Self, RulesError> {
         let mut evaluation = base.clone();
         evaluation.extend(inferred);
         let mut graph = OxigraphInMemory::empty();
@@ -179,11 +179,18 @@ impl<'a> Snapshot<'a> {
             // Adding to an in-memory graph does not fail
             let _ = graph.add_triple(t.subject.into_owned(), t.predicate.into_owned(), t.object.into_owned());
         }
-        Self {
+        // Without a store, each query has no solutions
+        #[cfg(feature = "sparql")]
+        if ir.uses_sparql() {
+            graph.ensure_store().map_err(|e| RulesError::BaseGraph(e.to_string()))?;
+        }
+        #[cfg(not(feature = "sparql"))]
+        let _ = ir;
+        Ok(Self {
             base,
             graph,
             evaluation,
-        }
+        })
     }
 
     /// The triples that `rule` infers.

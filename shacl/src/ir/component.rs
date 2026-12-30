@@ -188,6 +188,7 @@ impl IRComponent {
             } => {
                 #[cfg(feature = "sparql")]
                 check_prebinding(&select, prefixes.as_ref())?;
+                ir.set_uses_sparql();
                 IRComponent::BasicSparql(
                     BasicSparql::new(select)
                         .with_deactivated(deactivated)

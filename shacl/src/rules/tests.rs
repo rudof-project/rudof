@@ -66,6 +66,45 @@ fn derived_triples_are_visible_but_not_inferred() {
 }
 
 #[test]
+fn a_rule_evaluates_the_sparql_functions() {
+    let shapes = r#"
+:RectangleShape a sh:NodeShape ;
+  sh:targetClass :Rectangle ;
+  sh:rule [
+    a sh:TripleRule ;
+    sh:predicate :area ;
+    sh:object [ <http://www.w3.org/ns/sparql#multiply> (
+      [ <http://www.w3.org/ns/shacl-node-expr#pathValues> :width ]
+      [ <http://www.w3.org/ns/shacl-node-expr#pathValues> :height ]
+    ) ] ;
+  ] .
+:a a :Rectangle ; :width 4 ; :height 5 .
+"#;
+    let inferred = infer(&compile(shapes), &rdf(shapes)).unwrap().into_graph();
+    assert_eq!(inferred, graph(&[("a", "area", Literal::from(20))]));
+}
+
+#[test]
+fn a_condition_of_a_rule_evaluates_its_sparql_constraint() {
+    let shapes = r#"
+:RectangleShape a sh:NodeShape ;
+  sh:targetClass :Rectangle ;
+  sh:rule [
+    a sh:TripleRule ;
+    sh:condition :NoArea ;
+    sh:predicate :complete ;
+    sh:object 0 ;
+  ] .
+:NoArea a sh:NodeShape ;
+  sh:sparql [ sh:select "SELECT $this WHERE { $this <http://example.org/area> ?area }" ] .
+:a a :Rectangle ; :area 20 .
+:b a :Rectangle .
+"#;
+    let inferred = infer(&compile(shapes), &rdf(shapes)).unwrap().into_graph();
+    assert_eq!(inferred, graph(&[("b", "complete", Literal::from(0))]));
+}
+
+#[test]
 fn derived_triples_need_an_expected_predicate() {
     let shapes = EXPECTED_AREA.replace("sh:expectedPredicate :area ;", "");
     let schema = compile(&shapes);

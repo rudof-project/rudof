@@ -32,6 +32,8 @@ pub struct IRSchema {
     shape_label_counter: usize,
     rules: IRRules,
     class_hierarchy: ClassHierarchy,
+    /// Whether a node expression or a constraint runs SPARQL queries.
+    uses_sparql: bool,
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of each class, only if a
     /// shape has it.
     properties_by_type: HashMap<Object, HashSet<IriS>>,
@@ -49,6 +51,7 @@ impl IRSchema {
             shape_label_counter: 0,
             rules: IRRules::default(),
             class_hierarchy: ClassHierarchy::default(),
+            uses_sparql: false,
             properties_by_type: HashMap::new(),
         }
     }
@@ -337,6 +340,15 @@ impl IRSchema {
         }
 
         Ok(schema_ir)
+    }
+
+    /// Whether the evaluation of the schema runs SPARQL queries, so that the data needs a SPARQL store.
+    pub fn uses_sparql(&self) -> bool {
+        self.uses_sparql
+    }
+
+    pub(crate) fn set_uses_sparql(&mut self) {
+        self.uses_sparql = true;
     }
 
     /// The properties that `sh:closed sh:ByTypes` allows for the instances of `class`.

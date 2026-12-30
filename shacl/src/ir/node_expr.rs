@@ -186,8 +186,14 @@ impl IRNodeExpr {
                 let s = IRNodeExpr::compile(sum.as_ref(), ast, ir)?;
                 Self::Sum(Sum::new(s))
             },
-            ASTNodeExpr::Select { query, prefixes } => Self::Select(Select::new(query, prefixes)),
-            ASTNodeExpr::SparqlExpr { expr, prefixes } => Self::SparqlExpr(SparqlExpr::new(expr, prefixes)),
+            ASTNodeExpr::Select { query, prefixes } => {
+                ir.set_uses_sparql();
+                Self::Select(Select::new(query, prefixes))
+            },
+            ASTNodeExpr::SparqlExpr { expr, prefixes } => {
+                ir.set_uses_sparql();
+                Self::SparqlExpr(SparqlExpr::new(expr, prefixes))
+            },
             ASTNodeExpr::InstancesOf(classes) => {
                 let c = IRNodeExpr::compile(classes.as_ref(), ast, ir)?;
                 Self::InstancesOf(InstancesOf::new(c))
@@ -207,6 +213,7 @@ impl IRNodeExpr {
                     .iter()
                     .map(|argument| IRNodeExpr::compile(argument, ast, ir))
                     .collect::<Result<Vec<_>, _>>()?;
+                ir.set_uses_sparql();
                 Self::Function(Function::new(function, arguments))
             },
         };
