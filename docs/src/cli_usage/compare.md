@@ -339,6 +339,62 @@ rudof compare --schema1 book1.shex --schema2 book2.shex --shape1 http://example.
 
 The result does not show the value constraints, and `:author` is in `Equal properties`.
 
+### Reifiers
+
+In RDF 1.2, a [reifier](../guides/rdf12.md#reifiers) describes a triple. The comparison includes the shapes of the reifiers. For example, this is `examples/rdf12/shex/works.shex`:
+
+```shex
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# Each :worksFor triple has a start date, and it can have an end date
+:Person {
+  :name LITERAL ;
+  :worksFor IRI * {| :start xsd:date ; :end xsd:date ? |}
+}
+```
+
+In `examples/rdf12/convert/works_source.shex`, the reifiers have a source:
+
+```shex
+PREFIX : <http://example.org/>
+
+# Each :worksFor triple has a source
+:Person {
+  :name LITERAL ;
+  :worksFor IRI * {| :source IRI |}
+}
+```
+
+```sh
+$ rudof compare --schema1 examples/rdf12/shex/works.shex --schema2 examples/rdf12/convert/works_source.shex --shape1 http://example.org/Person --shape2 http://example.org/Person
+Shapes Comparison:
+ Equal properties:
+  - http://example.org/name:
+  - descr1:   - value: http://example.org/name
+  - datatype: nodekind(Literal)
+  - cardinality: 1
+
+  - descr2:   - value: http://example.org/name
+  - datatype: nodekind(Literal)
+  - cardinality: 1
+
+
+ Properties with different value constraints:
+  - http://example.org/worksFor:
+  - descr1:   - value: http://example.org/worksFor
+  - datatype: nodekind(IRI)
+  - cardinality: 0..*
+  - triple: { ^http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies { http://example.org/start http://www.w3.org/2001/XMLSchema#date 1 ; http://example.org/end http://www.w3.org/2001/XMLSchema#date 0..1 } 1 }
+
+  - descr2:   - value: http://example.org/worksFor
+  - datatype: nodekind(IRI)
+  - cardinality: 0..*
+  - triple: { ^http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies { http://example.org/source nodekind(IRI) 1 } 1 }
+```
+
+The two shapes accept the same values for `:worksFor`, but they need different reifiers. Thus `:worksFor` is in `Properties with different value constraints`. The lines `triple` show the constraints on the reifiers.
+
 ### Python
 
 In `Python` there is an equivalent method in the class [Rudof](https://pyrudof.readthedocs.io/en/latest/library.html#rudof) called [`compare_schemas_str`](https://pyrudof.readthedocs.io/en/latest/library.html#pyrudof.Rudof.compare_schemas_str).

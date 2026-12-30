@@ -1,0 +1,5 @@
+PREFIX : <http://example.org/>
+
+SELECT ?person ?company ?start WHERE {
+  ?person :worksFor ?company {| :start ?start |} .
+}

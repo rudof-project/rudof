@@ -1,0 +1,10 @@
+PREFIX : <http://example.org/>
+
+:alice :name "Alice" ;
+  :says <<( :bob :knows :carol )>> .
+
+:bob :name "Bob" ;
+  :says <<( :carol :likes :alice )>> .
+
+:carol :name "Carol" ;
+  :says "Hello" .

@@ -1,0 +1,8 @@
+PREFIX : <http://example.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+# Each :worksFor triple has a start date, and it can have an end date
+:Person {
+  :name LITERAL ;
+  :worksFor IRI * {| :start xsd:date ; :end xsd:date ? |}
+}

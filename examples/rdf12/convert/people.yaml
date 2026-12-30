@@ -1,0 +1,12 @@
+prefixes:
+  "": http://example.org/
+  xsd: http://www.w3.org/2001/XMLSchema#
+shapes:
+  :Person:
+    properties:
+      :name: { nodeKind: Literal }
+      :says: { tripleTerm: { subject: { nodeKind: IRI }, predicate: :knows, object: { nodeKind: IRI } }, card: 0..* }
+      :worksFor: { nodeKind: IRI, card: 0..*, reifiers: { shape: ":Job" } }
+  :Job:
+    properties:
+      :start: { datatype: xsd:date }

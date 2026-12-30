@@ -17,6 +17,7 @@ With rudof you can:
 - Run SPARQL queries on files or on SPARQL endpoints.
 - Convert between data modeling languages (for example between SHACL and ShEx, or rdf-config to ShEx), and create UML diagrams and HTML pages from schemas.
 - Compare schemas, also across languages.
+- Validate and convert the [new features of RDF 1.2](./guides/rdf12.md): triple terms, reifiers and base directions.
 - Generate synthetic data from a schema.
 
 ## Ways to use rudof

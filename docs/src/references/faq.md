@@ -8,6 +8,10 @@ Yes. rudof started as a ShEx implementation, and its scope grew later to SHACL a
 
 Yes. Issue [#94](https://github.com/rudof-project/rudof/issues/94) tracks the SHACL support. rudof has two SHACL engines: a native engine for in-memory data, and a SPARQL engine for remote endpoints. See [shacl-validate](../cli_usage/shacl_validate.md).
 
+## Does rudof support RDF 1.2?
+
+Yes. rudof reads and writes triple terms, reifiers and base directions. It can also query them, validate them with ShEx and SHACL, and draw them. See [RDF 1.2](../guides/rdf12.md).
+
 ## What is the goal of the project?
 
 rudof is a tool for RDF practitioners. It helps them to make sure that their RDF data has good quality, and to process RDF data and data shapes.

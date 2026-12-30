@@ -369,6 +369,11 @@ $ rudof shacl-validate --shapes shapes.ttl data.ttl
 > The SPARQL expressions need data that answers SPARQL queries, such as data in memory.
 > `$this` can be a blank node only if the data is in memory.
 
+## Validate RDF 1.2 data
+SHACL shapes can have constraints about triple terms, reifiers and base directions.
+For example, `sh:reifierShape` gives the shape of the reifiers of each triple.
+Refer to [SHACL for RDF 1.2](../guides/shacl-rdf12.md).
+
 ## SPARQL functions in node expressions
 A node expression can also call [a function of SPARQL](https://www.w3.org/TR/shacl12-node-expr/#sparql-functions).
 The property is the function, in the namespace `http://www.w3.org/ns/sparql#`.
@@ -379,6 +384,48 @@ Each argument is a node expression.
 rudof supports the 77 functions of the specification.
 Some of them read RDF 1.2 terms, such as `sparql:subject`, `sparql:predicate`, `sparql:object` and `sparql:langdir`.
 
+### An easy example
+Each email must contain `@`. These are the shapes `examples/shacl/email_shapes.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX shnex: <http://www.w3.org/ns/shacl-node-expr#>
+PREFIX sparql: <http://www.w3.org/ns/sparql#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :email ;
+  sh:property :emailShape .
+
+# Each email contains "@"
+:emailShape a sh:PropertyShape ;
+  sh:path :email ;
+  sh:expression [ sparql:contains ( [ shnex:var "value" ] "@" ) ] .
+```
+
+`shnex:var "value"` is the value of the property. The result of the expression must be `true` for each value.
+This is the data `examples/shacl/email.ttl`:
+
+```turtle
+PREFIX : <http://example.org/>
+
+:alice :email "alice@example.org" .
+
+:bob :email "bob.example.org" .
+```
+
+```sh
+$ rudof shacl-validate --shapes examples/shacl/email_shapes.ttl examples/shacl/email.ttl -r compact
+╭──────────────┬──────┬──────────────────────────────────┬────────┬───────────────────┬──────────────╮
+│ Severity     │ Node │ Component                        │ Path   │ Value             │ Source shape │
+├──────────────┼──────┼──────────────────────────────────┼────────┼───────────────────┼──────────────┤
+│ sh:Violation │ :bob │ sh:ExpressionConstraintComponent │ :email │ "bob.example.org" │ :emailShape  │
+╰──────────────┴──────┴──────────────────────────────────┴────────┴───────────────────┴──────────────╯
+```
+
+The email of Bob does not contain `@`.
+
+### An example with RDF 1.2 terms
 These are the shapes `examples/shacl/sparql_functions.ttl`:
 
 ```turtle

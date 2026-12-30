@@ -1,0 +1,21 @@
+PREFIX : <http://example.org/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+:PersonShape a sh:NodeShape ;
+  sh:targetSubjectsOf :name ;
+  sh:property :worksForShape .
+
+:worksForShape a sh:PropertyShape ;
+  sh:path :worksFor ;
+  sh:reifierShape :JobShape ;
+  sh:reificationRequired true .
+
+# The shape of each reifier
+:JobShape a sh:NodeShape ;
+  sh:property :startShape .
+
+:startShape a sh:PropertyShape ;
+  sh:path :start ;
+  sh:datatype xsd:date ;
+  sh:minCount 1 .

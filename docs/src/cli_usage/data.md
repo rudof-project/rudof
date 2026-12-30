@@ -240,6 +240,8 @@ rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.htm
 
 ### Triple terms
 
+[RDF 1.2](../guides/rdf12.md) explains what a triple term and a reifier are.
+
 By default, rudof draws an RDF 1.2 triple term as a small node with three arrows to its subject, predicate and object. If you set `embed_triple_terms = true` in `[rdf.visualization]`, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object.
 
 The file `examples/rdf12/triple_terms.ttl` has an asserted triple term with an annotation, and a non-asserted triple term:

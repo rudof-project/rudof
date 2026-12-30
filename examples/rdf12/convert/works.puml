@@ -1,0 +1,18 @@
+@startuml
+' prefix : <http://example.org/>
+' prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+class ":Person" as person {
+:name LITERAL
+}
+class ":Company" as company {
+:name LITERAL
+}
+class ":Job" as job {
+:start xsd:date
+}
+usecase "{| |}" as reifiers
+
+person -- reifiers : :worksFor
+reifiers --> "*" company
+reifiers -- job
+@enduml

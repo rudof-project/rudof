@@ -1,0 +1,7 @@
+PREFIX : <http://example.org/>
+
+# A person can say that somebody knows somebody
+:Person {
+  :name LITERAL ;
+  :says <<( IRI :knows IRI )>> *
+}
