@@ -1,0 +1,5 @@
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+
+<> a mf:Manifest ;
+  mf:include <order-001.ttl> ;
+.

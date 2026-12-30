@@ -1,0 +1,21 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+
+<> a mf:Manifest ;
+  mf:entries ( <several-pass> <several-fail> ) .
+
+<several-pass> a sht:EvalNodeExpr ;
+  rdfs:label "Three members" ;
+  mf:action [ sht:nodeExpr [ shnex:count ( 1 1 1 ) ] ] ;
+  mf:result ( 3 ) ;
+  mf:status sht:approved .
+
+<several-fail> a sht:EvalNodeExpr ;
+  rdfs:label "A wrong expected value" ;
+  mf:action [ sht:nodeExpr [ shnex:count ( 1 1 1 ) ] ] ;
+  mf:result ( 4 ) ;
+  mf:status sht:approved .

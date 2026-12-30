@@ -2,6 +2,7 @@ use oxrdf::TryFromTermError;
 use shacl::error::{IRError, ShaclParserError};
 use sparql_service::RdfDataError;
 use std::io;
+use std::path::PathBuf;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -25,9 +26,6 @@ pub enum TestSuiteError {
     #[error(transparent)]
     ParsingShape(#[from] Box<ShaclParserError>),
 
-    #[error("The actual and expected ValidationReports are not equals")]
-    NotEquals,
-
     #[error(transparent)]
     TryFromTerm(#[from] Box<TryFromTermError>),
 
@@ -36,6 +34,21 @@ pub enum TestSuiteError {
 
     #[error("Error writing ignored.toml: {0}")]
     IgnoredTomlWrite(toml::ser::Error),
+
+    #[error("Error reading the configuration file {}: {error}", path.display())]
+    Config { path: PathBuf, error: String },
+
+    #[error("Error reading the test suite in {}: {error}. Run: git submodule update --init --recursive", path.display())]
+    SuiteNotFound { path: PathBuf, error: String },
+
+    #[error("The test suite has no test or folder {0:?}")]
+    UnknownEntry(String),
+
+    #[error("The test suite has no conformance criterion {criterion:?}. It has: {known}")]
+    UnknownCriterion { criterion: String, known: String },
+
+    #[error("Error writing the EARL report: {0}")]
+    Report(String),
 }
 
 impl From<RdfDataError> for TestSuiteError {

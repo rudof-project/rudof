@@ -1,0 +1,7 @@
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+
+<> a mf:Manifest ;
+  mf:include <core/manifest.ttl> ;
+  mf:include <node-expr/manifest.ttl> ;
+  mf:include <ui/manifest.ttl> ;
+.

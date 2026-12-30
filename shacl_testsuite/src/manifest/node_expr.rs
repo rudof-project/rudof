@@ -2,7 +2,7 @@ use crate::TestSuiteError;
 use crate::manifest::{Manifest, ManifestEntry, ManifestGraph};
 use oxrdf::{NamedNode, NamedOrBlankNode, Term};
 use rudof_rdf::rdf_core::term::Triple;
-use rudof_rdf::rdf_core::vocabs::{RdfsVocab, ShaclTestVocab, TestManifestVocab};
+use rudof_rdf::rdf_core::vocabs::{ShaclTestVocab, TestManifestVocab};
 use rudof_rdf::rdf_core::{Any, NeighsRDF};
 use shacl::ast::ASTNodeExpr;
 use shacl::error::IRError;
@@ -17,7 +17,6 @@ pub type NodeExprManifest = Manifest<NodeExprTest>;
 
 /// One `sht:EvalNodeExpr` test case
 pub struct NodeExprTest {
-    pub label: String,
     pub node_expr: Term,
     pub fnode: Option<Term>,
     pub scope: HashMap<String, Term>,
@@ -28,11 +27,6 @@ pub struct NodeExprTest {
 
 impl ManifestEntry for NodeExprTest {
     fn parse(manifest: &mut ManifestGraph, entry: NamedOrBlankNode) -> Result<Self, TestSuiteError> {
-        let label = manifest
-            .value(&entry, &RdfsVocab::rdfs_label().into())?
-            .map(|label| label.to_string())
-            .unwrap_or_else(|| entry.to_string());
-
         let action: NamedOrBlankNode = manifest
             .required_value(&entry, &TestManifestVocab::mf_action().into())?
             .try_into()?;
@@ -60,7 +54,6 @@ impl ManifestEntry for NodeExprTest {
         };
 
         Ok(Self {
-            label,
             node_expr,
             fnode,
             scope,

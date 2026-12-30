@@ -1,0 +1,11 @@
+# The root folder of the test suite
+suite = "shacl/tests/data-shapes/shacl12-test-suite"
+
+# The engine that validates the data: "native", "sparql" or "both"
+engine = "native"
+
+# The tests that the runner does not execute. The results show them as untested
+excluded_entries = []
+
+# If this key is set, the runner executes only these tests
+# single_entries = [ "core/node/closed-003" ]

@@ -1,53 +1,143 @@
 #![cfg(not(target_family = "wasm"))]
-
-use shacl_testsuite::manifest::ManifestWalker;
-use shacl_testsuite::runner::{TestOutcome, run_outcome};
-use std::path::Path;
-
-fn fixture_suite() -> &'static Path {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/earl"))
-}
+//! The EARL report, read in the way of <https://w3c.github.io/data-shapes/shacl12-test-suite/reports.js>.
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use rudof_rdf::rdf_core::term::Triple;
+    use rudof_rdf::rdf_core::{NeighsRDF, RDFFormat};
+    use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
+    use shacl_testsuite::earl::{ReportInfo, earl_report};
+    use shacl_testsuite::suite::{RunOptions, TestSuite};
+    use std::collections::BTreeMap;
+    use std::path::Path;
+
+    const EARL: &str = "http://www.w3.org/ns/earl#";
+    const RUDOF: &str = "<https://github.com/rudof-project/rudof>";
+
+    type Triples = Vec<(String, String, String)>;
+
+    fn report(only_failed: bool) -> String {
+        let suite = TestSuite::load(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/suite"))).unwrap();
+        let result = suite.run(&RunOptions::default()).unwrap();
+        let mut info = ReportInfo::new("shacl12-test-suite", "2026-12-30T10:00:00Z").unwrap();
+        info.suite_commit = Some("abc123".to_owned());
+        info.rudof_commit = Some("def456".to_owned());
+        earl_report(&result, &info, only_failed).unwrap()
+    }
+
+    fn triples(turtle: &str) -> Triples {
+        OxigraphInMemory::from_str(turtle, &RDFFormat::Turtle, None, &ReaderMode::Strict)
+            .unwrap()
+            .triples()
+            .unwrap()
+            .map(|t| {
+                let (s, p, o) = t.into_components();
+                (s.to_string(), p.as_str().to_owned(), o.to_string())
+            })
+            .collect()
+    }
+
+    fn object(triples: &Triples, subject: &str, predicate: &str) -> Option<String> {
+        let found = triples.iter().find(|(s, p, _)| s == subject && p == predicate);
+        found.map(|(_, _, o)| o.clone())
+    }
+
+    /// The outcome of each test
+    fn outcomes(triples: &Triples) -> BTreeMap<String, String> {
+        let earl = |name: &str| format!("{EARL}{name}");
+        let tests = triples.iter().filter(|(_, p, _)| *p == earl("test"));
+        tests
+            .map(|(assertion, _, test)| {
+                assert_eq!(object(triples, assertion, &earl("subject")).unwrap(), RUDOF);
+                let result = object(triples, assertion, &earl("result")).unwrap();
+                assert_eq!(
+                    object(triples, &result, "http://purl.org/dc/terms/date").unwrap(),
+                    "\"2026-12-30T10:00:00Z\"^^<http://www.w3.org/2001/XMLSchema#dateTime>"
+                );
+                let outcome = object(triples, &result, &earl("outcome")).unwrap();
+                let outcome = outcome.trim_matches(['<', '>']).trim_start_matches(EARL).to_owned();
+                (test.trim_matches(['<', '>']).to_owned(), outcome)
+            })
+            .collect()
+    }
 
     #[test]
-    fn the_walker_finds_both_approved_entries_with_urn_test_iris() {
-        let entries = ManifestWalker::new(fixture_suite())
-            .validate_entries()
-            .expect("the fixture suite should walk");
+    fn the_report_has_the_outcome_of_each_test() {
+        let expected = [
+            ("urn:x-shacl-test:/core/fail-001", "failed"),
+            ("urn:x-shacl-test:/core/pass-001", "passed"),
+            ("urn:x-shacl-test:/core/proposed-001", "passed"),
+            ("urn:x-shacl-test:/node-expr/several-fail", "failed"),
+            ("urn:x-shacl-test:/node-expr/several-pass", "passed"),
+            ("urn:x-shacl-test:/ui/order-001", "untested"),
+        ];
+        let expected = expected.map(|(test, outcome)| (test.to_owned(), outcome.to_owned()));
+        assert_eq!(outcomes(&triples(&report(false))), BTreeMap::from(expected));
+    }
 
-        let mut iris: Vec<_> = entries.iter().map(|e| e.entry.clone()).collect();
-        iris.sort();
-
+    #[test]
+    fn the_report_can_have_only_the_failed_tests() {
+        let outcomes = outcomes(&triples(&report(true)));
+        let tests: Vec<_> = outcomes.keys().map(String::as_str).collect();
         assert_eq!(
-            iris,
-            vec![
-                "urn:x-shacl-test:/fixture-fail".to_owned(),
-                "urn:x-shacl-test:/fixture-pass".to_owned(),
+            tests,
+            [
+                "urn:x-shacl-test:/core/fail-001",
+                "urn:x-shacl-test:/node-expr/several-fail"
             ]
+        );
+        assert!(outcomes.values().all(|o| o == "failed"));
+    }
+
+    #[test]
+    fn the_report_describes_rudof() {
+        let triples = triples(&report(false));
+        let doap = |name: &str| object(&triples, RUDOF, &format!("http://usefulinc.com/ns/doap#{name}")).unwrap();
+        assert_eq!(
+            doap("name"),
+            format!("\"rudof {} (commit def456)\"", env!("CARGO_PKG_VERSION"))
+        );
+        let release = doap("release");
+        let revision = object(&triples, &release, "http://usefulinc.com/ns/doap#revision").unwrap();
+        assert_eq!(revision, format!("\"{}\"", env!("CARGO_PKG_VERSION")));
+        assert_eq!(doap("programming-language"), "\"Rust\"");
+        assert_eq!(doap("homepage"), "<https://rudof-project.github.io/rudof/>");
+        let description = doap("description");
+        assert!(
+            description.contains("commit abc123") && description.contains("native engine"),
+            "{description}"
+        );
+        let document = "<https://w3c.github.io/data-shapes/shacl12-test-suite/reports/rudof-shacl12-earl.ttl>";
+        assert_eq!(
+            object(&triples, document, "http://xmlns.com/foaf/0.1/primaryTopic").unwrap(),
+            RUDOF
         );
     }
 
     #[test]
-    fn running_each_entry_yields_the_expected_outcome() {
-        let entries = ManifestWalker::new(fixture_suite())
-            .validate_entries()
-            .expect("the fixture suite should walk");
+    fn the_report_has_no_paths_of_the_local_computer() {
+        let report = report(false);
+        assert!(!report.contains(env!("CARGO_MANIFEST_DIR")), "{report}");
+        assert!(!report.contains("file:"), "{report}");
+    }
 
-        for entry in &entries {
-            let outcome = run_outcome(&entry.path);
-            match entry.entry.as_str() {
-                "urn:x-shacl-test:/fixture-pass" => {
-                    assert!(matches!(outcome, TestOutcome::Passed), "fixture-pass should pass");
-                },
-                "urn:x-shacl-test:/fixture-fail" => match outcome {
-                    TestOutcome::Failed(message) => assert!(!message.is_empty()),
-                    TestOutcome::Passed => panic!("fixture-fail should fail"),
-                },
-                other => panic!("unexpected entry: {other}"),
-            }
-        }
+    #[test]
+    fn the_failures_have_a_short_reason() {
+        let triples = triples(&report(false));
+        let infos: Vec<_> = triples.iter().filter(|(_, p, _)| *p == format!("{EARL}info")).collect();
+        // The two failed tests and the untested one
+        assert_eq!(infos.len(), 3);
+        assert!(report(false).lines().all(|line| line.len() < 1000));
+        assert!(infos.iter().all(|(_, _, info)| !info.contains("\\n")), "{infos:?}");
+    }
+
+    #[test]
+    fn two_reports_of_the_same_results_are_equal() {
+        // The W3C keeps the reports in git, so a new report must change only the lines of the new results
+        let first = report(false);
+        assert_eq!(first, report(false));
+        let position = |test: &str| first.find(&format!("earl:test <urn:x-shacl-test:/{test}>")).unwrap();
+        assert!(position("core/fail-001") < position("core/pass-001"));
+        assert!(position("node-expr/several-pass") < position("ui/order-001"));
     }
 }

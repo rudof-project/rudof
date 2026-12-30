@@ -12,6 +12,14 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 ## [Unreleased]
 
+### Added
+
+- `shacl_testsuite`: a new command line runner for the W3C SHACL test suites. It shows a summary for each conformance criterion, the failed tests, or all the information of one test. `-p earl` writes the [implementation report](https://w3c.github.io/data-shapes/shacl12-test-suite/reports.html) for the W3C, and `-p earl-failed` writes a report with only the failed tests. The runner replaces the `earl_report` binary.
+
+### Fixed
+
+- `shacl_testsuite`: each test of a file has its own result. Before, all the tests of a file failed if one of them failed. 20 tests of the SHACL 1.2 test suite are not in the list of known failures now.
+
 ## 0.3.56
 
 ### Added

@@ -1,0 +1,21 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+
+<> a mf:Manifest ;
+  mf:entries ( <order-001> ) .
+
+<order-001> a sht:EvalOrder ;
+  rdfs:label "The order of the properties" ;
+  mf:action [ sht:shapesGraph <> ; sht:nodeShape ex:Person ] ;
+  mf:result ( ex:PersonName ) ;
+  mf:status sht:proposed .
+
+ex:Person a sh:NodeShape ;
+  sh:property ex:PersonName .
+
+ex:PersonName sh:path ex:name ;
+  sh:order 1 .

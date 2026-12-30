@@ -19,58 +19,28 @@ mod run {
     use libtest_mimic::{Arguments, Failed, Trial};
     use shacl_testsuite::TestSuiteError;
     use shacl_testsuite::ignored::{IgnoredEntry, IgnoredList};
-    use shacl_testsuite::manifest::{ManifestTestEntry, ManifestWalker};
-    use shacl_testsuite::runner::{TestOutcome, infer_outcome, node_expr_outcome, run_outcome};
-    use std::path::{Path, PathBuf};
+    use shacl_testsuite::manifest::{ManifestTestEntry, ManifestWalker, TestKind};
+    use shacl_testsuite::runner::{Engine, TestOutcome, run_entry};
+    use std::path::Path;
 
     const IGNORED_TOML: &str = "tests/ignored.toml";
-
-    #[derive(Clone, Copy)]
-    enum Kind {
-        Validate,
-        NodeExpr,
-        Infer,
-    }
 
     struct Entry {
         /// `<suite>::<test IRI>`, e.g. `data-shapes::urn:x-shacl-test:/core/node/disjoint-001`
         name: String,
-        kind: Kind,
-        path: PathBuf,
+        test: ManifestTestEntry,
     }
 
     fn suite_entries(suite: &str, root: &str) -> Result<Vec<Entry>, TestSuiteError> {
-        let walker = ManifestWalker::new(root);
-        let mut out = Vec::new();
-
-        let as_entry = |suite: String, kind: Kind| {
-            move |e: ManifestTestEntry| Entry {
-                name: format!("{suite}::{}", e.entry),
-                kind,
-                path: e.path,
-            }
-        };
-
-        out.extend(
-            walker
-                .validate_entries()?
-                .into_iter()
-                .map(as_entry(suite.to_owned(), Kind::Validate)),
-        );
-        out.extend(
-            walker
-                .node_expr_entries()?
-                .into_iter()
-                .map(as_entry(suite.to_owned(), Kind::NodeExpr)),
-        );
-        out.extend(
-            walker
-                .infer_entries()?
-                .into_iter()
-                .map(as_entry(suite.to_owned(), Kind::Infer)),
-        );
-
-        Ok(out)
+        let entries = ManifestWalker::new(root).entries()?;
+        Ok(entries
+            .into_iter()
+            .filter(|e| e.is_approved() && !matches!(e.kind, TestKind::Other(_)))
+            .map(|test| Entry {
+                name: format!("{suite}::{}", test.entry),
+                test,
+            })
+            .collect())
     }
 
     fn all_entries() -> Result<Vec<Entry>, TestSuiteError> {
@@ -80,11 +50,10 @@ mod run {
         Ok(out)
     }
 
-    fn run_entry(entry: &Entry) -> TestOutcome {
-        match entry.kind {
-            Kind::Validate => run_outcome(&entry.path),
-            Kind::NodeExpr => node_expr_outcome(&entry.path),
-            Kind::Infer => infer_outcome(&entry.path),
+    fn run(entry: &Entry) -> Result<(), String> {
+        match run_entry(&entry.test, Engine::Both) {
+            TestOutcome::Passed => Ok(()),
+            TestOutcome::Failed(reason) | TestOutcome::Untested(reason) => Err(reason),
         }
     }
 
@@ -97,23 +66,17 @@ mod run {
         let (mut added, mut removed) = (0_usize, 0_usize);
 
         for entry in entries {
-            match run_entry(entry) {
-                TestOutcome::Passed => {
-                    if previous.is_ignored(&entry.name) {
-                        removed += 1;
-                    }
-                },
-                TestOutcome::Failed(_) => {
-                    if !previous.is_ignored(&entry.name) {
-                        added += 1;
-                    }
-                    ignored.push(IgnoredEntry {
-                        test: entry.name.clone(),
-                        reason: previous.reason_for(&entry.name).map(str::to_owned),
-                        issue: None,
-                    });
-                },
+            let was_ignored = previous.is_ignored(&entry.name);
+            if run(entry).is_ok() {
+                removed += usize::from(was_ignored);
+                continue;
             }
+            added += usize::from(!was_ignored);
+            ignored.push(IgnoredEntry {
+                test: entry.name.clone(),
+                reason: previous.reason_for(&entry.name).map(str::to_owned),
+                issue: None,
+            });
         }
 
         IgnoredList { ignored }.save(path)?;
@@ -139,12 +102,12 @@ mod run {
             .into_iter()
             .map(|entry| {
                 let is_known = ignored.is_ignored(&entry.name);
-                Trial::test(entry.name.clone(), move || match (is_known, run_entry(&entry)) {
-                    (true, TestOutcome::Passed) => Err(Failed::from(
+                Trial::test(entry.name.clone(), move || match (is_known, run(&entry)) {
+                    (true, Ok(())) => Err(Failed::from(
                         "listed in tests/ignored.toml as failing but it now passes; remove the entry",
                     )),
-                    (false, TestOutcome::Failed(message)) => Err(Failed::from(message)),
-                    (true, TestOutcome::Failed(_)) | (false, TestOutcome::Passed) => Ok(()),
+                    (false, Err(message)) => Err(Failed::from(message)),
+                    (true, Err(_)) | (false, Ok(())) => Ok(()),
                 })
             })
             .collect();

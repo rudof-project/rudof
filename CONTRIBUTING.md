@@ -138,6 +138,12 @@ The ShEx and SHACL test suites are git submodules. The [`shex_testsuite`](./shex
 cargo run -p shex_testsuite -- -m shex_testsuite/shexTest/validation/manifest.jsonld -p failed
 ```
 
+A summary of the SHACL 1.2 tests:
+
+```sh
+cargo run -p shacl_testsuite
+```
+
 ### Logging
 
 Set `RUST_LOG` to see the log output of rudof while you debug. The [troubleshooting page](https://rudof-project.github.io/rudof/general/troubleshooting.html) of the user manual explains the values.

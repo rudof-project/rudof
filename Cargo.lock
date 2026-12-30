@@ -5273,8 +5273,10 @@ name = "shacl_testsuite"
 version = "0.3.56"
 dependencies = [
  "anyhow",
+ "chrono",
  "clap",
  "oxrdf",
+ "oxttl",
  "rudof_earl",
  "rudof_iri",
  "rudof_rdf",

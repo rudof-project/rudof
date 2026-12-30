@@ -1,0 +1,36 @@
+@prefix ex: <http://example.org/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix shnex: <http://www.w3.org/ns/shacl-node-expr#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+
+ex:alice a ex:Person .
+
+ex:Person a sh:NodeShape ;
+  sh:targetNode ex:alice ;
+  sh:property ex:PersonName .
+
+ex:PersonName sh:path ex:name ;
+  sh:minCount 1 .
+
+<> a mf:Manifest ;
+  mf:entries ( <proposed-001> ) .
+
+<proposed-001> a sht:Validate ;
+  rdfs:label "A test that is not approved" ;
+  mf:action [ sht:dataGraph <> ; sht:shapesGraph <> ] ;
+  mf:result [
+    a sh:ValidationReport ;
+    sh:conforms false ;
+    sh:result [
+      a sh:ValidationResult ;
+      sh:focusNode ex:alice ;
+      sh:resultPath ex:name ;
+      sh:resultSeverity sh:Violation ;
+      sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+      sh:sourceShape ex:PersonName
+    ]
+  ] ;
+  mf:requires sht:Core ;
+  mf:status sht:proposed .

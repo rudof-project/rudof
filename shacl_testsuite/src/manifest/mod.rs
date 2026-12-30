@@ -2,6 +2,7 @@ use crate::TestSuiteError;
 use std::marker::PhantomData;
 use std::path::Path;
 
+mod criterion;
 mod entry;
 mod graph;
 mod infer;
@@ -9,12 +10,13 @@ mod node_expr;
 mod validate;
 mod walker;
 
+pub use criterion::criterion_rank;
 pub use entry::ManifestEntry;
 pub use graph::ManifestGraph;
 pub use infer::{ExpectedInference, InferManifest, InferTest};
-pub use node_expr::NodeExprManifest;
+pub use node_expr::{NodeExprManifest, NodeExprTest};
 pub use validate::{TestInstance, ValidateManifest};
-pub use walker::{ManifestTestEntry, ManifestWalker};
+pub use walker::{ManifestTestEntry, ManifestWalker, TestKind};
 
 /// A test manifest of kind `T`
 pub struct Manifest<T> {
@@ -34,12 +36,10 @@ impl<T: ManifestEntry> Manifest<T> {
         &self.graph
     }
 
-    pub fn collect_tests(&mut self) -> Result<Vec<T>, TestSuiteError> {
-        self.graph
-            .entries()
-            .to_vec()
-            .into_iter()
-            .map(|entry| T::parse(&mut self.graph, entry.try_into()?))
-            .collect()
+    /// The test at `index` in the `mf:entries` of the manifest
+    pub fn test_at(&mut self, index: usize) -> Result<T, TestSuiteError> {
+        let entry = self.graph.entries().get(index).cloned();
+        let entry = entry.ok_or_else(|| TestSuiteError::Validation(format!("the manifest has no entry {index}")))?;
+        T::parse(&mut self.graph, entry.try_into()?)
     }
 }
