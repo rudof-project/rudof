@@ -9,6 +9,7 @@ use rudof_rdf::rdf_core::term::Object;
 
 mod component;
 pub mod components;
+mod conditions;
 pub mod dg;
 pub(crate) mod error;
 pub(crate) mod node_expr;
@@ -29,6 +30,7 @@ mod target;
 mod test;
 
 pub use component::IRComponent;
+pub use conditions::Conditions;
 pub use node_expr::IRNodeExpr;
 pub use node_shape::IRNodeShape;
 pub use order_value::OrderValue;

@@ -1,4 +1,5 @@
 use crate::ast::{ASTNodeShape, ASTSchema};
+use crate::ir::Conditions;
 use crate::ir::IRTarget;
 use crate::ir::component::IRComponent;
 use crate::ir::dg::{DependencyGraph, PosNeg};
@@ -21,6 +22,7 @@ pub struct IRNodeShape {
     components: Vec<IRComponent>,
     targets: Vec<IRTarget>,
     property_shapes: Vec<ShapeLabelIdx>,
+    conditions: Conditions,
     closed_info: ClosedInfo,
     deactivated: Option<IRNodeExpr>,
 
@@ -44,6 +46,7 @@ impl IRNodeShape {
             components: Vec::new(),
             targets: Vec::new(),
             property_shapes: Vec::new(),
+            conditions: Conditions::default(),
             closed_info: ClosedInfo::No,
             deactivated: None,
             message: None,
@@ -52,6 +55,12 @@ impl IRNodeShape {
             description: None,
             group: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: Conditions) -> Self {
+        self.conditions = conditions;
+        self
     }
 
     #[must_use]
@@ -124,6 +133,10 @@ impl IRNodeShape {
 
     pub fn deactivated(&self) -> Option<&IRNodeExpr> {
         self.deactivated.as_ref()
+    }
+
+    pub fn conditions(&self) -> &Conditions {
+        &self.conditions
     }
 
     pub fn severity(&self) -> &Severity {
@@ -201,6 +214,7 @@ impl IRNodeShape {
             .with_property_shapes(compiled_prop_shapes)
             .with_closed_info(closed_info)
             .with_deactivated(deactivated)
+            .with_conditions(Conditions::compile(shape.conditions(), ast, ir)?)
             .with_severity(shape.severity().cloned())
             .with_name(shape.name().cloned())
             .with_description(shape.description().cloned())
@@ -260,6 +274,8 @@ impl IRNodeShape {
                 .map_err(IRError::add_triple::<RDF>)?;
         }
 
+        self.conditions.register(&self.id, graph, shapes_map)?;
+
         if let Some(severity) = &self.severity {
             graph
                 .add_triple::<_, _, IriS>(id.clone(), ShaclVocab::sh_severity(), severity.clone().into())
@@ -279,6 +295,8 @@ impl IRNodeShape {
         ir: &IRSchema,
         cache: &mut HashSet<ShapeLabelIdx>,
     ) {
+        self.conditions.add_edges(idx, dg, posneg, ir, cache);
+
         for component in &self.components {
             component.add_edges(idx, dg, posneg, ir, cache);
         }
@@ -314,6 +332,9 @@ impl Display for IRNodeShape {
 
         if let Some(deactivated) = self.deactivated() {
             writeln!(f, " Deactivated: {deactivated}")?;
+        }
+        if !self.conditions.is_empty() {
+            writeln!(f, " Conditions: {}", self.conditions)?;
         }
         if self.severity() != &Severity::Violation {
             writeln!(f, " Severity: {}", self.severity())?;

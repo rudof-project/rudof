@@ -19,6 +19,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: `sh:equals`, `sh:disjoint`, `sh:lessThan` and `sh:lessThanOrEquals` accept a property path, as SHACL 1.2 defines, such as `sh:lessThan ( ex:contract ex:endDate )`. The conversion to CoShaMo reports these paths as unsupported.
 - `shacl`: eight constraint components of SHACL 1.2: `sh:singleLine`, `sh:minListLength`, `sh:maxListLength`, `sh:uniqueMembers`, `sh:memberShape`, `sh:someValue`, `sh:rootClass` and `sh:uniqueValuesFor`. The two engines validate them. The diagrams show them. The conversion to CoShaMo reports them as unsupported.
 - `shacl`: `sh:closed sh:ByTypes` of SHACL 1.2. It allows the properties of the classes of the node, of their superclasses, and of the shapes that target these classes. The conversion to CoShaMo reports it as unsupported.
+- `shacl`: `sh:condition` of SHACL 1.2. A shape with conditions applies only to the focus nodes that conform to all of them. The conversion to CoShaMo returns an error for these shapes.
 
 ### Fixed
 

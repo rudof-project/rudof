@@ -73,6 +73,9 @@ pub(crate) fn prefetch(
             }
             let shape = schema.get_shape_from_idx_e(&idx)?;
             let is_node_shape = shape.path().is_none();
+            for condition in shape.conditions().iter() {
+                work.push_back((*condition, nodes.clone()));
+            }
             // Following a path at the depth limit takes about 360 KiB in a debug build
             let values = match shape.path() {
                 Some(path) => crate::with_stack(|| path_values(store, &nodes, path))?,

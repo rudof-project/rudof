@@ -122,8 +122,9 @@ impl<'a> VisualShaclSchema<'a> {
 /// An arrow from the box of a property shape, before its label is known.
 struct Arrow {
     target: BoxId,
-    /// The qualified cardinality of a `sh:qualifiedValueShape`. Other arrows show the
-    /// cardinality of the property shape.
+    /// The qualified cardinality of a `sh:qualifiedValueShape`, or the name of the parameter
+    /// if the arrow is not about all the values. Other arrows show the cardinality of the
+    /// property shape.
     qualified: Option<String>,
 }
 
@@ -172,6 +173,11 @@ impl Builder<'_> {
         let mut lines = Vec::new();
         match shape {
             IRShape::NodeShape(node_shape) => {
+                for condition in node_shape.conditions().declared() {
+                    let target = self.shape_box(*condition);
+                    let arrow = Connector::new(box_id, target, ConnectorKind::Association);
+                    self.diagram.add_connector(arrow.with_label("condition"));
+                }
                 for component in node_shape.components() {
                     if let Some(line) = self.node_component(box_id, component) {
                         header.push(line);
@@ -222,6 +228,12 @@ impl Builder<'_> {
         let mut params = Vec::new();
         let mut arrows = Vec::new();
         let (mut min, mut max) = (None, None);
+        for condition in property_shape.conditions().declared() {
+            arrows.push(Arrow {
+                target: self.shape_box(*condition),
+                qualified: Some("condition".to_owned()),
+            });
+        }
         for component in property_shape.components() {
             if let Some((name, members)) = logical_parts(component) {
                 match self.logical(name, members) {
@@ -797,7 +809,7 @@ prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
     fn the_constraint_components_of_shacl_1_2_are_drawn() {
         let diagram = diagram_of(
             r#"
-:S a sh:NodeShape ; sh:targetNode :a ; sh:uniqueValuesFor ( :id :name ) ; sh:someValue :R ;
+:S a sh:NodeShape ; sh:targetNode :a ; sh:uniqueValuesFor ( :id :name ) ; sh:someValue :R ; sh:condition :R ;
   sh:property [ sh:path :p ; sh:class ( :A :B ) ; sh:rootClass :C ; sh:memberShape :R ; sh:minListLength 1 ] .
 :R a sh:NodeShape .
 "#,
@@ -818,6 +830,7 @@ prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
             arrows,
             [
                 (Some(":p"), Some("memberShape"), ":R".to_owned()),
+                (Some("condition"), None, ":R".to_owned()),
                 (Some("someValue"), None, ":R".to_owned())
             ]
         );

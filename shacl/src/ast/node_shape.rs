@@ -14,6 +14,7 @@ pub struct ASTNodeShape {
     components: Vec<ASTComponent>,
     targets: Vec<ASTTarget>,
     property_shapes: Vec<Object>,
+    conditions: Vec<Object>,
     // closed: bool,
     // ignored_properties: Vec<IriRef>,
     message: Option<MessageMap>,
@@ -31,6 +32,7 @@ impl ASTNodeShape {
             components: Vec::new(),
             targets: Vec::new(),
             property_shapes: Vec::new(),
+            conditions: Vec::new(),
             message: None,
             severity: None,
             name: None,
@@ -81,6 +83,12 @@ impl ASTNodeShape {
         self
     }
 
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: Vec<Object>) -> Self {
+        self.conditions = conditions;
+        self
+    }
+
     pub fn id(&self) -> &Object {
         &self.id
     }
@@ -95,6 +103,11 @@ impl ASTNodeShape {
 
     pub fn targets(&self) -> &Vec<ASTTarget> {
         &self.targets
+    }
+
+    /// The shapes of `sh:condition`, which a focus node conforms to before this shape applies to it.
+    pub fn conditions(&self) -> &[Object] {
+        &self.conditions
     }
 
     pub fn property_shapes(&self) -> &Vec<Object> {
@@ -160,6 +173,9 @@ impl Display for ASTNodeShape {
             write!(f, "{severity} ")?;
         }
         writeln!(f, "{{")?;
+        for condition in &self.conditions {
+            writeln!(f, "\tcondition: {condition}")?
+        }
         for target in self.targets.iter() {
             writeln!(f, "\t{target}")?
         }

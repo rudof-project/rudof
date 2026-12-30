@@ -2132,4 +2132,33 @@ prefix : <http://example.org/>
             ]
         );
     }
+
+    #[test]
+    fn conditions_select_the_focus_nodes() {
+        let graph = "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :S sh:targetNode :a , :b , :c ; sh:condition :Adult ; sh:nodeKind sh:Literal .
+            :T sh:targetNode :a , :b , :c ; sh:property [ sh:path :p ; sh:condition [ sh:class :Person ] ; sh:nodeKind sh:IRI ] .
+            # A node also needs to conform to :Person
+            :Adult a rdfs:Class , sh:NodeShape ; rdfs:subClassOf :Middle ; sh:property [ sh:path :age ; sh:minInclusive 18 ] .
+            :Middle rdfs:subClassOf :Person . :Person a rdfs:Class , sh:NodeShape ; sh:property [ sh:path :p ; sh:minCount 1 ] .
+            :a a :Person ; :age 20 ; :p 1 . :b a :Person ; :age 10 ; :p 1 . :c :age 20 .";
+        assert_eq!(
+            violations(graph),
+            [
+                // :S, :T
+                "http://example.org/a",
+                "http://example.org/a",
+                "http://example.org/b"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_condition_is_a_negative_dependency() {
+        let graph = "prefix sh: <http://www.w3.org/ns/shacl#> prefix : <http://example.org/>
+            :S sh:targetNode :a ; sh:condition :C . :C a sh:NodeShape ; sh:node :S .";
+        let rdf = RdfData::from_str(graph, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
+        let schema = ShaclParser::new(rdf).parse().unwrap();
+        assert!(IRSchema::compile_with_recursion(&schema, RecursionSemantics::Lfp).is_err());
+    }
 }

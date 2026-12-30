@@ -77,6 +77,7 @@ vocab_term!(ShaclVocab, SH_GROUP, "group");
 
 // Other
 vocab_term!(ShaclVocab, SH_CLOSED, "closed");
+vocab_term!(ShaclVocab, SH_CONDITION, "condition");
 vocab_term!(ShaclVocab, SH_BY_TYPES, "ByTypes");
 vocab_term!(ShaclVocab, SH_ENTAILMENT, "entailment");
 vocab_term!(ShaclVocab, SH_HAS_VALUE, "hasValue");

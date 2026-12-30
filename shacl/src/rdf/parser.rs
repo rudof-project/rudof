@@ -1,4 +1,4 @@
-use crate::ast::{ASTNodeExpr, ASTSchema, ASTShape};
+use crate::ast::{ASTComponent, ASTNodeExpr, ASTSchema, ASTShape};
 use crate::rdf::State;
 use crate::rdf::error::ShaclParserError;
 use crate::rdf::parsers::node_expr::node_expr_from_term;
@@ -140,6 +140,8 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
             self.objects_with_predicate(&ShaclVocab::sh_qualified_value_shape().into())?;
         // elements of `sh:node` list
         let sh_node_values = self.objects_with_predicate(&ShaclVocab::sh_node().into())?;
+        // values of `sh:condition`
+        let sh_condition_values = self.objects_with_predicate(&ShaclVocab::sh_condition().into())?;
         // values of `sh:someValue` and `sh:memberShape`
         let sh_some_value_values = self.objects_with_predicate(&ShaclVocab::sh_some_value().into())?;
         let sh_member_shape_values = self.objects_with_predicate(&ShaclVocab::sh_member_shape().into())?;
@@ -177,6 +179,7 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
         node_shapes_instances.extend(subjects_property);
         node_shapes_instances.extend(sh_qualified_value_shape_nodes);
         node_shapes_instances.extend(sh_node_values);
+        node_shapes_instances.extend(sh_condition_values);
         node_shapes_instances.extend(sh_some_value_values);
         node_shapes_instances.extend(sh_member_shape_values);
         node_shapes_instances.extend(sh_xone_values);
@@ -195,13 +198,13 @@ impl<RDF: FocusRDF> ShaclParser<RDF> {
 
     /// The classes of the shapes graph, only if a shape depends on them.
     fn class_hierarchy(&self) -> Result<ClassHierarchy, ShaclParserError> {
-        let is_needed = !self
-            .get_triples::<_, RDF::IRI, RDF::Term>(
-                &Any,
-                &ShaclVocab::sh_closed().into(),
-                &ShaclVocab::sh_by_types().into(),
-            )?
-            .is_empty();
+        let is_by_types = |c: &ASTComponent| matches!(c, ASTComponent::Closed { by_types: true, .. });
+        let is_needed = self.shapes.values().any(|shape| match shape {
+            ASTShape::NodeShape(shape) => !shape.conditions().is_empty() || shape.components().iter().any(is_by_types),
+            ASTShape::PropertyShape(shape) => {
+                !shape.conditions().is_empty() || shape.components().iter().any(is_by_types)
+            },
+        });
         if !is_needed {
             return Ok(ClassHierarchy::default());
         }

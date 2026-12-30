@@ -1,4 +1,5 @@
 use crate::ast::{ASTSchema, ASTShape};
+use crate::ir::Conditions;
 use crate::ir::IRTarget;
 use crate::ir::component::IRComponent;
 use crate::ir::dg::{DependencyGraph, PosNeg};
@@ -76,6 +77,13 @@ impl IRShape {
         match self {
             IRShape::NodeShape(ns) => ns.add_targets(targets),
             IRShape::PropertyShape(ps) => ps.add_targets(targets),
+        }
+    }
+
+    pub fn conditions(&self) -> &Conditions {
+        match self {
+            IRShape::NodeShape(ns) => ns.conditions(),
+            IRShape::PropertyShape(ps) => ps.conditions(),
         }
     }
 

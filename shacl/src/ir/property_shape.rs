@@ -1,4 +1,5 @@
 use crate::ast::{ASTPropertyShape, ASTSchema};
+use crate::ir::Conditions;
 use crate::ir::IRTarget;
 use crate::ir::component::IRComponent;
 use crate::ir::dg::{DependencyGraph, PosNeg};
@@ -23,6 +24,7 @@ pub struct IRPropertyShape {
     components: Vec<IRComponent>,
     targets: Vec<IRTarget>,
     property_shapes: Vec<ShapeLabelIdx>,
+    conditions: Conditions,
     closed_info: ClosedInfo,
     deactivated: Option<IRNodeExpr>,
     // SHACL 1.2: node expressions that add value nodes, for a predicate path only
@@ -50,6 +52,7 @@ impl IRPropertyShape {
             components: Vec::new(),
             targets: Vec::new(),
             property_shapes: Vec::new(),
+            conditions: Conditions::default(),
             closed_info,
             deactivated: None,
             values: None,
@@ -62,6 +65,12 @@ impl IRPropertyShape {
             order: None,
             group: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: Conditions) -> Self {
+        self.conditions = conditions;
+        self
     }
 
     #[must_use]
@@ -172,6 +181,10 @@ impl IRPropertyShape {
         self.default_value.as_ref()
     }
 
+    pub fn conditions(&self) -> &Conditions {
+        &self.conditions
+    }
+
     pub fn severity(&self) -> &Severity {
         match &self.severity {
             None => &Severity::Violation,
@@ -262,6 +275,7 @@ impl IRPropertyShape {
             .with_deactivated(deactivated)
             .with_values(values)
             .with_default_value(default_value)
+            .with_conditions(Conditions::compile(shape.conditions(), ast, ir)?)
             .with_severity(shape.severity().cloned())
             .with_reifier_info(reifier_info)
             .with_name(shape.name().cloned())
@@ -373,6 +387,8 @@ impl IRPropertyShape {
             }
         }
 
+        self.conditions.register(&self.id, graph, shapes_map)?;
+
         if let Some(severity) = &self.severity {
             graph
                 .add_triple::<_, _, IriS>(id.clone(), ShaclVocab::sh_severity(), severity.clone().into())
@@ -392,6 +408,8 @@ impl IRPropertyShape {
         ir: &IRSchema,
         cache: &mut HashSet<ShapeLabelIdx>,
     ) {
+        self.conditions.add_edges(idx, dg, posneg, ir, cache);
+
         for component in &self.components {
             component.add_edges(idx, dg, posneg, ir, cache);
         }
@@ -456,6 +474,9 @@ impl Display for IRPropertyShape {
         }
         if let Some(default_value) = self.default_value() {
             writeln!(f, " default value: {default_value}")?;
+        }
+        if !self.conditions.is_empty() {
+            writeln!(f, " Conditions: {}", self.conditions)?;
         }
         if self.severity() != &Severity::Violation {
             writeln!(f, " Severity: {}", self.severity())?;

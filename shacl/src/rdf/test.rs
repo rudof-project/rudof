@@ -575,6 +575,23 @@ mod tests {
         assert!(!turtle.contains("subClassOf"), "{turtle}");
     }
 
+    #[test]
+    fn writes_the_conditions() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            :S a sh:NodeShape ; sh:condition :A , :C ; sh:property [ sh:path :p ; sh:condition :C ] .
+            :A a rdfs:Class , sh:NodeShape ; rdfs:subClassOf :B . :B a rdfs:Class , sh:NodeShape .
+            :C a sh:NodeShape .";
+        let turtle = write(&compile(shapes));
+        let schema = compile(&turtle);
+        let shape = schema.get_shape(&Object::iri(iri!("http://example.org/S"))).unwrap();
+        assert_eq!(shape.conditions().declared().len(), 2, "{turtle}");
+        // With the superclass of :A
+        assert_eq!(shape.conditions().iter().count(), 3, "{turtle}");
+        let property = schema.get_shape_from_idx(&shape.property_shapes()[0]).unwrap();
+        assert_eq!(property.conditions().declared().len(), 1, "{turtle}");
+    }
+
     /// Checks that some shapes, with their number of components, are the same after they are written.
     fn assert_round_trip(shapes: &str, expected: &[(&str, usize)]) {
         let components = |schema: &IRSchema, shape: &str| {

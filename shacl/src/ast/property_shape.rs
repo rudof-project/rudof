@@ -18,6 +18,7 @@ pub struct ASTPropertyShape {
     components: Vec<ASTComponent>,
     targets: Vec<ASTTarget>,
     property_shapes: Vec<Object>,
+    conditions: Vec<Object>,
     reifier_info: Option<ReifierInfo>,
     closed: bool,
     // ignored_properties: Vec<IriRef>,
@@ -43,6 +44,7 @@ impl ASTPropertyShape {
             components: Vec::new(),
             targets: Vec::new(),
             property_shapes: Vec::new(),
+            conditions: Vec::new(),
             closed: false,
             message: None,
             severity: None,
@@ -146,6 +148,12 @@ impl ASTPropertyShape {
         self.default_value.as_ref()
     }
 
+    #[must_use]
+    pub fn with_conditions(mut self, conditions: Vec<Object>) -> Self {
+        self.conditions = conditions;
+        self
+    }
+
     pub fn id(&self) -> &Object {
         &self.id
     }
@@ -185,6 +193,11 @@ impl ASTPropertyShape {
 
     pub fn targets(&self) -> &Vec<ASTTarget> {
         &self.targets
+    }
+
+    /// The shapes of `sh:condition`, which a focus node conforms to before this shape applies to it.
+    pub fn conditions(&self) -> &[Object] {
+        &self.conditions
     }
 
     pub fn property_shapes(&self) -> &Vec<Object> {
@@ -239,6 +252,9 @@ impl Display for ASTPropertyShape {
         writeln!(f, "{{")?;
         writeln!(f, "\tPropertyShape")?;
         writeln!(f, "\tpath: {}", self.path)?;
+        for condition in &self.conditions {
+            writeln!(f, "\tcondition: {condition}")?
+        }
         for target in self.targets.iter() {
             writeln!(f, "\t{target}")?
         }

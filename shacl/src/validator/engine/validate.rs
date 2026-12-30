@@ -147,6 +147,7 @@ impl IRShape {
 
         // Skips validation if the shape is deactivated.
         let focus_nodes = &get_active_focus_nodes(self, store, runner, focus_nodes, shapes_graph)?;
+        let focus_nodes = &nodes_that_meet_conditions(self, store, runner, focus_nodes, shapes_graph)?;
         if focus_nodes.is_empty() {
             return Ok(ValidationOutcome::new());
         }
@@ -377,6 +378,32 @@ fn check_max_results<RDF: NeighsRDF>(
         return Err(ValidationError::TooManyResults(shape.id().to_string(), max));
     }
     Ok(())
+}
+
+/// Removes the focus nodes that do not conform to all the conditions of the shape.
+fn nodes_that_meet_conditions<RDF: NeighsRDF + Debug>(
+    shape: &IRShape,
+    store: &RDF,
+    runner: &mut dyn Engine<RDF>,
+    focus_nodes: &FocusNodes<RDF>,
+    shapes_graph: &IRSchema,
+) -> Result<FocusNodes<RDF>, ValidationError> {
+    if shape.conditions().is_empty() {
+        return Ok(focus_nodes.clone());
+    }
+    let mut nodes = Vec::new();
+    'nodes: for node in focus_nodes.iter() {
+        for idx in shape.conditions().iter() {
+            let condition = shapes_graph.get_shape_from_idx_e(idx)?;
+            let single = FocusNodes::single(node.clone());
+            let outcome = condition.validate(store, runner, Some(&single), Some(shape), shapes_graph)?;
+            if !outcome.conforms() {
+                continue 'nodes;
+            }
+        }
+        nodes.push(node.clone());
+    }
+    Ok(FocusNodes::from_iter(nodes))
 }
 
 /// Removes the focus nodes the shape is deactivated for.

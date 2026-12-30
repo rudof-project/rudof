@@ -15,7 +15,8 @@ use rudof_rdf::rdf_core::term::{IriOrBlankNode, Object};
 use rudof_rdf::rdf_core::vocabs::{RdfVocab, RdfVocabulary, RdfsVocab, ShaclNodeExprVocab, SparqlVocab};
 use shacl::ast::{ASTComponent, ASTNodeShape, ASTPropertyShape, ASTSchema, ASTShape, ReifierInfo};
 use shacl::ir::{
-    IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, OrderValue, ShapeLabelIdx,
+    Conditions, IRComponent, IRNodeExpr, IRNodeShape, IRPropertyShape, IRSchema, IRShape, IRTarget, OrderValue,
+    ShapeLabelIdx,
 };
 use shacl::types::{LanguageRange, MessageMap, Severity, Target};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -74,6 +75,7 @@ impl Shacl2CoShaMo {
                 if is_deactivated(ps.deactivated())? {
                     return Ok(Shape::new());
                 }
+                check_conditions(ps.conditions())?;
                 let target_classes = self.convert_targets(ps.targets())?;
                 let property = self.convert_property_shapes([ps.as_ref()], false, &[], schema, inlined)?;
                 Ok(Shape::from(property).with_target_classes(target_classes))
@@ -86,6 +88,7 @@ impl Shacl2CoShaMo {
         if is_deactivated(shape.deactivated())? {
             return Ok(Shape::new());
         }
+        check_conditions(shape.conditions())?;
         let target_classes = self.convert_targets(shape.targets())?;
         options.unsupported_info_if(*shape.severity() != Severity::Violation, "sh:severity")?;
         options.unsupported_info_if(shape.message().is_some(), "sh:message")?;
@@ -186,6 +189,7 @@ impl Shacl2CoShaMo {
                 }
                 continue;
             }
+            check_conditions(ps.conditions())?;
             has_order |= ps.order().is_some();
             let order = ps.order().map(OrderValue::to_decimal).unwrap_or_default();
             converted.push((order, self.convert_property_shape(ps, schema, inlined)?));
@@ -531,6 +535,15 @@ fn find_stem(mut constraints: Vec<ValueConstraint>) -> Vec<ValueConstraint> {
         constraints.push(stem.into());
     }
     constraints
+}
+
+/// The model has no shapes that apply only to some nodes.
+fn check_conditions(conditions: &Conditions) -> Result<()> {
+    if conditions.is_empty() {
+        Ok(())
+    } else {
+        Err(CoShaMoError::not_implemented("sh:condition"))
+    }
 }
 
 /// A deactivated shape accepts every node. The value of an expression can depend on the data.
@@ -1536,7 +1549,7 @@ mod tests {
     ];
 
     /// These features hide a property or a value constraint.
-    const NOT_SKIPPABLE: [(&str, &str); 3] = [
+    const NOT_SKIPPABLE: [(&str, &str); 5] = [
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:node :P ] . :P sh:path :q ; sh:node :P .",
             "recursive SHACL property shapes",
@@ -1548,6 +1561,14 @@ mod tests {
         (
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:deactivated [ shnex:pathValues :off ] ] .",
             "sh:deactivated",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:nodeKind sh:IRI ; sh:condition [ sh:class :C ] .",
+            "sh:condition",
+        ),
+        (
+            ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:condition [ sh:class :C ] ] .",
+            "sh:condition",
         ),
     ];
 
