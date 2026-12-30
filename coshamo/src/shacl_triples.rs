@@ -228,7 +228,7 @@ impl ShapesBuilder<'_> {
         }
         components.push(match join(SparqlFunction::LogicalAnd, tests) {
             Some(tests) => self.expression(guarded(SparqlFunction::IsTriple, tests)),
-            None => ASTComponent::NodeKind(NodeKind::TripleTerm.into()),
+            None => ASTComponent::NodeKind(vec![NodeKind::TripleTerm.into()]),
         });
         Ok(components)
     }

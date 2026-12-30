@@ -384,8 +384,17 @@ impl Shacl2CoShaMo {
                 | IRComponent::Deactivated(_)
                 | IRComponent::HasValue(_)
                 | IRComponent::QualifiedValueShape(_) => continue,
-                IRComponent::Datatype(d) => ValueConstraint::Datatype(d.datatype().clone()),
-                IRComponent::NodeKind(nk) => ValueConstraint::NodeKind(convert_node_kind(nk.node_kind())?),
+                IRComponent::Datatype(d) => {
+                    ValueConstraint::or(d.datatypes().iter().cloned().map(ValueConstraint::Datatype))
+                },
+                IRComponent::NodeKind(nk) => {
+                    let kinds = nk.node_kinds().iter().map(convert_node_kind);
+                    ValueConstraint::or(
+                        kinds
+                            .map(|kind| Ok(ValueConstraint::NodeKind(kind?)))
+                            .collect::<Result<Vec<_>>>()?,
+                    )
+                },
                 IRComponent::In(set) => ValueConstraint::Values(convert_values(set.values())?),
                 IRComponent::LanguageIn(component) => {
                     let langs = component.langs().iter().map(convert_language_range);
@@ -402,11 +411,15 @@ impl Shacl2CoShaMo {
                 IRComponent::MaxInclusive(c) => ValueConstraint::Facet(Facet::MaxInclusive(bound(c.max_inclusive())?)),
                 IRComponent::MaxExclusive(c) => ValueConstraint::Facet(Facet::MaxExclusive(bound(c.max_exclusive())?)),
                 IRComponent::Class(class) => {
-                    let Object::Iri(class) = class.class_rule() else {
+                    let classes = class.classes().iter().map(|class| match class {
+                        Object::Iri(class) => Some(ValueConstraint::Class(class.clone())),
+                        _ => None,
+                    });
+                    let Some(classes) = classes.collect::<Option<Vec<_>>>() else {
                         others.push("sh:class with a value that is not an IRI".to_owned());
                         continue;
                     };
-                    ValueConstraint::Class(class.clone())
+                    ValueConstraint::or(classes)
                 },
                 IRComponent::Node(node) => convert(node.shape())?,
                 IRComponent::Not(not) => convert(not.shape())?.negate(),
@@ -1243,7 +1256,7 @@ impl ShapesBuilder<'_> {
                 continue;
             }
             components.push(match conjunct {
-                ValueConstraint::Class(class) => ASTComponent::Class(Object::Iri(class.clone())),
+                ValueConstraint::Class(class) => ASTComponent::Class(vec![Object::Iri(class.clone())]),
                 ValueConstraint::Or(constraints) => {
                     ASTComponent::Or(constraints.iter().map(|c| self.shape_id(c)).collect::<Result<_>>()?)
                 },
@@ -1282,8 +1295,8 @@ fn to_simple_components(constraint: &ValueConstraint) -> Result<Option<Vec<ASTCo
         _ => None,
     };
     Ok(Some(match constraint {
-        ValueConstraint::Datatype(iri) => vec![ASTComponent::Datatype(IriRef::iri(iri.clone()))],
-        ValueConstraint::NodeKind(node_kind) => vec![ASTComponent::NodeKind((*node_kind).into())],
+        ValueConstraint::Datatype(iri) => vec![ASTComponent::Datatype(vec![IriRef::iri(iri.clone())])],
+        ValueConstraint::NodeKind(node_kind) => vec![ASTComponent::NodeKind(vec![(*node_kind).into()])],
         ValueConstraint::Values(values) => {
             vec![ASTComponent::In(values.iter().map(to_value).collect())]
         },
@@ -1291,7 +1304,7 @@ fn to_simple_components(constraint: &ValueConstraint) -> Result<Option<Vec<ASTCo
         ValueConstraint::Stem(Stem::Language(lang)) => vec![ASTComponent::LanguageIn(vec![lang.clone().into()])],
         ValueConstraint::Stem(stem) => {
             let pattern = stem.pattern()?.map(|pattern| to_component(&Facet::Pattern(pattern)));
-            let node_kind = ASTComponent::NodeKind(stem.node_kind().into());
+            let node_kind = ASTComponent::NodeKind(vec![stem.node_kind().into()]);
             [Ok(node_kind)].into_iter().chain(pattern).collect::<Result<_>>()?
         },
         ValueConstraint::Or(constraints) => match constraints.iter().map(language).collect::<Option<Vec<_>>>() {
@@ -1943,6 +1956,27 @@ shapes:
             ":S a sh:NodeShape ; sh:property [ sh:path :p ; sh:closed true ; sh:ignoredProperties ( :r ) ; sh:property [ sh:path :q ] ] .",
             "properties: { ex:p: { shape: { closed: true, properties: { ex:q: { card: 0..* }, ex:r: { card: 0..* } } }, card: 0..* } }",
         );
+    }
+
+    #[test]
+    fn lists_of_classes_datatypes_and_node_kinds_are_unions() {
+        for (list, union) in [
+            ("sh:class ( :A :B )", "sh:or ( [ sh:class :A ] [ sh:class :B ] )"),
+            (
+                "sh:datatype ( :a :b )",
+                "sh:or ( [ sh:datatype :a ] [ sh:datatype :b ] )",
+            ),
+            (
+                "sh:nodeKind ( sh:IRI sh:Literal )",
+                "sh:or ( [ sh:nodeKind sh:IRI ] [ sh:nodeKind sh:Literal ] )",
+            ),
+        ] {
+            let [list, union] = [list, union].map(|constraint| {
+                let shapes = format!(":S a sh:NodeShape ; sh:property [ sh:path :p ; {constraint} ] .");
+                convert(ConversionOptions::new(), &shapes).unwrap().shapes().clone()
+            });
+            assert_eq!(list, union);
+        }
     }
 
     #[test]

@@ -2004,4 +2004,22 @@ prefix : <http://example.org/>
             ["http://example.org/b", "http://example.org/b"]
         );
     }
+
+    #[test]
+    fn lists_of_classes_datatypes_and_node_kinds() {
+        let data = r#"@prefix xsd: <http://www.w3.org/2001/XMLSchema#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+            :Kitten rdfs:subClassOf :Cat . :k a :Kitten . :d a :Dog . :u a :Unicorn .
+            :a :p :k , :d . :b :p :u . :c :p "x" . :d :p "x"@en . :e :p 1 . :f :p "x"^^xsd:integer ."#;
+        for (constraint, expected) in [
+            ("sh:class ( :Cat :Dog )", ["b", "c", "d", "e", "f"].as_slice()),
+            ("sh:datatype ( xsd:string rdf:langString )", &["a", "a", "b", "e", "f"]),
+            ("sh:datatype ( xsd:string xsd:integer )", &["a", "a", "b", "d", "f"]),
+            ("sh:nodeKind ( sh:BlankNode sh:IRI )", &["c", "d", "e", "f"]),
+        ] {
+            let shapes =
+                format!(":S sh:targetNode :a , :b , :c , :d , :e , :f ; sh:property [ sh:path :p ; {constraint} ] .");
+            let expected: Vec<_> = expected.iter().map(|n| format!("http://example.org/{n}")).collect();
+            assert_eq!(violations(&format!("{data} {shapes}")), expected, "{constraint}");
+        }
+    }
 }

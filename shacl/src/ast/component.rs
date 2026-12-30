@@ -12,9 +12,12 @@ use std::fmt::{Display, Formatter};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum ASTComponent {
-    Class(Object),
-    Datatype(IriRef),
-    NodeKind(NodeKind),
+    /// The classes of `sh:class`. A value node is an instance of one of them.
+    Class(Vec<Object>),
+    /// The datatypes of `sh:datatype`. A value node has one of them.
+    Datatype(Vec<IriRef>),
+    /// The node kinds of `sh:nodeKind`. A value node has one of them.
+    NodeKind(Vec<NodeKind>),
     MinCount(isize),
     MaxCount(isize),
     MinExclusive(ConcreteLiteral),
@@ -69,9 +72,9 @@ pub enum ASTComponent {
 impl Display for ASTComponent {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            ASTComponent::Class(o) => write!(f, "class({o})"),
-            ASTComponent::Datatype(iri) => write!(f, "datatype({iri})"),
-            ASTComponent::NodeKind(node) => write!(f, "nodeKind({node})"),
+            ASTComponent::Class(o) => write!(f, "class({})", o.iter().join(", ")),
+            ASTComponent::Datatype(iris) => write!(f, "datatype({})", iris.iter().join(", ")),
+            ASTComponent::NodeKind(kinds) => write!(f, "nodeKind({})", kinds.iter().join(", ")),
             ASTComponent::MinCount(qty) => write!(f, "minCount({qty})"),
             ASTComponent::MaxCount(qty) => write!(f, "maxCount({qty})"),
             ASTComponent::MinExclusive(lit) => write!(f, "minExclusive({lit})"),

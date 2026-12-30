@@ -224,7 +224,10 @@ impl ShaclToUnified {
                 ASTShape::NodeShape(inline) if inline.property_shapes().is_empty() => {
                     match inline.components().as_slice() {
                         [ASTComponent::Node(target)] => UnifiedConstraint::ShapeReference(target.to_string()),
-                        [ASTComponent::Class(Object::Iri(class))] => UnifiedConstraint::Class(class.to_string()),
+                        [ASTComponent::Class(classes)] => match classes.as_slice() {
+                            [Object::Iri(class)] => UnifiedConstraint::Class(class.to_string()),
+                            _ => return None,
+                        },
                         _ => return None,
                     }
                 },
@@ -279,11 +282,18 @@ impl ShaclToUnified {
 
     fn convert_component(&self, component: &ASTComponent, constraints: &mut Vec<UnifiedConstraint>) -> bool {
         match component {
-            ASTComponent::Datatype(datatype) => {
+            // The model has no unions, so a list with more members is not translated
+            ASTComponent::Datatype(datatypes) => {
+                let [datatype] = datatypes.as_slice() else {
+                    return false;
+                };
                 constraints.push(UnifiedConstraint::Datatype(datatype.to_string()));
                 true
             },
-            ASTComponent::NodeKind(node_kind) => {
+            ASTComponent::NodeKind(node_kinds) => {
+                let [node_kind] = node_kinds.as_slice() else {
+                    return false;
+                };
                 let unified_nk = match *node_kind {
                     NodeKind::Iri => UnifiedNodeKind::Iri,
                     NodeKind::BNode => UnifiedNodeKind::BlankNode,
@@ -363,7 +373,10 @@ impl ShaclToUnified {
                 constraints.push(UnifiedConstraint::ShapeReference(shape.to_string()));
                 true
             },
-            ASTComponent::Class(Object::Iri(class)) => {
+            ASTComponent::Class(classes) => {
+                let [Object::Iri(class)] = classes.as_slice() else {
+                    return false;
+                };
                 constraints.push(UnifiedConstraint::Class(class.to_string()));
                 true
             },

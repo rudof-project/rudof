@@ -1,3 +1,4 @@
+use itertools::Itertools;
 use rudof_iri::IriS;
 use std::fmt::{Display, Formatter};
 
@@ -7,21 +8,21 @@ use std::fmt::{Display, Formatter};
 /// https://www.w3.org/TR/shacl/#ClassConstraintComponent
 #[derive(Debug, Clone)]
 pub struct Datatype {
-    datatype: IriS,
+    datatypes: Vec<IriS>,
 }
 
 impl Datatype {
-    pub fn new(datatype: IriS) -> Self {
-        Datatype { datatype }
+    pub fn new(datatypes: Vec<IriS>) -> Self {
+        Datatype { datatypes }
     }
 
-    pub fn datatype(&self) -> &IriS {
-        &self.datatype
+    pub fn datatypes(&self) -> &[IriS] {
+        &self.datatypes
     }
 }
 
 impl Display for Datatype {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Datatype: {}", self.datatype())
+        write!(f, "Datatype: {}", self.datatypes().iter().join(" or "))
     }
 }

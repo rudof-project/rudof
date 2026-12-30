@@ -8,6 +8,7 @@ use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::{
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
 use rudof_rdf::rdf_core::term::{Iri, Object, Term};
+use rudof_rdf::rdf_core::vocabs::RdfVocab;
 use rudof_rdf::rdf_core::{FocusRDF, RDFError, Rdf};
 use std::fmt::Display;
 use std::sync::Arc;
@@ -88,4 +89,29 @@ pub(crate) fn list_with_budget<RDF: FocusRDF>(
         budget.spend(rdf, |_, steps| take_steps(&head, steps, charged))?;
         Ok(members)
     })
+}
+
+/// Parses the focus node as an RDF list, or as only one term if it is not a list.
+///
+/// SHACL 1.2 allows a list in `sh:class`, `sh:datatype` and other parameters, for the union of its members.
+pub(crate) fn list_or_term<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNodeParse<RDF, Output = Vec<RDF::Term>> {
+    ApplyRdfParser::new(move |rdf: &mut RDF| {
+        let focus = rdf.get_focus().cloned().ok_or(RDFError::NoFocusNodeError)?;
+        if focus.is_literal() || focus.is_triple() || rdf.objects_for(&focus, &RdfVocab::rdf_first().into())?.is_empty()
+        {
+            return Ok(vec![focus]);
+        }
+        list_with_budget(budget.clone()).parse_focused(rdf)
+    })
+}
+
+/// Converts the members of a list whose members are IRIs.
+pub(crate) fn terms_as_iris<RDF: Rdf>(terms: Vec<RDF::Term>) -> Result<Vec<IriS>, RDFError> {
+    terms
+        .into_iter()
+        .map(|term| match RDF::term_as_iri(&term) {
+            Ok(iri) => Ok(IriS::new_unchecked(iri.as_str())),
+            Err(_) => Err(RDFError::ExpectedIRIError { term: term.to_string() }),
+        })
+        .collect()
 }

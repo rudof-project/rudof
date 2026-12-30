@@ -1,23 +1,23 @@
 use crate::ast::ASTComponent;
 use crate::rdf::error::ShaclParserError;
+use crate::rdf::parsers::utils::list_or_term;
 use crate::types::NodeKind;
-use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ValuesPropertyParser;
+use rudof_rdf::rdf_core::parser::rdf_node_parser::constructors::ParseBudget;
 use rudof_rdf::rdf_core::parser::rdf_node_parser::{ParserExt, RDFNodeParse};
 use rudof_rdf::rdf_core::term::Iri;
 use rudof_rdf::rdf_core::vocabs::ShaclVocab;
 use rudof_rdf::rdf_core::{FocusRDF, Rdf};
+use std::sync::Arc;
 
-pub(crate) fn node_kind<RDF: FocusRDF>() -> impl RDFNodeParse<RDF, Output = Vec<ASTComponent>> {
-    ValuesPropertyParser::new(ShaclVocab::sh_node_kind()).flat_map(|ns| {
-        let nks: Vec<_> = ns
-            .into_iter()
-            .flat_map(|term| {
-                let nk = term_to_node_kind::<RDF>(term)?;
-                Ok::<ASTComponent, ShaclParserError>(ASTComponent::NodeKind(nk))
-            })
-            .collect();
-        Ok(nks)
-    })
+pub(crate) fn node_kind<RDF: FocusRDF>(budget: Arc<ParseBudget>) -> impl RDFNodeParse<RDF, Output = Vec<ASTComponent>> {
+    list_or_term(budget)
+        .map(|kinds| {
+            let kinds: Result<Vec<_>, _> = kinds.into_iter().map(term_to_node_kind::<RDF>).collect();
+            kinds.ok().map(ASTComponent::NodeKind)
+        })
+        .map_property(ShaclVocab::sh_node_kind())
+        // A value that is not a node kind is no constraint
+        .map(|components| components.into_iter().flatten().collect())
 }
 
 fn term_to_node_kind<RDF: Rdf>(term: RDF::Term) -> Result<NodeKind, ShaclParserError> {

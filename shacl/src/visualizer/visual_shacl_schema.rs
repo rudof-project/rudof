@@ -2,6 +2,7 @@ use crate::ir::{IRComponent, IRNodeExpr, IRPropertyShape, IRSchema, IRShape, IRT
 use crate::types::{NodeKind, Target};
 use crate::visualizer::shacl_visualization_config::{LOGICAL_STEREOTYPE, SHAPE_STEREOTYPE};
 use crate::visualizer::{ShaclVisualizationConfig, ShaclVisualizerError};
+use itertools::Itertools;
 use prefixmap::PrefixMap;
 use rudof_rdf::rdf_core::SHACLPath;
 use rudof_rdf::rdf_core::term::Object;
@@ -417,9 +418,9 @@ fn logical_parts(component: &IRComponent) -> Option<(&'static str, Vec<ShapeLabe
 /// The text of a component that constrains the values themselves, as in `xsd:string` or `[:a :b]`.
 fn value_text(component: &IRComponent, pm: &PrefixMap) -> Option<String> {
     Some(match component {
-        IRComponent::Class(c) => c.class_rule().show_qualified(pm),
-        IRComponent::Datatype(d) => pm.qualify(d.datatype()),
-        IRComponent::NodeKind(k) => node_kind_text(k.node_kind()).to_owned(),
+        IRComponent::Class(c) => c.classes().iter().map(|class| class.show_qualified(pm)).join(" OR "),
+        IRComponent::Datatype(d) => d.datatypes().iter().map(|datatype| pm.qualify(datatype)).join(" OR "),
+        IRComponent::NodeKind(k) => k.node_kinds().iter().map(node_kind_text).join(" OR "),
         IRComponent::In(i) => format!(
             "[{}]",
             i.values()

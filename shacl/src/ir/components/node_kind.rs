@@ -1,4 +1,5 @@
 use crate::types::NodeKind;
+use itertools::Itertools;
 use std::fmt::{Display, Formatter};
 
 /// sh:nodeKind specifies a condition to be satisfied by the RDF node kind of
@@ -7,21 +8,25 @@ use std::fmt::{Display, Formatter};
 /// https://www.w3.org/TR/shacl/#NodeKindConstraintComponent
 #[derive(Debug, Clone)]
 pub struct Nodekind {
-    node_kind: NodeKind,
+    node_kinds: Vec<NodeKind>,
 }
 
 impl Nodekind {
-    pub fn new(node_kind: NodeKind) -> Self {
-        Nodekind { node_kind }
+    pub fn new(node_kinds: Vec<NodeKind>) -> Self {
+        Nodekind { node_kinds }
     }
 
-    pub fn node_kind(&self) -> &NodeKind {
-        &self.node_kind
+    pub fn node_kinds(&self) -> &[NodeKind] {
+        &self.node_kinds
     }
 }
 
 impl Display for Nodekind {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "NodeKind: {:?}", self.node_kind())
+        write!(
+            f,
+            "NodeKind: {}",
+            self.node_kinds().iter().map(|kind| format!("{kind:?}")).join(" or ")
+        )
     }
 }

@@ -4,7 +4,7 @@ mod tests {
     use crate::ir::{IRComponent, IRSchema, IRShape};
     use crate::rdf::{ShaclParser, ShaclWriter};
     use crate::types::{NodeKind, Target};
-    use rudof_iri::iri;
+    use rudof_iri::{IriS, iri};
     use rudof_rdf::rdf_core::term::Object;
     use rudof_rdf::rdf_core::term::literal::ConcreteLiteral;
     use rudof_rdf::rdf_core::{RDFFormat, SHACLPath};
@@ -517,10 +517,32 @@ mod tests {
         assert_eq!(reifier.id().to_string(), "http://example.org/R");
         assert!(matches!(
             reifier.components().as_slice(),
-            [IRComponent::NodeKind(kind)] if *kind.node_kind() == NodeKind::TripleTerm
+            [IRComponent::NodeKind(kind)] if kind.node_kinds() == [NodeKind::TripleTerm]
         ));
         assert_eq!(in_values(&schema), in_values(&compile(shapes)));
         assert_eq!(in_values(&schema).len(), 1);
+    }
+
+    #[test]
+    fn writes_lists_of_classes_datatypes_and_node_kinds() {
+        let shapes = "PREFIX : <http://example.org/> PREFIX sh: <http://www.w3.org/ns/shacl#>
+            :S a sh:NodeShape ; sh:class ( :A :B ) ; sh:datatype ( :d1 :d2 ) ; sh:nodeKind ( sh:IRI sh:Literal ) .
+            :T a sh:NodeShape ; sh:class :A , :B ; sh:datatype :d1 ; sh:nodeKind sh:IRI .";
+        let components = |schema: &IRSchema, shape: &str| {
+            let shape = schema.get_shape(&Object::iri(IriS::new_unchecked(&format!(
+                "http://example.org/{shape}"
+            ))));
+            let mut components: Vec<_> = shape.unwrap().components().iter().map(ToString::to_string).collect();
+            components.sort();
+            components
+        };
+        let schema = compile(shapes);
+        let turtle = write(&schema);
+        let written = compile(&turtle);
+        for (shape, n) in [("S", 3), ("T", 4)] {
+            assert_eq!(components(&schema, shape).len(), n);
+            assert_eq!(components(&written, shape), components(&schema, shape), "{turtle}");
+        }
     }
 
     fn write(schema: &IRSchema) -> String {

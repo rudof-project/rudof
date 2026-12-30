@@ -16,8 +16,8 @@ pub(crate) fn components<RDF: FocusRDF>(
 ) -> impl RDFNodeParse<RDF, Output = Vec<ASTComponent>> {
     let parsers: Vec<Box<dyn RDFNodeParse<RDF, Output = Vec<ASTComponent>>>> = vec![
         // Value type
-        Box::new(node_kind()),
-        Box::new(datatype()),
+        Box::new(node_kind(budget.clone())),
+        Box::new(datatype(budget.clone())),
         // Cardinality
         Box::new(min_count()),
         Box::new(max_count()),
@@ -65,8 +65,8 @@ pub(crate) fn components<RDF: FocusRDF>(
         // SPARQL based constraints and SPARQL based constraint components
         Box::new(basic_sparql()),
         // TODO: deactivated is not a shape component...move this code elsewhere?
-        Box::new(deactivated(budget)),
+        Box::new(deactivated(budget.clone())),
     ];
 
-    Box::new(class()).combine_many(parsers)
+    Box::new(class(budget)).combine_many(parsers)
 }

@@ -66,10 +66,6 @@ test = "shacl12::urn:x-shacl-test:/core/node/closed-004"
 reason = "sh:closed sh:ByTypes is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/node/datatype-003"
-reason = "a list of datatypes as the value of sh:datatype is not implemented"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/node/in-003"
 
 [[ignored]]
@@ -83,10 +79,6 @@ reason = "sh:memberShape is not implemented"
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/node/minListLength-001"
 reason = "sh:minListLength is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/node/nodeKind-002"
-reason = "a list of node kinds as the value of sh:nodeKind is not implemented"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/node/rootClass-001"
@@ -116,14 +108,6 @@ test = "shacl12::urn:x-shacl-test:/core/node/uniqueValuesFor-006"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/node/xone-003"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/class-002"
-reason = "a list of classes as the value of sh:class is not implemented"
-
-[[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/datatype-004"
-reason = "a list of datatypes as the value of sh:datatype is not implemented"
 
 [[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/disjoint-002"

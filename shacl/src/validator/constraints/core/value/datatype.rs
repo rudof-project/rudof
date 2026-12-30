@@ -22,6 +22,8 @@ impl<S: NeighsRDF + Debug> Validator<S> for Datatype {
         maybe_path: Option<&SHACLPath>,
         shapes_graph: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
+        let prefixmap = shapes_graph.prefix_map_for_messages();
+        let datatypes: Vec<_> = self.datatypes().iter().map(|d| prefixmap.qualify(d)).collect();
         validate_with(
             component,
             shape,
@@ -31,16 +33,17 @@ impl<S: NeighsRDF + Debug> Validator<S> for Datatype {
                 if let Ok(lit) = S::term_as_literal(vn) {
                     match TryInto::<ConcreteLiteral>::try_into(lit.clone()) {
                         Ok(ConcreteLiteral::WrongDatatypeLiteral { .. }) | Err(_) => true,
-                        Ok(_) => lit.datatype().get_iri().unwrap().as_str() != self.datatype().as_str(),
+                        Ok(_) => {
+                            let datatype = lit.datatype();
+                            let datatype = datatype.get_iri().unwrap();
+                            !self.datatypes().iter().any(|d| d.as_str() == datatype.as_str())
+                        },
                     }
                 } else {
                     true
                 }
             },
-            &format!(
-                "Expected Datatype: {}",
-                shapes_graph.prefix_map_for_messages().qualify(self.datatype())
-            ),
+            &format!("Expected Datatype: {}", datatypes.join(" or ")),
             maybe_path,
         )
     }

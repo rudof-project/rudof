@@ -38,8 +38,8 @@ impl<S: NeighsRDF + 'static> NativeValidator<S> for Class {
         maybe_path: Option<&SHACLPath>,
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        let term = S::object_as_term(self.class_rule());
-        let class_fn = |vn: &S::Term| vn.is_literal() || !is_shacl_instance(store, vn, &term);
+        let classes: Vec<_> = self.classes().iter().map(S::object_as_term).collect();
+        let class_fn = |vn: &S::Term| vn.is_literal() || !is_shacl_instance(store, vn, &classes);
 
         validate_with(
             component,
@@ -47,7 +47,7 @@ impl<S: NeighsRDF + 'static> NativeValidator<S> for Class {
             value_nodes,
             ValueNodeIteration,
             class_fn,
-            &format!("Class constraint not satisfied for class {}", self.class_rule()),
+            &class_message(self),
             maybe_path,
         )
     }
@@ -66,13 +66,12 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clas
         maybe_path: Option<&SHACLPath>,
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        let class_sparql = match object_as_sparql(self.class_rule()) {
-            Some(s) => s,
-            None => return Ok(ValidationOutcome::new()),
+        let Some(classes_sparql) = self.classes().iter().map(object_as_sparql).collect::<Option<Vec<_>>>() else {
+            return Ok(ValidationOutcome::new());
         };
-        let class_term: S::Term = self.class_rule().clone().into();
+        let classes: Vec<_> = self.classes().iter().map(S::object_as_term).collect();
         let component_obj = Object::iri(component.into());
-        let msg = format!("Class constraint not satisfied for class {}", self.class_rule());
+        let msg = class_message(self);
         let mut outcome = ValidationOutcome::new();
 
         for (focus, vns) in value_nodes.iter() {
@@ -81,13 +80,17 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clas
                 let conforms = if vn.is_literal() {
                     false
                 } else if vn.is_blank_node() {
-                    is_shacl_instance(store, vn, &class_term)
+                    is_shacl_instance(store, vn, &classes)
                 } else {
                     let vn_sparql = term_as_sparql::<S>(vn).unwrap_or_default();
+                    let patterns = classes_sparql
+                        .iter()
+                        .map(|class| format!("{{ {vn_sparql} rdf:type/rdfs:subClassOf* {class} }}"));
+                    let patterns = patterns.collect::<Vec<_>>().join(" UNION ");
                     let query = formatdoc! {"
                         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-                        ASK {{ {vn_sparql} rdf:type/rdfs:subClassOf* {class_sparql} }}
+                        ASK {{ {patterns} }}
                     "};
                     store.query_ask(&query).map_err(ValidationError::ask_query_error::<S>)?
                 };
@@ -114,9 +117,14 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clas
     }
 }
 
-/// Whether `node` is a SHACL instance of `class`: whether it has
-/// `rdf:type/rdfs:subClassOf*` `class`, at any depth of `rdfs:subClassOf`.
-fn is_shacl_instance<S: NeighsRDF>(store: &S, node: &S::Term, class: &S::Term) -> bool {
+fn class_message(class: &Class) -> String {
+    let classes: Vec<_> = class.classes().iter().map(ToString::to_string).collect();
+    format!("Class constraint not satisfied for class {}", classes.join(" or "))
+}
+
+/// Whether `node` is a SHACL instance of one of the `classes`: whether it has
+/// `rdf:type/rdfs:subClassOf*` one of them, at any depth of `rdfs:subClassOf`.
+fn is_shacl_instance<S: NeighsRDF>(store: &S, node: &S::Term, classes: &[S::Term]) -> bool {
     let rdf_type: S::IRI = RdfVocab::rdf_type().into();
     let subclass_of: S::IRI = RdfsVocab::rdfs_subclass_of_str().into();
 
@@ -128,7 +136,7 @@ fn is_shacl_instance<S: NeighsRDF>(store: &S, node: &S::Term, class: &S::Term) -
     let mut seen: HashSet<S::Term> = pending.iter().cloned().collect();
 
     while let Some(current) = pending.pop() {
-        if &current == class {
+        if classes.contains(&current) {
             return true;
         }
         for superclass in store.objects_for(&current, &subclass_of).unwrap_or_default() {

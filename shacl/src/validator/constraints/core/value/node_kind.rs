@@ -10,7 +10,6 @@ use crate::validator::report::ValidationOutcome;
 use rudof_rdf::rdf_core::term::Term;
 use rudof_rdf::rdf_core::{NeighsRDF, SHACLPath};
 use std::fmt::Debug;
-use std::ops::Not;
 
 #[cfg(feature = "sparql")]
 use crate::validator::constraints::{BasicSparqlValidator, term_as_sparql, validate_ask_with_opt};
@@ -18,6 +17,26 @@ use crate::validator::constraints::{BasicSparqlValidator, term_as_sparql, valida
 use indoc::formatdoc;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::query::QueryRDF;
+
+fn has_node_kind<T: Term>(node: &T, kind: &NodeKind) -> bool {
+    match kind {
+        NodeKind::Iri => node.is_iri(),
+        NodeKind::Lit => node.is_literal(),
+        NodeKind::BNode => node.is_blank_node(),
+        NodeKind::BNodeOrIri => node.is_blank_node() || node.is_iri(),
+        NodeKind::BNodeOrLit => node.is_blank_node() || node.is_literal(),
+        NodeKind::IriOrLit => node.is_iri() || node.is_literal(),
+        NodeKind::TripleTerm => node.is_triple(),
+    }
+}
+
+fn node_kind_message(node_kind: &Nodekind) -> String {
+    let kinds: Vec<_> = node_kind.node_kinds().iter().map(ToString::to_string).collect();
+    format!(
+        "NodeKind constraint not satisfied. Expected node kind: {}",
+        kinds.join(" or ")
+    )
+}
 
 impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Nodekind {
     fn validate_native(
@@ -31,27 +50,7 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Nodekind {
         maybe_path: Option<&SHACLPath>,
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        let nk_fn = |vn: &S::Term| {
-            if vn.is_triple() {
-                return *self.node_kind() != NodeKind::TripleTerm;
-            }
-            match (vn.is_blank_node(), vn.is_iri(), vn.is_literal()) {
-                (true, false, false) => matches!(
-                    self.node_kind(),
-                    NodeKind::BNode | NodeKind::BNodeOrIri | NodeKind::BNodeOrLit
-                ),
-                (false, true, false) => matches!(
-                    self.node_kind(),
-                    NodeKind::Iri | NodeKind::BNodeOrIri | NodeKind::IriOrLit
-                ),
-                (false, false, true) => matches!(
-                    self.node_kind(),
-                    NodeKind::Lit | NodeKind::IriOrLit | NodeKind::BNodeOrLit
-                ),
-                _ => false,
-            }
-            .not()
-        };
+        let nk_fn = |vn: &S::Term| !self.node_kinds().iter().any(|kind| has_node_kind(vn, kind));
 
         validate_with(
             component,
@@ -59,10 +58,7 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Nodekind {
             value_nodes,
             ValueNodeIteration,
             nk_fn,
-            &format!(
-                "NodeKind constraint not satisfied. Expected node kind: {}",
-                self.node_kind()
-            ),
+            &node_kind_message(self),
             maybe_path,
         )
     }
@@ -81,18 +77,10 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Node
         maybe_path: Option<&SHACLPath>,
         _: &IRSchema,
     ) -> Result<ValidationOutcome, ValidationError> {
-        let allowed_iri = matches!(
-            self.node_kind(),
-            NodeKind::Iri | NodeKind::BNodeOrIri | NodeKind::IriOrLit
-        );
-        let allowed_bnode = matches!(
-            self.node_kind(),
-            NodeKind::BNode | NodeKind::BNodeOrIri | NodeKind::BNodeOrLit
-        );
-        let allowed_lit = matches!(
-            self.node_kind(),
-            NodeKind::Lit | NodeKind::IriOrLit | NodeKind::BNodeOrLit
-        );
+        let allows = |kinds: &[NodeKind]| self.node_kinds().iter().any(|kind| kinds.contains(kind));
+        let allowed_iri = allows(&[NodeKind::Iri, NodeKind::BNodeOrIri, NodeKind::IriOrLit]);
+        let allowed_bnode = allows(&[NodeKind::BNode, NodeKind::BNodeOrIri, NodeKind::BNodeOrLit]);
+        let allowed_lit = allows(&[NodeKind::Lit, NodeKind::IriOrLit, NodeKind::BNodeOrLit]);
 
         let query_fn = |vn: &S::Term| -> Option<String> {
             if vn.is_blank_node() {
@@ -101,7 +89,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Node
             }
             if vn.is_triple() {
                 // A query of SPARQL 1.1 cannot have a triple term
-                let is_expected = *self.node_kind() == NodeKind::TripleTerm;
+                let is_expected = allows(&[NodeKind::TripleTerm]);
                 return Some(format!("ASK {{ FILTER({is_expected}) }}"));
             }
             let vn_sparql = term_as_sparql::<S>(vn)?;
@@ -131,10 +119,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Node
             store,
             value_nodes,
             query_fn,
-            &format!(
-                "NodeKind constraint not satisfied. Expected node kind: {}",
-                self.node_kind()
-            ),
+            &node_kind_message(self),
             maybe_path,
         )
     }
