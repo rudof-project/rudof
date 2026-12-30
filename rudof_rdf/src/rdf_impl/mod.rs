@@ -34,6 +34,7 @@ mod tests {
     mod graph_diff_tests;
     mod in_memory_tests;
     mod neighs_iterator_tests;
+    mod record_parser_tests;
     mod shacl_path_eval_tests;
     mod shacl_path_literal_tests;
     mod shacl_path_parser_tests;

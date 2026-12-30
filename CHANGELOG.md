@@ -25,6 +25,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `shacl`: explicit shape targets of SHACL 1.2. If the data has the triple `:n sh:shape :S`, the node `:n` is a target of the shape `:S`.
 - Documentation: a page of the user manual with an example of each new constraint and target of SHACL 1.2 Core. The files are in `examples/shacl12`.
 - `shacl`, `rudof_lib`, `rudof_cli`: [custom node expression functions](https://www.w3.org/TR/shacl12-node-expr/#custom-node-expressions) of SHACL 1.2. A shapes graph can declare list parameter functions and named parameter functions with `sh:bodyExpression`, and `shnex:arg` reads their arguments.
+- `rudof_rdf`: `RecordParser`, a generic parser of a set of required and optional properties. The properties are data, so a program can build the parser at run time.
 
 ### Changed
 
