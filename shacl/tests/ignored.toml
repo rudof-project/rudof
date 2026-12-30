@@ -122,9 +122,6 @@ test = "shacl12::urn:x-shacl-test:/core/property/class-002"
 reason = "a list of classes as the value of sh:class is not implemented"
 
 [[ignored]]
-test = "shacl12::urn:x-shacl-test:/core/property/closed-001"
-
-[[ignored]]
 test = "shacl12::urn:x-shacl-test:/core/property/datatype-004"
 reason = "a list of datatypes as the value of sh:datatype is not implemented"
 

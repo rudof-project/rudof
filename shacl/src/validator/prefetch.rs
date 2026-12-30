@@ -122,9 +122,9 @@ pub(crate) fn prefetch(
                     _ => {},
                 }
             }
-            if shape.closed() && is_node_shape {
+            if shape.closed() {
                 store
-                    .prefetch_all_outgoing(&nodes)
+                    .prefetch_all_outgoing(&values)
                     .map_err(ValidationError::new_graph_error::<CachedRdfData>)?;
             }
         }

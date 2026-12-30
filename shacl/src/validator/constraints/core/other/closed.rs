@@ -18,6 +18,13 @@ use indoc::formatdoc;
 #[cfg(feature = "sparql")]
 use rudof_rdf::rdf_core::query::QueryRDF;
 
+/// Each value node with its focus node. In a node shape, they are the same node.
+fn closed_nodes<S: NeighsRDF>(value_nodes: &ValueNodes<S>) -> impl Iterator<Item = (&S::Term, &S::Term)> {
+    value_nodes
+        .iter()
+        .flat_map(|(focus, nodes)| nodes.iter().map(move |node| (focus, node)))
+}
+
 impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Closed {
     fn validate_native(
         &self,
@@ -38,8 +45,8 @@ impl<S: NeighsRDF + Debug + 'static> NativeValidator<S> for Closed {
         let component_obj = Object::iri(component.into());
         let mut outcome = ValidationOutcome::new();
 
-        for (fnode, _) in value_nodes.iter() {
-            let subject = match S::term_as_subject(fnode) {
+        for (fnode, vnode) in closed_nodes(value_nodes) {
+            let subject = match S::term_as_subject(vnode) {
                 Ok(subj) => subj,
                 Err(_) => continue,
             };
@@ -107,14 +114,14 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clos
             format!(" FILTER (?p NOT IN ({iris}))")
         };
 
-        for (fnode, _) in value_nodes.iter() {
+        for (fnode, vnode) in closed_nodes(value_nodes) {
+            let subject = match S::term_as_subject(vnode) {
+                Ok(s) => s,
+                Err(_) => continue,
+            };
             let focus_obj = S::term_as_object(fnode)?;
 
-            let triples_iter: Box<dyn Iterator<Item = (Object, Option<Object>)>> = if fnode.is_blank_node() {
-                let subject = match S::term_as_subject(fnode) {
-                    Ok(s) => s,
-                    Err(_) => continue,
-                };
+            let triples_iter: Box<dyn Iterator<Item = (Object, Option<Object>)>> = if vnode.is_blank_node() {
                 let triples = store
                     .triples_with_subject(&subject)
                     .map_err(ValidationError::new_graph_error::<S>)?;
@@ -130,7 +137,7 @@ impl<S: QueryRDF + NeighsRDF + Debug + 'static> BasicSparqlValidator<S> for Clos
             } else {
                 let query = formatdoc! {"
                     SELECT ?p ?o WHERE {{ {} ?p ?o .{} }}
-                ", fnode, not_in_clause};
+                ", vnode, not_in_clause};
 
                 let solutions = store
                     .query_select(&query)

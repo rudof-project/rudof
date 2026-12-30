@@ -1993,4 +1993,15 @@ prefix : <http://example.org/>
             ["http://example.org/b", "http://example.org/c"]
         );
     }
+
+    #[test]
+    fn closed_property_shapes_check_the_value_nodes() {
+        let shapes = ":S sh:targetNode :a , :b ;
+            sh:property [ sh:path :address ; sh:closed true ; sh:ignoredProperties ( :city ) ] .";
+        let data = r#":a :address [ :city "A" ] . :b :other 1 ; :address [ :city "B" ; :zip 1 , 2 ] , "text" ."#;
+        assert_eq!(
+            violations(&format!("{shapes} {data}")),
+            ["http://example.org/b", "http://example.org/b"]
+        );
+    }
 }
