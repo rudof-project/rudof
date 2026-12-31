@@ -1,0 +1,24 @@
+PREFIX : <https://w3c.github.io/rdf-tests/sparql-rl/syntax/>
+PREFIX mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX srlt: <http://www.w3.org/ns/sparql-rl-tests#>
+
+<> a mf:Manifest ;
+  mf:entries ( :test_1 :test_2 :test_3 :test_10 ) .
+
+:test_1 a srlt:RulesPositiveSyntaxTest ;
+  mf:name "good.srl" ;
+  mf:action <good.srl> .
+
+:test_2 a srlt:RulesNegativeSyntaxTest ;
+  mf:name "bad.srl" ;
+  mf:action <bad.srl> .
+
+# The two next tests are wrong, so they must fail
+:test_3 a srlt:RulesPositiveSyntaxTest ;
+  mf:name "bad.srl as a positive test" ;
+  mf:action <bad.srl> .
+
+:test_10 a srlt:RulesNegativeSyntaxTest ;
+  mf:name "good.srl as a negative test" ;
+  mf:action <good.srl> .

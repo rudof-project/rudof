@@ -30,8 +30,11 @@ rust_decimal.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
-[dev-dependencies]
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 libtest-mimic.workspace = true
+# Only a path, no version: srl_testsuite is not published, and `cargo
+# publish` drops the dev-dependencies that have no version.
+srl_testsuite = { path = "../srl_testsuite" }
 
 [[test]]
 name = "sparql_rl_testsuite"

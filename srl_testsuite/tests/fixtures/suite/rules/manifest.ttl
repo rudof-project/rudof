@@ -1,0 +1,22 @@
+PREFIX : <https://w3c.github.io/rdf-tests/sparql-rl/rules/>
+PREFIX mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX srlt: <http://www.w3.org/ns/sparql-rl-tests#>
+
+<> a mf:Manifest ;
+  mf:entries ( :wellformed :not-wellformed :stratified :not-stratified :unknown ) .
+
+:wellformed a srlt:RulesPositiveWellFormednessTest ;
+  mf:action <stratified.srl> .
+
+:not-wellformed a srlt:RulesNegativeWellFormednessTest ;
+  mf:action <not-wellformed.srl> .
+
+:stratified a srlt:RulesPositiveStratificationTest ;
+  mf:action <stratified.srl> .
+
+:not-stratified a srlt:RulesNegativeStratificationTest ;
+  mf:action <not-stratified.srl> .
+
+:unknown a srlt:RulesUnknownTest ;
+  mf:action <stratified.srl> .

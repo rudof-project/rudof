@@ -1,0 +1,2 @@
+PREFIX : <http://example.org/>
+RULE { ?x :knows ?y } WHERE { ?y :knows ?x }

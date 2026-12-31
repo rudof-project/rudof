@@ -1,0 +1,8 @@
+# The root folder of the test suite
+suite = "rudof_rl/tests/data-shapes/shacl12-test-suite/tests/sparql-rl"
+
+# The tests that the runner does not execute. The results show them as untested
+excluded_entries = []
+
+# If this key is set, the runner executes only these tests
+# single_entries = [ "eval/eval-basic-01" ]

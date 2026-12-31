@@ -1,0 +1,19 @@
+PREFIX : <https://w3c.github.io/rdf-tests/sparql-rl/eval/>
+PREFIX mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX srlt: <http://www.w3.org/ns/sparql-rl-tests#>
+
+<> a mf:Manifest ;
+  mf:entries ( :pass :fail ) .
+
+:pass a srlt:RulesEvalTest ;
+  mf:name "pass" ;
+  rdfs:comment "The inference graph has only the new triples" ;
+  mf:action [ srlt:ruleset <ancestors.srl> ; srlt:data <data.ttl> ] ;
+  mf:result <result.ttl> .
+
+# The data is not the result
+:fail a srlt:RulesEvalTest ;
+  mf:name "fail" ;
+  mf:action [ srlt:ruleset <ancestors.srl> ; srlt:data <data.ttl> ] ;
+  mf:result <data.ttl> .

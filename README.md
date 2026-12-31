@@ -176,6 +176,22 @@ cargo run -p shex_testsuite -- -p failed
 
 The [README of `shex_testsuite`](./shex_testsuite) describes the other tests and all the options.
 
+### SPARQL-RL test-suite
+
+Run the [W3C test suite of SPARQL 1.2 RL](https://github.com/w3c/data-shapes/tree/gh-pages/shacl12-test-suite/tests/sparql-rl), the SPARQL rule language, and show a summary:
+
+```sh
+cargo run -p srl_testsuite
+```
+
+Write the implementation report for the W3C, in EARL:
+
+```sh
+cargo run -p srl_testsuite -- -p earl -o rudof-sparql-rl-earl.ttl
+```
+
+The [README of `srl_testsuite`](./srl_testsuite) describes all the options.
+
 ## Contributing
 
 Contributions are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to set up a development environment, run the tests and send a pull request. The [Code of Conduct](./CODE_OF_CONDUCT.md) applies to all participation, and [GOVERNANCE.md](./GOVERNANCE.md) explains how the project makes decisions. To report a vulnerability, read [SECURITY.md](./SECURITY.md).

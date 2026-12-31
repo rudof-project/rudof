@@ -104,6 +104,8 @@ git submodule update --init rudof_rl/tests/data-shapes
 cargo test -p rudof_rl
 ```
 
+The crate [`srl_testsuite`](https://github.com/rudof-project/rudof/tree/master/srl_testsuite) runs the tests. It also shows the results on the command line, and it writes the implementation report for the W3C.
+
 To update the test suite, update the submodule. `tests/known_failures.txt` lists the tests that do not pass yet. To write it again, run:
 
 ```sh

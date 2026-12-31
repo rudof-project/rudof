@@ -116,7 +116,7 @@ The report has the version and the commit of rudof, and the commit of the test s
 
 `-p earl-failed` writes a smaller report that has only the failed tests. Do not send this report to the W3C. The page shows "no data" for the tests that are not in a report.
 
-The SPARQL-RL tests are a different test suite, with its own page. This runner does not execute them. See [`rudof_rl`](../rudof_rl).
+The SPARQL-RL tests are a different test suite, with its own page. This runner does not execute them. See [`srl_testsuite`](../srl_testsuite).
 
 ### Options
 

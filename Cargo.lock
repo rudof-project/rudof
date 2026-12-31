@@ -4604,6 +4604,7 @@ dependencies = [
  "rudof_rdf",
  "rudof_rdf_sink",
  "rust_decimal",
+ "srl_testsuite",
  "thiserror 2.0.20",
  "tracing",
 ]
@@ -5621,6 +5622,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
 dependencies = [
  "lock_api",
+]
+
+[[package]]
+name = "srl_testsuite"
+version = "0.3.56"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "oxrdf",
+ "oxttl",
+ "rudof_earl",
+ "rudof_iri",
+ "rudof_rdf",
+ "rudof_rl",
+ "serde",
+ "thiserror 2.0.20",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]

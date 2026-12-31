@@ -37,6 +37,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: `blank_node_conflicts` and `with_renamed_blank_nodes` of `OxigraphInMemory` find and rename the blank nodes that have the same label in two documents.
 - `shacl`: the new module `ui` gives the order of the property shapes in a user interface, as [SHACL 1.2 UI](https://www.w3.org/TR/shacl12-ui/) defines it. It supports property groups, nested groups, property roles and the columns of a table. `shacl_testsuite` now runs the tests of type `sht:EvalOrder`, so it runs all the tests of the W3C suite.
 - Documentation: a section about testing in the README, and a [page](docs/src/references/testing.md) of the user manual with the options of the runners of the SHACL and ShEx test suites.
+- `srl_testsuite`: a new command line runner for the [W3C test suite of SPARQL 1.2 RL](https://github.com/w3c/data-shapes/tree/gh-pages/shacl12-test-suite/tests/sparql-rl). It shows a summary for each directory, the failed tests, or all the information of one test. `-p earl` writes the [implementation report](https://w3c.github.io/data-shapes/shacl12-test-suite/reports-srl.html) for the W3C. The regression test of `rudof_rl` uses this runner.
 
 ### Changed
 

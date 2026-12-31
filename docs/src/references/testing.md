@@ -1,6 +1,6 @@
 # Testing
 
-This page describes how to run the tests of rudof from its source code. It also describes how to run the test suites of SHACL and ShEx.
+This page describes how to run the tests of rudof from its source code. It also describes how to run the test suites of SHACL, ShEx and SPARQL-RL.
 
 ## Before you start
 
@@ -230,13 +230,51 @@ cargo test -p shex_testsuite --test rdf12_suite
 
 The [README of `shex_testsuite`](https://github.com/rudof-project/rudof/tree/master/shex_testsuite) has all the options.
 
+## SPARQL-RL test-suite
+
+The program `srl_testsuite` runs the [W3C test suite of SPARQL 1.2 RL](https://github.com/w3c/data-shapes/tree/gh-pages/shacl12-test-suite/tests/sparql-rl), the SPARQL rule language. Without options, it shows a table with the results of each directory:
+
+```sh
+cargo run -p srl_testsuite
+```
+
+```text
+Directory       Tests  Passed  Failed  Untested
+syntax            212     212       0         0  100%
+wellformed         86      86       0         0  100%
+stratification     21      21       0         0  100%
+eval               66      66       0         0  100%
+eval2               4       4       0         0  100%
+examples            5       5       0         0  100%
+Passed: 394, Failed: 0, Untested: 0, Total: 394
+```
+
+Use `-e` for a test or a folder. You can repeat this option:
+
+```sh
+cargo run -p srl_testsuite -- -e wellformed -p basic
+```
+
+```text
+Passed: 86, Failed: 0, Untested: 0, Total: 86
+```
+
+The option `-p` has the same values as in the program `shacl_testsuite`. For example, this command writes the [implementation report](https://w3c.github.io/data-shapes/shacl12-test-suite/reports-srl.html) for the W3C:
+
+```sh
+cargo run -p srl_testsuite -- -p earl -o rudof-sparql-rl-earl.ttl
+```
+
+The [README of `srl_testsuite`](https://github.com/rudof-project/rudof/tree/master/srl_testsuite) has the other options and the steps to send the report to the W3C.
+
 ## Regression tests
 
-The two programs show the results, but they do not stop with an error if a test fails. The next commands compare the results with the known failures, and they fail if there is a difference. `cargo test --workspace` also runs them.
+The three programs show the results, but they do not stop with an error if a test fails. The next commands compare the results with the known failures, and they fail if there is a difference. `cargo test --workspace` also runs them.
 
 ```sh
 cargo test -p shacl --test shacl_testsuite
 cargo test -p shex_testsuite
+cargo test -p rudof_rl --test sparql_rl_testsuite
 ```
 
 ## See also

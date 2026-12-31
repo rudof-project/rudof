@@ -61,7 +61,7 @@ Crates that are not published to crates.io:
 | [`bindings/python`](../bindings/python) | The `pyrudof` Python package, published to PyPI. |
 | [`bindings/wasm`](../bindings/wasm) | The `@rudof/rudof` WebAssembly package, published to npm. |
 | [`bindings/emacs`](../bindings/emacs) | An Emacs dynamic module. |
-| [`shex_testsuite`](../shex_testsuite), [`shacl_testsuite`](../shacl_testsuite), [`rbe_testsuite`](../rbe_testsuite) | Test suite runners. |
+| [`shex_testsuite`](../shex_testsuite), [`shacl_testsuite`](../shacl_testsuite), [`srl_testsuite`](../srl_testsuite), [`rbe_testsuite`](../rbe_testsuite) | Test suite runners. |
 | [`benchmarks`](../benchmarks) | Performance benchmarks. |
 
 ## Dependency graph

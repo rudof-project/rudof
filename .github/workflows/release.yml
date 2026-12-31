@@ -62,6 +62,7 @@ jobs:
         shex_testsuite
         shex_validation
         sparql_service
+        srl_testsuite
     steps:
       - name: Generate GitHub App token
         id: app-token
