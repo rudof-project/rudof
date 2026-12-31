@@ -187,9 +187,9 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `object_text` | string | `"obj"` | Short text on the object arrow. |
 | `unasserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"cloud"` | Shape of the node of a non-asserted triple term that is not embedded. |
 | `asserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"rectangle"` | Shape of the node of an asserted triple term that is not embedded. |
-| `embed_triple_terms` | boolean | `false` | Draws each triple term as one box that contains its subject, an arrow with its predicate, and its object. See [Embedded triple terms](#embedded-triple-terms). |
+| `embed_triple_terms` | boolean | `true` | Draws each triple term as one box that contains its subject, an arrow with its predicate, and its object. See [Embedded triple terms](#embedded-triple-terms). |
 | `merge_reifiers` | boolean | `false` | Draws a reifier as the box or node of the triple term that it reifies. See [Merged reifiers](#merged-reifiers). |
-| `attach_reifiers` | boolean | `false` | Draws a reifier on the border of the box of the triple term that it reifies. It needs `embed_triple_terms = true`. See [Attached reifiers](#attached-reifiers). |
+| `attach_reifiers` | boolean | `true`, or `false` if `merge_reifiers = true` | Draws a reifier on the border of the box of the triple term that it reifies. It needs `embed_triple_terms = true`. See [Attached reifiers](#attached-reifiers). |
 | `reifier_shape` | `"hexagon"` \| `"rectangle"` \| `"rounded_rectangle"` \| `"ellipse"` \| `"barrel"` | `"hexagon"` | Shape of the reifiers that `attach_reifiers` draws. PlantUML always draws a square. |
 | `asserted_triple_term_style` | [node style](#node-style-fields) | blue outline, light blue fill, rounded | Style of the box of an embedded asserted triple term. |
 | `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
@@ -209,7 +209,7 @@ short_literals = true
 
 #### Embedded triple terms
 
-By default, rudof draws a triple term as a small node with three arrows to its subject, predicate and object. If you set `embed_triple_terms = true`, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object. Nested triple terms are nested boxes.
+By default, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object. Nested triple terms are nested boxes. If you set `embed_triple_terms = false`, rudof draws a triple term as a small node with three arrows to its subject, predicate and object.
 
 The subject and the object in the box are the same nodes as in the rest of the graph. Other arrows can start or end at them. If the triple term is also asserted, the arrow in the box is the asserted triple, and rudof does not draw it twice.
 
@@ -223,7 +223,6 @@ If the predicate of a triple term is the subject of other triples, the predicate
 
 ```toml
 [rdf.visualization]
-embed_triple_terms = true
 non_asserted_triple_term_outline = "cloud"
 
 [rdf.visualization.non_asserted_triple_term_style]
@@ -236,7 +235,7 @@ line_style = "dotted"
 
 #### Merged reifiers
 
-A reifier is a node with an `rdf:reifies` arrow to a triple term. The annotation syntax `{| ... |}` creates one. By default, rudof draws the reifier as its own node, with an arrow to the triple term.
+A reifier is a node with an `rdf:reifies` arrow to a triple term. The annotation syntax `{| ... |}` creates one. By default, rudof draws the reifier on the border of the triple term. See [Attached reifiers](#attached-reifiers).
 
 If you set `merge_reifiers = true`, rudof draws the reifier as the triple term. The arrows that start or end at the reifier start or end at the triple term instead. rudof does not draw the reifier node or its `rdf:reifies` arrow. This works with and without `embed_triple_terms`.
 
@@ -251,13 +250,12 @@ Otherwise, rudof draws the reifier as its own node. In this way, a triple term n
 
 ```toml
 [rdf.visualization]
-embed_triple_terms = true
 merge_reifiers = true
 ```
 
 #### Attached reifiers
 
-If you set `embed_triple_terms = true` and `attach_reifiers = true`, rudof draws each reifier as a small hexagon on the border of its triple term. The arrows that start or end at the reifier start or end at the hexagon. rudof does not draw the `rdf:reifies` arrow, because the place of the hexagon shows it. A triple term can have several reifiers, and each one has its own hexagon.
+By default, rudof draws each reifier as a small hexagon on the border of its triple term. The arrows that start or end at the reifier start or end at the hexagon. rudof does not draw the `rdf:reifies` arrow, because the place of the hexagon shows it. A triple term can have several reifiers, and each one has its own hexagon.
 
 A hexagon without a text is a blank node. If the reifier has an IRI, the hexagon has its name.
 
@@ -267,7 +265,9 @@ rudof attaches a reifier only if all these conditions are true:
 - rudof draws that triple term as one box. See [Embedded triple terms](#embedded-triple-terms).
 - The reifier is not inside a triple term.
 
-Otherwise, rudof draws the reifier as its own node. If you also set `merge_reifiers = true`, rudof attaches the reifiers that it can attach. It merges the others if the conditions of [Merged reifiers](#merged-reifiers) are true.
+Otherwise, rudof draws the reifier as its own node, with an `rdf:reifies` arrow to the triple term. To draw all the reifiers in this way, set `attach_reifiers = false`.
+
+If you set `merge_reifiers = true`, the default of `attach_reifiers` is `false`. If you set both keys to `true`, rudof attaches the reifiers that it can attach. It merges the others if the conditions of [Merged reifiers](#merged-reifiers) are true.
 
 The engines have some differences:
 
@@ -279,8 +279,6 @@ The engines have some differences:
 
 ```toml
 [rdf.visualization]
-embed_triple_terms = true
-attach_reifiers = true
 reifier_shape = "ellipse"
 
 [rdf.visualization.reifier_style]

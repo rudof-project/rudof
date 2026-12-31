@@ -253,7 +253,7 @@ A number has its datatype in the diagram, for example `"1984"^^xsd:integer`. To 
 
 [RDF 1.2](../guides/rdf12.md) explains what a triple term and a reifier are.
 
-By default, rudof draws an RDF 1.2 triple term as a small node with three arrows to its subject, predicate and object. If you set `embed_triple_terms = true` in `[rdf.visualization]`, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object.
+rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object. A reifier is a small shape on the border of its triple term.
 
 The file `examples/rdf12/triple_terms.ttl` has an asserted triple term with an annotation, and a non-asserted triple term:
 
@@ -266,42 +266,23 @@ prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 << :timbl :worksWith :vint >> :since "1990" .
 ```
 
-The file `examples/rdf12/embed_triple_terms.toml` turns on the boxes:
-
-```toml
-[rdf.visualization]
-embed_triple_terms = true
-```
-
 ```sh
-rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/embed_triple_terms.toml -o triple_terms.svg
+rudof data examples/rdf12/triple_terms.ttl -r svg -o triple_terms.svg
 ```
 
 ![Triple terms drawn as boxes](../assets/img/triple_terms.svg)
 
 The asserted triple term has a solid blue box. The non-asserted triple term has a dashed gray box. rudof draws `:timbl` once. PlantUML cannot draw two boxes around one node, so the second triple term is a small box between `:timbl` and `:vint`.
 
+`{| :start "1984" ; :end "1994" |}` and `<< :timbl :worksWith :vint >>` each create a reifier. The arrows `:start`, `:end` and `:since` start at the reifiers.
+
 In an HTML page, the two boxes overlap at `:timbl`. You can drag a box with its subject and object. See [Embedded triple terms](../references/config.md#embedded-triple-terms) to change the styles.
 
 ```sh
-rudof data examples/rdf12/triple_terms.ttl -r html -c examples/rdf12/embed_triple_terms.toml -o triple_terms.html
+rudof data examples/rdf12/triple_terms.ttl -r html -o triple_terms.html
 ```
 
-In the example, `{| :start "1984" ; :end "1994" |}` and `<< :timbl :worksWith :vint >>` each create a reifier. The reifier is a blank node with an `rdf:reifies` arrow to the triple term. If you also set `merge_reifiers = true`, rudof draws each reifier as its triple term. The arrows of the reifier then start at the triple term. The file `examples/rdf12/merge_reifiers.toml` turns on both keys:
-
-```toml
-[rdf.visualization]
-embed_triple_terms = true
-merge_reifiers = true
-```
-
-```sh
-rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/merge_reifiers.toml -o merged_reifiers.svg
-```
-
-![Reifiers drawn as their triple terms](../assets/img/merged_reifiers.svg)
-
-`:start` and `:end` start at the box of the `:employer` triple term. `:since` starts at the small box of the `:worksWith` triple term. See [Merged reifiers](../references/config.md#merged-reifiers) for the conditions.
+#### Several reifiers
 
 A triple term can have several reifiers. For example, `examples/rdf12/annotations.ttl` has two periods for the same `:employer` triple:
 
@@ -313,17 +294,15 @@ prefix : <http://example.org/>
                        {| :start 1980 ; :end 1980 |} .
 ```
 
-If you set `attach_reifiers = true`, rudof draws each reifier as a small shape on the border of its triple term. The file `examples/rdf12/attach_reifiers.toml` also turns on `short_literals`:
+The file `examples/rdf12/short_literals.toml` removes the datatypes of the numbers:
 
 ```toml
 [rdf.visualization]
-embed_triple_terms = true
-attach_reifiers = true
 short_literals = true
 ```
 
 ```sh
-rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/attach_reifiers.toml -o attached_reifiers.svg
+rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/short_literals.toml -o attached_reifiers.svg
 ```
 
 ![Two reifiers on the border of their triple term](../assets/img/attached_reifiers.svg)
@@ -331,12 +310,40 @@ rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/attach_reifie
 PlantUML draws the reifiers as squares. The other engines draw hexagons:
 
 ```sh
-rudof data examples/rdf12/annotations.ttl -r svg --viz-engine graphviz -c examples/rdf12/attach_reifiers.toml -o attached_reifiers_graphviz.svg
+rudof data examples/rdf12/annotations.ttl -r svg --viz-engine graphviz -c examples/rdf12/short_literals.toml -o attached_reifiers_graphviz.svg
 ```
 
 ![The same reifiers as hexagons](../assets/img/attached_reifiers_graphviz.svg)
 
 See [Attached reifiers](../references/config.md#attached-reifiers) to change the shape and the colors.
+
+#### Other styles
+
+If you set `merge_reifiers = true`, rudof does not draw the reifiers. Their arrows start at the triple term. The file `examples/rdf12/merge_reifiers.toml` has this key:
+
+```toml
+[rdf.visualization]
+merge_reifiers = true
+```
+
+```sh
+rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/merge_reifiers.toml -o merged_reifiers.svg
+```
+
+![Reifiers drawn as their triple terms](../assets/img/merged_reifiers.svg)
+
+`:start` and `:end` start at the box of the `:employer` triple term. `:since` starts at the small box of the `:worksWith` triple term. rudof cannot merge several reifiers of one triple term. See [Merged reifiers](../references/config.md#merged-reifiers) for the conditions.
+
+If you set `embed_triple_terms = false`, a triple term is a small node with three arrows to its subject, predicate and object. A reifier is a node with an `rdf:reifies` arrow to the triple term. The file `examples/rdf12/separate_triple_terms.toml` has this key:
+
+```toml
+[rdf.visualization]
+embed_triple_terms = false
+```
+
+```sh
+rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/separate_triple_terms.toml -o separate_triple_terms.svg
+```
 
 ## Property graph visualization
 

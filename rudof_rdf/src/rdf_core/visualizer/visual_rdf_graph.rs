@@ -858,7 +858,7 @@ mod tests {
     #[test]
     fn reified_predicate_box_href_has_no_angle_brackets() {
         let rdf = OxigraphInMemory::from_str(REIFIED_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
-        let graph = VisualRDFGraph::from_rdf(&rdf, RDFVisualizationConfig::default()).unwrap();
+        let graph = VisualRDFGraph::from_rdf(&rdf, separate()).unwrap();
         let diagram = graph.to_diagram().unwrap();
 
         let predicate_box = diagram
@@ -874,7 +874,13 @@ mod tests {
     }
 
     fn embedding() -> RDFVisualizationConfig {
-        RDFVisualizationConfig::default().with_embed_triple_terms(true)
+        RDFVisualizationConfig::default()
+            .with_embed_triple_terms(true)
+            .with_attach_reifiers(false)
+    }
+
+    fn separate() -> RDFVisualizationConfig {
+        RDFVisualizationConfig::default().with_embed_triple_terms(false)
     }
 
     fn top_level_titles(diagram: &Diagram) -> HashSet<String> {
@@ -898,8 +904,8 @@ mod tests {
     }
 
     #[test]
-    fn triple_terms_are_not_embedded_by_default() {
-        let diagram = diagram_of(REIFIED_GRAPH, RDFVisualizationConfig::default());
+    fn a_triple_term_that_is_not_embedded_has_an_arrow_to_each_part() {
+        let diagram = diagram_of(REIFIED_GRAPH, separate());
         assert!(triple_boxes(&diagram).is_empty());
         let roles: HashSet<_> = diagram.connectors().filter_map(|c| c.label()).collect();
         assert!(roles.is_superset(&HashSet::from(["subj", "pred", "obj"])), "{roles:?}");
@@ -1386,7 +1392,34 @@ mod tests {
     }
 
     #[test]
-    fn reifiers_are_not_attached_by_default() {
-        assert!(attached(&diagram_of(TIMBL, embedding())).is_empty());
+    fn by_default_triple_terms_are_boxes_with_their_reifiers_on_the_border() {
+        let from_toml: RDFVisualizationConfig = toml::from_str("").unwrap();
+        for config in [RDFVisualizationConfig::default(), from_toml] {
+            let diagram = diagram_of(TIMBL, config);
+            assert_eq!(triple_boxes(&diagram).len(), 1);
+            assert_eq!(attached(&diagram).len(), 2);
+        }
+    }
+
+    /// The configurations that already merge the reifiers give the same diagrams as before
+    #[test]
+    fn merge_reifiers_turns_off_the_default_of_attach_reifiers() {
+        let config = |text: &str| toml::from_str::<RDFVisualizationConfig>(text).unwrap();
+        assert!(!config("merge_reifiers = true").attach_reifiers());
+        assert!(config("merge_reifiers = true\nattach_reifiers = true").attach_reifiers());
+        assert!(!config("attach_reifiers = false").attach_reifiers());
+
+        let diagram = diagram_of(REIFIED_GRAPH, config("merge_reifiers = true"));
+        assert!(attached(&diagram).is_empty());
+        assert!(!titles(&diagram).contains(":belief1"));
+    }
+
+    #[test]
+    fn the_defaults_are_the_same_after_a_round_trip() {
+        let config = RDFVisualizationConfig::default();
+        let text = toml::to_string(&config).unwrap();
+        let read: RDFVisualizationConfig = toml::from_str(&text).unwrap();
+        assert_eq!(read.attach_reifiers(), config.attach_reifiers());
+        assert_eq!(read.embed_triple_terms(), config.embed_triple_terms());
     }
 }
