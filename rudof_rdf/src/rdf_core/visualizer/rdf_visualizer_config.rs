@@ -23,7 +23,10 @@ pub struct RDFVisualizationConfig {
 
     /// Draws the numbers and booleans as Turtle writes them, for example `1984` instead of
     /// `"1984"^^xsd:integer`.
-    #[serde(rename = "short_literals", default)]
+    #[serde(
+        rename = "short_literals",
+        default = "RDFVisualizationConfig::default_short_literals"
+    )]
     pub(crate) short_literals: bool,
 
     // === Reifier node styling ===
@@ -178,6 +181,7 @@ impl RDFVisualizationConfig {
             .with_background_color(Color::Rgb(0x15, 0x60, 0x82))
             .with_round_corner(0)
     }
+    #[inline] fn default_short_literals() -> bool { true }
     #[inline] fn default_embed_triple_terms() -> bool { true }
     #[inline] fn default_reifier_shape() -> UmlShape { UmlShape::Hexagon }
     #[inline] fn default_asserted_style() -> NodeStyle {
@@ -252,7 +256,7 @@ impl RDFVisualizationConfig {
             uri_style: Self::default_uri_style(),
             bnode_style: Self::default_bnode_style(),
             literal_style: Self::default_literal_style(),
-            short_literals: false,
+            short_literals: Self::default_short_literals(),
             non_asserted_style: Self::default_non_asserted_style(),
             reifier_style: Self::default_reifier_style(),
 

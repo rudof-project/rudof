@@ -247,7 +247,7 @@ rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.htm
 
 ### Numbers and booleans
 
-A number has its datatype in the diagram, for example `"1984"^^xsd:integer`. To draw `1984` instead, set `short_literals = true` in `[rdf.visualization]`. See [Short literals](../references/config.md#short-literals).
+A number has no datatype in the diagram, for example `1984`. To draw `"1984"^^xsd:integer` instead, set `short_literals = false` in `[rdf.visualization]`. See [Short literals](../references/config.md#short-literals).
 
 ### Triple terms
 
@@ -294,15 +294,8 @@ prefix : <http://example.org/>
                        {| :start 1980 ; :end 1980 |} .
 ```
 
-The file `examples/rdf12/short_literals.toml` removes the datatypes of the numbers:
-
-```toml
-[rdf.visualization]
-short_literals = true
-```
-
 ```sh
-rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/short_literals.toml -o attached_reifiers.svg
+rudof data examples/rdf12/annotations.ttl -r svg -o attached_reifiers.svg
 ```
 
 ![Two reifiers on the border of their triple term](../assets/img/attached_reifiers.svg)
@@ -310,7 +303,7 @@ rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/short_literal
 PlantUML draws the reifiers as squares. The other engines draw hexagons:
 
 ```sh
-rudof data examples/rdf12/annotations.ttl -r svg --viz-engine graphviz -c examples/rdf12/short_literals.toml -o attached_reifiers_graphviz.svg
+rudof data examples/rdf12/annotations.ttl -r svg --viz-engine graphviz -o attached_reifiers_graphviz.svg
 ```
 
 ![The same reifiers as hexagons](../assets/img/attached_reifiers_graphviz.svg)

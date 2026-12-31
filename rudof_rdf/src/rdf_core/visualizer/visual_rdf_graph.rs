@@ -1246,8 +1246,17 @@ mod tests {
     }
 
     #[test]
-    fn literals_have_their_datatype_by_default() {
-        let titles = literals(":a :p 1984 .", RDFVisualizationConfig::default());
+    fn literals_are_short_by_default() {
+        let from_toml: RDFVisualizationConfig = toml::from_str("").unwrap();
+        for config in [RDFVisualizationConfig::default(), from_toml] {
+            assert_eq!(literals(":a :p 1984 .", config), HashSet::from(["1984".to_owned()]));
+        }
+    }
+
+    #[test]
+    fn literals_that_are_not_short_have_their_datatype() {
+        let config = RDFVisualizationConfig::default().with_short_literals(false);
+        let titles = literals(":a :p 1984 .", config);
         assert_eq!(titles, HashSet::from(["\"1984\"^^xsd:integer".to_owned()]));
     }
 
@@ -1285,8 +1294,8 @@ mod tests {
 
     #[test]
     fn short_literals_is_read_from_the_configuration() {
-        let config: RDFVisualizationConfig = toml::from_str("short_literals = true").unwrap();
-        assert!(config.short_literals());
+        let config: RDFVisualizationConfig = toml::from_str("short_literals = false").unwrap();
+        assert!(!config.short_literals());
     }
 
     fn attaching() -> RDFVisualizationConfig {
