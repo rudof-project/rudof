@@ -53,6 +53,13 @@ pub struct RDFVisualizationConfig {
     /// triple term, is its only reifier, and is the subject or object of other triples.
     #[serde(rename = "merge_reifiers", default)]
     pub(crate) merge_reifiers: bool,
+    /// Draws a reifier on the border of the box of the triple term that it reifies. It needs
+    /// `embed_triple_terms`, and it goes before `merge_reifiers`.
+    #[serde(rename = "attach_reifiers", default)]
+    pub(crate) attach_reifiers: bool,
+    /// Shape of the reifiers on the border of a triple term.
+    #[serde(rename = "reifier_shape", default = "RDFVisualizationConfig::default_reifier_shape")]
+    pub(crate) reifier_shape: UmlShape,
     /// Style of the box of an embedded asserted triple term.
     #[serde(
         rename = "asserted_triple_term_style",
@@ -164,9 +171,10 @@ impl RDFVisualizationConfig {
         NodeStyle::new()
             .with_line_color(Color::Black)
             .with_line_thickness(1)
-            .with_background_color(Color::Yellow)
+            .with_background_color(Color::Rgb(0x15, 0x60, 0x82))
             .with_round_corner(0)
     }
+    #[inline] fn default_reifier_shape() -> UmlShape { UmlShape::Hexagon }
     #[inline] fn default_asserted_style() -> NodeStyle {
         NodeStyle::new()
             .with_line_color(Color::Black)
@@ -245,6 +253,8 @@ impl RDFVisualizationConfig {
 
             embed_triple_terms: false,
             merge_reifiers: false,
+            attach_reifiers: false,
+            reifier_shape: Self::default_reifier_shape(),
             asserted_triple_term_style: Self::default_asserted_triple_term_style(),
             non_asserted_triple_term_style: Self::default_non_asserted_triple_term_style(),
             asserted_triple_term_outline: TripleOutline::default(),
@@ -328,6 +338,20 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_merge_reifiers(mut self, merge: bool) -> Self {
         self.merge_reifiers = merge;
+        self
+    }
+
+    /// Draws a reifier on the border of the box of the triple term that it reifies
+    #[must_use]
+    pub fn with_attach_reifiers(mut self, attach: bool) -> Self {
+        self.attach_reifiers = attach;
+        self
+    }
+
+    /// Sets the shape of the reifiers on the border of a triple term
+    #[must_use]
+    pub fn with_reifier_shape(mut self, shape: UmlShape) -> Self {
+        self.reifier_shape = shape;
         self
     }
 
@@ -488,6 +512,16 @@ impl RDFVisualizationConfig {
     /// Whether a reifier with other triples is drawn as the box of the triple term it reifies
     pub fn merge_reifiers(&self) -> bool {
         self.merge_reifiers
+    }
+
+    /// Whether a reifier is drawn on the border of the box of the triple term that it reifies
+    pub fn attach_reifiers(&self) -> bool {
+        self.attach_reifiers
+    }
+
+    /// Gets the shape of the reifiers on the border of a triple term
+    pub fn reifier_shape(&self) -> &UmlShape {
+        &self.reifier_shape
     }
 
     /// Gets the style of the box of an embedded asserted triple term

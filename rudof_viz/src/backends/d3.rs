@@ -131,7 +131,8 @@ svg.call(zoom).on("dblclick.zoom", null);
   const byId = new Map(all.map(n => [n.id, n]));
   const info = groupInfo(all);
   // The simulation moves the boxes. A triple box follows the boxes inside it.
-  const nodes = all.filter(n => !isGroup(n));
+  const nodes = all.filter(isFree);
+  const attached = all.filter(n => n.attachedTo);
   const groups = info.groups.map(id => byId.get(id));
   const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
   assignBends(links);
@@ -140,6 +141,7 @@ svg.call(zoom).on("dblclick.zoom", null);
   // From the innermost triple box to the outermost one, so a box fits around the boxes inside it.
   function fitGroups() {
     groups.forEach(g => Object.assign(g, enclose(info.members.get(g.id).map(id => byId.get(id)))));
+    placeAttached(info, links, id => byId.get(id)).forEach((p, id) => Object.assign(byId.get(id), p));
   }
   nodes.forEach(n => {
     const p = start.get(n.id);
@@ -157,7 +159,7 @@ svg.call(zoom).on("dblclick.zoom", null);
       const a = n.width / 2, b = n.height / 2;
       t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
     } else if (n.shape === "hexagon") {
-      t = Math.min((n.width / 2) / (Math.abs(dx) + Math.abs(dy) * SIDE / n.height), (n.height / 2) / Math.abs(dy));
+      t = Math.min((n.width / 2) / (Math.abs(dx) + Math.abs(dy) * 2 * sideOf(n.width) / n.height), (n.height / 2) / Math.abs(dy));
     } else {
       t = Math.min((n.width / 2) / Math.abs(dx), (n.height / 2) / Math.abs(dy));
     }
@@ -165,7 +167,7 @@ svg.call(zoom).on("dblclick.zoom", null);
   }
   function atHome(n) {
     if (isGroup(n)) { return info.leaves(n.id).every(id => atHome(byId.get(id))); }
-    return n.home !== null && Math.abs(n.x - n.home.x) < 1 && Math.abs(n.y - n.home.y) < 1;
+    return Boolean(n.home) && Math.abs(n.x - n.home.x) < 1 && Math.abs(n.y - n.home.y) < 1;
   }
   function selfLoop(l, s) {
     const k = 30 + 15 * l.index;
@@ -247,7 +249,7 @@ svg.call(zoom).on("dblclick.zoom", null);
     c.spans.forEach(s => text.append("tspan").text(s.text).attr("fill", s.color));
     return text;
   }
-  const node = nodeLayer.selectAll("g").data(nodes).join("g").attr("class", "node")
+  const node = nodeLayer.selectAll("g").data(nodes.concat(attached)).join("g").attr("class", d => d.attachedTo ? "attached" : "node")
     .on("dblclick", (event, d) => openLink(d.href));
   node.append("title").text(d => d.href || d.label);
   node.each(function (d) {
@@ -348,7 +350,7 @@ svg.call(zoom).on("dblclick.zoom", null);
       .scale(scale));
   }
 
-  node.call(d3.drag()
+  node.filter(isFree).call(d3.drag()
     .on("start", (event, d) => {
       if (options.physics && !event.active) { simulation.alphaTarget(0.3).restart(); }
       d.fx = d.x;

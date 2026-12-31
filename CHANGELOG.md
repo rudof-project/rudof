@@ -15,6 +15,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 ### Added
 
 - `rudof_rdf`: `short_literals = true` in `[rdf.visualization]` draws the numbers and the booleans of an RDF graph as Turtle writes them, for example `1984` instead of `"1984"^^xsd:integer`. The default does not change.
+- `rudof_rdf`, `rudof_viz`: `attach_reifiers = true` in `[rdf.visualization]` draws each reifier as a small hexagon on the border of the box of its triple term. A triple term can have several reifiers. It needs `embed_triple_terms = true`. `reifier_shape` and `reifier_style` change the shape and the colors. PlantUML draws squares. The default does not change.
 
 ## 0.3.57
 

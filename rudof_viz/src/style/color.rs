@@ -66,6 +66,21 @@ impl Color {
     }
 }
 
+impl Color {
+    /// The color of a text that is easy to read on this color: black or white.
+    #[must_use]
+    pub fn contrast(self) -> Color {
+        let (r, g, b) = match self {
+            Color::Rgb(r, g, b) => (r, g, b),
+            Color::Black | Color::Red | Color::Green | Color::Blue => return Color::White,
+            _ => return Color::Black,
+        };
+        // How bright the eye sees each color
+        let brightness = (299 * u32::from(r) + 587 * u32::from(g) + 114 * u32::from(b)) / 1000;
+        if brightness < 128 { Color::White } else { Color::Black }
+    }
+}
+
 /// The text is not a color.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownColor(String);
@@ -140,6 +155,16 @@ mod tests {
         for wrong in ["orange", "#12", "#é1234", "123456"] {
             let error = wrong.parse::<Color>().unwrap_err().to_string();
             assert!(error.contains(wrong), "{error}");
+        }
+    }
+
+    #[test]
+    fn the_contrast_is_white_for_dark_colors() {
+        for dark in [Color::Black, Color::Blue, Color::Rgb(0x15, 0x60, 0x82)] {
+            assert_eq!(dark.contrast(), Color::White, "{dark:?}");
+        }
+        for light in [Color::White, Color::Cyan, Color::Yellow, Color::LightBlue, Color::Gray] {
+            assert_eq!(light.contrast(), Color::Black, "{light:?}");
         }
     }
 }

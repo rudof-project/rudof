@@ -1,0 +1,4 @@
+[rdf.visualization]
+embed_triple_terms = true
+attach_reifiers = true
+short_literals = true

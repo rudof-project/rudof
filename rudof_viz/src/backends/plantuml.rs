@@ -3,8 +3,8 @@
 
 use crate::config::{EdgeShape, VizConfig};
 use crate::model::{
-    ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
-    TripleParts,
+    BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape,
+    TripleOutline, TripleParts,
 };
 use crate::render::{DiagramRenderer, RenderError};
 use crate::style::{ArrowStyle, LineStyle, StyleRule};
@@ -200,6 +200,28 @@ fn predicate_text(parts: &TripleParts) -> String {
     }
 }
 
+/// The title of a box, with its link.
+fn title_text(b: &DiagramBox) -> String {
+    match b.href() {
+        Some(href) => format!("[[{href} {}]]", b.title()),
+        None => b.title().to_owned(),
+    }
+}
+
+/// Writes the boxes on the border of the triple box `host` as ports. PlantUML draws every port as a
+/// square, with its title outside.
+fn write_ports<W: Write>(writer: &mut W, diagram: &Diagram, host: BoxId) -> Result<(), RenderError> {
+    for b in diagram.attached_boxes(host) {
+        // An input port is on the side of the arrows that arrive, and an output port on the other side
+        let is_source = diagram.connectors().any(|c| c.source() == b.id());
+        let is_input = !is_source && diagram.connectors().any(|c| c.target() == b.id());
+        let keyword = if is_input { "portin" } else { "portout" };
+        let stereotype = b.stereotype().map(|s| format!(" <<{s}>>")).unwrap_or_default();
+        writeln!(writer, "{keyword} \"{}\"{stereotype} as {}", title_text(b), b.id())?;
+    }
+    Ok(())
+}
+
 fn write_box<W: Write>(
     writer: &mut W,
     diagram: &Diagram,
@@ -223,12 +245,18 @@ fn write_box<W: Write>(
     match b.shape() {
         Shape::Triple if nesting.is_flat(b.id()) => {
             if let Some(parts) = b.triple_parts() {
-                writeln!(
+                write!(
                     writer,
                     "{keyword} \"{}\"{stereotype} as {}",
                     predicate_text(parts),
                     b.id()
                 )?;
+                if diagram.attached_boxes(b.id()).next().is_some() {
+                    writeln!(writer, " {{")?;
+                    write_ports(writer, diagram, b.id())?;
+                    write!(writer, "}}")?;
+                }
+                writeln!(writer)?;
             }
         },
         Shape::Triple => {
@@ -248,6 +276,7 @@ fn write_box<W: Write>(
                     predicate_text(parts)
                 )?;
             }
+            write_ports(writer, diagram, b.id())?;
             writeln!(writer, "}}")?;
         },
         Shape::Class => {
@@ -285,11 +314,7 @@ fn write_box<W: Write>(
         | Shape::Ellipse
         | Shape::RoundedRectangle
         | Shape::Text => {
-            let display = match b.href() {
-                Some(href) => format!("[[{href} {}]]", b.title()),
-                None => b.title().to_owned(),
-            };
-            writeln!(writer, "{keyword} \"{display}\"{stereotype} as {}", b.id())?;
+            writeln!(writer, "{keyword} \"{}\"{stereotype} as {}", title_text(b), b.id())?;
         },
     }
     Ok(())
@@ -434,7 +459,9 @@ fn check_plantuml_jar(path: &Path) -> Result<(), RenderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backends::fixtures::{nested_triple_diagram, shared_subject_diagram};
+    use crate::backends::fixtures::{
+        attached_diagram, attached_to_flat_diagram, nested_triple_diagram, shared_subject_diagram,
+    };
     use crate::config::{EdgeShape, VizConfig};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
@@ -719,5 +746,28 @@ rectangle \":CERN\" as 1
         let text = render_with(config, &two_boxes());
         assert!(text.contains("skinparam nodesep 40"), "{text}");
         assert!(text.contains("skinparam ranksep 60"), "{text}");
+    }
+
+    #[test]
+    fn attached_boxes_are_ports_of_their_triple_box() {
+        let text = render_to_string(&attached_diagram());
+        let start = text.find("rectangle \" \" as 4 {").unwrap_or_else(|| panic!("{text}"));
+        let container = &text[start..start + text[start..].find("\n}").unwrap()];
+        assert!(container.contains("portout \" \" <<reifier>> as 5"), "{text}");
+        // PlantUML puts these ports at the side of the arrows that arrive
+        assert!(container.contains("portin \":r2\" <<reifier>> as 6"), "{text}");
+        assert!(text.contains("5 --> 2 : :start"), "{text}");
+        assert!(!text.contains("hexagon"), "{text}");
+    }
+
+    #[test]
+    fn a_flat_triple_box_with_attached_boxes_is_a_container() {
+        let text = render_to_string(&attached_to_flat_diagram());
+        assert!(
+            text.contains(
+                "cloud \"[[http://example.org/award :award]]\" <<non_asserted>> as 4 {\nportout \" \" as 6\n}"
+            ),
+            "{text}"
+        );
     }
 }

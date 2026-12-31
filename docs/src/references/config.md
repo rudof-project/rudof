@@ -172,7 +172,7 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `bnode_style` | [node style](#node-style-fields) | blue outline, gray fill, rounded | Style for blank nodes. |
 | `literal_style` | [node style](#node-style-fields) | black outline, cyan fill, square | Style for literal nodes. |
 | `short_literals` | boolean | `false` | Draws numbers and booleans as Turtle writes them, for example `1984` instead of `"1984"^^xsd:integer`. See [Short literals](#short-literals). |
-| `reifier_style` | [node style](#node-style-fields) | black outline, yellow fill, square | Style for RDF 1.2 reifier nodes. |
+| `reifier_style` | [node style](#node-style-fields) | black outline, dark blue fill, square | Style of the reifiers that `attach_reifiers` draws. |
 | `asserted_style` | [node style](#node-style-fields) | black outline, white fill, square | Style for asserted triple nodes. |
 | `non_asserted_style` | [node style](#node-style-fields) | blue dashed outline, white fill, square | Style for non-asserted (quoted) triple nodes. |
 | `subject_arrow_style` | [arrow style](#arrow-style-fields) | blue, dashed | Style for subject-role arrows. |
@@ -189,6 +189,8 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `asserted_triple_shape` | `"cloud"` \| `"rectangle"` | `"rectangle"` | Shape of the node of an asserted triple term that is not embedded. |
 | `embed_triple_terms` | boolean | `false` | Draws each triple term as one box that contains its subject, an arrow with its predicate, and its object. See [Embedded triple terms](#embedded-triple-terms). |
 | `merge_reifiers` | boolean | `false` | Draws a reifier as the box or node of the triple term that it reifies. See [Merged reifiers](#merged-reifiers). |
+| `attach_reifiers` | boolean | `false` | Draws a reifier on the border of the box of the triple term that it reifies. It needs `embed_triple_terms = true`. See [Attached reifiers](#attached-reifiers). |
+| `reifier_shape` | `"hexagon"` \| `"rectangle"` \| `"rounded_rectangle"` \| `"ellipse"` \| `"barrel"` | `"hexagon"` | Shape of the reifiers that `attach_reifiers` draws. PlantUML always draws a square. |
 | `asserted_triple_term_style` | [node style](#node-style-fields) | blue outline, light blue fill, rounded | Style of the box of an embedded asserted triple term. |
 | `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
 | `asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded asserted triple term. |
@@ -253,6 +255,40 @@ embed_triple_terms = true
 merge_reifiers = true
 ```
 
+#### Attached reifiers
+
+If you set `embed_triple_terms = true` and `attach_reifiers = true`, rudof draws each reifier as a small hexagon on the border of its triple term. The arrows that start or end at the reifier start or end at the hexagon. rudof does not draw the `rdf:reifies` arrow, because the place of the hexagon shows it. A triple term can have several reifiers, and each one has its own hexagon.
+
+A hexagon without a text is a blank node. If the reifier has an IRI, the hexagon has its name.
+
+rudof attaches a reifier only if all these conditions are true:
+
+- The reifier reifies one triple term only.
+- rudof draws that triple term as one box. See [Embedded triple terms](#embedded-triple-terms).
+- The reifier is not inside a triple term.
+
+Otherwise, rudof draws the reifier as its own node. If you also set `merge_reifiers = true`, rudof attaches the reifiers that it can attach. It merges the others if the conditions of [Merged reifiers](#merged-reifiers) are true.
+
+The engines have some differences:
+
+- `plantuml` draws a square, because its ports have no other shape. It writes the name of the reifier next to the square.
+- `graphviz` draws the shape inside the box, next to the border.
+- `d3`, `cytoscape` and `jointjs` draw the shape on the border, near the nodes that its arrows join. If you drag a box, its reifiers follow it.
+
+`reifier_shape` and `reifier_style` change the shape and the colors:
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+attach_reifiers = true
+reifier_shape = "ellipse"
+
+[rdf.visualization.reifier_style]
+background_color = "#E97132"
+line_color = "black"
+line_thickness = 1
+```
+
 #### Node-style fields
 
 Each `*_style` above (except the arrow ones) is a table with these keys:
@@ -260,7 +296,7 @@ Each `*_style` above (except the arrow ones) is a table with these keys:
 | Key | Type | Description |
 |---|---|---|
 | `line_color` | color name | Outline color. |
-| `line_thickness` | integer | Outline thickness. |
+| `line_thickness` | integer | Outline thickness. If the table does not have this key, the thickness is `10`. |
 | `background_color` | color name | Fill color. |
 | `round_corner` | integer | Corner radius (`0` = square corners). |
 | `line_style` | `"normal"` \| `"bold"` \| `"dashed"` \| `"dotted"` | Outline style. The default is `"normal"`. |

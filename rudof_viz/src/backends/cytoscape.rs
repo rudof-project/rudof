@@ -117,7 +117,7 @@ const freeStyle = {
   const placed = await placeWithGraphviz(nodes, links);
   const start = placed
     ? placed.positions
-    : layeredLayout(nodes.filter(n => !isGroup(n)), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+    : layeredLayout(nodes.filter(isFree), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
 
   // The style of an edge that follows its Graphviz route: its bends relative to the centers of
   // its boxes, and its ends on the borders of the boxes.
@@ -154,9 +154,11 @@ const freeStyle = {
     const data = {
       id: n.id, text: nodeText(n), href: n.href, fill: n.fill, stroke: n.stroke, textColor: n.textColor, strokeWidth: n.strokeWidth,
       borderStyle: cytoscapeLineStyle(n.lineStyle), width: n.width, height: n.height,
-      home: placed && !isGroup(n) ? start.get(n.id) : null
+      home: placed && isFree(n) ? start.get(n.id) : null
     };
-    const element = { group: "nodes", grabbable: true, classes: isGroup(n) ? "triple " + n.outline : n.shape, data: data };
+    const classes = isGroup(n) ? "triple " + n.outline : n.attachedTo ? n.shape + " attached" : n.shape;
+    const element = { group: "nodes", grabbable: true, classes: classes, data: data };
+    if (n.attachedTo) { element.grabbable = false; }
     element.position = Object.assign({ x: 0, y: 0 }, start.get(n.id));
     return element;
   }).concat(links.map(l => ({
@@ -211,6 +213,7 @@ const freeStyle = {
       { selector: "edge", style: { "z-index": 2 } },
       { selector: "node.triple", style: { "shape": "round-rectangle", "label": "", "background-opacity": 0.6, "z-index": 1 } },
       { selector: "node.triple.cloud", style: { "corner-radius": 24 } },
+      { selector: "node.attached", style: { "z-index": 4 } },
       { selector: "edge.proxy", style: { "opacity": 0, "events": "no" } },
       { selector: "node:selected", style: { "border-color": "#0645ad", "border-width": 3 } },
       {
@@ -238,7 +241,7 @@ const freeStyle = {
     ],
     layout: { name: "preset", fit: false }
   });
-  const leafNodes = cy.nodes().not(".triple");
+  const leafNodes = cy.nodes().not(".triple, .attached");
   // Fits the triple boxes around their members, from the innermost to the outermost.
   let fitting = false;
   function fitGroups() {
@@ -252,6 +255,7 @@ const freeStyle = {
       g.data({ width: b.width, height: b.height });
       g.position({ x: b.x, y: b.y });
     });
+    placeAttached(info, links, id => box(cy.getElementById(id))).forEach((p, id) => cy.getElementById(id).position(p));
     fitting = false;
   }
   if (!placed && leafNodes.length > 0) {

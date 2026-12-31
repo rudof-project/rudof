@@ -1,0 +1,5 @@
+prefix : <http://example.org/>
+
+:timbl :name "Tim Berners-Lee" ;
+       :employer :CERN {| :start 1984 ; :end 1994 |}
+                       {| :start 1980 ; :end 1980 |} .

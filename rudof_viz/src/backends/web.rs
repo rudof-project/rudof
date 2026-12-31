@@ -90,6 +90,8 @@ pub(crate) struct WebNode {
     /// The triple node that holds this node in a layout that can only nest boxes, such as
     /// Graphviz clusters. See [`Diagram::nesting`].
     pub parent: Option<String>,
+    /// The triple node whose border has this node.
+    pub attached_to: Option<String>,
     /// The outline of a triple node: `"rectangle"` or `"cloud"`.
     pub outline: Option<&'static str>,
     pub href: Option<String>,
@@ -170,6 +172,8 @@ impl WebDiagram {
         for b in diagram.top_level_boxes(&nesting) {
             add_with_parts(&mut nodes, diagram, &nesting, b, skin, 0);
         }
+        let attached = diagram.boxes().filter(|b| diagram.host(b.id()).is_some());
+        nodes.extend(attached.map(|b| web_node(b, diagram, skin)));
         let mut edges: Vec<WebEdge> = diagram
             .connectors()
             .enumerate()
@@ -335,6 +339,7 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
             rule.and_then(|r| r.line_thickness()).unwrap_or(1).clamp(1, 3),
         ),
     };
+    let host = diagram.host(b.id());
     WebNode {
         id: b.id().to_string(),
         label,
@@ -354,6 +359,7 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
             .triple_parts()
             .map(|t| [t.subject().to_string(), t.object().to_string()]),
         parent: None,
+        attached_to: host.map(|host| host.to_string()),
         outline: b.triple_parts().map(|t| match t.outline() {
             TripleOutline::Rectangle => "rectangle",
             TripleOutline::Cloud => "cloud",
@@ -362,7 +368,10 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
         compartments,
         fill: css_color(fill),
         stroke: css_color(stroke),
-        text_color: css_color(rule.and_then(|r| r.text_color()).unwrap_or(Color::Black)),
+        text_color: css_color(rule.and_then(|r| r.text_color()).unwrap_or(match host {
+            Some(_) => fill.contrast(),
+            None => Color::Black,
+        })),
         stroke_width,
         line_style: line_style_name(rule.and_then(|r| r.line_style()).unwrap_or_default()),
     }
@@ -470,9 +479,13 @@ const SIDE = 24;
 function isClass(node) {
   return node.shape === "class" || node.shape === "untitled";
 }
+// The width of one side. The small boxes on the border of a triple box have smaller sides.
+function sideOf(width) {
+  return Math.min(SIDE / 2, width / 4);
+}
 // The outline of a hexagon or of a barrel as an SVG path, with its center at (x, y).
 function outlinePath(shape, width, height, x, y) {
-  const l = x - width / 2, r = x + width / 2, t = y - height / 2, b = y + height / 2, k = SIDE / 2;
+  const l = x - width / 2, r = x + width / 2, t = y - height / 2, b = y + height / 2, k = sideOf(width);
   return shape === "hexagon"
     ? `M${l + k},${t}H${r - k}L${r},${y}L${r - k},${b}H${l + k}L${l},${y}Z`
     : `M${l + k},${t}H${r - k}Q${r},${t} ${r},${y}Q${r},${b} ${r - k},${b}H${l + k}Q${l},${b} ${l},${y}Q${l},${t} ${l + k},${t}Z`;
@@ -480,10 +493,19 @@ function outlinePath(shape, width, height, x, y) {
 function isGroup(node) {
   return node.shape === "triple";
 }
+// Whether a layout places the node. A triple box follows its members, and a box on the border of a
+// triple box follows that triple box.
+function isFree(node) {
+  return !isGroup(node) && !node.attachedTo;
+}
 // The size of the box of a node, from its texts. A triple box takes the size of its content.
 function nodeSize(node) {
   if (isGroup(node)) {
     return { width: 0, height: 0 };
+  }
+  if (node.attachedTo) {
+    const text = node.label.trim();
+    return text ? { width: textWidth(text) + SIDE + 4, height: 20 } : { width: 26, height: 18 };
   }
   if (isClass(node)) {
     const title = node.shape === "class";
@@ -528,9 +550,16 @@ function groupInfo(nodes) {
   const together = (a, b) => (groupsOf.get(a) || []).some(g => (groupsOf.get(b) || []).includes(g));
   // A group that Graphviz can draw as a cluster: it holds all its members, as `parent` says.
   const isCluster = id => members.has(id) && members.get(id).length > 0 && members.get(id).every(m => byId.get(m).parent === id);
+  // The boxes on the border of each group.
+  const attached = new Map();
+  nodes.filter(n => n.attachedTo && byId.has(n.attachedTo)).forEach(n => {
+    if (!attached.has(n.attachedTo)) { attached.set(n.attachedTo, []); }
+    attached.get(n.attachedTo).push(n);
+  });
+  const host = id => (byId.get(id) && byId.get(id).attachedTo) || id;
   // The box that an edge to `id` attaches to in a layout of boxes only: the first box inside a group.
   function anchor(id) {
-    let current = id;
+    let current = host(id);
     for (let i = 0; members.has(current) && members.get(current).length > 0 && i <= nodes.length; i++) {
       current = members.get(current)[0];
     }
@@ -550,8 +579,51 @@ function groupInfo(nodes) {
   const groups = nodes.filter(isGroup).map(n => n.id).sort((a, b) => height(a) - height(b));
   return {
     members: members, groupsOf: groupsOf, leaves: leaves, containers: containers, together: together,
-    isCluster: isCluster, anchor: anchor, groups: groups
+    isCluster: isCluster, anchor: anchor, groups: groups, attached: attached, host: host
   };
+}
+// Places the boxes that are on the border of the triple boxes, each one at the side of the boxes that
+// its edges join. `boxOf` gives the center and the size of a node. Returns the centers by id.
+function placeAttached(info, edges, boxOf) {
+  const centers = new Map();
+  info.attached.forEach((boxes, group) => {
+    const g = boxOf(group);
+    const sides = { top: [], bottom: [], left: [], right: [] };
+    boxes.forEach(n => {
+      // Where its edges go, on average
+      let dx = 0, dy = 0;
+      edges.forEach(e => {
+        const other = e.source === n.id ? e.target : e.target === n.id ? e.source : null;
+        if (other === null || info.host(other) === group) { return; }
+        const b = boxOf(info.host(other));
+        dx += b.x - g.x;
+        dy += b.y - g.y;
+      });
+      if (dx === 0 && dy === 0) { dy = 1; }
+      const vertical = Math.abs(dy) * g.width >= Math.abs(dx) * g.height;
+      const at = vertical ? g.x + dx / Math.abs(dy) * g.height / 2 : g.y + dy / Math.abs(dx) * g.width / 2;
+      sides[vertical ? (dy < 0 ? "top" : "bottom") : (dx < 0 ? "left" : "right")].push({ node: n, at: at });
+    });
+    Object.entries(sides).forEach(([side, items]) => {
+      const vertical = side === "top" || side === "bottom";
+      const half = i => nodeSize(items[i].node)[vertical ? "width" : "height"] / 2;
+      const low = vertical ? g.x - g.width / 2 : g.y - g.height / 2;
+      const high = vertical ? g.x + g.width / 2 : g.y + g.height / 2;
+      const gap = 8;
+      // In order along the side, without overlaps and away from the corners
+      items.sort((a, b) => a.at - b.at);
+      items.forEach((item, i) => {
+        item.at = Math.max(item.at, i === 0 ? low + gap + half(0) : items[i - 1].at + half(i - 1) + gap + half(i));
+      });
+      for (let i = items.length - 1; i >= 0; i--) {
+        items[i].at = Math.min(items[i].at, i === items.length - 1 ? high - gap - half(i) : items[i + 1].at - half(i + 1) - gap - half(i));
+      }
+      items.forEach(item => centers.set(item.node.id, vertical
+        ? { x: item.at, y: side === "top" ? g.y - g.height / 2 : g.y + g.height / 2 }
+        : { x: side === "left" ? g.x - g.width / 2 : g.x + g.width / 2, y: item.at }));
+    });
+  });
+  return centers;
 }
 // The box, as a center and a size, around boxes given as centers and sizes.
 function enclose(boxes) {
@@ -574,7 +646,7 @@ function separateGroups(nodes, info, positions) {
     groupBoxes.forEach((g, gid) => {
       const inside = new Set(info.leaves(gid));
       nodes.forEach(n => {
-        if (isGroup(n) || inside.has(n.id)) { return; }
+        if (!isFree(n) || inside.has(n.id)) { return; }
         const b = box(n.id), dx = b.x - g.x, dy = b.y - g.y;
         const ox = (g.width + b.width) / 2 + GROUP_PADDING - Math.abs(dx);
         const oy = (g.height + b.height) / 2 + GROUP_PADDING - Math.abs(dy);
@@ -692,12 +764,14 @@ async function graphvizLayout(nodes, links) {
     }
     dot.push("}");
   }
-  nodes.filter(n => !n.parent || !byId.has(n.parent)).forEach(writeNode);
+  nodes.filter(n => !n.attachedTo && (!n.parent || !byId.has(n.parent))).forEach(writeNode);
   // The end of an edge in Graphviz, and whether the route of the edge can be kept.
   function end(id) {
-    let current = id;
+    const host = info.host(id);
+    let current = host;
     for (let i = 0; info.isCluster(current) && i <= nodes.length; i++) { current = info.members.get(current)[0]; }
-    return isGroup(byId.get(current)) ? { id: info.anchor(current), exact: false } : { id: current, exact: true };
+    // Graphviz does not know the boxes on the border of a group.
+    return isGroup(byId.get(current)) ? { id: info.anchor(current), exact: false } : { id: current, exact: host === id };
   }
   // Graphviz routes these edges to a box inside a group, so the page draws them itself.
   const unrouted = new Set();
@@ -708,8 +782,9 @@ async function graphvizLayout(nodes, links) {
     if (l.decoration) { attrs.push("headlabel=" + quote(l.decoration)); }
     const source = end(l.source), target = end(l.target);
     if (!source.exact || !target.exact) { unrouted.add(l.id); }
-    if (info.isCluster(l.source)) { attrs.push("ltail=" + quote(cluster(l.source))); }
-    if (info.isCluster(l.target)) { attrs.push("lhead=" + quote(cluster(l.target))); }
+    const tail = info.host(l.source), head = info.host(l.target);
+    if (info.isCluster(tail)) { attrs.push("ltail=" + quote(cluster(tail))); }
+    if (info.isCluster(head)) { attrs.push("lhead=" + quote(cluster(head))); }
     dot.push(`${quote(source.id)} -> ${quote(target.id)} [${attrs.join(", ")}];`);
   });
   dot.push("}");
@@ -761,7 +836,7 @@ async function graphvizLayout(nodes, links) {
     const tail = start || points[0], head = end || points[points.length - 1];
     routes.set(e.id, { path: path, points: points, bends: bends, tail: tail, head: head, label: pointOf(e.lp || e.xlp), decoration: pointOf(e.head_lp) });
   });
-  if (nodes.some(n => !positions.has(n.id))) { throw new Error("Graphviz did not place every box"); }
+  if (nodes.some(n => !n.attachedTo && !positions.has(n.id))) { throw new Error("Graphviz did not place every box"); }
   return { positions: positions, routes: routes, sizes: sizes };
 }
 // Runs Graphviz if the layout needs it. Returns null for the force layout, or if Graphviz fails.
@@ -1083,5 +1158,17 @@ mod tests {
             .map(|c| c["text"].as_str().unwrap().to_owned())
             .collect();
         assert_eq!(lines, ["start: 1984", "end: 1994"]);
+    }
+
+    #[test]
+    fn an_attached_box_has_the_id_of_its_triple_box() {
+        let web = WebDiagram::from_diagram(&crate::backends::fixtures::attached_diagram());
+        let node = |id: &str| web.nodes.iter().find(|n| n.id == id).unwrap();
+        assert_eq!(web.nodes.len(), 7);
+        assert_eq!(node("5").attached_to.as_deref(), Some("4"));
+        assert_eq!(node("5").parent, None);
+        assert_eq!(node("5").shape, "hexagon");
+        assert_eq!(node("6").text_color, "white");
+        assert_eq!(node("0").attached_to, None);
     }
 }

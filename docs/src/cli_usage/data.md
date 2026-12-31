@@ -303,6 +303,41 @@ rudof data examples/rdf12/triple_terms.ttl -r svg -c examples/rdf12/merge_reifie
 
 `:start` and `:end` start at the box of the `:employer` triple term. `:since` starts at the small box of the `:worksWith` triple term. See [Merged reifiers](../references/config.md#merged-reifiers) for the conditions.
 
+A triple term can have several reifiers. For example, `examples/rdf12/annotations.ttl` has two periods for the same `:employer` triple:
+
+```turtle
+prefix : <http://example.org/>
+
+:timbl :name "Tim Berners-Lee" ;
+       :employer :CERN {| :start 1984 ; :end 1994 |}
+                       {| :start 1980 ; :end 1980 |} .
+```
+
+If you set `attach_reifiers = true`, rudof draws each reifier as a small shape on the border of its triple term. The file `examples/rdf12/attach_reifiers.toml` also turns on `short_literals`:
+
+```toml
+[rdf.visualization]
+embed_triple_terms = true
+attach_reifiers = true
+short_literals = true
+```
+
+```sh
+rudof data examples/rdf12/annotations.ttl -r svg -c examples/rdf12/attach_reifiers.toml -o attached_reifiers.svg
+```
+
+![Two reifiers on the border of their triple term](../assets/img/attached_reifiers.svg)
+
+PlantUML draws the reifiers as squares. The other engines draw hexagons:
+
+```sh
+rudof data examples/rdf12/annotations.ttl -r svg --viz-engine graphviz -c examples/rdf12/attach_reifiers.toml -o attached_reifiers_graphviz.svg
+```
+
+![The same reifiers as hexagons](../assets/img/attached_reifiers_graphviz.svg)
+
+See [Attached reifiers](../references/config.md#attached-reifiers) to change the shape and the colors.
+
 ## Property graph visualization
 
 `data` can also draw property graphs. Read the graph with `--data-format pg` and set `--result-format` to `plantuml`, `svg`, `png` or `html`. The engines are the same as for RDF graphs.
