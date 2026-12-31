@@ -81,7 +81,8 @@ impl ReportInfo {
             .map(|c| format!(" of https://github.com/w3c/data-shapes at commit {c}"))
             .unwrap_or_default();
         format!(
-            "rudof is a Rust library and a command line tool for RDF, ShEx, SHACL and SPARQL. \
+            "rudof is a Rust library and a command line tool for RDF 1.2, ShEx, SHACL 1.2, SPARQL 1.2, DCTAP, Property Graphs, etc. \
+             It provides binaries for Linux, macOS, and Windows, Docker and WebAssembly, as well as Python bindings. \
              This report is for the {} test suite{commit}, with the {engine}. \
              The property earl:info has the reason of each failed or untested case.",
             self.language
