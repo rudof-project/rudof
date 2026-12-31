@@ -245,6 +245,10 @@ The default library is D3. `--viz-engine cytoscape` and `--viz-engine jointjs` s
 rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.html
 ```
 
+### Numbers and booleans
+
+A number has its datatype in the diagram, for example `"1984"^^xsd:integer`. To draw `1984` instead, set `short_literals = true` in `[rdf.visualization]`. See [Short literals](../references/config.md#short-literals).
+
 ### Triple terms
 
 [RDF 1.2](../guides/rdf12.md) explains what a triple term and a reifier are.

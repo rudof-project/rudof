@@ -21,6 +21,11 @@ pub struct RDFVisualizationConfig {
     #[serde(rename = "literal_style", default = "RDFVisualizationConfig::default_literal_style")]
     pub(crate) literal_style: NodeStyle,
 
+    /// Draws the numbers and booleans as Turtle writes them, for example `1984` instead of
+    /// `"1984"^^xsd:integer`.
+    #[serde(rename = "short_literals", default)]
+    pub(crate) short_literals: bool,
+
     // === Reifier node styling ===
     #[serde(rename = "reifier_style", default = "RDFVisualizationConfig::default_reifier_style")]
     pub(crate) reifier_style: NodeStyle,
@@ -234,6 +239,7 @@ impl RDFVisualizationConfig {
             uri_style: Self::default_uri_style(),
             bnode_style: Self::default_bnode_style(),
             literal_style: Self::default_literal_style(),
+            short_literals: false,
             non_asserted_style: Self::default_non_asserted_style(),
             reifier_style: Self::default_reifier_style(),
 
@@ -287,6 +293,13 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_literal(mut self, style: NodeStyle) -> Self {
         self.literal_style = style;
+        self
+    }
+
+    /// Draws the numbers and booleans without their datatype, as Turtle writes them
+    #[must_use]
+    pub fn with_short_literals(mut self, short: bool) -> Self {
+        self.short_literals = short;
         self
     }
 
@@ -445,6 +458,11 @@ impl RDFVisualizationConfig {
     /// Gets the literal nodes style
     pub fn literal_style(&self) -> &NodeStyle {
         &self.literal_style
+    }
+
+    /// Whether numbers and booleans are drawn without their datatype
+    pub fn short_literals(&self) -> bool {
+        self.short_literals
     }
 
     /// Gets the reifier nodes style

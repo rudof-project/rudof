@@ -171,6 +171,7 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `uri_style` | [node style](#node-style-fields) | blue outline, white fill, rounded | Style for IRI nodes. |
 | `bnode_style` | [node style](#node-style-fields) | blue outline, gray fill, rounded | Style for blank nodes. |
 | `literal_style` | [node style](#node-style-fields) | black outline, cyan fill, square | Style for literal nodes. |
+| `short_literals` | boolean | `false` | Draws numbers and booleans as Turtle writes them, for example `1984` instead of `"1984"^^xsd:integer`. See [Short literals](#short-literals). |
 | `reifier_style` | [node style](#node-style-fields) | black outline, yellow fill, square | Style for RDF 1.2 reifier nodes. |
 | `asserted_style` | [node style](#node-style-fields) | black outline, white fill, square | Style for asserted triple nodes. |
 | `non_asserted_style` | [node style](#node-style-fields) | blue dashed outline, white fill, square | Style for non-asserted (quoted) triple nodes. |
@@ -192,6 +193,17 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
 | `asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded asserted triple term. |
 | `non_asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded non-asserted triple term. |
+
+#### Short literals
+
+By default, rudof draws the datatype of a number or a boolean, for example `"1984"^^xsd:integer`. If you set `short_literals = true`, rudof draws the short form of Turtle, `1984`. The style of the literals does not change.
+
+Turtle has a short form for some values of `xsd:integer`, `xsd:decimal`, `xsd:double` and `xsd:boolean`. If the short form is a different literal, rudof draws the datatype. For example, `"1984"^^xsd:decimal` keeps its datatype, because `1984` is an integer. Strings always have quotes, so `"1984"` and `1984` are different nodes.
+
+```toml
+[rdf.visualization]
+short_literals = true
+```
 
 #### Embedded triple terms
 

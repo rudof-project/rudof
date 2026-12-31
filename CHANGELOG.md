@@ -12,6 +12,10 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 -->
 ## [Unreleased]
 
+### Added
+
+- `rudof_rdf`: `short_literals = true` in `[rdf.visualization]` draws the numbers and the booleans of an RDF graph as Turtle writes them, for example `1984` instead of `"1984"^^xsd:integer`. The default does not change.
+
 ## 0.3.57
 
 ### Added

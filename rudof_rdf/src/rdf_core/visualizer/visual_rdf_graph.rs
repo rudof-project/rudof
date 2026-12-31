@@ -51,6 +51,11 @@ impl VisualRDFGraph {
         }
     }
 
+    /// The configuration of the visualization.
+    pub fn config(&self) -> &RDFVisualizationConfig {
+        &self.config
+    }
+
     /// Creates a visual RDF graph from an RDF data source.
     ///
     /// This method iterates through all triples in the RDF source and creates
@@ -1166,5 +1171,56 @@ mod tests {
     fn merge_reifiers_is_read_from_the_configuration() {
         let config: RDFVisualizationConfig = toml::from_str("merge_reifiers = true").unwrap();
         assert!(config.merge_reifiers());
+    }
+
+    /// The titles of the literals of `turtle`
+    fn literals(turtle: &str, config: RDFVisualizationConfig) -> HashSet<String> {
+        let diagram = diagram_of(&format!("prefix : <http://example.org/> {turtle}"), config);
+        let literals = diagram.boxes().filter(|b| b.stereotype() == Some("literal"));
+        literals.map(|b| b.title().to_owned()).collect()
+    }
+
+    #[test]
+    fn literals_have_their_datatype_by_default() {
+        let titles = literals(":a :p 1984 .", RDFVisualizationConfig::default());
+        assert_eq!(titles, HashSet::from(["\"1984\"^^xsd:integer".to_owned()]));
+    }
+
+    #[test]
+    fn short_literals_are_the_literals_that_turtle_writes_without_a_datatype() {
+        let turtle = r#"
+            :a :p 1984, -5, 1.50, 2e3, true, "1984", "chat"@fr, "1"^^<http://www.w3.org/2001/XMLSchema#byte> .
+        "#;
+        let expected = [
+            "1984",
+            "-5",
+            "1.50",
+            "2e3",
+            "true",
+            "\"1984\"",
+            "\"chat\"@fr",
+            "\"1\"^^xsd:byte",
+        ];
+        let config = RDFVisualizationConfig::default().with_short_literals(true);
+        assert_eq!(literals(turtle, config), expected.map(str::to_owned).into());
+    }
+
+    /// Without the datatype, Turtle reads these literals as another term
+    #[test]
+    fn a_literal_keeps_its_datatype_if_the_short_form_is_another_literal() {
+        let turtle = r#"
+            prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+            :a :p "1984"^^xsd:decimal, "1.5"^^xsd:double, "INF"^^xsd:double, "1"^^xsd:boolean, "5."^^xsd:decimal .
+        "#;
+        let config = RDFVisualizationConfig::default().with_short_literals(true);
+        let titles = literals(turtle, config);
+        assert_eq!(titles.len(), 5);
+        assert!(titles.iter().all(|title| title.contains("^^xsd:")), "{titles:?}");
+    }
+
+    #[test]
+    fn short_literals_is_read_from_the_configuration() {
+        let config: RDFVisualizationConfig = toml::from_str("short_literals = true").unwrap();
+        assert!(config.short_literals());
     }
 }
