@@ -210,7 +210,12 @@ fn object_to_visual_node<R: NeighsRDF>(
             label: bnode.to_string(),
         }),
         Object::Literal(literal) => Ok(VisualRDFNode::Literal {
-            value: literal.to_string(),
+            value: graph
+                .config()
+                .short_literals()
+                .then(|| literal.turtle_short_form())
+                .flatten()
+                .unwrap_or_else(|| literal.to_string()),
         }),
         Object::Triple {
             subject,

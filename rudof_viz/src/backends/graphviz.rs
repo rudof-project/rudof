@@ -7,7 +7,7 @@ use crate::model::{
     BoxId, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
 };
 use crate::render::{DiagramRenderer, RenderError};
-use crate::style::{LineStyle, StyleRule, StyleSheet};
+use crate::style::{Color, LineStyle, StyleRule, StyleSheet};
 use std::io::Write;
 
 #[cfg(not(target_family = "wasm"))]
@@ -144,6 +144,41 @@ struct Context<'a> {
     tight: bool,
 }
 
+impl Context<'_> {
+    /// Whether a triple box is one node: it is flat, and it has no boxes on its border.
+    fn is_plain_node(&self, id: BoxId) -> bool {
+        self.nesting.is_flat(id) && self.diagram.attached_boxes(id).next().is_none()
+    }
+
+    /// The nodes of the content of the cluster of the triple box `id`, at any depth.
+    fn nodes_inside(&self, id: BoxId) -> Vec<BoxId> {
+        if self.nesting.is_flat(id) {
+            return vec![id];
+        }
+        let mut nodes = Vec::new();
+        let mut pending: Vec<BoxId> = self.held_by(id).collect();
+        while let Some(part) = pending.pop() {
+            if self.diagram.get_box(part).is_some_and(|b| b.triple_parts().is_none()) || self.is_plain_node(part) {
+                nodes.push(part);
+                continue;
+            }
+            nodes.extend(self.diagram.attached_boxes(part).map(DiagramBox::id));
+            if self.nesting.is_flat(part) {
+                nodes.push(part);
+            }
+            pending.extend(self.held_by(part));
+        }
+        nodes
+    }
+
+    /// The object and the subject of the triple box `id`, if they are inside it.
+    fn held_by(&self, id: BoxId) -> impl Iterator<Item = BoxId> {
+        let parts = self.diagram.get_box(id).and_then(DiagramBox::triple_parts);
+        let parts = parts.map(|t| [t.object(), t.subject()]).into_iter().flatten();
+        parts.filter(move |part| self.nesting.parent(*part) == Some(id))
+    }
+}
+
 /// The spans of a text as the content of a cell.
 fn html_text(text: &str) -> String {
     let spans = spans(text).0.into_iter().map(|span| {
@@ -213,29 +248,18 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
         | Shape::RoundedRectangle
         | Shape::Text => {
             let (text, text_href) = strip_links(b.title());
-            // `shape=cloud` isn't a portable choice: it's absent from the classic Graphviz shape
-            // catalog (as of at least 2.43, `dot` silently falls back to a plain box and prints a
-            // warning), so `Shape::Cloud` uses `ellipse` instead — the closest native, warning-free
-            // shape to PlantUML's literal cloud bubble, and still visually distinct from the flat
-            // `box` used for `Shape::Rectangle`.
-            let shape_keyword = match b.shape() {
-                Shape::Cloud | Shape::Ellipse => "ellipse",
-                Shape::Hexagon => "hexagon",
-                Shape::Text => "plaintext",
-                _ => "box",
-            };
             let href = b.href().or(text_href.as_deref());
             write_node(
                 writer,
                 indent,
                 b,
-                shape_keyword,
+                shape_keyword(b.shape()),
                 &text,
                 href,
                 style_rule_for(b, style_sheet),
             )?;
         },
-        Shape::Triple if ctx.nesting.is_flat(b.id()) => {
+        Shape::Triple if ctx.is_plain_node(b.id()) => {
             let Some(parts) = b.triple_parts() else {
                 return Ok(());
             };
@@ -255,63 +279,153 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
                 style_rule_for(b, style_sheet),
             )?;
         },
-        Shape::Triple => {
-            let Some(parts) = b.triple_parts() else {
-                return Ok(());
-            };
-            writeln!(writer, "{indent}subgraph \"{}\" {{", cluster_name(b.id()))?;
-            let inner = format!("{indent}  ");
-            writeln!(writer, "{inner}label=\"\";")?;
-            // Clusters cannot have the shape of a cloud, so a cloud gets rounded corners.
-            let rule = style_rule_for(b, style_sheet);
-            let mut styles = Vec::new();
-            let round_corner = rule.and_then(StyleRule::round_corner).is_some_and(|r| r > 0);
-            if parts.outline() == TripleOutline::Cloud || round_corner {
-                styles.push("rounded");
-            }
-            if rule.and_then(StyleRule::background_color).is_some() {
-                styles.push("filled");
-            }
-            styles.extend(rule.and_then(|r| r.line_style()).and_then(line_style_to_dot));
-            if !styles.is_empty() {
-                writeln!(writer, "{inner}style=\"{}\";", styles.join(","))?;
-            }
-            if let Some(rule) = rule {
-                if let Some(bg) = rule.background_color() {
-                    writeln!(writer, "{inner}fillcolor=\"{}\";", bg.name())?;
-                }
-                if let Some(lc) = rule.line_color() {
-                    writeln!(writer, "{inner}color=\"{}\";", lc.name())?;
-                }
-                if let Some(t) = rule.line_thickness() {
-                    writeln!(writer, "{inner}penwidth={};", (t as f64).max(1.0))?;
-                }
-            }
-            for part in [parts.subject(), parts.object()] {
-                if let Some(part_box) = diagram.get_box(part) {
-                    write_box(writer, ctx, part_box, &inner)?;
-                }
-            }
-            let (text, text_href) = strip_links(parts.predicate());
-            let mut attrs = vec![format!("label=\"{}\"", escape_dot(&text))];
-            if let Some(href) = parts.predicate_href().or(text_href.as_deref()) {
-                attrs.push(format!("URL=\"{}\"", escape_dot(href)));
-            }
-            write_edge(writer, ctx, &inner, parts.subject(), parts.object(), attrs)?;
-            // Puts a plain subject and object side by side, as in `subject -> object`.
-            let is_plain = |id| diagram.get_box(id).is_some_and(|p| p.triple_parts().is_none());
-            if ctx.side_by_side && is_plain(parts.subject()) && is_plain(parts.object()) {
-                writeln!(
-                    writer,
-                    "{inner}{{ rank=same; \"{}\"; \"{}\"; }}",
-                    parts.subject(),
-                    parts.object()
-                )?;
-            }
-            writeln!(writer, "{indent}}}")?;
-        },
+        Shape::Triple => write_cluster(writer, ctx, b, indent)?,
     }
     Ok(())
+}
+
+/// Writes a triple box as a cluster around its subject and its object, or around its predicate if it
+/// is flat. The boxes on its border are the last nodes of the cluster.
+fn write_cluster<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &str) -> Result<(), RenderError> {
+    let diagram = ctx.diagram;
+    let Some(parts) = b.triple_parts() else {
+        return Ok(());
+    };
+    writeln!(writer, "{indent}subgraph \"{}\" {{", cluster_name(b.id()))?;
+    let outer = format!("{indent}  ");
+    writeln!(writer, "{outer}label=\"\";")?;
+    write_cluster_style(
+        writer,
+        parts.outline(),
+        style_rule_for(b, diagram.style_sheet()),
+        &outer,
+    )?;
+
+    let attached: Vec<_> = diagram.attached_boxes(b.id()).collect();
+    let mut inner = outer.clone();
+    if !attached.is_empty() {
+        // Graphviz cannot put a node on the border of a cluster. The space goes around an invisible
+        // cluster with the content, so the attached boxes touch the border from the inside.
+        writeln!(writer, "{outer}margin=0;")?;
+        writeln!(writer, "{outer}subgraph \"{}_content\" {{", cluster_name(b.id()))?;
+        inner.push_str("  ");
+        writeln!(writer, "{inner}style=\"\"; peripheries=0; margin=12;")?;
+    }
+    let (text, text_href) = strip_links(parts.predicate());
+    let href = parts.predicate_href().or(text_href.as_deref());
+    if ctx.nesting.is_flat(b.id()) {
+        let link = href.map(|h| format!(", URL=\"{}\"", escape_dot(h))).unwrap_or_default();
+        writeln!(
+            writer,
+            "{inner}\"{}\" [shape=plaintext, margin=0, width=0, height=0, label=\"{}\"{link}];",
+            b.id(),
+            escape_dot(&text)
+        )?;
+    } else {
+        for part in [parts.subject(), parts.object()] {
+            if let Some(part_box) = diagram.get_box(part) {
+                write_box(writer, ctx, part_box, &inner)?;
+            }
+        }
+        let mut attrs = vec![format!("label=\"{}\"", escape_dot(&text))];
+        if let Some(href) = href {
+            attrs.push(format!("URL=\"{}\"", escape_dot(href)));
+        }
+        write_edge(writer, ctx, &inner, parts.subject(), parts.object(), attrs)?;
+        // Puts a plain subject and object side by side, as in `subject -> object`.
+        let is_plain = |id| diagram.get_box(id).is_some_and(|p| p.triple_parts().is_none());
+        if ctx.side_by_side && is_plain(parts.subject()) && is_plain(parts.object()) {
+            writeln!(
+                writer,
+                "{inner}{{ rank=same; \"{}\"; \"{}\"; }}",
+                parts.subject(),
+                parts.object()
+            )?;
+        }
+    }
+    if !attached.is_empty() {
+        writeln!(writer, "{outer}}}")?;
+        let content = ctx.nodes_inside(b.id());
+        for (i, a) in attached.iter().enumerate() {
+            write_attached(writer, a, style_rule_for(a, diagram.style_sheet()), &outer)?;
+            // Invisible edges put the attached boxes after the content, below different nodes. A
+            // content with more than two nodes can have several rows, so they go after all of them.
+            let below_all = content.len() > 2;
+            for (j, node) in content.iter().enumerate() {
+                if !below_all && j != i % content.len() {
+                    continue;
+                }
+                writeln!(writer, "{outer}\"{node}\" -> \"{}\" [style=\"invis\"];", a.id())?;
+            }
+        }
+    }
+    writeln!(writer, "{indent}}}")?;
+    Ok(())
+}
+
+fn write_cluster_style<W: Write>(
+    writer: &mut W,
+    outline: TripleOutline,
+    rule: Option<&StyleRule>,
+    inner: &str,
+) -> Result<(), RenderError> {
+    // Clusters cannot have the shape of a cloud, so a cloud gets rounded corners.
+    let mut styles = Vec::new();
+    let round_corner = rule.and_then(StyleRule::round_corner).is_some_and(|r| r > 0);
+    if outline == TripleOutline::Cloud || round_corner {
+        styles.push("rounded");
+    }
+    if rule.and_then(StyleRule::background_color).is_some() {
+        styles.push("filled");
+    }
+    styles.extend(rule.and_then(|r| r.line_style()).and_then(line_style_to_dot));
+    if !styles.is_empty() {
+        writeln!(writer, "{inner}style=\"{}\";", styles.join(","))?;
+    }
+    if let Some(rule) = rule {
+        if let Some(bg) = rule.background_color() {
+            writeln!(writer, "{inner}fillcolor=\"{}\";", bg.name())?;
+        }
+        if let Some(lc) = rule.line_color() {
+            writeln!(writer, "{inner}color=\"{}\";", lc.name())?;
+        }
+        if let Some(t) = rule.line_thickness() {
+            writeln!(writer, "{inner}penwidth={};", (t as f64).max(1.0))?;
+        }
+    }
+    Ok(())
+}
+
+/// Writes a small box for the border of a triple box.
+fn write_attached<W: Write>(
+    writer: &mut W,
+    b: &DiagramBox,
+    rule: Option<&StyleRule>,
+    indent: &str,
+) -> Result<(), RenderError> {
+    let (text, text_href) = strip_links(b.title());
+    let (text, href) = (text.trim(), b.href().or(text_href.as_deref()));
+    let size = if text.is_empty() {
+        "fixedsize=true, width=0.35, height=0.2"
+    } else {
+        "margin=\"0.03,0.01\", width=0, height=0"
+    };
+    let background = rule.and_then(StyleRule::background_color);
+    let rule = rule.cloned().unwrap_or_else(|| StyleRule::new(""));
+    let text_color = rule.text_color().or(background.map(Color::contrast));
+    let rule = match text_color {
+        Some(color) => rule.with_text_color(color),
+        None => rule,
+    };
+    write_node(
+        writer,
+        indent,
+        b,
+        &format!("{}, {size}", shape_keyword(b.shape())),
+        text,
+        href,
+        Some(&rule),
+    )
 }
 
 /// Writes a plain node with the colors and the line style of its style rule.
@@ -362,6 +476,21 @@ fn write_node<W: Write>(
     Ok(())
 }
 
+/// The Graphviz shape of a plain box.
+///
+/// `shape=cloud` isn't a portable choice: it's absent from the classic Graphviz shape catalog (as of
+/// at least 2.43, `dot` silently falls back to a plain box and prints a warning), so `Shape::Cloud`
+/// uses `ellipse` instead — the closest native, warning-free shape to PlantUML's literal cloud
+/// bubble, and still visually distinct from the flat `box` used for `Shape::Rectangle`.
+fn shape_keyword(shape: Shape) -> &'static str {
+    match shape {
+        Shape::Cloud | Shape::Ellipse => "ellipse",
+        Shape::Hexagon => "hexagon",
+        Shape::Text => "plaintext",
+        _ => "box",
+    }
+}
+
 fn cluster_name(id: BoxId) -> String {
     format!("cluster_{id}")
 }
@@ -380,7 +509,8 @@ fn edge_end(ctx: &Context, id: BoxId) -> (BoxId, Option<String>) {
             None => break,
         }
     }
-    let cluster = (node != id).then(|| cluster_name(id));
+    let is_flat_cluster = ctx.nesting.is_flat(id) && !ctx.is_plain_node(id);
+    let cluster = (node != id || is_flat_cluster).then(|| cluster_name(id));
     (node, cluster)
 }
 
@@ -507,7 +637,9 @@ impl ExternalToolRenderer for GraphVizBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backends::fixtures::{nested_triple_diagram, shared_subject_diagram};
+    use crate::backends::fixtures::{
+        attached_diagram, attached_to_flat_diagram, nested_triple_diagram, shared_subject_diagram,
+    };
     use crate::model::{BoxId, ClassSkin, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
 
@@ -926,6 +1058,34 @@ mod tests {
         let text = render_to_string(&diagram);
         assert!(
             text.contains("<TD ALIGN=\"LEFT\" BALIGN=\"LEFT\">name: Tim<BR/>birthDate: 1955</TD>"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn attached_boxes_touch_the_border_of_their_cluster() {
+        let text = render_with(VizConfig::default(), &attached_diagram());
+        // The space is around the content, so the attached boxes touch the border
+        assert!(text.contains("margin=0;"), "{text}");
+        assert!(text.contains("subgraph \"cluster_4_content\""), "{text}");
+        assert!(text.contains("\"5\" [shape=hexagon"), "{text}");
+        // They are below the content
+        assert!(text.contains("\"0\" -> \"5\" [style=\"invis\"]"), "{text}");
+        assert!(text.contains("\"1\" -> \"6\" [style=\"invis\"]"), "{text}");
+        assert!(text.contains("\"5\" -> \"2\" [label=\":start\"]"), "{text}");
+        // The text of `:r2` is white, because the hexagon is dark
+        assert!(text.contains("fontcolor=\"White\""), "{text}");
+    }
+
+    #[test]
+    fn a_flat_triple_box_with_attached_boxes_is_a_cluster() {
+        let text = render_with(VizConfig::default(), &attached_to_flat_diagram());
+        let start = text.find("subgraph \"cluster_4\"").unwrap_or_else(|| panic!("{text}"));
+        let cluster = &text[start..start + text[start..].find("\n  }").unwrap()];
+        assert!(cluster.contains("\"4\" [shape=plaintext"), "{text}");
+        assert!(cluster.contains("\"6\" [shape=hexagon"), "{text}");
+        assert!(
+            text.contains("\"5\" -> \"4\" [label=\"reifies\", lhead=\"cluster_4\"]"),
             "{text}"
         );
     }

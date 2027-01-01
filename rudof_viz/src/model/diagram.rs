@@ -194,6 +194,8 @@ pub struct DiagramBox {
     separators: bool,
     /// The parts of a [`Shape::Triple`] box; `None` for every other shape.
     triple: Option<TripleParts>,
+    /// The triple box whose border has this box. See [`Diagram::host`].
+    host: Option<BoxId>,
 }
 
 impl DiagramBox {
@@ -207,6 +209,7 @@ impl DiagramBox {
             compartments: Vec::new(),
             separators: false,
             triple: None,
+            host: None,
         }
     }
 
@@ -242,6 +245,14 @@ impl DiagramBox {
         let sections = sections.into_iter().filter(|lines| !lines.is_empty());
         self.compartments = sections.map(|lines| lines.join("\n")).collect();
         self.separators = true;
+        self
+    }
+
+    /// Puts this small box on the border of the triple box `host`. Its connectors then start and end
+    /// at that border.
+    #[must_use]
+    pub fn with_host(mut self, host: BoxId) -> Self {
+        self.host = Some(host);
         self
     }
 
@@ -515,9 +526,30 @@ impl Diagram {
         nesting
     }
 
-    /// The boxes that the `nesting` does not put inside a triple box, in insertion order.
+    /// The triple box whose border has the box `id`. Only a triple box can have other boxes on its
+    /// border, so a box with any other host is a normal box.
+    pub fn host(&self, id: BoxId) -> Option<BoxId> {
+        self.host_of(self.get_box(id)?)
+    }
+
+    fn host_of(&self, b: &DiagramBox) -> Option<BoxId> {
+        let host = b.host?;
+        self.get_box(host)?.triple_parts().map(|_| host)
+    }
+
+    /// The boxes on the border of the triple box `id`, in insertion order.
+    pub fn attached_boxes(&self, id: BoxId) -> impl Iterator<Item = &DiagramBox> {
+        self.boxes
+            .iter()
+            .filter(move |b| b.host == Some(id) && self.host_of(b).is_some())
+    }
+
+    /// The boxes that the `nesting` does not put inside a triple box and that are not on the border
+    /// of one, in insertion order.
     pub fn top_level_boxes<'a>(&'a self, nesting: &'a Nesting) -> impl Iterator<Item = &'a DiagramBox> {
-        self.boxes.iter().filter(move |b| nesting.parent(b.id()).is_none())
+        self.boxes
+            .iter()
+            .filter(move |b| nesting.parent(b.id()).is_none() && self.host_of(b).is_none())
     }
 
     pub fn style_sheet(&self) -> &StyleSheet {
@@ -606,7 +638,9 @@ impl Diagram {
             .into_iter()
             .filter_map(|i| self.connectors.get(i).cloned());
         let neigh_connectors: Vec<Connector> = connectors.collect();
-        // A triple box needs the boxes inside it, at any depth.
+        // An attached box needs its triple box, and a triple box the boxes inside it, at any depth.
+        let hosts: Vec<BoxId> = keep.iter().filter_map(|id| self.host(*id)).collect();
+        keep.extend(hosts);
         let mut pending: Vec<BoxId> = keep.iter().copied().collect();
         while let Some(id) = pending.pop() {
             if let Some(t) = self.get_box(id).and_then(DiagramBox::triple_parts) {
@@ -881,5 +915,36 @@ mod tests {
         assert_eq!(c.label(), Some("worksFor"));
         assert_eq!(c.target_decoration(), Some("0..*"));
         assert_eq!(c.href(), Some("http://example.org/worksFor"));
+    }
+
+    #[test]
+    fn an_attached_box_is_not_a_top_level_box() {
+        let d = crate::backends::fixtures::attached_diagram();
+        let nesting = d.nesting();
+        let top: Vec<_> = d.top_level_boxes(&nesting).map(DiagramBox::id).collect();
+        assert_eq!(top, [2, 3, 4].map(BoxId::new));
+        let attached: Vec<_> = d.attached_boxes(BoxId::new(4)).map(DiagramBox::id).collect();
+        assert_eq!(attached, [5, 6].map(BoxId::new));
+        assert_eq!(d.host(BoxId::new(5)), Some(BoxId::new(4)));
+        assert_eq!(d.host(BoxId::new(0)), None);
+    }
+
+    /// Only a triple box has a border where the backends can put other boxes
+    #[test]
+    fn a_box_whose_host_is_not_a_triple_box_is_a_normal_box() {
+        let mut d = sample_diagram();
+        for (id, host) in [(3, 0), (4, 99)] {
+            d.add_box(DiagramBox::new(BoxId::new(id), Shape::Hexagon, "").with_host(BoxId::new(host)));
+            assert_eq!(d.host(BoxId::new(id)), None);
+        }
+        assert_eq!(d.top_level_boxes(&d.nesting()).count(), 5);
+    }
+
+    #[test]
+    fn the_scope_of_an_attached_box_has_its_triple_box() {
+        let d = crate::backends::fixtures::attached_diagram();
+        let scoped = d.scoped_by_id(BoxId::new(5));
+        let ids: std::collections::HashSet<_> = scoped.boxes().map(DiagramBox::id).collect();
+        assert_eq!(ids, [0, 1, 2, 4, 5].map(BoxId::new).into());
     }
 }

@@ -91,7 +91,7 @@ const paper = new joint.dia.Paper({
   height: "100%",
   gridSize: 1,
   async: false,
-  interactive: { linkMove: false, labelMove: false, vertexAdd: false },
+  interactive: view => ({ elementMove: !view.model.get("attached"), linkMove: false, labelMove: false, vertexAdd: false }),
   background: { color: "white" },
   defaultConnectionPoint: { name: "boundary" }
 });
@@ -183,12 +183,12 @@ const info = groupInfo(diagram.nodes);
 const placed = await placeWithGraphviz(diagram.nodes.map(n => Object.assign({}, n, nodeSize(n))), links);
 const positions = placed
   ? placed.positions
-  : layeredLayout(diagram.nodes.filter(n => !isGroup(n)), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+  : layeredLayout(diagram.nodes.filter(isFree), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
 if (!placed) { separateGroups(diagram.nodes, info, positions); }
 const elements = new Map();
 diagram.nodes.forEach(n => {
   const element = makeElement(n, positions.get(n.id) || { x: 0, y: 0 });
-  element.set({ home: placed && !isGroup(n) ? element.position() : null, rudofId: n.id });
+  element.set({ home: placed && isFree(n) ? element.position() : null, rudofId: n.id, attached: Boolean(n.attachedTo) });
   elements.set(n.id, element);
 });
 // The outermost triple boxes first, so the boxes inside them are drawn on top. JointJS can embed
@@ -208,6 +208,10 @@ function fitGroups() {
       position: { x: b.x - b.width / 2, y: b.y - b.height / 2 },
       size: { width: b.width, height: b.height }
     }, { fitting: true });
+  });
+  placeAttached(info, links, box).forEach((p, id) => {
+    const size = elements.get(id).size();
+    elements.get(id).position(p.x - size.width / 2, p.y - size.height / 2, { fitting: true });
   });
 }
 fitGroups();

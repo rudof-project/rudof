@@ -21,6 +21,14 @@ pub struct RDFVisualizationConfig {
     #[serde(rename = "literal_style", default = "RDFVisualizationConfig::default_literal_style")]
     pub(crate) literal_style: NodeStyle,
 
+    /// Draws the numbers and booleans as Turtle writes them, for example `1984` instead of
+    /// `"1984"^^xsd:integer`.
+    #[serde(
+        rename = "short_literals",
+        default = "RDFVisualizationConfig::default_short_literals"
+    )]
+    pub(crate) short_literals: bool,
+
     // === Reifier node styling ===
     #[serde(rename = "reifier_style", default = "RDFVisualizationConfig::default_reifier_style")]
     pub(crate) reifier_style: NodeStyle,
@@ -42,12 +50,23 @@ pub struct RDFVisualizationConfig {
     // === Triple terms ===
     /// Draws each triple term as one compound box with its subject, predicate and object inside.
     /// A triple term whose predicate is the subject of other triples keeps the separate boxes.
-    #[serde(rename = "embed_triple_terms", default)]
+    #[serde(
+        rename = "embed_triple_terms",
+        default = "RDFVisualizationConfig::default_embed_triple_terms"
+    )]
     pub(crate) embed_triple_terms: bool,
     /// Draws a reifier as the box of the triple term that it reifies, if it reifies only that
     /// triple term, is its only reifier, and is the subject or object of other triples.
     #[serde(rename = "merge_reifiers", default)]
     pub(crate) merge_reifiers: bool,
+    /// Draws a reifier on the border of the box of the triple term that it reifies. It needs
+    /// `embed_triple_terms`, and it goes before `merge_reifiers`. If unset, it is the opposite of
+    /// `merge_reifiers`.
+    #[serde(rename = "attach_reifiers", default, skip_serializing_if = "Option::is_none")]
+    pub(crate) attach_reifiers: Option<bool>,
+    /// Shape of the reifiers on the border of a triple term.
+    #[serde(rename = "reifier_shape", default = "RDFVisualizationConfig::default_reifier_shape")]
+    pub(crate) reifier_shape: UmlShape,
     /// Style of the box of an embedded asserted triple term.
     #[serde(
         rename = "asserted_triple_term_style",
@@ -159,9 +178,12 @@ impl RDFVisualizationConfig {
         NodeStyle::new()
             .with_line_color(Color::Black)
             .with_line_thickness(1)
-            .with_background_color(Color::Yellow)
+            .with_background_color(Color::Rgb(0x15, 0x60, 0x82))
             .with_round_corner(0)
     }
+    #[inline] fn default_short_literals() -> bool { true }
+    #[inline] fn default_embed_triple_terms() -> bool { true }
+    #[inline] fn default_reifier_shape() -> UmlShape { UmlShape::Hexagon }
     #[inline] fn default_asserted_style() -> NodeStyle {
         NodeStyle::new()
             .with_line_color(Color::Black)
@@ -234,11 +256,14 @@ impl RDFVisualizationConfig {
             uri_style: Self::default_uri_style(),
             bnode_style: Self::default_bnode_style(),
             literal_style: Self::default_literal_style(),
+            short_literals: Self::default_short_literals(),
             non_asserted_style: Self::default_non_asserted_style(),
             reifier_style: Self::default_reifier_style(),
 
-            embed_triple_terms: false,
+            embed_triple_terms: Self::default_embed_triple_terms(),
             merge_reifiers: false,
+            attach_reifiers: None,
+            reifier_shape: Self::default_reifier_shape(),
             asserted_triple_term_style: Self::default_asserted_triple_term_style(),
             non_asserted_triple_term_style: Self::default_non_asserted_triple_term_style(),
             asserted_triple_term_outline: TripleOutline::default(),
@@ -290,6 +315,13 @@ impl RDFVisualizationConfig {
         self
     }
 
+    /// Draws the numbers and booleans without their datatype, as Turtle writes them
+    #[must_use]
+    pub fn with_short_literals(mut self, short: bool) -> Self {
+        self.short_literals = short;
+        self
+    }
+
     /// Sets the non asserted nodes style
     #[must_use]
     pub fn with_non_asserted(mut self, style: NodeStyle) -> Self {
@@ -315,6 +347,20 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_merge_reifiers(mut self, merge: bool) -> Self {
         self.merge_reifiers = merge;
+        self
+    }
+
+    /// Draws a reifier on the border of the box of the triple term that it reifies
+    #[must_use]
+    pub fn with_attach_reifiers(mut self, attach: bool) -> Self {
+        self.attach_reifiers = Some(attach);
+        self
+    }
+
+    /// Sets the shape of the reifiers on the border of a triple term
+    #[must_use]
+    pub fn with_reifier_shape(mut self, shape: UmlShape) -> Self {
+        self.reifier_shape = shape;
         self
     }
 
@@ -447,6 +493,11 @@ impl RDFVisualizationConfig {
         &self.literal_style
     }
 
+    /// Whether numbers and booleans are drawn without their datatype
+    pub fn short_literals(&self) -> bool {
+        self.short_literals
+    }
+
     /// Gets the reifier nodes style
     pub fn reifier_style(&self) -> &NodeStyle {
         &self.reifier_style
@@ -470,6 +521,16 @@ impl RDFVisualizationConfig {
     /// Whether a reifier with other triples is drawn as the box of the triple term it reifies
     pub fn merge_reifiers(&self) -> bool {
         self.merge_reifiers
+    }
+
+    /// Whether a reifier is drawn on the border of the box of the triple term that it reifies
+    pub fn attach_reifiers(&self) -> bool {
+        self.attach_reifiers.unwrap_or(!self.merge_reifiers)
+    }
+
+    /// Gets the shape of the reifiers on the border of a triple term
+    pub fn reifier_shape(&self) -> &UmlShape {
+        &self.reifier_shape
     }
 
     /// Gets the style of the box of an embedded asserted triple term

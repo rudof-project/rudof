@@ -51,6 +51,11 @@ impl VisualRDFGraph {
         }
     }
 
+    /// The configuration of the visualization.
+    pub fn config(&self) -> &RDFVisualizationConfig {
+        &self.config
+    }
+
     /// Creates a visual RDF graph from an RDF data source.
     ///
     /// This method iterates through all triples in the RDF source and creates
@@ -308,9 +313,18 @@ impl VisualRDFGraph {
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
         let with_outgoing_triples = self.iris_with_outgoing_triples();
         let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
-        let edges = self.visible_edges(&self.merged_reifiers());
+        let attached = self.attached_reifiers(&with_outgoing_triples);
+        let mut merged = self.merged_reifiers();
+        merged.retain(|reifier, _| !attached.contains_key(reifier));
+        let mut edges = self.visible_edges(&merged);
+        edges.retain(|(source, edge, _)| !(*edge == VisualRDFEdge::Reifies && attached.contains_key(source)));
 
         let mut pending: Vec<NodeId> = edges.iter().flat_map(|(s, _, t)| [*s, *t]).collect();
+        pending.extend(
+            attached
+                .iter()
+                .flat_map(|(reifier, triple_term)| [*reifier, *triple_term]),
+        );
         let mut drawn: HashSet<NodeId> = HashSet::new();
         let mut boxes: Vec<(NodeId, DiagramBox)> = Vec::new();
         // The asserted triples that the arrow of a triple box draws.
@@ -341,7 +355,9 @@ impl VisualRDFGraph {
                     }
                 },
                 _ => {
-                    if let Some(b) = node.to_diagram_box(node_id, true) {
+                    if let Some(triple_term) = attached.get(&node_id) {
+                        boxes.push((node_id, self.reifier_box(node, node_id, *triple_term)));
+                    } else if let Some(b) = node.to_diagram_box(node_id, true) {
                         boxes.push((node_id, b));
                     }
                 },
@@ -374,6 +390,56 @@ impl VisualRDFGraph {
         Ok(diagram)
     }
 
+    /// The small box of a reifier on the border of `triple_term`.
+    fn reifier_box(&self, node: &VisualRDFNode, id: NodeId, triple_term: NodeId) -> DiagramBox {
+        let shape = match self.config.reifier_shape() {
+            shape @ (Shape::Hexagon | Shape::Barrel | Shape::Ellipse | Shape::RoundedRectangle) => *shape,
+            _ => Shape::Rectangle,
+        };
+        let title = if let VisualRDFNode::Iri { label, .. } = node {
+            label
+        } else {
+            " "
+        };
+        let b = DiagramBox::new(to_box_id(id), shape, title)
+            .with_stereotype("reifier")
+            .with_host(to_box_id(triple_term));
+        match node {
+            VisualRDFNode::Iri { url, .. } => b.with_href(url.clone()),
+            _ => b,
+        }
+    }
+
+    /// The triple terms that each node reifies.
+    fn reified(&self) -> HashMap<NodeId, Vec<NodeId>> {
+        let mut reified: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
+        for (source, _, target) in self.edges.iter().filter(|(_, edge, _)| *edge == VisualRDFEdge::Reifies) {
+            reified.entry(*source).or_default().push(*target);
+        }
+        reified
+    }
+
+    /// The reifiers that [`RDFVisualizationConfig::attach_reifiers`] draws on the border of the triple
+    /// term that they reify, mapped to that triple term. The triple term must be a compound box. A
+    /// reifier has only one place, so it reifies one triple term and is not inside a triple term.
+    fn attached_reifiers(&self, with_outgoing_triples: &HashSet<&str>) -> HashMap<NodeId, NodeId> {
+        if !self.config.attach_reifiers() {
+            return HashMap::new();
+        }
+        let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
+        self.reified()
+            .into_iter()
+            .filter_map(|(reifier, targets)| match targets.as_slice() {
+                [triple_term] => Some((reifier, *triple_term)),
+                _ => None,
+            })
+            .filter(|(reifier, triple_term)| {
+                self.can_embed(ids[triple_term], with_outgoing_triples)
+                    && !self.usage_count.get(ids[reifier]).is_some_and(UsageCount::in_triple)
+            })
+            .collect()
+    }
+
     /// The reifiers that [`RDFVisualizationConfig::merge_reifiers`] draws as the box of the triple
     /// term that they reify, mapped to that triple term. A reifier is merged if it reifies only
     /// that triple term, is its only reifier, has other triples and is not inside a triple term.
@@ -390,12 +456,10 @@ impl VisualRDFGraph {
             )
         };
 
-        let mut reified: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
         let mut reifiers: HashMap<NodeId, usize> = HashMap::new();
         let mut triples: HashMap<NodeId, usize> = HashMap::new();
         for (source, edge, target) in &self.edges {
             if *edge == VisualRDFEdge::Reifies {
-                reified.entry(*source).or_default().push(*target);
                 *reifiers.entry(*target).or_default() += 1;
             } else {
                 *triples.entry(*source).or_default() += 1;
@@ -403,7 +467,7 @@ impl VisualRDFGraph {
             }
         }
 
-        reified
+        self.reified()
             .into_iter()
             .filter_map(|(reifier, targets)| match targets.as_slice() {
                 [triple_term] if is_triple_term(triple_term) => Some((reifier, *triple_term)),
@@ -794,7 +858,7 @@ mod tests {
     #[test]
     fn reified_predicate_box_href_has_no_angle_brackets() {
         let rdf = OxigraphInMemory::from_str(REIFIED_GRAPH, &RDFFormat::Turtle, None, &ReaderMode::Strict).unwrap();
-        let graph = VisualRDFGraph::from_rdf(&rdf, RDFVisualizationConfig::default()).unwrap();
+        let graph = VisualRDFGraph::from_rdf(&rdf, separate()).unwrap();
         let diagram = graph.to_diagram().unwrap();
 
         let predicate_box = diagram
@@ -810,7 +874,13 @@ mod tests {
     }
 
     fn embedding() -> RDFVisualizationConfig {
-        RDFVisualizationConfig::default().with_embed_triple_terms(true)
+        RDFVisualizationConfig::default()
+            .with_embed_triple_terms(true)
+            .with_attach_reifiers(false)
+    }
+
+    fn separate() -> RDFVisualizationConfig {
+        RDFVisualizationConfig::default().with_embed_triple_terms(false)
     }
 
     fn top_level_titles(diagram: &Diagram) -> HashSet<String> {
@@ -834,8 +904,8 @@ mod tests {
     }
 
     #[test]
-    fn triple_terms_are_not_embedded_by_default() {
-        let diagram = diagram_of(REIFIED_GRAPH, RDFVisualizationConfig::default());
+    fn a_triple_term_that_is_not_embedded_has_an_arrow_to_each_part() {
+        let diagram = diagram_of(REIFIED_GRAPH, separate());
         assert!(triple_boxes(&diagram).is_empty());
         let roles: HashSet<_> = diagram.connectors().filter_map(|c| c.label()).collect();
         assert!(roles.is_superset(&HashSet::from(["subj", "pred", "obj"])), "{roles:?}");
@@ -1166,5 +1236,199 @@ mod tests {
     fn merge_reifiers_is_read_from_the_configuration() {
         let config: RDFVisualizationConfig = toml::from_str("merge_reifiers = true").unwrap();
         assert!(config.merge_reifiers());
+    }
+
+    /// The titles of the literals of `turtle`
+    fn literals(turtle: &str, config: RDFVisualizationConfig) -> HashSet<String> {
+        let diagram = diagram_of(&format!("prefix : <http://example.org/> {turtle}"), config);
+        let literals = diagram.boxes().filter(|b| b.stereotype() == Some("literal"));
+        literals.map(|b| b.title().to_owned()).collect()
+    }
+
+    #[test]
+    fn literals_are_short_by_default() {
+        let from_toml: RDFVisualizationConfig = toml::from_str("").unwrap();
+        for config in [RDFVisualizationConfig::default(), from_toml] {
+            assert_eq!(literals(":a :p 1984 .", config), HashSet::from(["1984".to_owned()]));
+        }
+    }
+
+    #[test]
+    fn literals_that_are_not_short_have_their_datatype() {
+        let config = RDFVisualizationConfig::default().with_short_literals(false);
+        let titles = literals(":a :p 1984 .", config);
+        assert_eq!(titles, HashSet::from(["\"1984\"^^xsd:integer".to_owned()]));
+    }
+
+    #[test]
+    fn short_literals_are_the_literals_that_turtle_writes_without_a_datatype() {
+        let turtle = r#"
+            :a :p 1984, -5, 1.50, 2e3, true, "1984", "chat"@fr, "1"^^<http://www.w3.org/2001/XMLSchema#byte> .
+        "#;
+        let expected = [
+            "1984",
+            "-5",
+            "1.50",
+            "2e3",
+            "true",
+            "\"1984\"",
+            "\"chat\"@fr",
+            "\"1\"^^xsd:byte",
+        ];
+        let config = RDFVisualizationConfig::default().with_short_literals(true);
+        assert_eq!(literals(turtle, config), expected.map(str::to_owned).into());
+    }
+
+    /// Without the datatype, Turtle reads these literals as another term
+    #[test]
+    fn a_literal_keeps_its_datatype_if_the_short_form_is_another_literal() {
+        let turtle = r#"
+            prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+            :a :p "1984"^^xsd:decimal, "1.5"^^xsd:double, "INF"^^xsd:double, "1"^^xsd:boolean, "5."^^xsd:decimal .
+        "#;
+        let config = RDFVisualizationConfig::default().with_short_literals(true);
+        let titles = literals(turtle, config);
+        assert_eq!(titles.len(), 5);
+        assert!(titles.iter().all(|title| title.contains("^^xsd:")), "{titles:?}");
+    }
+
+    #[test]
+    fn short_literals_is_read_from_the_configuration() {
+        let config: RDFVisualizationConfig = toml::from_str("short_literals = false").unwrap();
+        assert!(!config.short_literals());
+    }
+
+    fn attaching() -> RDFVisualizationConfig {
+        embedding().with_attach_reifiers(true)
+    }
+
+    /// The host of each box with the stereotype of the reifiers, by the title of the reifier
+    fn attached(diagram: &Diagram) -> Vec<(&str, BoxId)> {
+        let mut attached: Vec<_> = diagram
+            .boxes()
+            .filter_map(|b| Some((b.title(), diagram.host(b.id())?)))
+            .collect();
+        attached.sort_unstable_by_key(|(title, _)| *title);
+        attached
+    }
+
+    #[test]
+    fn attached_reifiers_are_on_the_border_of_their_triple_box() {
+        let diagram = diagram_of(TIMBL, attaching());
+        let triple = triple_boxes(&diagram)[0].id();
+        assert_eq!(attached(&diagram), [(":r1", triple), (":r2", triple)]);
+        let r1 = box_with_title(&diagram, ":r1");
+        assert_eq!(r1.shape(), Shape::Hexagon);
+        assert_eq!(r1.stereotype(), Some("reifier"));
+        assert_eq!(r1.href(), Some("http://example.org/r1"));
+        // Their place shows what they reify
+        assert!(
+            !diagram
+                .connectors()
+                .any(|c| c.label().is_some_and(|l| l.contains("reifies")))
+        );
+        assert_eq!(diagram.connectors().filter(|c| c.source() == r1.id()).count(), 2);
+    }
+
+    #[test]
+    fn the_annotations_of_a_triple_are_attached_reifiers() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            :timbl :employer :CERN {| :start 1984 ; :end 1994 |} {| :start 1980 ; :end 1980 |} .
+        "#;
+        let diagram = diagram_of(turtle, attaching());
+        let triple = triple_boxes(&diagram)[0].id();
+        assert_eq!(attached(&diagram), [(" ", triple), (" ", triple)]);
+        assert_eq!(diagram.connectors().count(), 4);
+    }
+
+    #[test]
+    fn a_reifier_with_no_other_triples_is_attached() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            :r rdf:reifies <<( :alice :knows :bob )>> .
+        "#;
+        let diagram = diagram_of(turtle, attaching());
+        assert_eq!(attached(&diagram).len(), 1);
+        assert_eq!(triple_boxes(&diagram).len(), 1);
+        assert_eq!(diagram.connectors().count(), 0);
+    }
+
+    #[test]
+    fn attached_reifiers_are_not_merged() {
+        let diagram = diagram_of(REIFIED_GRAPH, attaching().with_merge_reifiers(true));
+        assert_eq!(attached(&diagram).len(), 1);
+        let source = connector_labelled(&diagram, ":since").source();
+        assert_eq!(title_of(&diagram, source), ":belief1");
+    }
+
+    /// A box has one place, so it cannot be on two borders, or on a border and inside a box
+    #[test]
+    fn a_reifier_that_needs_another_place_is_not_attached() {
+        let two = ":r rdf:reifies <<( :alice :knows :bob )>>, <<( :bob :knows :alice )>> ; :since 2020 .";
+        let inside = ":r rdf:reifies <<( :alice :knows :bob )>> . << :carol :doubts :r >> :since 2020 .";
+        let own_box = ":r rdf:reifies <<( :alice :knows :bob )>> . :knows :since 1990 .";
+        for turtle in [two, inside, own_box] {
+            let prefixes = "prefix : <http://example.org/> prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>";
+            let diagram = diagram_of(&format!("{prefixes} {turtle}"), attaching());
+            assert!(!attached(&diagram).iter().any(|(title, _)| *title == ":r"), "{turtle}");
+            assert!(titles(&diagram).contains(":r"), "{turtle}");
+            assert!(
+                diagram
+                    .connectors()
+                    .any(|c| c.label().is_some_and(|l| l.contains("reifies")))
+            );
+        }
+    }
+
+    #[test]
+    fn the_shape_and_the_colors_of_the_attached_reifiers_are_configurable() {
+        let config: RDFVisualizationConfig = toml::from_str(
+            r##"
+            embed_triple_terms = true
+            attach_reifiers = true
+            reifier_shape = "ellipse"
+            [reifier_style]
+            background_color = "#E97132"
+            "##,
+        )
+        .unwrap();
+        let diagram = diagram_of(REIFIED_GRAPH, config);
+        assert_eq!(box_with_title(&diagram, ":belief1").shape(), Shape::Ellipse);
+        let rule = diagram.style_sheet().rules().find(|r| r.name() == "reifier").unwrap();
+        assert_eq!(rule.background_color(), Some(rudof_viz::Color::Rgb(0xE9, 0x71, 0x32)));
+    }
+
+    #[test]
+    fn by_default_triple_terms_are_boxes_with_their_reifiers_on_the_border() {
+        let from_toml: RDFVisualizationConfig = toml::from_str("").unwrap();
+        for config in [RDFVisualizationConfig::default(), from_toml] {
+            let diagram = diagram_of(TIMBL, config);
+            assert_eq!(triple_boxes(&diagram).len(), 1);
+            assert_eq!(attached(&diagram).len(), 2);
+        }
+    }
+
+    /// The configurations that already merge the reifiers give the same diagrams as before
+    #[test]
+    fn merge_reifiers_turns_off_the_default_of_attach_reifiers() {
+        let config = |text: &str| toml::from_str::<RDFVisualizationConfig>(text).unwrap();
+        assert!(!config("merge_reifiers = true").attach_reifiers());
+        assert!(config("merge_reifiers = true\nattach_reifiers = true").attach_reifiers());
+        assert!(!config("attach_reifiers = false").attach_reifiers());
+
+        let diagram = diagram_of(REIFIED_GRAPH, config("merge_reifiers = true"));
+        assert!(attached(&diagram).is_empty());
+        assert!(!titles(&diagram).contains(":belief1"));
+    }
+
+    #[test]
+    fn the_defaults_are_the_same_after_a_round_trip() {
+        let config = RDFVisualizationConfig::default();
+        let text = toml::to_string(&config).unwrap();
+        let read: RDFVisualizationConfig = toml::from_str(&text).unwrap();
+        assert_eq!(read.attach_reifiers(), config.attach_reifiers());
+        assert_eq!(read.embed_triple_terms(), config.embed_triple_terms());
     }
 }

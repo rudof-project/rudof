@@ -283,6 +283,19 @@ impl ConcreteLiteral {
         }
     }
 
+    /// The number or the boolean without quotes and datatype, if Turtle reads it as this same literal.
+    ///
+    /// For example `1984` for `"1984"^^xsd:integer`, but `None` for `"1984"^^xsd:decimal`.
+    pub fn turtle_short_form(&self) -> Option<String> {
+        let lexical_form = self.lexical_form();
+        let datatype = self.datatype();
+        let is_short = match datatype.get_iri().ok()?.as_str() {
+            XsdVocab::XSD_BOOLEAN => matches!(lexical_form.as_str(), "true" | "false"),
+            number => turtle_number_datatype(&lexical_form) == Some(number),
+        };
+        is_short.then_some(lexical_form)
+    }
+
     /// Helper method to format datatype literals in a consistent way.
     ///
     /// This method writes a typed literal using RDF/Turtle syntax:
@@ -1090,6 +1103,30 @@ impl Ord for ConcreteLiteral {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.partial_cmp(other)
             .unwrap_or_else(|| panic!("Cannot compare literals {self} and {other}"))
+    }
+}
+
+/// The datatype that Turtle gives to `text`, if it is a number without quotes.
+fn turtle_number_datatype(text: &str) -> Option<&'static str> {
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    let number = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let (mantissa, exponent) = match number.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent.strip_prefix(['+', '-']).unwrap_or(exponent))),
+        None => (number, None),
+    };
+    let (whole, fraction) = match mantissa.split_once('.') {
+        Some((whole, fraction)) => (whole, Some(fraction)),
+        None => (mantissa, None),
+    };
+    let fraction_digits = fraction.unwrap_or_default();
+    if !digits(whole) || !digits(fraction_digits) || (whole.is_empty() && fraction_digits.is_empty()) {
+        return None;
+    }
+    match (exponent, fraction) {
+        (Some(exponent), _) => (!exponent.is_empty() && digits(exponent)).then_some(XsdVocab::XSD_DOUBLE),
+        // In Turtle, the dot of `5.` is the end of the triple
+        (None, Some(fraction)) => (!fraction.is_empty()).then_some(XsdVocab::XSD_DECIMAL),
+        (None, None) => Some(XsdVocab::XSD_INTEGER),
     }
 }
 

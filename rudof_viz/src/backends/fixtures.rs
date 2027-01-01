@@ -71,3 +71,37 @@ pub fn shared_subject_diagram() -> Diagram {
         .add_connector(Connector::new(BoxId::new(5), BoxId::new(4), ConnectorKind::Association).with_label("reifies"));
     diagram
 }
+
+/// `:timbl :employer :CERN` with two reifiers on the border of its box: one without a name, and `:r2`,
+/// which is only the target of a connector.
+pub fn attached_diagram() -> Diagram {
+    let mut sheet = StyleSheet::new();
+    sheet.add_rule(StyleRule::new("reifier").with_background_color(Color::Rgb(0x15, 0x60, 0x82)));
+    let mut diagram = Diagram::new().with_style_sheet(sheet);
+    for (id, title) in [(0, ":timbl"), (1, ":CERN"), (2, "1984"), (3, ":doc")] {
+        diagram.add_box(DiagramBox::new(BoxId::new(id), Shape::Rectangle, title));
+    }
+    let parts = TripleParts::new(BoxId::new(0), ":employer", BoxId::new(1));
+    diagram.add_box(DiagramBox::triple(BoxId::new(4), parts));
+    for (id, title) in [(5, " "), (6, ":r2")] {
+        diagram.add_box(
+            DiagramBox::new(BoxId::new(id), Shape::Hexagon, title)
+                .with_stereotype("reifier")
+                .with_host(BoxId::new(4)),
+        );
+    }
+    for (source, target, label) in [(5, 2, ":start"), (3, 6, ":mentions")] {
+        diagram.add_connector(
+            Connector::new(BoxId::new(source), BoxId::new(target), ConnectorKind::Association).with_label(label),
+        );
+    }
+    diagram
+}
+
+/// [`shared_subject_diagram`] with a reifier on the border of the triple box that is flat
+pub fn attached_to_flat_diagram() -> Diagram {
+    let mut diagram = shared_subject_diagram();
+    diagram.add_box(DiagramBox::new(BoxId::new(6), Shape::Hexagon, " ").with_host(BoxId::new(4)));
+    diagram.add_connector(Connector::new(BoxId::new(6), BoxId::new(2), ConnectorKind::Association));
+    diagram
+}
