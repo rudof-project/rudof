@@ -1,5 +1,5 @@
 use pyo3::prelude::*;
-use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, ResultDataFormat, VizEngine};
+use rudof_lib::formats::{DataFormat, DataReaderMode, HtmlExtraction, PredicateNodes, ResultDataFormat, VizEngine};
 use rudof_lib::types::{DataDiff, GraphRelation, SubgraphMode};
 
 pyenum! {
@@ -74,6 +74,21 @@ pyenum! {
         Cytoscape => Cytoscape,
         /// JointJs - interactive HTML page drawn with JointJS.
         JointJs   => JointJs,
+    }
+}
+
+pyenum! {
+    /// The predicates that are nodes in the diagram of an RDF graph. The other predicates are
+    /// the labels of the arrows. If several triples share a predicate node, the diagram does not
+    /// show which subject goes with which object.
+    "PredicateNodes": PyPredicateNodes => PredicateNodes, default = NoNodes {
+        /// NoNodes - all the predicates are labels. It is ``"none"`` in the configuration:
+        /// ``None`` is a keyword in Python.
+        NoNodes   => None,
+        /// All - all the predicates are nodes.
+        All       => All,
+        /// Described - only the predicates that are also the subject or the object of a triple.
+        Described => Described,
     }
 }
 

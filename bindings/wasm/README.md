@@ -42,7 +42,7 @@ const results = rudof.runQuery();         // { kind: "select", variables, rows }
 | Area | Methods |
 |------|---------|
 | Session | `new Rudof(config?)`, `updateConfig(config)`, `getVersion()` |
-| RDF data | `readData(data, format?, base?, readerMode?, merge?)`, `serializeData(format?, vizEngine?)`, `addTriple(subject, predicate, object, strictIris?)`, `removeTriple(subject, predicate, object, strictIris?)`, `addTriples(triples, strictIris?)`, `removeTriples(triples, strictIris?)`, `triples(subject?, predicate?, object?, strictIris?, limit?)`, `dereference(uri, readerMode?, merge?)`, `listEndpoints()` |
+| RDF data | `readData(data, format?, base?, readerMode?, merge?)`, `serializeData(format?, vizEngine?, predicateNodes?)`, `addTriple(subject, predicate, object, strictIris?)`, `removeTriple(subject, predicate, object, strictIris?)`, `addTriples(triples, strictIris?)`, `removeTriples(triples, strictIris?)`, `triples(subject?, predicate?, object?, strictIris?, limit?)`, `dereference(uri, readerMode?, merge?)`, `listEndpoints()` |
 | Staging | `beginStaging()`, `commitStaging()`, `rollbackStaging()`, `stagingDepth()` — stage changes to the data, then keep or discard them. Only the data is staged: the schemas stay loaded either way, while a rollback clears the validation results, the query results and the loaded query |
 | Nodes | `nodeInfo(nodeSelector, predicates?, mode?, showColors?, depth?)`, `nodeNeighborhood(nodeSelector, predicates?, mode?, depth?, strictIris?, limit?)` |
 | ShEx | `readShex(schema, format?, base?, readerMode?)`, `checkShex(schema, format?, base?)`, `serializeCurrentShex(format?, shapeLabel?, vizEngine?)`, `evaluateShexPath(path)`, `readShapemap(shapemap, format?, baseNodes?, baseShapes?)`, `serializeShapemap(format?)`, `validateShex(readTriples?, readTriplesFormat?, subgraphs?)`, `serializeShexValidationResults(format?, sortMode?)`, `materialize(format?, node?)`, `addExternalResolver(spec)`, `clearExternalResolvers()`, `Rudof.listExternalResolvers()` |
@@ -69,7 +69,9 @@ module is built with the `endpoints` feature (see
 images or write HTML to a folder fail too. Interactive diagrams work: the `html`
 format of `serializeData`, `serializeCurrentShex` and `convertSchemas` (with the
 `uml` mode) returns a web page. `vizEngine` selects `d3` (the default),
-`cytoscape` or `jointjs`.
+`cytoscape` or `jointjs`. In the diagrams of RDF graphs, the `predicateNodes`
+argument of `serializeData` selects the predicates that are nodes: `none`,
+`all` or `described`. The default is `none`.
 
 Inputs are strings. Formats and modes are strings too, with the names used by
 the command line interface: e.g. `turtle`, `ntriples`, `rdfxml`, `trig`, `n3`,

@@ -15,7 +15,6 @@ use crate::reports::{
     ShaclValidationReport, Triples, TriplesRecorded,
 };
 use rudof_lib::errors::RudofError;
-use rudof_lib::formats::VizEngine;
 #[cfg(feature = "comparison")]
 use rudof_lib::formats::{ComparisonFormat, ComparisonMode};
 #[cfg(feature = "conversion")]
@@ -30,6 +29,7 @@ use rudof_lib::formats::{
 };
 #[cfg(feature = "pgschema")]
 use rudof_lib::formats::{PgSchemaFormat, ResultPgSchemaValidationFormat};
+use rudof_lib::formats::{PredicateNodes, VizEngine};
 #[cfg(feature = "rdf-config")]
 use rudof_lib::formats::{RdfConfigFormat, ResultRdfConfigFormat};
 use rudof_lib::types::SubgraphMode;
@@ -255,10 +255,17 @@ impl Session {
     }
 
     /// Serializes the current RDF data. `viz_engine` selects the engine that draws the
-    /// `html` format: `d3` (the default), `cytoscape` or `jointjs`.
-    pub fn serialize_data(&mut self, format: Option<&str>, viz_engine: Option<&str>) -> Result<String> {
+    /// `html` format: `d3` (the default), `cytoscape` or `jointjs`. `predicate_nodes` selects
+    /// the predicates that are nodes in a diagram: `none`, `all` or `described`.
+    pub fn serialize_data(
+        &mut self,
+        format: Option<&str>,
+        viz_engine: Option<&str>,
+        predicate_nodes: Option<&str>,
+    ) -> Result<String> {
         let format: Option<ResultDataFormat> = parse(format, "result data format")?;
         let viz_engine: Option<VizEngine> = parse(viz_engine, "visualization engine")?;
+        let predicate_nodes: Option<PredicateNodes> = parse(predicate_nodes, "predicate nodes")?;
         capture(|w| {
             let mut s = self.rudof.serialize_data(w);
             if let Some(f) = &format {
@@ -266,6 +273,9 @@ impl Session {
             }
             if let Some(e) = &viz_engine {
                 s = s.with_viz_engine(e);
+            }
+            if let Some(nodes) = predicate_nodes {
+                s = s.with_predicate_nodes(nodes);
             }
             s.execute()
         })

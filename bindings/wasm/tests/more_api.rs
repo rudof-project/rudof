@@ -910,27 +910,27 @@ CREATE NODE TYPE ( AdultStudentType: Student {
             )
             .unwrap();
         // YARS-PG by default, sorted, and readable again
-        let yarspg = rudof.serialize_data(Some("compact"), None).unwrap();
+        let yarspg = rudof.serialize_data(Some("compact"), None, None).unwrap();
         assert_eq!(
             yarspg.trim_end(),
             r#"(n1 {Person, Student} [age: 23, name: "Alice"])
 (n2 {Person} [name: "Bob"])
 (n1) - (e1 {knows}) -> (n2)"#
         );
-        assert_eq!(rudof.serialize_data(None, None).unwrap(), yarspg);
+        assert_eq!(rudof.serialize_data(None, None, None).unwrap(), yarspg);
         let mut again = Session::new(None);
         again.read_data(&yarspg, Some("pg"), None, None, None).unwrap();
-        assert_eq!(again.serialize_data(None, None).unwrap(), yarspg);
+        assert_eq!(again.serialize_data(None, None, None).unwrap(), yarspg);
 
-        let json = rudof.serialize_data(Some("json"), None).unwrap();
+        let json = rudof.serialize_data(Some("json"), None, None).unwrap();
         assert!(json.contains("\"source\": \"n1\""), "{json}");
         assert!(json.contains("\"Student\""), "{json}");
 
         // Each node and edge is a box with its labels over its properties
-        let plantuml = rudof.serialize_data(Some("plantuml"), None).unwrap();
+        let plantuml = rudof.serialize_data(Some("plantuml"), None, None).unwrap();
         assert!(plantuml.contains(r#"class "n1 : Person, Student""#), "{plantuml}");
         assert!(plantuml.contains("age: 23\nname: Alice"), "{plantuml}");
-        let page = rudof.serialize_data(Some("html"), Some("d3")).unwrap();
+        let page = rudof.serialize_data(Some("html"), Some("d3"), None).unwrap();
         assert!(page.contains("e1 : knows"), "{page}");
     }
 
@@ -983,14 +983,28 @@ CREATE NODE TYPE ( AdultStudentType: Student {
     fn serialize_data_as_an_interactive_page() {
         let mut rudof = session_with_data();
         for (engine, library) in ENGINES {
-            let html = rudof.serialize_data(Some("html"), Some(engine)).unwrap();
+            let html = rudof.serialize_data(Some("html"), Some(engine), None).unwrap();
             assert!(html.starts_with("<!DOCTYPE html>"), "{engine}: {html}");
             assert!(html.contains(library), "{engine} doesn't load {library}");
         }
-        let html = rudof.serialize_data(Some("html"), None).unwrap();
+        let html = rudof.serialize_data(Some("html"), None, None).unwrap();
         assert!(html.contains("/d3@"), "the default engine is D3");
-        let err = rudof.serialize_data(Some("html"), Some("mermaid")).unwrap_err();
+        let err = rudof.serialize_data(Some("html"), Some("mermaid"), None).unwrap_err();
         assert!(err.to_string().contains("mermaid"), "{err}");
+    }
+
+    #[test]
+    fn serialize_data_with_predicate_nodes() {
+        let mut rudof = Session::new(None);
+        let data = "prefix : <http://example.org/> :a :p :b ; :q :c . :p :range :D .";
+        rudof.read_data(data, None, None, None, None).unwrap();
+        for (nodes, expected) in [(None, 0), (Some("none"), 0), (Some("described"), 1), (Some("all"), 3)] {
+            let diagram = rudof.serialize_data(Some("plantuml"), None, nodes).unwrap();
+            let labels = diagram.lines().filter(|line| line.starts_with("label ")).count();
+            assert_eq!(labels, expected, "{nodes:?}: {diagram}");
+        }
+        let err = rudof.serialize_data(Some("html"), None, Some("some")).unwrap_err();
+        assert!(err.to_string().contains("some"), "{err}");
     }
 
     #[cfg(feature = "conversion")]

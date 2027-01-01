@@ -2,8 +2,8 @@ use crate::{
     api::{PyRudof, staging::PyStaging},
     error::Result,
     formats::{
-        PyGraphDiff, PyGraphRelation, PyHtmlExtraction, PyRDFFormat, PyReaderMode, PyResultDataFormat, PySubgraphMode,
-        PyTriples, PyVizEngine,
+        PyGraphDiff, PyGraphRelation, PyHtmlExtraction, PyPredicateNodes, PyRDFFormat, PyReaderMode,
+        PyResultDataFormat, PySubgraphMode, PyTriples, PyVizEngine,
     },
     guard,
     input::InputArg,
@@ -378,18 +378,22 @@ impl PyRudof {
     ///     viz_engine (VizEngine, optional): The engine that draws the diagram of the ``Svg``,
     ///         ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
     ///         ``VizEngine.D3`` for ``Html``.
+    ///     predicate_nodes (PredicateNodes, optional): The predicates that are nodes in the diagram
+    ///         of an RDF graph. Defaults to ``predicate_nodes`` of the configuration, else
+    ///         ``PredicateNodes.NoNodes``.
     ///
     /// Returns:
     ///     str: Serialized RDF data.
     ///
     /// Raises:
     ///     DataError: If serialization fails.
-    #[pyo3(signature = (format = None, viz_engine = None))]
+    #[pyo3(signature = (format = None, viz_engine = None, predicate_nodes = None))]
     fn serialize_data(
         &mut self,
         py: Python<'_>,
         format: Option<&PyResultDataFormat>,
         viz_engine: Option<&PyVizEngine>,
+        predicate_nodes: Option<&PyPredicateNodes>,
     ) -> Result<String> {
         let format: Option<ResultDataFormat> = format.map(Into::into);
         let viz_engine: Option<VizEngine> = viz_engine.map(Into::into);
@@ -400,6 +404,9 @@ impl PyRudof {
             }
             if let Some(e) = &viz_engine {
                 s = s.with_viz_engine(e);
+            }
+            if let Some(nodes) = predicate_nodes {
+                s = s.with_predicate_nodes(nodes.into());
             }
             s.execute()
         })

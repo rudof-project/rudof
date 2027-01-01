@@ -18,6 +18,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`, `rudof_viz`: `attach_reifiers = true` in `[rdf.visualization]` draws each reifier as a small hexagon on the border of the box of its triple term. A triple term can have several reifiers. It needs `embed_triple_terms = true`. `reifier_shape` and `reifier_style` change the shape and the colors. PlantUML draws squares.
 - `rudof_rdf`: `predicate_nodes` in `[rdf.visualization]` draws the predicates of an RDF graph as nodes, so the diagram joins the triples that use a property with the triples that describe it. `"all"` draws all the predicates as nodes. `"described"` draws only the predicates that are also the subject or the object of a triple. The default is `"none"`, which does not change the diagrams.
 - `rudof_cli`, `rudof_lib`: `rudof data --predicate-nodes none|all|described` selects the predicates that are nodes in a diagram. It goes before `predicate_nodes` in the configuration file. In the library, use `with_predicate_nodes`. `DataOperations::serialize_data` has a new parameter for it.
+- `pyrudof`, `rudof_wasm`: `serialize_data` in Python has the argument `predicate_nodes`, and `serializeData` in JavaScript has the argument `predicateNodes`. In Python, the values are `PredicateNodes.NoNodes`, `PredicateNodes.All` and `PredicateNodes.Described`.
 
 ### Changed
 

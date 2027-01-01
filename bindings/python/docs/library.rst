@@ -407,6 +407,10 @@ RDF data
    :members:
    :undoc-members:
 
+.. autoclass:: PredicateNodes
+   :members:
+   :undoc-members:
+
 ShEx
 ~~~~
 

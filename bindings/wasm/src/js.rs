@@ -420,14 +420,20 @@ impl JsRudof {
 
     /// Serializes the current RDF data, by default in `compact` format. With the `html`
     /// format, `vizEngine` selects the library that draws the interactive page: `d3` (the
-    /// default), `cytoscape` or `jointjs`.
+    /// default), `cytoscape` or `jointjs`. In the diagrams of RDF graphs, `predicateNodes`
+    /// selects the predicates that are nodes: `none`, `all` or `described` (only the
+    /// predicates that are also a subject or an object). Without it, the configuration
+    /// decides, and its default is `none`.
     #[wasm_bindgen(js_name = serializeData)]
     pub fn serialize_data(
         &mut self,
         format: Option<String>,
         #[wasm_bindgen(js_name = "vizEngine")] viz_engine: Option<String>,
+        #[wasm_bindgen(js_name = "predicateNodes")] predicate_nodes: Option<String>,
     ) -> Result<String, JsValue> {
-        Ok(self.session.serialize_data(format.as_deref(), viz_engine.as_deref())?)
+        Ok(self
+            .session
+            .serialize_data(format.as_deref(), viz_engine.as_deref(), predicate_nodes.as_deref())?)
     }
 
     // ShEx
