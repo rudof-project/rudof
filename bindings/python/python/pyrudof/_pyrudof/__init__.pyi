@@ -43,6 +43,7 @@ __all__ = [
     "PgSchemaValidationEntry",
     "PgSchemaValidationEntryIterator",
     "PgSchemaValidationReport",
+    "PredicateNodes",
     "PrefixesError",
     "QueryError",
     "QueryResultFormat",
@@ -1009,7 +1010,7 @@ class Rudof:
             DataError: If no in-memory RDF data is loaded, or ``other`` cannot be parsed.
             InputError: If ``other`` cannot be resolved.
         """
-    def serialize_data(self, format: typing.Optional[ResultDataFormat] = None, viz_engine: typing.Optional[VizEngine] = None) -> builtins.str:
+    def serialize_data(self, format: typing.Optional[ResultDataFormat] = None, viz_engine: typing.Optional[VizEngine] = None, predicate_nodes: typing.Optional[PredicateNodes] = None) -> builtins.str:
         r"""
         Serializes the current RDF data to a string.
         
@@ -1018,6 +1019,9 @@ class Rudof:
             viz_engine (VizEngine, optional): The engine that draws the diagram of the ``Svg``,
                 ``Png`` and ``Html`` formats. Defaults to ``VizEngine.PlantUml`` for images and
                 ``VizEngine.D3`` for ``Html``.
+            predicate_nodes (PredicateNodes, optional): The predicates that are nodes in the diagram
+                of an RDF graph. Defaults to ``predicate_nodes`` of the configuration, else
+                ``PredicateNodes.NoNodes``.
         
         Returns:
             str: Serialized RDF data.
@@ -2885,6 +2889,33 @@ class PgSchemaFormat(enum.Enum):
         r"""
         Parses a variant from its name, case-insensitively.
         """
+
+@typing.final
+class PredicateNodes(enum.Enum):
+    r"""
+    The predicates that are nodes in the diagram of an RDF graph. The other predicates are
+    the labels of the arrows. If several triples share a predicate node, the diagram does not
+    show which subject goes with which object.
+    """
+    NoNodes = ...
+    r"""
+    NoNodes - all the predicates are labels. It is ``"none"`` in the configuration:
+    ``None`` is a keyword in Python.
+    """
+    All = ...
+    r"""
+    All - all the predicates are nodes.
+    """
+    Described = ...
+    r"""
+    Described - only the predicates that are also the subject or the object of a triple.
+    """
+
+    def __new__(cls) -> PredicateNodes: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @classmethod
+    def all(cls) -> builtins.list[PredicateNodes]: ...
 
 @typing.final
 class QueryResultFormat(enum.Enum):

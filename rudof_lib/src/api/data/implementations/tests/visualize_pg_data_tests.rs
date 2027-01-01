@@ -28,7 +28,7 @@ fn visualize(config: RudofConfig, format: ResultDataFormat) -> String {
     )
     .unwrap();
     let mut buffer = Vec::new();
-    serialize_data(&mut rudof, Some(&format), None, &mut buffer).unwrap();
+    serialize_data(&mut rudof, Some(&format), None, None, &mut buffer).unwrap();
     String::from_utf8(buffer).unwrap()
 }
 

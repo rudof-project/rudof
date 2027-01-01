@@ -11,6 +11,7 @@ from importlib.metadata import PackageNotFoundError, version as _version
 
 from ._pyrudof import (
     # --- exceptions ---
+    PredicateNodes,
     RudofError,
     ComparisonError,
     ConfigError,
@@ -119,6 +120,7 @@ except PackageNotFoundError:  # pragma: no cover
 
 __all__ = [
     # Errors.
+    "PredicateNodes",
     "RudofError",
     "ComparisonError",
     "ConfigError",

@@ -1,7 +1,10 @@
 use crate::rdf_core::{
     NeighsRDF, RDFError,
     term::Triple,
-    visualizer::{RDFVisualizationConfig, VisualRDFEdge, VisualRDFNode, errors::RdfVisualizerError, utils::UsageCount},
+    visualizer::{
+        PredicateNodes, RDFVisualizationConfig, VisualRDFEdge, VisualRDFNode, errors::RdfVisualizerError,
+        utils::UsageCount,
+    },
 };
 
 use crate::rdf_core::vocabs::RdfVocab;
@@ -9,7 +12,7 @@ use rudof_viz::{
     BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramRenderer, DiagramScope, Shape, TripleParts,
     backends::plantuml::PlantUmlBackend,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt::Display;
 use std::io::Write;
 
@@ -275,9 +278,18 @@ impl VisualRDFGraph {
         }
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
         let merged = self.merged_reifiers();
+        let predicates = self.predicate_ids();
 
         for (node, node_id) in &self.nodes_map {
             if merged.contains_key(node_id) {
+                continue;
+            }
+            if let Some((url, label)) = iri_of(node)
+                && let Some(predicate_id) = predicates.get(url)
+            {
+                if predicate_id == node_id {
+                    diagram.add_box(predicate_box(*node_id, label, url));
+                }
                 continue;
             }
             if let Some(b) = self.diagram_box(node, *node_id, self.show_node(node)) {
@@ -285,17 +297,12 @@ impl VisualRDFGraph {
             }
         }
 
-        for (source, edge, target) in &self.visible_edges(&merged) {
-            diagram.add_connector(
-                Connector::new(to_box_id(*source), to_box_id(*target), ConnectorKind::Association)
-                    .with_label(edge.to_label()),
-            );
-        }
+        add_edges(&mut diagram, &self.visible_edges(&merged), &predicates);
 
         for (node, node_id) in &self.nodes_map {
             match node {
                 VisualRDFNode::NonAssertedTriple(subj, pred, obj) | VisualRDFNode::AssertedTriple(subj, pred, obj) => {
-                    self.add_triple_term_connectors(&mut diagram, node_id, subj, pred, obj)?;
+                    self.add_triple_term_connectors(&mut diagram, &predicates, node_id, subj, pred, obj)?;
                 },
                 _ => {},
             }
@@ -311,9 +318,10 @@ impl VisualRDFGraph {
     /// node is drawn once, and an asserted triple term is drawn once, as the arrow of its box.
     fn to_embedded_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
         let mut diagram = Diagram::new().with_style_sheet(self.config.style_sheet());
-        let with_outgoing_triples = self.iris_with_outgoing_triples();
+        let with_own_box = self.iris_with_own_box();
+        let predicates = self.predicate_ids();
         let ids: HashMap<NodeId, &VisualRDFNode> = self.nodes_map.iter().map(|(n, id)| (*id, n)).collect();
-        let attached = self.attached_reifiers(&with_outgoing_triples);
+        let attached = self.attached_reifiers(&with_own_box);
         let mut merged = self.merged_reifiers();
         merged.retain(|reifier, _| !attached.contains_key(reifier));
         let mut edges = self.visible_edges(&merged);
@@ -336,7 +344,7 @@ impl VisualRDFGraph {
             let node = ids[&node_id];
             match node {
                 VisualRDFNode::NonAssertedTriple(subj, pred, obj) | VisualRDFNode::AssertedTriple(subj, pred, obj) => {
-                    if self.can_embed(node, &with_outgoing_triples) {
+                    if self.can_embed(node, &with_own_box) {
                         let (s, o) = (self.get_node_id(subj)?, self.get_node_id(obj)?);
                         pending.extend([s, o]);
                         if let VisualRDFNode::AssertedTriple(..) = node {
@@ -348,15 +356,16 @@ impl VisualRDFGraph {
                         ));
                     } else {
                         boxes.push((node_id, self.triple_term_box(node, node_id)));
-                        self.add_triple_term_connectors(&mut diagram, &node_id, subj, pred, obj)?;
-                        for part in [subj, pred, obj] {
-                            pending.push(self.get_node_id(part)?);
-                        }
+                        self.add_triple_term_connectors(&mut diagram, &predicates, &node_id, subj, pred, obj)?;
+                        pending.extend([self.get_node_id(subj)?, self.get_node_id(obj)?]);
+                        pending.push(self.predicate_id(pred, &predicates)?);
                     }
                 },
                 _ => {
                     if let Some(triple_term) = attached.get(&node_id) {
                         boxes.push((node_id, self.reifier_box(node, node_id, *triple_term)));
+                    } else if let Some((url, label)) = iri_of(node).filter(|(url, _)| predicates.contains_key(url)) {
+                        boxes.push((node_id, predicate_box(node_id, label, url)));
                     } else if let Some(b) = node.to_diagram_box(node_id, true) {
                         boxes.push((node_id, b));
                     }
@@ -378,16 +387,52 @@ impl VisualRDFGraph {
         for (_, b) in boxes {
             diagram.add_box(b);
         }
-        for (source, edge, target) in &edges {
-            if drawn_edges.contains(&(*source, edge.clone(), *target)) {
-                continue;
-            }
-            diagram.add_connector(
-                Connector::new(to_box_id(*source), to_box_id(*target), ConnectorKind::Association)
-                    .with_label(edge.to_label()),
-            );
-        }
+        edges.retain(|edge| !drawn_edges.contains(edge));
+        add_edges(&mut diagram, &edges, &predicates);
         Ok(diagram)
+    }
+
+    /// The nodes of the predicates that [`RDFVisualizationConfig::predicate_nodes`] draws as nodes,
+    /// by IRI. An IRI has one node for all its roles.
+    fn predicate_ids(&self) -> HashMap<&str, NodeId> {
+        let mode = self.config.predicate_nodes();
+        if mode == PredicateNodes::None {
+            return HashMap::new();
+        }
+        let mut described: HashMap<&str, NodeId> = HashMap::new();
+        let mut in_triple_terms: HashMap<&str, NodeId> = HashMap::new();
+        for (node, id) in &self.nodes_map {
+            if let Some((url, _)) = iri_of(node) {
+                match node {
+                    VisualRDFNode::Iri { .. } => described.insert(url, *id),
+                    _ => in_triple_terms.insert(url, *id),
+                };
+            }
+        }
+        let edges = self.edges.iter().map(|(_, edge, _)| edge.url());
+        let urls: BTreeSet<&str> = edges.chain(in_triple_terms.keys().copied()).collect();
+        // The predicates that are only in the edges have no node yet
+        let new_ids = (self.node_counter..).map(|id| NodeId { id });
+        urls.into_iter()
+            .zip(new_ids)
+            .filter_map(|(url, new_id)| match described.get(url) {
+                Some(id) => Some((url, *id)),
+                None if mode == PredicateNodes::All => Some((url, *in_triple_terms.get(url).unwrap_or(&new_id))),
+                None => None,
+            })
+            .collect()
+    }
+
+    /// The node of the predicate `pred` of a triple term that is not embedded.
+    fn predicate_id(
+        &self,
+        pred: &VisualRDFNode,
+        predicates: &HashMap<&str, NodeId>,
+    ) -> Result<NodeId, RdfVisualizerError> {
+        match iri_of(pred).and_then(|(url, _)| predicates.get(url)) {
+            Some(id) => Ok(*id),
+            None => self.get_node_id(pred),
+        }
     }
 
     /// The small box of a reifier on the border of `triple_term`.
@@ -422,7 +467,7 @@ impl VisualRDFGraph {
     /// The reifiers that [`RDFVisualizationConfig::attach_reifiers`] draws on the border of the triple
     /// term that they reify, mapped to that triple term. The triple term must be a compound box. A
     /// reifier has only one place, so it reifies one triple term and is not inside a triple term.
-    fn attached_reifiers(&self, with_outgoing_triples: &HashSet<&str>) -> HashMap<NodeId, NodeId> {
+    fn attached_reifiers(&self, with_own_box: &HashSet<&str>) -> HashMap<NodeId, NodeId> {
         if !self.config.attach_reifiers() {
             return HashMap::new();
         }
@@ -434,7 +479,7 @@ impl VisualRDFGraph {
                 _ => None,
             })
             .filter(|(reifier, triple_term)| {
-                self.can_embed(ids[triple_term], with_outgoing_triples)
+                self.can_embed(ids[triple_term], with_own_box)
                     && !self.usage_count.get(ids[reifier]).is_some_and(UsageCount::in_triple)
             })
             .collect()
@@ -516,31 +561,32 @@ impl VisualRDFGraph {
         DiagramBox::triple(id, parts).with_stereotype(stereotype)
     }
 
-    /// The URLs of the IRIs that are the subject of an asserted triple.
-    fn iris_with_outgoing_triples(&self) -> HashSet<&str> {
+    /// The URLs of the IRIs that need their own box if they are the predicate of a triple term: the
+    /// subjects of asserted triples. If predicates can be nodes, also the other subjects and objects.
+    fn iris_with_own_box(&self) -> HashSet<&str> {
+        let any_role = self.config.predicate_nodes() != PredicateNodes::None;
         self.usage_count
             .iter()
             .filter_map(|(node, count)| match node {
-                VisualRDFNode::Iri { url, .. } if count.as_subject() > 0 => Some(url.as_str()),
+                VisualRDFNode::Iri { url, .. } if any_role || count.as_subject() > 0 => Some(url.as_str()),
                 _ => None,
             })
             .collect()
     }
 
     /// Whether `node` is a triple term that can be one compound box: its predicate, and the
-    /// predicates of the triple terms inside it, are not the subject of other triples. Such a
-    /// predicate needs its own box, so that its triples have a source.
-    fn can_embed(&self, node: &VisualRDFNode, with_outgoing_triples: &HashSet<&str>) -> bool {
+    /// predicates of the triple terms inside it, do not need their own box.
+    fn can_embed(&self, node: &VisualRDFNode, with_own_box: &HashSet<&str>) -> bool {
         match node {
             VisualRDFNode::NonAssertedTriple(subj, pred, obj) | VisualRDFNode::AssertedTriple(subj, pred, obj) => {
                 let predicate_url = match pred.as_ref() {
                     VisualRDFNode::Predicate { url, .. } => url.as_str(),
                     _ => RdfVocab::RDF_REIFIES,
                 };
-                !with_outgoing_triples.contains(predicate_url)
+                !with_own_box.contains(predicate_url)
                     && [subj, obj].iter().all(|part| match part.as_ref() {
                         VisualRDFNode::NonAssertedTriple(..) | VisualRDFNode::AssertedTriple(..) => {
-                            self.can_embed(part, with_outgoing_triples)
+                            self.can_embed(part, with_own_box)
                         },
                         _ => true,
                     })
@@ -577,13 +623,14 @@ impl VisualRDFGraph {
     fn add_triple_term_connectors(
         &self,
         diagram: &mut Diagram,
+        predicates: &HashMap<&str, NodeId>,
         triple_id: &NodeId,
         subj: &VisualRDFNode,
         pred: &VisualRDFNode,
         obj: &VisualRDFNode,
     ) -> Result<(), RdfVisualizerError> {
         let subj_id = self.get_node_id(subj)?;
-        let pred_id = self.get_node_id(pred)?;
+        let pred_id = self.predicate_id(pred, predicates)?;
         let obj_id = self.get_node_id(obj)?;
         diagram.add_connector(
             Connector::new(to_box_id(*triple_id), to_box_id(subj_id), ConnectorKind::Association)
@@ -683,6 +730,52 @@ impl VisualRDFGraph {
             // All nodes are visualized by default
             _ => true,
         }
+    }
+}
+
+/// Adds the connectors of `edges`. If the predicate of an edge is a node, the edge is a line from its
+/// subject to the predicate and an arrow from the predicate to its object.
+fn add_edges(
+    diagram: &mut Diagram,
+    edges: &HashSet<(NodeId, VisualRDFEdge, NodeId)>,
+    predicates: &HashMap<&str, NodeId>,
+) {
+    // Several triples can share a line or an arrow
+    let mut lines = BTreeSet::new();
+    let mut arrows = BTreeSet::new();
+    for (source, edge, target) in edges {
+        let (source, target) = (to_box_id(*source), to_box_id(*target));
+        let Some(predicate) = predicates.get(edge.url()) else {
+            diagram
+                .add_connector(Connector::new(source, target, ConnectorKind::Association).with_label(edge.to_label()));
+            continue;
+        };
+        let id = to_box_id(*predicate);
+        if diagram.get_box(id).is_none() {
+            diagram.add_box(predicate_box(*predicate, &edge.label(), edge.url()));
+        }
+        lines.insert((source, id));
+        arrows.insert((id, target));
+    }
+    for (source, predicate) in lines {
+        diagram.add_connector(Connector::new(source, predicate, ConnectorKind::Line));
+    }
+    for (predicate, target) in arrows {
+        diagram.add_connector(Connector::new(predicate, target, ConnectorKind::Association));
+    }
+}
+
+/// The box of a predicate that is a node: its name without a border, like the label of an arrow.
+fn predicate_box(id: NodeId, label: &str, url: &str) -> DiagramBox {
+    DiagramBox::new(to_box_id(id), Shape::Text, label).with_href(url)
+}
+
+/// The IRI and the label of a node that is an IRI or a predicate.
+fn iri_of(node: &VisualRDFNode) -> Option<(&str, &str)> {
+    match node {
+        VisualRDFNode::Iri { label, url } | VisualRDFNode::Predicate { label, url } => Some((url, label)),
+        VisualRDFNode::Reifies => Some((RdfVocab::RDF_REIFIES, "reifies")),
+        _ => None,
     }
 }
 
@@ -1430,5 +1523,160 @@ mod tests {
         let read: RDFVisualizationConfig = toml::from_str(&text).unwrap();
         assert_eq!(read.attach_reifiers(), config.attach_reifiers());
         assert_eq!(read.embed_triple_terms(), config.embed_triple_terms());
+    }
+    const SCHEMA: &str = r#"
+        prefix : <http://example.org/>
+        prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+        prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+        :timbl :name "Tim Berners-Lee" ;
+               :employer :CERN .
+        :employer rdfs:domain :Person ;
+                  rdfs:range  :Company .
+        rdfs:domain a rdf:Property .
+        rdfs:range a rdf:Property .
+    "#;
+
+    fn with_predicates(nodes: PredicateNodes) -> RDFVisualizationConfig {
+        RDFVisualizationConfig::default().with_predicate_nodes(nodes)
+    }
+
+    /// The connectors as `source -- target` for a line, and `source -label-> target` for an arrow
+    fn arrows(diagram: &Diagram) -> Vec<String> {
+        let mut arrows: Vec<_> = diagram
+            .connectors()
+            .map(|c| {
+                let (source, target) = (title_of(diagram, c.source()), title_of(diagram, c.target()));
+                let label = c.label().map(|l| l.trim_end_matches("]]").rsplit(' ').next().unwrap());
+                match c.kind() {
+                    ConnectorKind::Line => format!("{source} -- {target}"),
+                    _ => format!("{source} -{}-> {target}", label.unwrap_or_default()),
+                }
+            })
+            .collect();
+        arrows.sort_unstable();
+        arrows
+    }
+
+    /// The boxes without a border, which are the predicates
+    fn predicate_boxes(diagram: &Diagram) -> Vec<&str> {
+        let mut titles: Vec<_> = diagram
+            .boxes()
+            .filter(|b| b.shape() == Shape::Text)
+            .map(|b| b.title())
+            .collect();
+        titles.sort_unstable();
+        titles
+    }
+
+    #[test]
+    fn by_default_predicates_are_labels() {
+        let diagram = diagram_of(SCHEMA, RDFVisualizationConfig::default());
+        assert!(predicate_boxes(&diagram).is_empty());
+        assert!(arrows(&diagram).contains(&":timbl -:employer-> :CERN".to_owned()));
+    }
+
+    #[test]
+    fn all_the_predicates_are_nodes() {
+        let diagram = diagram_of(SCHEMA, with_predicates(PredicateNodes::All));
+        assert_eq!(
+            predicate_boxes(&diagram),
+            [":employer", ":name", "rdf:type", "rdfs:domain", "rdfs:range"]
+        );
+        assert_eq!(
+            arrows(&diagram),
+            [
+                ":employer -- rdfs:domain",
+                ":employer -- rdfs:range",
+                ":employer --> :CERN",
+                ":name --> \"Tim Berners-Lee\"",
+                ":timbl -- :employer",
+                ":timbl -- :name",
+                "rdf:type --> rdf:Property",
+                "rdfs:domain -- rdf:type",
+                "rdfs:domain --> :Person",
+                "rdfs:range -- rdf:type",
+                "rdfs:range --> :Company",
+            ]
+        );
+        // Each IRI is drawn once
+        assert_eq!(diagram.boxes().count(), titles(&diagram).len());
+        let employer = box_with_title(&diagram, ":employer");
+        assert_eq!(employer.href(), Some("http://example.org/employer"));
+    }
+
+    #[test]
+    fn only_the_predicates_with_their_own_triples_are_nodes() {
+        let diagram = diagram_of(SCHEMA, with_predicates(PredicateNodes::Described));
+        assert_eq!(predicate_boxes(&diagram), [":employer", "rdfs:domain", "rdfs:range"]);
+        assert_eq!(
+            arrows(&diagram),
+            [
+                ":employer -- rdfs:domain",
+                ":employer -- rdfs:range",
+                ":employer --> :CERN",
+                ":timbl -- :employer",
+                ":timbl -:name-> \"Tim Berners-Lee\"",
+                "rdfs:domain --> :Person",
+                "rdfs:domain -rdf:type-> rdf:Property",
+                "rdfs:range --> :Company",
+                "rdfs:range -rdf:type-> rdf:Property",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_predicate_that_is_an_object_is_a_node() {
+        let turtle = "prefix : <http://example.org/> :a :p :b . :form :field :p .";
+        let diagram = diagram_of(turtle, with_predicates(PredicateNodes::Described));
+        assert_eq!(predicate_boxes(&diagram), [":p"]);
+        assert_eq!(arrows(&diagram), [":a -- :p", ":form -:field-> :p", ":p --> :b"]);
+    }
+
+    /// A node for the predicate inside a box would show a second triple
+    #[test]
+    fn a_triple_term_keeps_its_predicate_inside_its_box() {
+        let diagram = diagram_of(TIMBL, with_predicates(PredicateNodes::All));
+        let triple = triple_boxes(&diagram)[0];
+        assert!(triple.triple_parts().unwrap().predicate().contains("employer"));
+        assert!(!predicate_boxes(&diagram).contains(&":employer"));
+        assert_eq!(attached(&diagram).len(), 2);
+        assert!(predicate_boxes(&diagram).contains(&":start"));
+    }
+
+    #[test]
+    fn a_triple_term_shares_the_node_of_a_described_predicate() {
+        let turtle = r#"
+            prefix : <http://example.org/>
+            :timbl :employer :CERN {| :start 1984 |} .
+            :form :field :employer .
+        "#;
+        for config in [
+            with_predicates(PredicateNodes::Described),
+            with_predicates(PredicateNodes::Described).with_embed_triple_terms(false),
+            with_predicates(PredicateNodes::All).with_embed_triple_terms(false),
+        ] {
+            let diagram = diagram_of(turtle, config);
+            assert!(triple_boxes(&diagram).is_empty());
+            let employers = diagram.boxes().filter(|b| b.title() == ":employer");
+            assert_eq!(employers.map(|b| b.shape()).collect::<Vec<_>>(), [Shape::Text]);
+            let arrows = arrows(&diagram);
+            for arrow in ["  -pred-> :employer", ":timbl -- :employer", ":employer --> :CERN"] {
+                assert!(arrows.contains(&arrow.to_owned()), "{arrow}: {arrows:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn predicate_nodes_is_read_from_the_configuration() {
+        for (text, expected) in [
+            ("", PredicateNodes::None),
+            ("predicate_nodes = \"none\"", PredicateNodes::None),
+            ("predicate_nodes = \"all\"", PredicateNodes::All),
+            ("predicate_nodes = \"described\"", PredicateNodes::Described),
+        ] {
+            let config: RDFVisualizationConfig = toml::from_str(text).unwrap();
+            assert_eq!(config.predicate_nodes(), expected);
+        }
     }
 }

@@ -249,6 +249,55 @@ rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.htm
 
 A number has no datatype in the diagram, for example `1984`. To draw `"1984"^^xsd:integer` instead, set `short_literals = false` in `[rdf.visualization]`. See [Short literals](../references/config.md#short-literals).
 
+### Predicates as nodes
+
+By default, a predicate is the label of an arrow. If a predicate also has its own triples, the diagram does not join them. The option `--predicate-nodes` draws predicates as nodes without a border.
+
+The file `examples/edges_nodes.ttl` uses `:employer` as a predicate, and also describes it:
+
+```turtle
+prefix : <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+:timbl :name "Tim Berners-Lee" ;
+   :employer :CERN .
+
+:employer rdfs:domain :Person ;
+          rdfs:range  :Company .
+
+rdfs:domain a rdf:Property .
+rdfs:range a rdf:Property .
+```
+
+With the value `all`, every predicate is a node. A line goes from the subject to the predicate, and an arrow goes from the predicate to the object:
+
+```sh
+rudof data examples/edges_nodes.ttl -r svg --predicate-nodes all -o predicate_nodes_all.svg
+```
+
+![All the predicates as nodes](../assets/img/predicate_nodes_all.svg)
+
+In a large graph, most of the lines go through common predicates such as `rdf:type`. With the value `described`, a predicate is a node only if it is also the subject or the object of a triple. The other predicates are labels:
+
+```sh
+rudof data examples/edges_nodes.ttl -r svg --predicate-nodes described -o predicate_nodes_described.svg
+```
+
+![Only the described predicates as nodes](../assets/img/predicate_nodes_described.svg)
+
+If several triples share a predicate node, the diagram does not show which subject goes with which object. For this reason, the default is `none`, which draws the predicates as labels.
+
+To use the same value in all your diagrams, set the key `predicate_nodes` in the configuration file. The file `examples/config/predicate_nodes_described.toml` has this key:
+
+```toml
+[rdf.visualization]
+predicate_nodes = "described"
+```
+
+The option goes before the key. See [Predicate nodes](../references/config.md#predicate-nodes) for the details.
+
 ### Triple terms
 
 [RDF 1.2](../guides/rdf12.md) explains what a triple term and a reifier are.
@@ -416,6 +465,11 @@ Options:
           Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]
 
           [possible values: plantuml, graphviz, d3, cytoscape, jointjs]
+
+      --predicate-nodes <PREDICATES>
+          Predicates that are nodes in the diagrams of RDF graphs: none, all, or described (only the predicates that are also a subject or an object) [default: the config, else none]
+
+          [possible values: none, all, described]
 
   -c, --config-file <FILE>
           Config file name

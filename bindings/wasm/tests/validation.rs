@@ -426,7 +426,7 @@ prefix : <http://example.org/>
                 Some(true),
             )
             .unwrap();
-        let data = rudof.serialize_data(Some("ntriples"), None).unwrap();
+        let data = rudof.serialize_data(Some("ntriples"), None, None).unwrap();
         assert!(
             data.contains("http://example.org/a") && data.contains("http://example.org/b"),
             "{data}"
@@ -524,15 +524,15 @@ prefix : <http://example.org/>
                 None,
             )
             .unwrap();
-        let ntriples = rudof.serialize_data(Some("ntriples"), None).unwrap();
+        let ntriples = rudof.serialize_data(Some("ntriples"), None, None).unwrap();
         assert_eq!(ntriples.lines().count(), 4, "{ntriples}");
 
         // Every RDF format can be written and read back, with the same triples.
         for format in ["turtle", "ntriples", "rdfxml", "jsonld", "trig", "n3", "nquads"] {
-            let serialized = rudof.serialize_data(Some(format), None).unwrap();
+            let serialized = rudof.serialize_data(Some(format), None, None).unwrap();
             let mut other = Session::new(None);
             other.read_data(&serialized, Some(format), None, None, None).unwrap();
-            let again = other.serialize_data(Some("ntriples"), None).unwrap();
+            let again = other.serialize_data(Some("ntriples"), None, None).unwrap();
             assert_eq!(again.lines().count(), 4, "{format}:\n{serialized}\n{again}");
         }
     }
@@ -576,7 +576,7 @@ prefix : <http://example.org/>
         let toml = "base_iri = \"http://example.org/people\"\n[rdf]\nhtml_extraction = \"rdfa\"";
         let mut session = Session::new(Some(rudof_lib::RudofConfig::from_str(toml).unwrap()));
         session.read_data(mixed, Some("html"), None, None, None).unwrap();
-        let ntriples = session.serialize_data(Some("ntriples"), None).unwrap();
+        let ntriples = session.serialize_data(Some("ntriples"), None, None).unwrap();
         assert!(ntriples.contains("people#bob"), "{ntriples}");
         assert!(!ntriples.contains("people#alice"), "{ntriples}");
     }

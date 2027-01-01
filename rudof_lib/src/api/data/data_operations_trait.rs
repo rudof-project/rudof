@@ -12,6 +12,7 @@ use crate::{
     },
     types::{DataDiff, GraphRelation, NodeNeighborhood, StagingGuard, SubgraphMode, Triples},
 };
+use rudof_rdf::rdf_core::visualizer::PredicateNodes;
 use rudof_rdf::rdf_impl::EndpointStrategy;
 use rudof_viz::VizEngine;
 use std::io;
@@ -52,6 +53,8 @@ pub trait DataOperations {
     /// * `result_data_format` - Optional output format (uses default if None)
     /// * `viz_engine` - Optional visualization engine to use for image formats (SVG/PNG); uses
     ///   `VizEngine::PlantUml` if None. Ignored for non-image formats.
+    /// * `predicate_nodes` - Optional choice of the predicates that are nodes in the diagrams of RDF
+    ///   graphs; uses the configuration if None
     /// * `writer` - The destination to write the serialized data to
     ///
     /// # Errors
@@ -61,6 +64,7 @@ pub trait DataOperations {
         &mut self,
         result_data_format: Option<&ResultDataFormat>,
         viz_engine: Option<&VizEngine>,
+        predicate_nodes: Option<PredicateNodes>,
         writer: &mut W,
     ) -> Result<()>;
 
@@ -476,9 +480,10 @@ impl DataOperations for Rudof {
         &mut self,
         result_data_format: Option<&ResultDataFormat>,
         viz_engine: Option<&VizEngine>,
+        predicate_nodes: Option<PredicateNodes>,
         writer: &mut W,
     ) -> Result<()> {
-        serialize_data(self, result_data_format, viz_engine, writer)
+        serialize_data(self, result_data_format, viz_engine, predicate_nodes, writer)
     }
 
     fn reset_data(&mut self) {

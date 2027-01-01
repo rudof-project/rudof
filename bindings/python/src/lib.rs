@@ -33,12 +33,12 @@ pub mod _pyrudof {
     pub use crate::formats::{
         PyArcDirection, PyConversionFormat, PyConversionMode, PyDCTapFormat, PyDbEngine, PyDdlDialect, PyGraphDiff,
         PyGraphRelation, PyHtmlExtraction, PyInferenceStrategy, PyNeighborArc, PyNodeNeighborhood, PyPgSchemaFormat,
-        PyQueryResultFormat, PyQueryType, PyRDFFormat, PyRdfConfigFormat, PyReaderMode, PyResultConversionFormat,
-        PyResultConversionMode, PyResultDCTapFormat, PyResultDataFormat, PyResultPgSchemaValidationFormat,
-        PyResultRdfConfigFormat, PyResultShaclValidationFormat, PyResultShexValidationFormat, PyRulesFormat,
-        PyServiceDescriptionFormat, PyShExFormat, PyShaclFetchStrategy, PyShaclFormat, PyShaclValidationMode,
-        PyShaclValidationSortMode, PyShapeMapFormat, PyShapesGraphSource, PyShexValidationSortMode, PySubgraphMode,
-        PyTriple, PyTriples, PyVizEngine,
+        PyPredicateNodes, PyQueryResultFormat, PyQueryType, PyRDFFormat, PyRdfConfigFormat, PyReaderMode,
+        PyResultConversionFormat, PyResultConversionMode, PyResultDCTapFormat, PyResultDataFormat,
+        PyResultPgSchemaValidationFormat, PyResultRdfConfigFormat, PyResultShaclValidationFormat,
+        PyResultShexValidationFormat, PyRulesFormat, PyServiceDescriptionFormat, PyShExFormat, PyShaclFetchStrategy,
+        PyShaclFormat, PyShaclValidationMode, PyShaclValidationSortMode, PyShapeMapFormat, PyShapesGraphSource,
+        PyShexValidationSortMode, PySubgraphMode, PyTriple, PyTriples, PyVizEngine,
     };
 
     #[pymodule_export]

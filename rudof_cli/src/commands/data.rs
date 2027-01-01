@@ -72,6 +72,9 @@ impl Command for DataCommand {
         if let Some(engine) = &viz_engine {
             serialization = serialization.with_viz_engine(engine);
         }
+        if let Some(nodes) = self.args.predicate_nodes {
+            serialization = serialization.with_predicate_nodes(nodes.into());
+        }
         serialization.execute()?;
 
         Ok(())

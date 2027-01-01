@@ -1,0 +1,13 @@
+prefix : <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+:timbl :name "Tim Berners-Lee" ;
+   :employer :CERN .
+
+:employer rdfs:domain :Person ;
+          rdfs:range  :Company .
+
+rdfs:domain a rdf:Property .
+rdfs:range a rdf:Property .

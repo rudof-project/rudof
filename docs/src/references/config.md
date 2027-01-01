@@ -172,6 +172,7 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `bnode_style` | [node style](#node-style-fields) | blue outline, gray fill, rounded | Style for blank nodes. |
 | `literal_style` | [node style](#node-style-fields) | black outline, cyan fill, square | Style for literal nodes. |
 | `short_literals` | boolean | `true` | Draws numbers and booleans as Turtle writes them, for example `1984` instead of `"1984"^^xsd:integer`. See [Short literals](#short-literals). |
+| `predicate_nodes` | `"none"` \| `"all"` \| `"described"` | `"none"` | The predicates that are nodes of the graph. See [Predicate nodes](#predicate-nodes). |
 | `reifier_style` | [node style](#node-style-fields) | black outline, dark blue fill, square | Style of the reifiers that `attach_reifiers` draws. |
 | `asserted_style` | [node style](#node-style-fields) | black outline, white fill, square | Style for asserted triple nodes. |
 | `non_asserted_style` | [node style](#node-style-fields) | blue dashed outline, white fill, square | Style for non-asserted (quoted) triple nodes. |
@@ -206,6 +207,27 @@ Turtle has a short form for some values of `xsd:integer`, `xsd:decimal`, `xsd:do
 [rdf.visualization]
 short_literals = false
 ```
+
+#### Predicate nodes
+
+`predicate_nodes` selects how rudof draws the predicates:
+
+- `"none"`: each predicate is the label of an arrow.
+- `"all"`: each predicate is a node.
+- `"described"`: a predicate is a node only if it is also the subject or the object of a triple. The other predicates are labels.
+
+A predicate node has no border. All the triples with the same predicate share its node. rudof draws a line from each subject to the predicate, and an arrow from the predicate to each object.
+
+If several triples share a predicate node, the diagram does not show which subject goes with which object. For example, `:a :p :b` and `:c :p :d` give the same diagram as `:a :p :d` and `:c :p :b`. Use `"none"` if you need to see each triple.
+
+The box of an embedded triple term keeps its predicate inside. If you use `"all"` or `"described"` and that predicate is also a subject or an object, rudof does not embed the triple term. It draws three arrows to the subject, the predicate node and the object.
+
+```toml
+[rdf.visualization]
+predicate_nodes = "described"
+```
+
+The option `--predicate-nodes` of [`rudof data`](../cli_usage/data.md#predicates-as-nodes) goes before this key.
 
 #### Embedded triple terms
 

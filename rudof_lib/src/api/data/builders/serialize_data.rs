@@ -1,4 +1,5 @@
 use crate::{Result, Rudof, api::data::DataOperations, formats::ResultDataFormat};
+use rudof_rdf::rdf_core::visualizer::PredicateNodes;
 use rudof_viz::VizEngine;
 use std::io;
 
@@ -11,6 +12,7 @@ pub struct SerializeDataBuilder<'a, W: io::Write> {
     writer: &'a mut W,
     result_data_format: Option<&'a ResultDataFormat>,
     viz_engine: Option<&'a VizEngine>,
+    predicate_nodes: Option<PredicateNodes>,
 }
 
 impl<'a, W: io::Write> SerializeDataBuilder<'a, W> {
@@ -24,6 +26,7 @@ impl<'a, W: io::Write> SerializeDataBuilder<'a, W> {
             writer,
             result_data_format: None,
             viz_engine: None,
+            predicate_nodes: None,
         }
     }
 
@@ -47,8 +50,21 @@ impl<'a, W: io::Write> SerializeDataBuilder<'a, W> {
         self
     }
 
+    /// Sets which predicates are nodes in the diagrams of RDF graphs. Without it, the
+    /// configuration decides.
+    pub fn with_predicate_nodes(mut self, predicate_nodes: PredicateNodes) -> Self {
+        self.predicate_nodes = Some(predicate_nodes);
+        self
+    }
+
     /// Executes the data serialization operation with the configured parameters.
     pub fn execute(self) -> Result<()> {
-        <Rudof as DataOperations>::serialize_data(self.rudof, self.result_data_format, self.viz_engine, self.writer)
+        <Rudof as DataOperations>::serialize_data(
+            self.rudof,
+            self.result_data_format,
+            self.viz_engine,
+            self.predicate_nodes,
+            self.writer,
+        )
     }
 }

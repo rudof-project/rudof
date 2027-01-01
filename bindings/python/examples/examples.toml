@@ -403,6 +403,21 @@ expected_output = [
 ]
 
 [[example]]
+key = "predicate_nodes"
+source_file = "rdf_data/predicate_nodes.py"
+title = "Predicates as Nodes"
+description = "Draw the predicates of an RDF graph as nodes, to join the triples that use a property with the triples that describe it"
+category = "rdf"
+files = {}
+expected_output = [
+    "default: []",
+    "NoNodes: []",
+    "All: [':employer', ':name', 'rdfs:range']",
+    "Described: [':employer']",
+    "interactive page: True",
+]
+
+[[example]]
 key = "compare_data"
 source_file = "rdf_data/compare_data.py"
 title = "Compare RDF Graphs"
