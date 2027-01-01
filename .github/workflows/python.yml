@@ -51,6 +51,10 @@ jobs:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # The prebuilt LadybugDB is in the source folder of `lbug`, and rust-cache does not save
+      # this folder. Without it, `lbug` cannot compile again when one of its dependencies changes.
+      - name: Clean lbug, so that its build script runs again
+        run: cargo clean -p lbug && cargo clean -p lbug --release
       - name: Build and install pyrudof with its dev extras
         run: python3 -m pip install -e ".[dev]"
         working-directory: bindings/python
