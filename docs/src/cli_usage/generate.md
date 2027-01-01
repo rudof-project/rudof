@@ -39,13 +39,13 @@ $ rudof generate -s user.shex -n 3 --seed 42 -o users.ttl
 The file `users.ttl` (the order of the triples can change):
 
 ```turtle
-<http://example.org/User-3> <http://schema.org/name> "Beta233" ;
+<http://example.org/User-3> <http://schema.org/name> "Epsilon323" ;
 	a <http://example.org/User> .
-<http://example.org/User-2> <http://schema.org/name> "Delta608" ;
-	<http://example.org/status> <http://example.org/Waiting> ;
+<http://example.org/User-1> <http://schema.org/name> "Delta729" ;
+	a <http://example.org/User> .
+<http://example.org/User-2> <http://example.org/status> <http://example.org/Waiting> ;
 	<http://schema.org/knows> <http://example.org/User-3> ;
-	a <http://example.org/User> .
-<http://example.org/User-1> <http://schema.org/name> "Delta142" ;
+	<http://schema.org/name> "Beta667" ;
 	a <http://example.org/User> .
 ```
 
@@ -93,11 +93,11 @@ $ rudof generate -s education.ttl -n 4 --seed 7 -o education_data.ttl
 The output has people with names, optional birth dates and courses:
 
 ```turtle
-<http://example.org/Person-2> <http://example.org/name> "Delta314" ;
-	<http://example.org/birthDate> "2016-03-22"^^<http://www.w3.org/2001/XMLSchema#date> ;
+<http://example.org/Person-2> <http://example.org/name> "Epsilon665" ;
 	<http://example.org/enrolledIn> <http://example.org/Course-2> ;
+	<http://example.org/birthDate> "2016-12-06"^^<http://www.w3.org/2001/XMLSchema#date> ;
 	a <http://example.org/Person> .
-<http://example.org/Course-2> <http://example.org/name> "Delta223" ;
+<http://example.org/Course-2> <http://example.org/name> "Beta736" ;
 	a <http://example.org/Course> .
 ```
 

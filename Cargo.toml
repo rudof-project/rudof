@@ -295,8 +295,6 @@ either = { version = "1.13", features = ["serde"] }
 emacs = { version = "0.21", features = ["emacs-28"] }
 futures = "0.3"
 getrandom = { version = "0.4", features = ["wasm_js"] }
-# rand 0.8 (rudof_generate) uses getrandom 0.2, which needs `js` in WebAssembly builds.
-getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
 hashbag = { version = "0.1.12" }
 hashlink = { version = "0.10" }
 indexmap = { version = "2", features = ["serde"] }
@@ -338,7 +336,7 @@ pyo3 = { version = "0.29.2", features = ["abi3-py310", "multiple-pymethods"] }
 pyo3-stub-gen = "0.23"
 pyo3-stub-gen-derive = "0.23"
 pythonize = "0.29"
-rand = "0.8"
+rand = "0.10"
 rayon = "1.7"
 rbe = { version = "0.3.59", path = "./rbe" }
 rdf_config = { version = "0.3.59", path = "./rdf_config" }

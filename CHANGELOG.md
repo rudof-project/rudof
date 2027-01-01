@@ -26,6 +26,7 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_rdf`: the diagrams of RDF graphs draw numbers and booleans without their datatype, for example `1984`. This also applies to RDF 1.1 graphs. For the datatypes, set `short_literals = false` in `[rdf.visualization]`.
 - `shapes_converter`: the conversion to HTML uses version 3 of the template engine [MiniJinja](https://docs.rs/minijinja/latest/minijinja/index.html). The default templates give the same pages. If you have your own templates, read the [list of changes of MiniJinja 3](https://github.com/mitsuhiko/minijinja/blob/main/UPDATING.md).
 - `rudof_iri`, `rudof_rdf`: WebAssembly builds use version 0.4 of `getrandom`, through `oxigraph` 0.5.14 and `oxrdf` 0.3.6.
+- `rudof_generate`, `rudof_cli`, `pyrudof`, `rudof_wasm`: the data generator uses version 0.10 of `rand`. A seed gives other values than before, for example other names and numbers. The same seed still gives the same data on each run.
 
 ## 0.3.57
 
