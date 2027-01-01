@@ -2,6 +2,7 @@ use rudof_viz::{
     ArrowStyle, BoxStyle as NodeStyle, Color, LineStyle, Shape as UmlShape, StyleRule, StyleSheet, TripleOutline,
 };
 use serde::{Deserialize, Serialize};
+use std::str::FromStr;
 
 /// Which predicates are nodes of the graph, and not labels of the arrows.
 #[derive(Serialize, Deserialize, PartialEq, Eq, Debug, Clone, Copy, Default)]
@@ -13,6 +14,19 @@ pub enum PredicateNodes {
     /// Only the predicates that are also the subject or the object of a triple. A common predicate
     /// such as `rdf:type` then does not join most of the nodes.
     Described,
+}
+
+impl FromStr for PredicateNodes {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "none" => Ok(PredicateNodes::None),
+            "all" => Ok(PredicateNodes::All),
+            "described" => Ok(PredicateNodes::Described),
+            other => Err(format!("Unknown predicate nodes '{other}'. Use none, all or described")),
+        }
+    }
 }
 
 /// Configuration object controlling the visual appearance of RDF graphs.

@@ -1,6 +1,9 @@
 use crate::{Result, Rudof, errors::DataError, formats::ResultDataFormat};
 use colored::{Color, Colorize};
-use rudof_rdf::rdf_core::{RDFFormat, visualizer::VisualRDFGraph};
+use rudof_rdf::rdf_core::{
+    RDFFormat,
+    visualizer::{PredicateNodes, VisualRDFGraph},
+};
 use rudof_viz::{DiagramScope, VizEngine};
 use serde_json::Value;
 use std::io;
@@ -9,6 +12,7 @@ pub fn serialize_data<W: io::Write>(
     rudof: &mut Rudof,
     result_data_format: Option<&ResultDataFormat>,
     viz_engine: Option<&VizEngine>,
+    predicate_nodes: Option<PredicateNodes>,
     writer: &mut W,
 ) -> Result<()> {
     let result_data_format = result_data_format.copied().unwrap_or_default();
@@ -23,7 +27,7 @@ pub fn serialize_data<W: io::Write>(
     let data = rudof.data.as_ref().ok_or(Box::new(DataError::NoDataLoaded))?;
 
     if data.is_rdf() {
-        serialize_rdf_data(rudof, result_data_format, viz_engine, writer)
+        serialize_rdf_data(rudof, result_data_format, viz_engine, predicate_nodes, writer)
     } else {
         serialize_pg_data(rudof, result_data_format, viz_engine, writer)
     }
@@ -101,6 +105,7 @@ fn serialize_rdf_data<W: io::Write>(
     rudof: &mut Rudof,
     result_data_format: ResultDataFormat,
     viz_engine: VizEngine,
+    predicate_nodes: Option<PredicateNodes>,
     writer: &mut W,
 ) -> Result<()> {
     let pretty_json = rudof.config.rdf_data().pretty_json();
@@ -137,7 +142,10 @@ fn serialize_rdf_data<W: io::Write>(
             })?;
         }
     } else {
-        let visualization_config = rudof.config.rdf_data().rdf_visualization_config().clone();
+        let mut visualization_config = rudof.config.rdf_data().rdf_visualization_config().clone();
+        if let Some(nodes) = predicate_nodes {
+            visualization_config = visualization_config.with_predicate_nodes(nodes);
+        }
         let converter = VisualRDFGraph::from_rdf(data.unwrap_rdf_mut(), visualization_config).map_err(|e| {
             Box::new(DataError::FailedSerializingData {
                 format: result_data_format.to_string(),

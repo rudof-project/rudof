@@ -227,6 +227,8 @@ The box of an embedded triple term keeps its predicate inside. If you use `"all"
 predicate_nodes = "described"
 ```
 
+The option `--predicate-nodes` of [`rudof data`](../cli_usage/data.md#predicates-as-nodes) goes before this key.
+
 #### Embedded triple terms
 
 By default, rudof draws each triple term as one box. The box contains the subject, an arrow with the predicate, and the object. Nested triple terms are nested boxes. If you set `embed_triple_terms = false`, rudof draws a triple term as a small node with three arrows to its subject, predicate and object.

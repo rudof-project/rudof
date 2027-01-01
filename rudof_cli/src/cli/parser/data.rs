@@ -1,5 +1,5 @@
 use crate::cli::parser::CommonArgsAll;
-use crate::cli::wrappers::{DataFormatCli, DataReaderModeCli, ResultDataFormatCli, VizEngineCli};
+use crate::cli::wrappers::{DataFormatCli, DataReaderModeCli, PredicateNodesCli, ResultDataFormatCli, VizEngineCli};
 use clap::Args;
 use rudof_lib::formats::InputSpec;
 
@@ -59,6 +59,14 @@ pub struct DataArgs {
         help = "Visualization engine: plantuml or graphviz for svg and png, d3, cytoscape or jointjs for html [default: plantuml for svg and png, d3 for html]"
     )]
     pub viz_engine: Option<VizEngineCli>,
+
+    #[arg(
+        long = "predicate-nodes",
+        ignore_case = true,
+        value_name = "PREDICATES",
+        help = "Predicates that are nodes in the diagrams of RDF graphs: none, all, or described (only the predicates that are also a subject or an object) [default: the config, else none]"
+    )]
+    pub predicate_nodes: Option<PredicateNodesCli>,
 
     #[command(flatten)]
     pub common: CommonArgsAll,
