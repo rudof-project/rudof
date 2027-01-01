@@ -44,7 +44,7 @@ tokio = { workspace = true, features = ["full"] }
 tracing-subscriber.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
- getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom02.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 regex.workspace = true
@@ -53,4 +53,6 @@ tempfile.workspace = true
 oxttl.workspace = true
 # Independent oracle for the conformance suite: rudof's own ShEx/SHACL validators.
 # Default features off keeps the lbug (C++/OpenSSL) graph database out of test builds.
+# Only a path, no version: rudof_lib depends on this crate, and `cargo publish` drops the
+# dev-dependencies that have no version.
 rudof_lib = { path = "../rudof_lib", default-features = false }

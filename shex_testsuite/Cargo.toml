@@ -14,7 +14,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-anyhow = "1.0"
+anyhow.workspace = true
 clap.workspace = true
 rudof_iri.workspace = true
 prefixmap.workspace = true

@@ -27,6 +27,11 @@ mdbook serve docs                              # preview the user manual
 - Write the test first for a new feature or a bug fix, and make sure that it fails before you implement the change. Docs, configuration and pure refactors that existing tests cover are exceptions.
 - Keep comments short. Explain why, not what.
 - Do not add dependencies without a reason in the pull request.
+- Declare the version of each dependency in `[workspace.dependencies]` of the root `Cargo.toml`.
+  The crates use `<name>.workspace = true`, or `{ workspace = true, features = [...] }`.
+  There are two exceptions, and each one needs a comment in the `Cargo.toml` of the crate:
+  - A dev-dependency that `cargo publish` must drop has only a `path` and no version.
+  - A dependency that has the same name as a workspace dependency, but is a different package.
 - Crates that build for WebAssembly must keep building for `wasm32-unknown-unknown`. Gate native-only code with `#[cfg(not(target_family = "wasm"))]`.
 
 # Workflow conventions

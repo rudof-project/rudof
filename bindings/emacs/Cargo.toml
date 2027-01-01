@@ -28,10 +28,10 @@ harness = false
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 anyhow.workspace = true
-emacs = { version = "0.21", features = ["emacs-28"] }
+emacs.workspace = true
 rudof_lib = { workspace = true, default-features = true, features = ["http-client"] }
 
 [dev-dependencies]
-libtest-mimic = "0.8"
+libtest-mimic.workspace = true
 serde = { workspace = true }
 serde_json.workspace = true

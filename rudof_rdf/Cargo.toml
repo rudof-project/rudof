@@ -90,9 +90,9 @@ proptest.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 # oxrdf and oxigraph use getrandom through rand. Without `wasm_js`, it does not build for browsers.
-getrandom = { version = "0.4", features = ["wasm_js"] }
+getrandom.workspace = true
 # `js` takes the current time (e.g. for SPARQL's NOW()) and randomness from
 # JavaScript: `std::time` panics on `wasm32-unknown-unknown`.
 oxigraph = { workspace = true, optional = true, features = ["js"] }
-js-sys = { version = "0.3.105", optional = true }
-wasm-bindgen = { version = "0.2.128", optional = true }
+js-sys = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }

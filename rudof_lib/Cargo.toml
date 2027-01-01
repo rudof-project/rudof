@@ -106,7 +106,7 @@ oxigraph.workspace = true
 sparesults.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dev-dependencies]
-wasm-bindgen-test = "0.3"
+wasm-bindgen-test.workspace = true
 
 # docs.rs builds without network access, so it cannot fetch the prebuilt LadybugDB
 # library that the `pg-db` feature (lbug) needs. Document every other default feature.

@@ -29,4 +29,4 @@ reqwest.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 # oxrdf and oxigraph use getrandom through rand. Without `wasm_js`, it does not build for browsers.
-getrandom = { version = "0.4", features = ["wasm_js"] }
+getrandom.workspace = true
