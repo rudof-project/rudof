@@ -55,6 +55,14 @@ impl VisualRDFEdge {
         }
     }
 
+    /// The IRI of the predicate.
+    pub fn url(&self) -> &str {
+        match self {
+            VisualRDFEdge::Iri { url, .. } => url,
+            VisualRDFEdge::Reifies => RdfVocab::RDF_REIFIES,
+        }
+    }
+
     /// Gets the display label for the edge.
     ///
     /// # Returns

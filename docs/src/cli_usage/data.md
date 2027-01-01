@@ -249,6 +249,51 @@ rudof data examples/simple.ttl -r html --viz-engine jointjs -o graph_jointjs.htm
 
 A number has no datatype in the diagram, for example `1984`. To draw `"1984"^^xsd:integer` instead, set `short_literals = false` in `[rdf.visualization]`. See [Short literals](../references/config.md#short-literals).
 
+### Predicates as nodes
+
+By default, a predicate is the label of an arrow. If a predicate also has its own triples, the diagram does not join them. The key `predicate_nodes` in `[rdf.visualization]` draws predicates as nodes without a border.
+
+The file `examples/edges_nodes.ttl` uses `:employer` as a predicate, and also describes it:
+
+```turtle
+prefix : <http://example.org/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+:timbl :name "Tim Berners-Lee" ;
+   :employer :CERN .
+
+:employer rdfs:domain :Person ;
+          rdfs:range  :Company .
+
+rdfs:domain a rdf:Property .
+rdfs:range a rdf:Property .
+```
+
+With the value `"all"`, every predicate is a node. A line goes from the subject to the predicate, and an arrow goes from the predicate to the object. The file `examples/config/predicate_nodes_all.toml` has this value:
+
+```toml
+[rdf.visualization]
+predicate_nodes = "all"
+```
+
+```sh
+rudof data examples/edges_nodes.ttl -r svg -c examples/config/predicate_nodes_all.toml -o predicate_nodes_all.svg
+```
+
+![All the predicates as nodes](../assets/img/predicate_nodes_all.svg)
+
+In a large graph, most of the lines go through common predicates such as `rdf:type`. With the value `"described"`, a predicate is a node only if it is also the subject or the object of a triple. The other predicates are labels:
+
+```sh
+rudof data examples/edges_nodes.ttl -r svg -c examples/config/predicate_nodes_described.toml -o predicate_nodes_described.svg
+```
+
+![Only the described predicates as nodes](../assets/img/predicate_nodes_described.svg)
+
+See [Predicate nodes](../references/config.md#predicate-nodes) for the details.
+
 ### Triple terms
 
 [RDF 1.2](../guides/rdf12.md) explains what a triple term and a reifier are.

@@ -3,6 +3,18 @@ use rudof_viz::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Which predicates are nodes of the graph, and not labels of the arrows.
+#[derive(Serialize, Deserialize, PartialEq, Eq, Debug, Clone, Copy, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PredicateNodes {
+    #[default]
+    None,
+    All,
+    /// Only the predicates that are also the subject or the object of a triple. A common predicate
+    /// such as `rdf:type` then does not join most of the nodes.
+    Described,
+}
+
 /// Configuration object controlling the visual appearance of RDF graphs.
 ///
 /// This struct allows customization of node and edge styles, labels, and shapes for different RDF term types.
@@ -28,6 +40,10 @@ pub struct RDFVisualizationConfig {
         default = "RDFVisualizationConfig::default_short_literals"
     )]
     pub(crate) short_literals: bool,
+
+    /// The predicates that are nodes, so the triples with the same predicate are joined.
+    #[serde(rename = "predicate_nodes", default)]
+    pub(crate) predicate_nodes: PredicateNodes,
 
     // === Reifier node styling ===
     #[serde(rename = "reifier_style", default = "RDFVisualizationConfig::default_reifier_style")]
@@ -257,6 +273,7 @@ impl RDFVisualizationConfig {
             bnode_style: Self::default_bnode_style(),
             literal_style: Self::default_literal_style(),
             short_literals: Self::default_short_literals(),
+            predicate_nodes: PredicateNodes::default(),
             non_asserted_style: Self::default_non_asserted_style(),
             reifier_style: Self::default_reifier_style(),
 
@@ -319,6 +336,13 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_short_literals(mut self, short: bool) -> Self {
         self.short_literals = short;
+        self
+    }
+
+    /// Sets which predicates are nodes of the graph
+    #[must_use]
+    pub fn with_predicate_nodes(mut self, nodes: PredicateNodes) -> Self {
+        self.predicate_nodes = nodes;
         self
     }
 
@@ -496,6 +520,11 @@ impl RDFVisualizationConfig {
     /// Whether numbers and booleans are drawn without their datatype
     pub fn short_literals(&self) -> bool {
         self.short_literals
+    }
+
+    /// Which predicates are nodes of the graph
+    pub fn predicate_nodes(&self) -> PredicateNodes {
+        self.predicate_nodes
     }
 
     /// Gets the reifier nodes style
