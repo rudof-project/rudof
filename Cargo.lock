@@ -744,7 +744,7 @@ dependencies = [
  "anyhow",
  "cc",
  "colored",
- "getrandom 0.4.3",
+ "getrandom 0.4.4",
  "glob",
  "nix 0.31.3",
  "serde",
@@ -1048,7 +1048,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.5",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1825,14 +1825,14 @@ dependencies = [
 
 [[package]]
 name = "getrandom"
-version = "0.4.3"
+version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
+checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
 dependencies = [
  "cfg-if",
  "js-sys",
  "libc",
- "r-efi 6.0.0",
+ "r-efi 7.2.0",
  "rand_core 0.10.1",
  "wasm-bindgen",
 ]
@@ -2629,9 +2629,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.189"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libm"
@@ -2761,12 +2761,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "memo-map"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5449c8c750f1a07ea702bbd212bd999fceece9b3d1508b17023b3e174583124b"
-
-[[package]]
 name = "mie"
 version = "0.3.59"
 dependencies = [
@@ -2797,11 +2791,10 @@ dependencies = [
 
 [[package]]
 name = "minijinja"
-version = "2.24.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86886cf6dbf4e614b19c9a1eec9775f021869d7eadde0fc73921a81b90c9b4c9"
+checksum = "509eeb2603a84eccabb4d75f6ec8ba23b46bbf441aaeb863d6b83a5887fd51e4"
 dependencies = [
- "memo-map",
  "serde",
 ]
 
@@ -3128,9 +3121,9 @@ dependencies = [
 
 [[package]]
 name = "oxigraph"
-version = "0.5.11"
+version = "0.5.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f6632dd080bd07676f06e70254ff5862c9943e9483d700fa7258df73a3f9a6a"
+checksum = "b505081fd0e3308e8039558559ca5b1b7f4c4e295ca1fcb7e02de95db2a306cb"
 dependencies = [
  "dashmap",
  "getrandom 0.3.4",
@@ -3141,7 +3134,7 @@ dependencies = [
  "oxrdf",
  "oxrdfio",
  "oxsdatatypes",
- "rand 0.9.5",
+ "rand 0.10.2",
  "rustc-hash 2.1.3",
  "siphasher",
  "sparesults",
@@ -3176,9 +3169,9 @@ dependencies = [
 
 [[package]]
 name = "oxjsonld"
-version = "0.2.6"
+version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86a3e89e005662e60327027f45ec7cefd0472404e01831b5d83a3ac522cfabe0"
+checksum = "bbcaf58b44e2e7504c77e7f7eeddf4322e446227d1cd8b6d2c5d7e5ac6d12a8b"
 dependencies = [
  "json-event-parser",
  "oxiri 0.2.11",
@@ -3189,24 +3182,24 @@ dependencies = [
 
 [[package]]
 name = "oxrdf"
-version = "0.3.4"
+version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4be15186205eb60ddbdc2fb47cb25df472c7f399bbe119b68c0972b6b6dd46ea"
+checksum = "f3a1681aaa613089987db2e2c0c8b7bc1737030f08ebe9c6df9669427f53d9d1"
 dependencies = [
  "hex",
  "oxilangtag",
  "oxiri 0.2.11",
  "oxsdatatypes",
- "rand 0.9.5",
+ "rand 0.10.2",
  "sha2",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "oxrdfio"
-version = "0.2.6"
+version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "17b3fe3bb34179c376ab04f2a1b32616b0babab574b3b7eef64d587e60d5e1db"
+checksum = "608e8a1cb7816c5724a04f12a253600c2207ebf15d99150611e8dadae52a2e90"
 dependencies = [
  "oxjsonld",
  "oxrdf",
@@ -3217,22 +3210,22 @@ dependencies = [
 
 [[package]]
 name = "oxrdfxml"
-version = "0.2.4"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71853d12051879f3e424c6864e978f5f5cbecd8e86a9817adbccaefccac9d61d"
+checksum = "93567f2369bcdead8aed39e0607546d5a113bc88d0203cf9f8446bf0fddd2b20"
 dependencies = [
  "oxilangtag",
  "oxiri 0.2.11",
  "oxrdf",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "oxsdatatypes"
-version = "0.2.3"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c17c2ae62ac34fda465f6331105906c0e17b4e088dac3249e1f229b962062503"
+checksum = "b1be10653cd3233084af84f5c13956751749187bcc23893fb6a6648450b31700"
 dependencies = [
  "js-sys",
  "thiserror 2.0.20",
@@ -3240,9 +3233,9 @@ dependencies = [
 
 [[package]]
 name = "oxttl"
-version = "0.2.4"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1d0fe19fa62a6a102f85b052bbd86e3cdc3360cd6a338d01bab1a6743bf1d8e"
+checksum = "3acab3e0e26d4b8d7be38711d45be935491db9592386422179033188d2766221"
 dependencies = [
  "memchr",
  "oxilangtag",
@@ -3871,20 +3864,20 @@ dependencies = [
 
 [[package]]
 name = "quick-xml"
-version = "0.37.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "331e97a1af0bf59823e6eadffe373d7b27f485be8748f71471c662c1f269b7fb"
-dependencies = [
- "memchr",
-]
-
-[[package]]
-name = "quick-xml"
 version = "0.38.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b66c2058c55a409d601666cffe35f04333cf1013010882cec174a7467cd4e21c"
 dependencies = [
  "encoding_rs",
+ "memchr",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.42.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
  "memchr",
 ]
 
@@ -3915,7 +3908,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc"
 dependencies = [
  "bytes",
- "getrandom 0.4.3",
+ "getrandom 0.4.4",
  "lru-slab",
  "rand 0.10.2",
  "rand_pcg",
@@ -3961,9 +3954,9 @@ checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
 
 [[package]]
 name = "r-efi"
-version = "6.0.0"
+version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "radix_trie"
@@ -4003,7 +3996,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80"
 dependencies = [
  "chacha20",
- "getrandom 0.4.3",
+ "getrandom 0.4.4",
  "rand_core 0.10.1",
 ]
 
@@ -4411,7 +4404,7 @@ dependencies = [
 name = "rudof_iri"
 version = "0.3.59"
 dependencies = [
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "indexmap 2.14.2",
  "oxiri 0.3.1",
  "oxrdf",
@@ -4525,7 +4518,7 @@ dependencies = [
  "const_format",
  "csv",
  "futures",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "include_dir",
  "js-sys",
  "nix 0.30.1",
@@ -5531,22 +5524,22 @@ dependencies = [
 
 [[package]]
 name = "sparesults"
-version = "0.3.4"
+version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5dfa99dba6f5155ef4fdd75b78f794ea0c729e17b07d84eb88ae3c1278d1758d"
+checksum = "c55e88191c738d82672b35c0ff1765b4e780535e5628ae537e9a75bd06788c77"
 dependencies = [
  "json-event-parser",
  "memchr",
  "oxrdf",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "spareval"
-version = "0.2.7"
+version = "0.2.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85b51144836ff9ca2f792b7a2422c4170ff04460d86cd8f2f764cf53e339cbec"
+checksum = "642c4f8b24f2a043fd304758a471556de482c5f29a508aac846d1c6128c3df48"
 dependencies = [
  "hex",
  "json-event-parser",
@@ -5554,7 +5547,7 @@ dependencies = [
  "oxiri 0.2.11",
  "oxrdf",
  "oxsdatatypes",
- "rand 0.9.5",
+ "rand 0.10.2",
  "regex",
  "rustc-hash 2.1.3",
  "sha1",
@@ -5567,26 +5560,26 @@ dependencies = [
 
 [[package]]
 name = "spargebra"
-version = "0.4.7"
+version = "0.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bef3c186ffb9bf2dde7c5edd5528583f309fcb819b5773cf0e313194a990304f"
+checksum = "b33c4c9b6b90e291cf689f16f2a84a8208017eb5456d74a78cb554d201b1ecb7"
 dependencies = [
  "oxilangtag",
  "oxiri 0.2.11",
  "oxrdf",
  "peg",
- "rand 0.9.5",
+ "rand 0.10.2",
  "thiserror 2.0.20",
 ]
 
 [[package]]
 name = "sparopt"
-version = "0.3.7"
+version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "973ee503ab3d6c3de66b4b459233cd5b22b44dad0fb7b8d0931daf73d2ede935"
+checksum = "6dc0ffced43ecf3ae04233ff01ad6cde4a4286fb03c3195883e936f049ab0cb8"
 dependencies = [
  "oxrdf",
- "rand 0.9.5",
+ "rand 0.10.2",
  "spargebra",
 ]
 
@@ -5847,7 +5840,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -6544,7 +6537,7 @@ version = "1.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ef6dac1e96601b4fb3acccccff2139741fcb757cb9a36089bf5be91cfb285ce"
 dependencies = [
- "getrandom 0.4.3",
+ "getrandom 0.4.4",
  "js-sys",
  "wasm-bindgen",
 ]

@@ -20,7 +20,7 @@ either.workspace = true
 rudof_config.workspace = true
 rudof_iri.workspace = true
 mie.workspace = true
-minijinja = { version = "2.24", features = ["loader"] }
+minijinja = { version = "3.1", features = ["serde"] }
 prefixmap.workspace = true
 rudof_viz.workspace = true
 serde.workspace = true

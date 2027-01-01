@@ -24,6 +24,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 - `rudof_rdf`: the diagrams of RDF 1.2 graphs have a new default style. Each triple term is one box, and its reifiers are on the border. Before, a triple term was a small node with three arrows. For the old style, set `embed_triple_terms = false` in `[rdf.visualization]`. The configurations with `embed_triple_terms = true` or `merge_reifiers = true` also change: the first attaches the reifiers, and the second draws the triple terms as boxes. `attach_reifiers = false` and `embed_triple_terms = false` turn this off.
 - `rudof_rdf`: the diagrams of RDF graphs draw numbers and booleans without their datatype, for example `1984`. This also applies to RDF 1.1 graphs. For the datatypes, set `short_literals = false` in `[rdf.visualization]`.
+- `shapes_converter`: the conversion to HTML uses version 3 of the template engine [MiniJinja](https://docs.rs/minijinja/latest/minijinja/index.html). The default templates give the same pages. If you have your own templates, read the [list of changes of MiniJinja 3](https://github.com/mitsuhiko/minijinja/blob/main/UPDATING.md).
+- `rudof_iri`, `rudof_rdf`: WebAssembly builds use version 0.4 of `getrandom`, through `oxigraph` 0.5.14 and `oxrdf` 0.3.6.
 
 ## 0.3.57
 

@@ -89,7 +89,8 @@ tokio = { workspace = true, features = ["full"] }
 proptest.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
-getrandom = { version = "0.3", features = ["wasm_js"] }
+# oxrdf and oxigraph use getrandom through rand. Without `wasm_js`, it does not build for browsers.
+getrandom = { version = "0.4", features = ["wasm_js"] }
 # `js` takes the current time (e.g. for SPARQL's NOW()) and randomness from
 # JavaScript: `std::time` panics on `wasm32-unknown-unknown`.
 oxigraph = { workspace = true, optional = true, features = ["js"] }

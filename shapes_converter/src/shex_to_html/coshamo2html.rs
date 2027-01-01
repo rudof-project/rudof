@@ -2,7 +2,7 @@ use super::{HtmlSchema, HtmlShape, Name, ShEx2HtmlConfig, ShEx2HtmlError, ShapeT
 use crate::CoShaMo2Uml;
 use crate::shex_to_uml::Texts;
 use coshamo::{Annotations, CoShaMo, Property, Shape, ShapeLabel};
-use minijinja::{Environment, Template, path_loader};
+use minijinja::{Environment, Template, path_loader, value::Serde};
 use prefixmap::PrefixMap;
 use rudof_iri::IriS;
 use rudof_viz::VizConfig;
@@ -228,7 +228,7 @@ impl CoShaMo2Html {
             })?;
 
         /* Generate landing page */
-        template.render_captured_to(self.current_html.to_landing_html_schema(&self.config), out)?;
+        template.render_captured_to(Serde(self.current_html.to_landing_html_schema(&self.config)), out)?;
 
         /* Generate a page for each shape */
         let shape_template = environment.get_template(self.config.shape_template_name.as_str())?;
@@ -262,7 +262,7 @@ fn generate_shape_page(
                 name: file_name,
                 error: e,
             })?;
-        let _state = template.render_captured_to(shape, out_shape)?;
+        let _state = template.render_captured_to(Serde(shape), out_shape)?;
         Ok(())
     } else {
         // It doesn't generate local page because name doesn't have a local ref
