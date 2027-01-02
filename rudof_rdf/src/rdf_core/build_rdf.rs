@@ -66,6 +66,21 @@ pub trait BuildRDF: NeighsRDF {
         P: Into<Self::IRI>,
         O: Into<Self::Term>;
 
+    /// Adds an RDF triple to a named graph of the dataset.
+    ///
+    /// # Arguments
+    ///
+    /// * `graph` - The name of the graph (IRI or blank node)
+    /// * `subj` - The subject of the triple (IRI or blank node)
+    /// * `pred` - The predicate of the triple (must be an IRI)
+    /// * `obj` - The object of the triple (IRI, blank node, or literal)
+    fn add_triple_in_graph<G, S, P, O>(&mut self, graph: G, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
+    where
+        G: Into<Self::Subject>,
+        S: Into<Self::Subject>,
+        P: Into<Self::IRI>,
+        O: Into<Self::Term>;
+
     /// Removes an RDF triple from the graph.
     ///
     /// # Type Parameters

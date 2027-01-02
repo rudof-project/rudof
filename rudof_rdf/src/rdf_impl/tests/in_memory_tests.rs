@@ -395,8 +395,10 @@ prefix : <http://example.org/>
 "#;
     let graph =
         OxigraphInMemory::from_str(trig, &RDFFormat::TriG, Some("http://base.org/"), &ReaderMode::Strict).unwrap();
-    // The triples of the named graph are merged into the graph, as with N-Quads
-    assert_eq!(graph.len(), 3);
+    assert_eq!(graph.len(), 1);
+    let name = OxNamedNode::new_unchecked("http://example.org/g").into();
+    let graph = graph.named_graph(&name).unwrap();
+    assert_eq!(graph.len(), 2);
     let z: OxSubject = OxNamedNode::new_unchecked("http://example.org/z").into();
     let p = OxNamedNode::new_unchecked("http://example.org/p");
     let rel: OxTerm = OxNamedNode::new_unchecked("http://base.org/rel").into();
@@ -460,7 +462,7 @@ fn test_strict_mode_validates_the_terms_it_reads() {
         assert!(err.to_string().contains(&format.to_string()), "{data}: {err}");
         // Lax mode stays lenient, so the term is read as it is: it is best effort
         let graph = OxigraphInMemory::from_str(&data, &format, None, &ReaderMode::Lax).unwrap();
-        assert_eq!(graph.len(), 1, "{data}");
+        assert_eq!(graph.quads().count(), 1, "{data}");
     }
 }
 

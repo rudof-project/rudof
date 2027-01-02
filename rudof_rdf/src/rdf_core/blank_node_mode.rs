@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fmt::Display;
 use std::str::FromStr;
 
-use oxrdf::{BlankNode, NamedOrBlankNode, Term, Triple};
+use oxrdf::{BlankNode, GraphName, NamedOrBlankNode, Quad, Term, Triple};
 
 use crate::rdf_core::RDFError;
 
@@ -62,6 +62,15 @@ pub fn apply_blank_node_mode(triples: Vec<Triple>, mode: BlankNodeMode) -> Vec<T
     triples.into_iter().map(|t| labels.triple(t)).collect()
 }
 
+/// As [`apply_blank_node_mode`], for the quads of a dataset. A blank node has the same label in all the graphs.
+pub fn apply_blank_node_mode_to_quads(quads: Vec<Quad>, mode: BlankNodeMode) -> Vec<Quad> {
+    if mode == BlankNodeMode::Preserve {
+        return quads;
+    }
+    let mut labels = ShortLabels::default();
+    quads.into_iter().map(|q| labels.quad(q)).collect()
+}
+
 /// The short label of each blank node.
 #[derive(Default)]
 struct ShortLabels(HashMap<BlankNode, BlankNode>);
@@ -73,6 +82,15 @@ impl ShortLabels {
             .entry(node)
             .or_insert_with(|| BlankNode::new_unchecked(format!("b{next_id}")))
             .clone()
+    }
+
+    fn quad(&mut self, quad: Quad) -> Quad {
+        let graph_name = match quad.graph_name {
+            GraphName::BlankNode(b) => self.node(b).into(),
+            other => other,
+        };
+        self.triple(Triple::new(quad.subject, quad.predicate, quad.object))
+            .in_graph(graph_name)
     }
 
     fn triple(&mut self, triple: Triple) -> Triple {

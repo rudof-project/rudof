@@ -67,6 +67,16 @@ rudof data -t rdfxml simple.rdf
 
 The formats `svg`, `png`, `plantuml` and `html` draw the graph. See [RDF visualization](#rdf-visualization).
 
+## Named graphs
+
+TriG, N-Quads and JSON-LD documents can have named graphs. rudof keeps them, and writes them with `-r trig`, `nquads` or `jsonld`:
+
+```sh
+rudof data -t trig courses.trig -r nquads
+```
+
+The other formats have no named graphs. With them, the output has only the default graph, and rudof shows a warning. See [Named graphs](../guides/named-graphs.md).
+
 ## Read data from a URL
 
 The data can also be a URL:

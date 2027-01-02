@@ -1,35 +1,38 @@
 //! The scope of the blank nodes: a label names a node only inside its document.
 
-use oxrdf::{BlankNode, BlankNodeRef, Graph, NamedOrBlankNode, NamedOrBlankNodeRef, Term, TermRef, Triple, TripleRef};
+use oxrdf::{
+    BlankNode, BlankNodeRef, Graph, GraphName, GraphNameRef, NamedOrBlankNode, NamedOrBlankNodeRef, QuadRef, Term,
+    TermRef, Triple, TripleRef,
+};
 use std::collections::{HashMap, HashSet};
 
 /// The new nodes of the blank nodes that had to be renamed.
 pub type BlankNodeRenames = HashMap<BlankNode, BlankNode>;
 
-/// Adds the triples of `document` to `graph`. The labels that are already in `graph` are other nodes, so
-/// they get a new label. With `known`, the document was read before, and it has the same nodes again.
-pub(super) fn merge(graph: &mut Graph, document: &Graph, known: Option<BlankNodeRenames>) -> BlankNodeRenames {
-    let renames = known.unwrap_or_else(|| conflicts(document, graph));
-    for triple in document {
+/// Adds the triples of `source` to `graph`, with the new nodes.
+pub(super) fn add(graph: &mut Graph, source: &Graph, renames: &BlankNodeRenames) {
+    for triple in source {
         if renames.is_empty() {
             graph.insert(triple);
         } else {
-            graph.insert(&rename(triple.into_owned(), &renames));
+            graph.insert(&rename(triple.into_owned(), renames));
         }
     }
-    renames
 }
 
-/// New nodes for the labels of `document` that `graph` also has.
-pub(super) fn conflicts(document: &Graph, graph: &Graph) -> BlankNodeRenames {
+/// New nodes for the labels of `document` that `dataset` also has.
+pub(super) fn conflicts<'a>(
+    document: impl Iterator<Item = QuadRef<'a>>,
+    dataset: impl Iterator<Item = QuadRef<'a>>,
+) -> BlankNodeRenames {
     let mut labels = HashSet::new();
-    for triple in document {
-        visit(triple, &mut |node| _ = labels.insert(node.as_str()));
+    for quad in document {
+        visit_quad(quad, &mut |node| _ = labels.insert(node.as_str()));
     }
     let mut renames = HashMap::new();
     if !labels.is_empty() {
-        for triple in graph {
-            visit(triple, &mut |node| {
+        for quad in dataset {
+            visit_quad(quad, &mut |node| {
                 if labels.remove(node.as_str()) {
                     renames.insert(node.into_owned(), BlankNode::default());
                 }
@@ -37,6 +40,13 @@ pub(super) fn conflicts(document: &Graph, graph: &Graph) -> BlankNodeRenames {
         }
     }
     renames
+}
+
+fn visit_quad<'a>(quad: QuadRef<'a>, f: &mut impl FnMut(BlankNodeRef<'a>)) {
+    if let GraphNameRef::BlankNode(node) = quad.graph_name {
+        f(node);
+    }
+    visit(quad.into(), f);
 }
 
 /// Calls `f` with the blank nodes of `triple`, also the ones in triple terms.
@@ -51,12 +61,11 @@ fn visit<'a>(triple: TripleRef<'a>, f: &mut impl FnMut(BlankNodeRef<'a>)) {
     }
 }
 
-/// A copy of `graph` with the new nodes.
-pub(super) fn rename_all(graph: &Graph, renames: &BlankNodeRenames) -> Graph {
-    graph
-        .iter()
-        .map(|triple| rename(triple.into_owned(), renames))
-        .collect()
+pub(super) fn rename_graph_name(name: GraphName, renames: &BlankNodeRenames) -> GraphName {
+    match name {
+        GraphName::BlankNode(node) => renames.get(&node).cloned().unwrap_or(node).into(),
+        other => other,
+    }
 }
 
 fn rename(triple: Triple, renames: &BlankNodeRenames) -> Triple {

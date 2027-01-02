@@ -4,7 +4,7 @@ use crate::{
     errors::DataError,
     formats::{DataFormat, DataReaderMode, InputSpec},
     types::{DEFAULT_EXACT_SEARCH_LIMIT, DataDiff, DiffOptions, GraphRelation, SubgraphMode},
-    utils::{PrefixDirective, default_prefix_header, get_base_iri, rdf_data},
+    utils::{PrefixDirective, default_prefix_header, get_base_iri, rdf_data, warn_about_named_graphs_of},
 };
 use prefixmap::PrefixMap;
 use rudof_iri::{IriS, MimeType};
@@ -98,6 +98,9 @@ fn read_graphs<'r>(
         None => Cow::Borrowed(loaded_graph(rudof)?),
     };
     let graph2 = read_graph(rudof, data2, format2.copied().unwrap_or_default(), base2, reader_mode)?;
+    for graph in [&*graph1, &graph2] {
+        warn_about_named_graphs_of(graph, "the comparison");
+    }
     Ok((graph1, graph2))
 }
 

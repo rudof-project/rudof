@@ -1,4 +1,4 @@
-use crate::{Result, Rudof, errors::DataError, formats::ResultDataFormat};
+use crate::{Result, Rudof, errors::DataError, formats::ResultDataFormat, utils::warn_about_named_graphs};
 use colored::{Color, Colorize};
 use rudof_rdf::rdf_core::{
     RDFFormat,
@@ -142,6 +142,7 @@ fn serialize_rdf_data<W: io::Write>(
             })?;
         }
     } else {
+        warn_about_named_graphs(data.unwrap_rdf_mut(), "the diagram");
         let mut visualization_config = rudof.config.rdf_data().rdf_visualization_config().clone();
         if let Some(nodes) = predicate_nodes {
             visualization_config = visualization_config.with_predicate_nodes(nodes);

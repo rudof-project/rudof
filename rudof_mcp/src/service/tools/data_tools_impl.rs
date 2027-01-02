@@ -186,11 +186,11 @@ pub async fn load_rdf_data_from_sources_impl(
         )
     })?;
 
-    // Serialize to N-Triples once — reused for triple counting AND state persistence.
+    // Serialize to N-Quads once — reused for triple counting AND state persistence.
     let mut ntriples_buffer = Vec::new();
     rudof
         .serialize_data(&mut ntriples_buffer)
-        .with_result_data_format(&ResultDataFormat::NTriples)
+        .with_result_data_format(&ResultDataFormat::NQuads)
         .execute()
         .map_err(|e| {
             internal_error(

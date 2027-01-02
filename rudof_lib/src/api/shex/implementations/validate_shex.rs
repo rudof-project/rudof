@@ -2,7 +2,7 @@ use crate::{
     Result, Rudof,
     errors::{DataError, ShExError},
     types::Data,
-    utils::declare_data_prefixes,
+    utils::{declare_data_prefixes, warn_about_named_graphs},
 };
 use rudof_rdf::rdf_core::Rdf;
 use rudof_rdf_sink::TriplesSink;
@@ -41,6 +41,7 @@ pub fn validate_shex(
 fn run_validation(rudof: &mut Rudof) -> Result<()> {
     let (data, shex_schema, shapemap, shex_validator) = prepare_loaded_data_schema_and_shapemap(rudof)?;
     let rdf_data = data.unwrap_rdf_mut();
+    warn_about_named_graphs(rdf_data, "the ShEx validation");
 
     let needs_store = shapemap.iter().any(|asc| {
         matches!(

@@ -5,7 +5,7 @@ use crate::{
     types::{Data, NodeNeighborhood},
     utils::{
         convert_predicate_strings_to_iris, is_selector_shape, parse_node_selector, parse_term, resolution_prefixmap,
-        session_base_iri,
+        session_base_iri, warn_about_named_graphs,
     },
 };
 use prefixmap::DerefIri;
@@ -25,6 +25,7 @@ pub fn node_neighborhood<'a>(
         return Err(Box::new(DataError::NoRdfDataLoaded).into());
     };
     let rdf: &'a RdfData = rdf;
+    warn_about_named_graphs(rdf, "the node inspection");
 
     let base = session_base_iri(rudof)?;
 

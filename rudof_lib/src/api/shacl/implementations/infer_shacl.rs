@@ -1,6 +1,10 @@
 use crate::{
-    Result, Rudof, api::rules::InferenceReport, errors::ShaclError, formats::ResultDataFormat, types::Data,
-    utils::resolution_prefixmap,
+    Result, Rudof,
+    api::rules::InferenceReport,
+    errors::ShaclError,
+    formats::ResultDataFormat,
+    types::Data,
+    utils::{resolution_prefixmap, warn_about_named_graphs},
 };
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::term::Object;
@@ -40,7 +44,10 @@ pub fn infer_shacl(rudof: &Rudof, rule_sets: Option<&[String]>, sink: &mut dyn R
     sink.declare_prefixes(prefixmap).map_err(write_error)?;
 
     let inferred = match &rudof.data {
-        Some(Data::RDFData(rdf)) => infer_with(schema, rdf.as_ref(), &selection),
+        Some(Data::RDFData(rdf)) => {
+            warn_about_named_graphs(rdf, "the SHACL inference");
+            infer_with(schema, rdf.as_ref(), &selection)
+        },
         _ => infer_with(schema, &OxigraphInMemory::new(), &selection),
     }
     .map_err(|e| ShaclError::FailedShaclInference { error: e.to_string() })?;

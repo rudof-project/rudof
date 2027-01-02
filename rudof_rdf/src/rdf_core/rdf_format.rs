@@ -30,6 +30,11 @@ pub enum RDFFormat {
 }
 
 impl RDFFormat {
+    /// Whether the format can write the named graphs of an RDF dataset.
+    pub fn supports_datasets(&self) -> bool {
+        matches!(self, RDFFormat::TriG | RDFFormat::NQuads | RDFFormat::JsonLd)
+    }
+
     /// Returns the file extensions associated with this format.
     ///
     /// # Extensions by Format

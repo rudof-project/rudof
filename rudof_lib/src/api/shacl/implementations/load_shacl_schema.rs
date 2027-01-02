@@ -4,7 +4,9 @@ use crate::{
     api::data::implementations::staging_depth,
     errors::{DataError, ShaclError},
     formats::{DataReaderMode, InputSpec, ShaclFormat},
-    utils::{PrefixDirective, default_prefix_header, get_base_iri},
+    utils::{
+        PrefixDirective, default_prefix_header, get_base_iri, warn_about_named_graphs, warn_about_named_graphs_of,
+    },
 };
 use rudof_iri::{IriS, MimeType};
 use rudof_rdf::rdf_impl::OxigraphInMemory;
@@ -135,6 +137,8 @@ fn read_document<R: Read>(
         message: format!("Failed to read shacl schema source '{source_name}': {error}"),
     })?;
 
+    warn_about_named_graphs_of(&graph, "the SHACL parser");
+
     Ok(ShapesDocument {
         graph,
         id,
@@ -162,6 +166,7 @@ fn extract_shacl_shapes_from_data(rudof: &mut Rudof) -> Result<()> {
     }
 
     let rdf_data = data.unwrap_rdf_mut();
+    warn_about_named_graphs(rdf_data, "the SHACL parser");
 
     let shacl_schema =
         ShaclParser::new(rdf_data.clone())

@@ -10,6 +10,7 @@ use oxrdf::Triple as OxTriple;
 use prefixmap::{IriRef, PrefixMap};
 use rudof_iri::IriS;
 use rudof_rdf::rdf_core::{NeighsRDF, Rdf, query::SparqlQuery, term::parse_term as parse_rdf_term};
+use rudof_rdf::rdf_impl::OxigraphInMemory;
 use shex_ast::{ShapeMapParser, shapemap::NodeSelector};
 use sparql_service::RdfData;
 #[cfg(not(target_family = "wasm"))]
@@ -237,6 +238,21 @@ pub fn rdf_data(rudof: &Rudof) -> Result<&RdfData> {
     match rudof.data.as_ref() {
         Some(Data::RDFData(rdf)) => Ok(rdf),
         _ => Err(Box::new(DataError::NoRdfDataLoaded).into()),
+    }
+}
+
+/// Warns that `reader` uses only the default graph, if the data has named graphs. Without it, a validation of
+/// data that is only in named graphs looks correct.
+pub(crate) fn warn_about_named_graphs(rdf: &RdfData, reader: &str) {
+    if let Some(graph) = rdf.backend().as_in_memory() {
+        warn_about_named_graphs_of(graph, reader);
+    }
+}
+
+pub(crate) fn warn_about_named_graphs_of(graph: &OxigraphInMemory, reader: &str) {
+    let count = graph.graph_names().len();
+    if count > 0 {
+        tracing::warn!("{reader} reads only the default graph of the data, which also has {count} named graph(s)");
     }
 }
 

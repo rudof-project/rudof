@@ -21,7 +21,7 @@ pub mod visualizer;
 pub mod vocabs;
 
 pub use async_rdf::AsyncRDF;
-pub use blank_node_mode::{BlankNodeMode, apply_blank_node_mode};
+pub use blank_node_mode::{BlankNodeMode, apply_blank_node_mode, apply_blank_node_mode_to_quads};
 pub use build_rdf::BuildRDF;
 pub use endpoint_description::EndpointDescription;
 pub use endpoint_limits::EndpointLimits;

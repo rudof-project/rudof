@@ -32,6 +32,7 @@ pub use endpoint_strategy::EndpointStrategy;
 
 #[cfg(test)]
 mod tests {
+    mod dataset_tests;
     #[cfg(feature = "sparql")]
     mod functions_tests;
     mod graph_comparison_tests;

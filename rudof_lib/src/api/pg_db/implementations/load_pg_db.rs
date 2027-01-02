@@ -2,6 +2,7 @@ use crate::{
     Result, Rudof,
     errors::PgDbError,
     formats::{DataFormat, DataReaderMode, InputSpec, ShaclFormat},
+    utils::warn_about_named_graphs,
 };
 use oxrdf::Triple as OxTriple;
 use std::io::Write;
@@ -129,6 +130,7 @@ pub fn load_pg_db<W: Write>(
 fn all_triples(rudof: &mut Rudof) -> Result<Vec<OxTriple>> {
     let data = rudof.data.as_mut().ok_or(PgDbError::NoDataLoaded)?;
     let rdf = data.unwrap_rdf_mut();
+    warn_about_named_graphs(rdf, "the property graph conversion");
     let triples = rdf.all_triples().map_err(|error| PgDbError::DataSourceSpec {
         message: format!("Failed to enumerate triples: {error}"),
     })?;

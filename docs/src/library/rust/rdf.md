@@ -21,7 +21,7 @@ The implementations are in [`rudof_rdf::rdf_impl`](https://docs.rs/rudof_rdf/lat
 
 | Type | Data source |
 | --- | --- |
-| [`OxigraphInMemory`](https://docs.rs/rudof_rdf/latest/rudof_rdf/rdf_impl/struct.OxigraphInMemory.html) | An in-memory graph, based on [`oxrdf`](https://crates.io/crates/oxrdf). This is the default backend. |
+| [`OxigraphInMemory`](https://docs.rs/rudof_rdf/latest/rudof_rdf/rdf_impl/struct.OxigraphInMemory.html) | An in-memory graph, based on [`oxrdf`](https://crates.io/crates/oxrdf). It can also have [named graphs](../../guides/named-graphs.md). This is the default backend. |
 | [`OxigraphEndpoint`](https://docs.rs/rudof_rdf/latest/rudof_rdf/rdf_impl/struct.OxigraphEndpoint.html) | A remote SPARQL endpoint. |
 | `QleverGraphContainer` | A local [QLever](https://github.com/ad-freiburg/qlever) Docker container. It needs the `qlever` feature. |
 

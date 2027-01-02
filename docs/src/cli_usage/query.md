@@ -98,6 +98,19 @@ $ rudof query -q user.sparql user.ttl -r markdown
 ╰───┴─────────┴─────────┴──────────╯
 ```
 
+## Query named graphs
+
+With data in TriG, N-Quads or JSON-LD, a query can use `GRAPH`, `FROM` and `FROM NAMED`. See [Named graphs](../guides/named-graphs.md) for the file `courses.trig` and more examples:
+
+```sh
+$ rudof query -t trig courses.trig -q 'PREFIX : <http://example.org/> SELECT ?person { GRAPH :autumn2024 { ?person :enrolledIn ?course } }'
+╭───┬─────────╮
+│   │ ?person │
+├───┼─────────┤
+│ 1 │ :alice  │
+╰───┴─────────╯
+```
+
 ## Query SPARQL endpoints
 
 A query can also get its data from a SPARQL endpoint. Give the endpoint with `-e`. For example, the file `wikidata.sparql` has this query:

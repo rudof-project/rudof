@@ -413,7 +413,13 @@ impl StatsKind {
     fn stats_line(self, ctx: &CommandContext) -> String {
         match self {
             Self::Data => match ctx.rudof.data_stats() {
-                Some(DataStats::Rdf { triples }) => format!("{triples} triple(s) loaded"),
+                Some(DataStats::Rdf {
+                    triples,
+                    named_graphs: 0,
+                }) => format!("{triples} triple(s) loaded"),
+                Some(DataStats::Rdf { triples, named_graphs }) => {
+                    format!("{triples} triple(s) and {named_graphs} named graph(s) loaded")
+                },
                 Some(DataStats::Pg { nodes, edges }) => format!("{nodes} node(s), {edges} edge(s) loaded"),
                 None => "No data loaded".to_owned(),
             },

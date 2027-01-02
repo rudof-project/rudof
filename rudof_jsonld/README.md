@@ -98,7 +98,7 @@ _:b0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://schema.org/Person
 - `html.rs` implements the "Process HTML" and "Extract Script Content" algorithms of JSON-LD 1.1.
 - The JSON-LD reader of `rudof_rdf` converts the extracted JSON-LD to RDF. It does not load remote contexts.
 - `parse_into` gives each blank node of the JSON-LD a new blank node of the graph. Thus the blank nodes of different documents do not clash.
-- rudof reads RDF graphs, so the triples of named graphs go into the default graph.
+- The named graphs of the JSON-LD are named graphs of the result.
 - The `profile` option of JSON-LD 1.1 is not implemented.
 
 ## Tests

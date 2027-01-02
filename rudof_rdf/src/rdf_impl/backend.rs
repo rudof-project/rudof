@@ -410,6 +410,28 @@ impl BuildRDF for RdfBackend {
         }
     }
 
+    fn add_triple_in_graph<G, S, P, O>(&mut self, graph: G, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
+    where
+        G: Into<Self::Subject>,
+        S: Into<Self::Subject>,
+        P: Into<Self::IRI>,
+        O: Into<Self::Term>,
+    {
+        match self {
+            RdfBackend::InMemory(b) => Ok(b.add_triple_in_graph(graph, subj, pred, obj)?),
+            #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
+            RdfBackend::Endpoint(_) => Err(RdfBackendError::ReadOnly {
+                op: "add_triple_in_graph",
+                backend: "sparql-endpoint",
+            }),
+            #[cfg(all(not(target_family = "wasm"), feature = "qlever"))]
+            RdfBackend::Qlever(_) => Err(RdfBackendError::ReadOnly {
+                op: "add_triple_in_graph",
+                backend: "qlever",
+            }),
+        }
+    }
+
     fn remove_triple<S, P, O>(&mut self, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
     where
         S: Into<Self::Subject>,

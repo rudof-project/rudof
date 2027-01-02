@@ -3,7 +3,7 @@ use crate::{
     errors::{DataError, ShaclError},
     formats::{ShaclFetchStrategy, ShaclValidationMode},
     types::Data,
-    utils::declare_data_prefixes,
+    utils::{declare_data_prefixes, warn_about_named_graphs},
 };
 use rudof_rdf_sink::TriplesSink;
 use shacl::ir::IRSchema;
@@ -62,6 +62,7 @@ pub fn validate_shacl_with(
     let mode = mode.copied().unwrap_or_default();
 
     let mut rdf_data = data.unwrap_rdf_mut().clone();
+    warn_about_named_graphs(&rdf_data, "the SHACL validation");
 
     // Data from SPARQL endpoints is read through a cache and never scanned as
     // a whole (see `CachedDataValidation`); data in memory is validated as is.

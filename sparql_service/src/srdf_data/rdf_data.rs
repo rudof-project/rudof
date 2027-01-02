@@ -642,6 +642,18 @@ impl BuildRDF for RdfData {
             .map_err(|e| RdfDataError::Backend { err: Box::new(e) })
     }
 
+    fn add_triple_in_graph<G, S, P, O>(&mut self, graph: G, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
+    where
+        G: Into<Self::Subject>,
+        S: Into<Self::Subject>,
+        P: Into<Self::IRI>,
+        O: Into<Self::Term>,
+    {
+        self.primary
+            .add_triple_in_graph(graph, subj, pred, obj)
+            .map_err(|e| RdfDataError::Backend { err: Box::new(e) })
+    }
+
     fn remove_triple<S, P, O>(&mut self, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
     where
         S: Into<Self::Subject>,

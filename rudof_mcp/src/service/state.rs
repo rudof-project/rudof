@@ -31,7 +31,8 @@ pub struct PersistedState {
     /// Version of the state format for future migrations
     pub version: u32,
 
-    /// Serialized RDF data in N-Triples format (portable and simple)
+    /// Serialized RDF data in N-Quads format, which keeps the named graphs. N-Triples is also N-Quads, so the
+    /// name of the field did not change
     #[serde(default)]
     pub rdf_data_ntriples: Option<String>,
 

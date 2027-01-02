@@ -1,4 +1,5 @@
-use super::blank_nodes::{self, BlankNodeRenames};
+use super::blank_nodes::BlankNodeRenames;
+use super::dataset::Dataset;
 #[cfg(feature = "sparql")]
 use super::functions::QueryFunctions;
 use super::in_memory_error::OxigraphInMemoryError;
@@ -9,15 +10,15 @@ use crate::rdf_core::query::{
     QueryRDF, QueryResultFormat, QuerySolution, QuerySolutions, VarName, add_zero_length_paths,
 };
 use crate::rdf_core::{
-    AsyncRDF, BlankNodeMode, BuildRDF, FocusRDF, Matcher, NeighsRDF, RDFFormat, Rdf, apply_blank_node_mode,
+    AsyncRDF, BlankNodeMode, BuildRDF, FocusRDF, Matcher, NeighsRDF, RDFFormat, Rdf, apply_blank_node_mode_to_quads,
 };
 
 use crate::rdf_core::vocabs::RdfVocab;
 use colored::*;
 use oxjsonld::JsonLdParser;
 use oxrdf::{
-    BlankNode as OxBlankNode, Graph, GraphName, Literal as OxLiteral, NamedNode as OxNamedNode, NamedNodeRef,
-    NamedOrBlankNode as OxSubject, NamedOrBlankNodeRef as OxSubjectRef, Quad, Term as OxTerm, TermRef,
+    BlankNode as OxBlankNode, Graph, GraphNameRef, Literal as OxLiteral, NamedNode as OxNamedNode, NamedNodeRef,
+    NamedOrBlankNode as OxSubject, NamedOrBlankNodeRef as OxSubjectRef, Quad, QuadRef, Term as OxTerm, TermRef,
     Triple as OxTriple, TripleRef,
 };
 use oxrdfio::{JsonLdProfileSet, RdfFormat, RdfSerializer};
@@ -46,18 +47,22 @@ use {
     spargebra::{Query, SparqlParser},
 };
 
-/// An RDF graph stored entirely in memory.
+/// An RDF graph stored entirely in memory, with the named graphs of its dataset, if any.
 ///
 /// The graph is backed by [`oxrdf::Graph`] and enriched with prefix handling,
 /// base IRI support, blank node generation, and optional SPARQL querying via
 /// an Oxigraph [`Store`].
+///
+/// The graph is the default graph of an [RDF dataset](https://www.w3.org/TR/rdf12-concepts/#section-dataset).
+/// The traits that read a graph, such as [`NeighsRDF`], see only the default graph. Queries and
+/// [`quads`](Self::quads) see all the graphs, and [`named_graph`](Self::named_graph) gives one of them.
 #[derive(Default, Clone)]
 pub struct OxigraphInMemory {
     /// Optional focus term used by [`FocusRDF`] operations.
     focus: Option<OxTerm>,
 
-    /// Underlying RDF graph.
-    graph: Arc<Graph>,
+    /// The default graph and the named graphs.
+    dataset: Dataset,
 
     /// Prefix map used for CURIE resolution and qualification.
     pm: PrefixMap,
@@ -83,7 +88,8 @@ pub struct OxigraphInMemory {
 impl Debug for OxigraphInMemory {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("OxigraphInMemory")
-            .field("triples_count", &self.graph.len())
+            .field("triples_count", &self.len())
+            .field("named_graphs_count", &self.dataset.names().count())
             .field("prefixmap", &self.pm)
             .field("base", &self.base)
             .finish()
@@ -96,7 +102,7 @@ impl Serialize for OxigraphInMemory {
         S: serde::Serializer,
     {
         let mut state = serializer.serialize_struct("SRDFGraph", 3)?;
-        state.serialize_field("triples_count", &self.graph.len())?;
+        state.serialize_field("triples_count", &self.len())?;
         state.serialize_field("prefixmap", &self.pm)?;
         state.serialize_field("base", &self.base)?;
         state.end()
@@ -109,41 +115,64 @@ impl OxigraphInMemory {
         Self::default()
     }
 
-    /// Returns the number of triples in the graph.
+    /// Returns the number of triples in the default graph.
     pub fn len(&self) -> usize {
-        self.graph.len()
+        self.default_graph().len()
     }
 
-    /// Returns an iterator over all triples as quads in the default graph.
+    /// Returns an iterator over the quads of the dataset: the triples of the default graph and of the named graphs.
     pub fn quads(&self) -> impl Iterator<Item = Quad> + '_ {
-        let graph_name = GraphName::DefaultGraph;
-        self.graph.iter().map(move |t| triple_to_quad(t, graph_name.clone()))
+        self.dataset.quads().map(QuadRef::into_owned)
     }
 
-    /// Returns `true` if the graph contains no triples.
+    /// Returns `true` if the default graph contains no triples.
     pub fn is_empty(&self) -> bool {
-        self.graph.is_empty()
+        self.default_graph().is_empty()
+    }
+
+    /// The names of the named graphs, in order.
+    pub fn graph_names(&self) -> Vec<&OxSubject> {
+        let mut names: Vec<_> = self.dataset.names().collect();
+        names.sort_by_cached_key(ToString::to_string);
+        names
+    }
+
+    pub fn has_named_graphs(&self) -> bool {
+        self.dataset.has_named_graphs()
+    }
+
+    /// The named graph `name` as a graph, with the same prefixes and base. It shares the triples, so this is
+    /// cheap, but a change in one of them does not change the other.
+    pub fn named_graph(&self, name: &OxSubject) -> Option<Self> {
+        let dataset = self.dataset.select(name)?;
+        let mut graph = self.clone();
+        *graph.dataset_mut() = dataset;
+        Some(graph)
+    }
+
+    fn default_graph(&self) -> &Graph {
+        self.dataset.default_graph()
     }
 
     /// Returns `true` if this graph and `other` are isomorphic (equal up to blank node renaming).
     pub fn is_isomorphic(&self, other: &OxigraphInMemory) -> bool {
-        super::graph_comparison::is_isomorphic(&self.graph, &other.graph)
+        super::graph_comparison::is_isomorphic(self.default_graph(), other.default_graph())
     }
 
     /// Returns `true` if this graph is isomorphic to a subgraph of `other`.
     pub fn is_subgraph_of(&self, other: &OxigraphInMemory) -> bool {
-        super::graph_comparison::is_subgraph(&self.graph, &other.graph)
+        super::graph_comparison::is_subgraph(self.default_graph(), other.default_graph())
     }
 
     /// Returns the relation between this graph and `other`, see [`GraphRelation`](super::GraphRelation).
     pub fn compare_with(&self, other: &OxigraphInMemory) -> super::GraphRelation {
-        super::graph_comparison::compare_graphs(&self.graph, &other.graph)
+        super::graph_comparison::compare_graphs(self.default_graph(), other.default_graph())
     }
 
     /// Returns `true` if this graph is contained in `other` according to `mode`,
     /// see [`SubgraphMode`](super::SubgraphMode).
     pub fn is_subgraph_of_with(&self, other: &OxigraphInMemory, mode: super::SubgraphMode) -> bool {
-        super::graph_comparison::is_subgraph_with(&self.graph, &other.graph, mode)
+        super::graph_comparison::is_subgraph_with(self.default_graph(), other.default_graph(), mode)
     }
 
     /// Returns the triples of this graph and of `other` that the other one does
@@ -154,27 +183,32 @@ impl OxigraphInMemory {
         mode: super::SubgraphMode,
         options: &super::DiffOptions,
     ) -> super::GraphDiff {
-        super::graph_diff::diff_graphs(&self.graph, &other.graph, mode, options)
+        super::graph_diff::diff_graphs(self.default_graph(), other.default_graph(), mode, options)
     }
 
     /// Returns the relation between this graph and `other`, containment being
     /// checked according to `mode`.
     pub fn compare_with_mode(&self, other: &OxigraphInMemory, mode: super::SubgraphMode) -> super::GraphRelation {
-        super::graph_comparison::compare_graphs_with(&self.graph, &other.graph, mode)
+        super::graph_comparison::compare_graphs_with(self.default_graph(), other.default_graph(), mode)
     }
 
-    /// Mutable access to the graph, for every operation that changes it.
+    /// Mutable access to the dataset, for every operation that changes it.
     ///
     /// Also drops the SPARQL store [`ensure_store`](Self::ensure_store) built from the
-    /// graph, which would otherwise keep answering queries from the triples the graph
+    /// dataset, which would otherwise keep answering queries from the quads the dataset
     /// held when it was built. The next query rebuilds it. Every mutation goes through
     /// here so none can forget to.
-    fn graph_mut(&mut self) -> &mut Graph {
+    fn dataset_mut(&mut self) -> &mut Dataset {
         #[cfg(feature = "sparql")]
         {
             self.store = None;
         }
-        Arc::make_mut(&mut self.graph)
+        &mut self.dataset
+    }
+
+    /// Mutable access to the default graph, see [`dataset_mut`](Self::dataset_mut).
+    fn graph_mut(&mut self) -> &mut Graph {
+        self.dataset_mut().default_graph_mut()
     }
 
     pub fn set_default_base_prefixes(&mut self, default_base: Option<IriS>) {
@@ -210,29 +244,21 @@ impl OxigraphInMemory {
         })
     }
 
-    /// Merges the triples that `read` adds to the graph it receives, as one RDF document. A blank node of
-    /// the document is never a node of the graph: if both have the same label, it gets a new label.
+    /// Merges what `read` adds to the graph it receives, as one RDF document. The named graphs of the document
+    /// are merged with the named graphs that have the same name. A blank node of the document is never a node
+    /// of the graph: if both have the same label, it gets a new label.
     ///
     /// `source` identifies the document, for example its path. If it was merged before, it has the same
     /// blank nodes again, so reading a document two times does not duplicate them.
     pub fn merge_document<T>(&mut self, source: Option<&str>, read: impl FnOnce(&mut Self) -> T) -> T {
-        let merged = std::mem::take(&mut self.graph);
+        let merged = std::mem::take(self.dataset_mut());
         let result = read(self);
-        let document = std::mem::replace(&mut self.graph, merged);
+        let document = std::mem::replace(self.dataset_mut(), merged);
 
         let known = source.and_then(|source| self.sources.get(source)).cloned();
-        let renames = if self.graph.is_empty() && known.is_none() {
-            self.graph = document;
-            BlankNodeRenames::new()
-        } else {
-            blank_nodes::merge(self.graph_mut(), &document, known)
-        };
+        let renames = self.dataset.merge(document, known);
         if let Some(source) = source {
             Arc::make_mut(&mut self.sources).insert(source.to_owned(), renames);
-        }
-        #[cfg(feature = "sparql")]
-        {
-            self.store = None;
         }
         result
     }
@@ -246,13 +272,13 @@ impl OxigraphInMemory {
     /// New nodes for the blank nodes of this graph that have the label of one in `other`, for two graphs
     /// that come from different documents.
     pub fn blank_node_conflicts(&self, other: &Self) -> BlankNodeRenames {
-        blank_nodes::conflicts(&self.graph, &other.graph)
+        self.dataset.conflicts(&other.dataset)
     }
 
     /// Replaces the blank nodes of the graph that `renames` has.
     #[must_use]
     pub fn with_renamed_blank_nodes(mut self, renames: &BlankNodeRenames) -> Self {
-        *self.graph_mut() = blank_nodes::rename_all(&self.graph, renames);
+        *self.dataset_mut() = self.dataset.with_renamed_blank_nodes(renames);
         self
     }
 
@@ -363,10 +389,10 @@ impl OxigraphInMemory {
         Ok(())
     }
 
-    /// Parses TriG data and merges it into the graph.
+    /// Parses TriG data and merges it into the dataset.
     ///
-    /// The graph holds triples only, so the triples of named graphs are
-    /// merged into it as well, as with N-Quads.
+    /// The triples of each named graph go to the named graph, and the other ones to the default graph.
+    /// The parser does not report the named graphs that are empty.
     ///
     /// # Parameters
     ///
@@ -401,7 +427,7 @@ impl OxigraphInMemory {
         };
 
         let mut trig_reader = trig_parser.for_reader(reader);
-        let graph = self.graph_mut();
+        let dataset = self.dataset_mut();
 
         for quad_result in trig_reader.by_ref() {
             let quad = match handle_parse_error(quad_result, reader_mode, error)? {
@@ -415,7 +441,7 @@ impl OxigraphInMemory {
                     None => continue,
                 }
             }
-            graph.insert(triple_ref);
+            insert(dataset, quad);
         }
 
         let prefixes: HashMap<&str, &str> = trig_reader.prefixes().collect();
@@ -567,7 +593,7 @@ impl OxigraphInMemory {
         Ok(())
     }
 
-    /// Parses N-Quads data and merges it into the graph.
+    /// Parses N-Quads data and merges it into the dataset.
     ///
     /// # Parameters
     ///
@@ -584,23 +610,23 @@ impl OxigraphInMemory {
     ) -> Result<(), OxigraphInMemoryError> {
         let parser = NQuadsParser::new();
         let mut nq_reader = parser.for_reader(reader);
-        let graph = self.graph_mut();
+        let dataset = self.dataset_mut();
 
-        for triple_result in nq_reader.by_ref() {
-            let triple = match handle_parse_error(triple_result, reader_mode, |e| OxigraphInMemoryError::NQuadsError {
+        for quad_result in nq_reader.by_ref() {
+            let quad = match handle_parse_error(quad_result, reader_mode, |e| OxigraphInMemoryError::NQuadsError {
                 data: "Reading NQuads".to_owned(),
                 error: e,
             })? {
-                Some(t) => t,
+                Some(q) => q,
                 None => continue,
             };
-            graph.insert(triple.as_ref());
+            insert(dataset, quad);
         }
 
         Ok(())
     }
 
-    /// Parses JSON-LD data and merges it into the graph.
+    /// Parses JSON-LD data and merges it into the dataset.
     ///
     /// # Parameters
     ///
@@ -622,17 +648,17 @@ impl OxigraphInMemory {
             None => JsonLdParser::new(),
         };
         let mut jsonld_reader = parser.for_reader(reader);
-        let graph = self.graph_mut();
+        let dataset = self.dataset_mut();
 
-        for triple_result in jsonld_reader.by_ref() {
-            let triple = match handle_parse_error(triple_result, reader_mode, |e| OxigraphInMemoryError::JsonLDError {
+        for quad_result in jsonld_reader.by_ref() {
+            let quad = match handle_parse_error(quad_result, reader_mode, |e| OxigraphInMemoryError::JsonLDError {
                 data: "Reading JSON-LD".to_owned(),
                 error: e,
             })? {
-                Some(t) => t,
+                Some(q) => q,
                 None => continue,
             };
-            graph.insert(triple.as_ref());
+            insert(dataset, quad);
         }
 
         Ok(())
@@ -1002,7 +1028,7 @@ impl NeighsRDF for OxigraphInMemory {
     ///
     /// An iterator that yields owned triples.
     fn triples(&self) -> Result<impl Iterator<Item = Self::Triple>, Self::Err> {
-        Ok(self.graph.iter().map(TripleRef::into_owned))
+        Ok(self.default_graph().iter().map(TripleRef::into_owned))
     }
 
     /// Returns an iterator over triples matching a pattern.
@@ -1034,7 +1060,7 @@ impl NeighsRDF for OxigraphInMemory {
         let result: Box<dyn Iterator<Item = OxTriple> + '_> = match (subject.value(), predicate.value(), object.value())
         {
             (Some(s), Some(p), Some(o)) => {
-                let found = self.graph.contains(TripleRef::new(
+                let found = self.default_graph().contains(TripleRef::new(
                     OxSubjectRef::from(s),
                     NamedNodeRef::from(p),
                     TermRef::from(o),
@@ -1048,7 +1074,7 @@ impl NeighsRDF for OxigraphInMemory {
                 let s_owned = s.clone();
                 let p_owned = p.clone();
                 Box::new(
-                    self.graph
+                    self.default_graph()
                         .objects_for_subject_predicate(OxSubjectRef::from(s), NamedNodeRef::from(p))
                         .map(move |o| OxTriple::new(s_owned.clone(), p_owned.clone(), o.into_owned())),
                 )
@@ -1056,14 +1082,14 @@ impl NeighsRDF for OxigraphInMemory {
             (Some(s), None, Some(o)) => {
                 let o_owned = o.clone();
                 Box::new(
-                    self.graph
+                    self.default_graph()
                         .triples_for_subject(OxSubjectRef::from(s))
                         .map(TripleRef::into_owned)
                         .filter(move |t| t.object == o_owned),
                 )
             },
             (Some(s), None, None) => Box::new(
-                self.graph
+                self.default_graph()
                     .triples_for_subject(OxSubjectRef::from(s))
                     .map(TripleRef::into_owned),
             ),
@@ -1071,22 +1097,22 @@ impl NeighsRDF for OxigraphInMemory {
                 let p_owned = p.clone();
                 let o_owned = o.clone();
                 Box::new(
-                    self.graph
+                    self.default_graph()
                         .subjects_for_predicate_object(NamedNodeRef::from(p), TermRef::from(o))
                         .map(move |s| OxTriple::new(s.into_owned(), p_owned.clone(), o_owned.clone())),
                 )
             },
             (None, Some(p), None) => Box::new(
-                self.graph
+                self.default_graph()
                     .triples_for_predicate(NamedNodeRef::from(p))
                     .map(TripleRef::into_owned),
             ),
             (None, None, Some(o)) => Box::new(
-                self.graph
+                self.default_graph()
                     .triples_for_object(TermRef::from(o))
                     .map(TripleRef::into_owned),
             ),
-            (None, None, None) => Box::new(self.graph.iter().map(TripleRef::into_owned)),
+            (None, None, None) => Box::new(self.default_graph().iter().map(TripleRef::into_owned)),
         };
 
         Ok(result)
@@ -1112,7 +1138,7 @@ impl AsyncRDF for OxigraphInMemory {
     /// This method currently always returns `Ok`.
     async fn get_predicates_subject(&self, subject: &OxSubject) -> Result<HashSet<OxNamedNode>, OxigraphInMemoryError> {
         let mut results = HashSet::new();
-        for triple in self.graph.triples_for_subject(subject) {
+        for triple in self.default_graph().triples_for_subject(subject) {
             let predicate: OxNamedNode = triple.predicate.to_owned().into();
             results.insert(predicate);
         }
@@ -1135,7 +1161,7 @@ impl AsyncRDF for OxigraphInMemory {
         pred: &OxNamedNode,
     ) -> Result<HashSet<OxTerm>, OxigraphInMemoryError> {
         let mut results = HashSet::new();
-        for triple in self.graph.triples_for_subject(subject) {
+        for triple in self.default_graph().triples_for_subject(subject) {
             let predicate: OxNamedNode = triple.predicate.to_owned().into();
             if predicate.eq(pred) {
                 let object: OxTerm = triple.object.to_owned().into();
@@ -1161,7 +1187,7 @@ impl AsyncRDF for OxigraphInMemory {
         pred: &OxNamedNode,
     ) -> Result<HashSet<OxSubject>, OxigraphInMemoryError> {
         let mut results = HashSet::new();
-        for triple in self.graph.triples_for_object(object) {
+        for triple in self.default_graph().triples_for_object(object) {
             let predicate: OxNamedNode = triple.predicate.to_owned().into();
             if predicate.eq(pred) {
                 let subject: OxSubject = triple.subject.to_owned().into();
@@ -1285,6 +1311,18 @@ impl BuildRDF for OxigraphInMemory {
         Ok(())
     }
 
+    fn add_triple_in_graph<G, S, P, O>(&mut self, graph: G, subj: S, pred: P, obj: O) -> Result<(), Self::Err>
+    where
+        G: Into<Self::Subject>,
+        S: Into<Self::Subject>,
+        P: Into<Self::IRI>,
+        O: Into<Self::Term>,
+    {
+        let triple = OxTriple::new(subj.into(), pred.into(), obj.into());
+        insert(self.dataset_mut(), triple.in_graph(graph.into()));
+        Ok(())
+    }
+
     /// Removes a triple from the graph.
     ///
     /// # Parameters
@@ -1329,7 +1367,7 @@ impl BuildRDF for OxigraphInMemory {
     fn empty() -> Self {
         OxigraphInMemory {
             focus: None,
-            graph: Graph::new().into(),
+            dataset: Dataset::default(),
             pm: PrefixMap::new(),
             base: None,
             bnode_counter: 0,
@@ -1369,12 +1407,27 @@ impl BuildRDF for OxigraphInMemory {
             serializer = serializer.with_prefix(prefix, iri.as_str())?;
         }
 
-        let triples: Vec<OxTriple> = self.graph.iter().map(TripleRef::into_owned).collect();
-        let triples = apply_blank_node_mode(triples, mode);
+        let default_graph = self.default_graph().iter();
+        let mut quads: Vec<_> = default_graph
+            .map(|t| t.in_graph(GraphNameRef::DefaultGraph).into_owned())
+            .collect();
+        if format.supports_datasets() {
+            // The quads of a graph are together, so that TriG and JSON-LD write each graph once
+            quads.extend(
+                self.graph_names()
+                    .into_iter()
+                    .flat_map(|name| self.dataset.quads_of(name)),
+            );
+        } else if self.has_named_graphs() {
+            tracing::warn!(
+                "{format} has no named graphs, so the output has only the default graph. Use TriG, N-Quads or JSON-LD \
+                 to write the named graphs"
+            );
+        }
 
         let mut writer = serializer.for_writer(write);
-        for triple in &triples {
-            writer.serialize_triple(triple)?;
+        for quad in &apply_blank_node_mode_to_quads(quads, mode) {
+            writer.serialize_quad(quad)?;
         }
         writer.finish()?;
         Ok(())
@@ -1413,21 +1466,10 @@ fn rdf_type() -> OxNamedNode {
     OxNamedNode::new_unchecked(RdfVocab::RDF_TYPE)
 }
 
-/// Converts a triple reference to a quad with the specified graph name.
-///
-/// # Parameters
-///
-/// * `t` - The triple reference to convert
-/// * `graph_name` - The graph name to use for the quad
-///
-/// # Returns
-///
-/// A quad representing the triple in the specified graph.
-fn triple_to_quad(t: TripleRef<'_>, graph_name: GraphName) -> Quad {
-    let subj: oxrdf::NamedOrBlankNode = t.subject.into();
-    let pred: oxrdf::NamedNode = t.predicate.into();
-    let obj: oxrdf::Term = t.object.into();
-    Quad::new(subj, pred, obj, graph_name)
+/// Adds a quad to its graph.
+fn insert(dataset: &mut Dataset, quad: Quad) {
+    let triple = OxTriple::new(quad.subject, quad.predicate, quad.object);
+    dataset.graph_mut(quad.graph_name).insert(&triple);
 }
 
 /// Helper function to handle parse errors consistently.

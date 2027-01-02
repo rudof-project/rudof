@@ -39,6 +39,24 @@ graph.add_triple(
 assert_eq!(graph.len(), 1);
 ```
 
+`OxigraphInMemory` is an RDF dataset. The methods of the traits, such as `len` and `triples`, read its default graph. The named graphs of TriG, N-Quads and JSON-LD are also there, and SPARQL queries can use them:
+
+```rust
+use rudof_iri::iri;
+use rudof_rdf::rdf_core::{RDFFormat, query::QueryRDF};
+use rudof_rdf::rdf_impl::{OxigraphInMemory, ReaderMode};
+
+let trig = "PREFIX : <http://example.org/> :autumn2024 { :alice :enrolledIn :math201 }";
+let mut dataset = OxigraphInMemory::from_str(trig, &RDFFormat::TriG, None, &ReaderMode::Strict)?;
+assert_eq!(dataset.len(), 0);
+
+let graph = dataset.named_graph(&iri!("http://example.org/autumn2024").into()).unwrap();
+assert_eq!(graph.len(), 1);
+
+dataset.ensure_store()?;
+assert!(dataset.query_ask("PREFIX : <http://example.org/> ASK { GRAPH ?g { :alice :enrolledIn :math201 } }")?);
+```
+
 The [low-level RDF page](https://rudof-project.github.io/rudof/library/rust/rdf.html) of the user manual describes the traits and the implementations, and has a parser combinator example.
 
 ## Documentation
@@ -69,7 +87,7 @@ See the [API reference](https://docs.rs/rudof_rdf) for all public types and func
 
 | Module | Content |
 | --- | --- |
-| `oxigraph` | `OxigraphInMemory` (an `oxrdf::Graph` plus an optional Oxigraph `Store` for SPARQL), `OxigraphEndpoint` (a remote endpoint client), and `oxrdf_impl`, the shared `oxrdf` implementations of the traits. |
+| `oxigraph` | `OxigraphInMemory` (an `oxrdf::Graph` for the default graph and for each named graph, plus an optional Oxigraph `Store` for SPARQL), `OxigraphEndpoint` (a remote endpoint client), and `oxrdf_impl`, the shared `oxrdf` implementations of the traits. |
 | `qlever` | `QleverGraphContainer`, a local QLever Docker container. |
 | `backend`, `endpoint_strategy` | Backend selection and endpoint access strategies. |
 

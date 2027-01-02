@@ -196,3 +196,40 @@ async fn index_and_query_small_nt_xz() {
         .expect("variable `n` missing");
     assert!(format!("{term}").contains('2'));
 }
+
+/// The named graphs of TriG are in the index. Without `FROM`, the default graph of QLever has the triples
+/// of all the graphs, which SPARQL allows but the in-memory backend does not do.
+#[tokio::test]
+async fn named_graphs_of_trig() {
+    let tmp = tempfile::tempdir().unwrap();
+    let trig_path = tmp.path().join("data.trig");
+    std::fs::write(
+        &trig_path,
+        "@prefix : <http://example.org/> .\n:a :p :b .\n:g { :a :p :c }\n:h { :a :p :d }\n",
+    )
+    .unwrap();
+    let config = QleverConfig::default()
+        .with_index_dir(tmp.path().join("idx"))
+        .with_memory_max_size("1G");
+    let graph = QleverGraphContainer::from_path(&trig_path, config).await.unwrap();
+
+    for (query, expected) in [
+        ("SELECT ?o { GRAPH :g { ?s ?p ?o } }", vec!["c"]),
+        // This version of QLever also gives the default graph here. The standard and the later versions do not
+        ("SELECT ?o { GRAPH ?g { ?s ?p ?o } } ORDER BY ?o", vec!["b", "c", "d"]),
+        ("SELECT ?o FROM :g { ?s ?p ?o }", vec!["c"]),
+        ("SELECT ?o FROM NAMED :h { GRAPH ?g { ?s ?p ?o } }", vec!["d"]),
+        ("SELECT ?o { ?s ?p ?o } ORDER BY ?o", vec!["b", "c", "d"]),
+    ] {
+        let solutions = graph
+            .query_select_async(&format!("PREFIX : <http://example.org/> {query}"))
+            .await
+            .unwrap();
+        let values: Vec<_> = solutions
+            .iter()
+            .map(|s| s.find_solution("o").unwrap().to_string())
+            .collect();
+        let expected: Vec<_> = expected.iter().map(|o| format!("<http://example.org/{o}>")).collect();
+        assert_eq!(values, expected, "{query}");
+    }
+}

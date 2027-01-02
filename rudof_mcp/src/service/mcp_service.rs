@@ -121,13 +121,13 @@ impl RudofMcpService {
                 "Restoring {} triples from persisted state",
                 persisted_state.triple_count.unwrap_or(0)
             );
-            // Load persisted N-Triples string into Rudof using an in-memory InputSpec
+            // N-Triples, from an older version, is also N-Quads
             let spec = InputSpec::Str(rdf_ntriples.clone());
             let data_specs = vec![spec];
             if let Err(e) = rudof
                 .load_data()
                 .with_data(&data_specs)
-                .with_data_format(&DataFormat::NTriples)
+                .with_data_format(&DataFormat::NQuads)
                 .execute()
             {
                 tracing::warn!("Failed to restore persisted RDF data: {}", e);
@@ -145,7 +145,7 @@ impl RudofMcpService {
         })
     }
 
-    /// Count the number of triples in an N-Triples string.
+    /// Count the number of triples in an N-Triples or N-Quads string.
     ///
     /// Skips empty lines and comment lines (starting with `#`).
     pub fn count_triples_in_ntriples(ntriples: &str) -> usize {
@@ -188,7 +188,7 @@ impl RudofMcpService {
             let mut v = Vec::new();
             rudof
                 .serialize_data(&mut v)
-                .with_result_data_format(&ResultDataFormat::NTriples)
+                .with_result_data_format(&ResultDataFormat::NQuads)
                 .execute()
                 .map_err(|e| state::StatePersistenceError::RdfSerialization(e.to_string()))?;
             String::from_utf8(v).map_err(|e| state::StatePersistenceError::Json(e.to_string()))?

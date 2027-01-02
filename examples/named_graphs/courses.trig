@@ -1,0 +1,14 @@
+PREFIX : <http://example.org/>
+
+# The default graph describes the named graphs
+:spring2024 :publishedBy :registry .
+:autumn2024 :publishedBy :alice .
+
+:spring2024 {
+  :alice :name "Alice" ; :enrolledIn :cs101 .
+  :bob   :name "Bob"   ; :enrolledIn :cs101 .
+}
+
+:autumn2024 {
+  :alice :name "Alice" ; :enrolledIn :math201 .
+}

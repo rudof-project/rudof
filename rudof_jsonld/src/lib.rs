@@ -95,8 +95,7 @@ impl JsonLdHtmlParser {
     /// [`BuildRDF::add_bnode`], so that they do not clash with the blank nodes in `rdf`.
     pub fn parse_into<R: BuildRDF>(&self, html: &str, rdf: &mut R) -> Result<(), JsonLdError> {
         let extracted = self.extract(html)?;
-        let graph = to_rdf(&extracted)?;
-        copy_triples(&graph, rdf)
+        copy_dataset(&to_rdf(&extracted)?, rdf)
     }
 
     /// Returns a new in-memory graph with the RDF triples of the JSON-LD in `html`.
@@ -120,8 +119,8 @@ fn to_rdf(extracted: &ExtractedJsonLd) -> Result<OxigraphInMemory, JsonLdError> 
     .map_err(|e| JsonLdError::InvalidJsonLd(e.to_string()))
 }
 
-/// Adds the triples of `graph` to `rdf`, with a new blank node for each blank node.
-fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<(), JsonLdError> {
+/// Adds the graphs of `dataset` to `rdf`, with a new blank node for each blank node.
+fn copy_dataset<R: BuildRDF>(dataset: &OxigraphInMemory, rdf: &mut R) -> Result<(), JsonLdError> {
     let rdf_error = |e: String| JsonLdError::Rdf(e);
     let mut blank_nodes: HashMap<String, R::Subject> = HashMap::new();
     let mut blank_node = |label: String, rdf: &mut R| -> Result<R::Subject, JsonLdError> {
@@ -132,31 +131,45 @@ fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<()
         blank_nodes.insert(label, node.clone());
         Ok(node)
     };
-    let triples: Vec<_> = graph.triples().map_err(|e| rdf_error(e.to_string()))?.collect();
-    for triple in triples {
-        let (subject, predicate, object) = triple.into_components();
-        let subject: IriOrBlankNode = subject.into();
-        let subject: R::Subject = match subject {
-            IriOrBlankNode::Iri(iri) => iri.into(),
-            IriOrBlankNode::BlankNode(label) => blank_node(label, rdf)?,
+    let named = dataset
+        .graph_names()
+        .into_iter()
+        .map(|name| (Some(name), dataset.named_graph(name)));
+    for (name, graph) in std::iter::once((None, Some(dataset.clone()))).chain(named) {
+        let name = match name.map(|name| IriOrBlankNode::from(name.clone())) {
+            None => None,
+            Some(IriOrBlankNode::Iri(iri)) => Some(iri.into()),
+            Some(IriOrBlankNode::BlankNode(label)) => Some(blank_node(label, rdf)?),
         };
-        let predicate: IriS = predicate.into();
-        let object: Object = object
-            .try_into()
-            .map_err(|_| rdf_error("an unexpected object".to_owned()))?;
-        let object: R::Term = match object {
-            Object::Iri(iri) => iri.into(),
-            Object::BlankNode(label) => blank_node(label, rdf)?.into(),
-            Object::Literal(literal) => {
-                let literal: R::Literal = literal.into();
-                literal.into()
-            },
-            Object::Triple { .. } => {
-                return Err(JsonLdError::InvalidJsonLd("triple terms are not supported".to_owned()));
-            },
-        };
-        rdf.add_triple(subject, predicate, object)
+        let Some(graph) = graph else { continue };
+        for triple in graph.triples().map_err(|e| rdf_error(e.to_string()))? {
+            let (subject, predicate, object) = triple.into_components();
+            let subject: IriOrBlankNode = subject.into();
+            let subject: R::Subject = match subject {
+                IriOrBlankNode::Iri(iri) => iri.into(),
+                IriOrBlankNode::BlankNode(label) => blank_node(label, rdf)?,
+            };
+            let predicate: IriS = predicate.into();
+            let object: Object = object
+                .try_into()
+                .map_err(|_| rdf_error("an unexpected object".to_owned()))?;
+            let object: R::Term = match object {
+                Object::Iri(iri) => iri.into(),
+                Object::BlankNode(label) => blank_node(label, rdf)?.into(),
+                Object::Literal(literal) => {
+                    let literal: R::Literal = literal.into();
+                    literal.into()
+                },
+                Object::Triple { .. } => {
+                    return Err(JsonLdError::InvalidJsonLd("triple terms are not supported".to_owned()));
+                },
+            };
+            match &name {
+                None => rdf.add_triple(subject, predicate, object),
+                Some(name) => rdf.add_triple_in_graph(name.clone(), subject, predicate, object),
+            }
             .map_err(|e| rdf_error(e.to_string()))?;
+        }
     }
     Ok(())
 }
@@ -165,3 +178,26 @@ fn copy_triples<R: BuildRDF>(graph: &OxigraphInMemory, rdf: &mut R) -> Result<()
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_named_graphs_are_kept() {
+        let html = r##"<script type="application/ld+json">
+          {"@context": {"@vocab": "http://schema.org/"}, "@id": "_:g", "name": "People",
+           "@graph": [{"@id": "#alice", "name": "Alice"}]}
+        </script>"##;
+        let dataset = JsonLdHtmlParser::new("http://example.org/")
+            .unwrap()
+            .parse(html)
+            .unwrap();
+        let names = dataset.graph_names();
+        assert_eq!((dataset.len(), names.len()), (1, 1));
+        let graph = dataset.named_graph(names[0]).unwrap();
+        assert_eq!(graph.triples().unwrap().next().unwrap().object.to_string(), "\"Alice\"");
+        // The name of the graph is the node that the default graph describes
+        assert_eq!(dataset.triples().unwrap().next().unwrap().subject, *names[0]);
+    }
+}

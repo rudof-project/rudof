@@ -1,6 +1,10 @@
 use crate::{
-    Result, Rudof, api::rules::InferenceReport, errors::RulesError, formats::InferenceStrategy, types::Data,
-    utils::resolution_prefixmap,
+    Result, Rudof,
+    api::rules::InferenceReport,
+    errors::RulesError,
+    formats::InferenceStrategy,
+    types::Data,
+    utils::{resolution_prefixmap, warn_about_named_graphs},
 };
 use rudof_rdf::rdf_core::NeighsRDF;
 use rudof_rdf::rdf_impl::OxigraphInMemory;
@@ -22,7 +26,10 @@ pub fn infer(rudof: &Rudof, strategy: Option<&InferenceStrategy>, sink: &mut dyn
         .map_err(|e| RulesError::FailedWritingTriples { error: e.to_string() })?;
 
     let inferred = match &rudof.data {
-        Some(Data::RDFData(rdf)) => run(rules, rdf.as_ref(), strategy)?,
+        Some(Data::RDFData(rdf)) => {
+            warn_about_named_graphs(rdf, "the inference");
+            run(rules, rdf.as_ref(), strategy)?
+        },
         _ => run(rules, &OxigraphInMemory::new(), strategy)?,
     };
     inferred

@@ -365,6 +365,16 @@ impl BuildRDF for QleverGraphContainer {
         Err(QleverError::read_only("add_triple"))
     }
 
+    fn add_triple_in_graph<G, S, P, O>(&mut self, _graph: G, _subj: S, _pred: P, _obj: O) -> Result<(), QleverError>
+    where
+        G: Into<OxSubject>,
+        S: Into<OxSubject>,
+        P: Into<OxNamedNode>,
+        O: Into<OxTerm>,
+    {
+        Err(QleverError::read_only("add_triple_in_graph"))
+    }
+
     fn remove_triple<S, P, O>(&mut self, _subj: S, _pred: P, _obj: O) -> Result<(), QleverError>
     where
         S: Into<OxSubject>,

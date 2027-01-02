@@ -4,6 +4,7 @@
 //! SPARQL endpoint client, both of which rely on the Oxigraph stack.
 
 mod blank_nodes;
+mod dataset;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]
 mod endpoint;
 #[cfg(any(all(not(target_family = "wasm"), feature = "sparql"), feature = "jspi"))]

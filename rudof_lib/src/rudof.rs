@@ -103,8 +103,15 @@ pub type Result<T> = std::result::Result<T, RudofError>;
 /// [`Rudof::data_stats`].
 #[derive(Debug, Clone, Copy)]
 pub enum DataStats {
-    Rdf { triples: usize },
-    Pg { nodes: usize, edges: usize },
+    /// The triples of the default graph, and the number of named graphs of data in memory.
+    Rdf {
+        triples: usize,
+        named_graphs: usize,
+    },
+    Pg {
+        nodes: usize,
+        edges: usize,
+    },
 }
 
 /// Connection info for a property graph database, set by
@@ -577,6 +584,10 @@ impl Rudof {
         match self.data.as_ref()? {
             Data::RDFData(rdf) => Some(DataStats::Rdf {
                 triples: rdf.all_triples().map(Iterator::count).unwrap_or(0),
+                named_graphs: rdf
+                    .backend()
+                    .as_in_memory()
+                    .map_or(0, |graph| graph.graph_names().len()),
             }),
             #[cfg(feature = "pgschema")]
             Data::PGData(pg) => Some(DataStats::Pg {

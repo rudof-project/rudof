@@ -2,7 +2,7 @@ use crate::{
     Result, Rudof,
     errors::{IriError, ShExError},
     formats::{DataReaderMode, InputSpec, ShExFormat},
-    utils::{PrefixDirective, default_prefix_header, get_base_iri},
+    utils::{PrefixDirective, default_prefix_header, get_base_iri, warn_about_named_graphs},
 };
 use rudof_iri::{IriS, MimeType};
 use rudof_rdf::rdf_core::RDFFormat;
@@ -266,6 +266,8 @@ fn load_shex_schema_shexr<R: io::Read>(
         source_name: source_name.to_owned(),
         format: schema_format.to_string(),
     })?;
+
+    warn_about_named_graphs(&rdf_data, "the ShExR parser");
 
     let schema = ShExRParser::new(rdf_data)
         .parse()

@@ -6,12 +6,22 @@ The `--backend` option sets where rudof loads the data and how it queries it. Th
 
 | Value | What it does |
 |---|---|
-| `memory` | Default. Parses the input(s) into an in-process `OxigraphInMemory` graph backed by `oxrdf::Graph`. |
+| `memory` | Default. Parses the input(s) into an in-process `OxigraphInMemory` dataset backed by `oxrdf::Graph`. |
 | `qlever` | Launches a local QLever Docker container, builds an on-disk index from the input(s), and serves SPARQL via the container's HTTP endpoint. |
 | `lbug` | The connected [LadybugDB](https://github.com/LadybugDB/ladybug) property graph database (see [`connect`](../cli_usage/connect.md)). Accepted, but not functional yet. See [below](#the-lbug-backend-not-yet-implemented-for-rdf-loading). |
 | `endpoint=<URL_OR_NAME>` | Queries a remote SPARQL endpoint by URL, or by the name of an endpoint registered in the TOML config. |
 
 [`rudof connect`](../cli_usage/connect.md) uses the same `--backend` option and values to select a database engine. All commands share one option and one type.
+
+## Named graphs
+
+The backends `memory`, `endpoint` and `qlever` can query [named graphs](./named-graphs.md). They are different in the default graph:
+
+| Backend | Named graphs | Default graph of a query without `FROM` |
+|---|---|---|
+| `memory` | `GRAPH`, `FROM` and `FROM NAMED` work. | Only the triples outside the named graphs. |
+| `endpoint` | rudof sends the query without changes. The result depends on the endpoint. | The endpoint selects it. |
+| `qlever` | `GRAPH`, `FROM` and `FROM NAMED` work. `GRAPH ?g` also gives the triples outside the named graphs, which is different from the SPARQL standard. | The triples of all the graphs. |
 
 ## The `memory` backend (default)
 

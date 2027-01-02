@@ -12,6 +12,7 @@
 
 - [Configuration](./general/configuration.md)
 - [RDF backends](./guides/backends.md)
+- [Named graphs](./guides/named-graphs.md)
 - [IRI normalization](./guides/iri-normalization.md)
 - [ShExPath](./guides/shexpath.md)
 - [SHACL 1.2 Core](./guides/shacl12-core.md)
