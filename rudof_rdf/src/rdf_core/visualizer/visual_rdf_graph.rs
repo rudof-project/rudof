@@ -9,10 +9,10 @@ use crate::rdf_core::{
 
 use crate::rdf_core::vocabs::RdfVocab;
 use rudof_viz::{
-    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, DiagramRenderer, DiagramScope, Shape, TripleParts,
-    backends::plantuml::PlantUmlBackend,
+    ArrowStyle, BoxId, Color, Connector, ConnectorKind, Diagram, DiagramBox, DiagramRenderer, DiagramScope, GroupParts,
+    LineStyle, Shape, TripleParts, backends::plantuml::PlantUmlBackend,
 };
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Display;
 use std::io::Write;
 
@@ -34,6 +34,8 @@ pub struct VisualRDFGraph {
     edges: HashSet<(NodeId, VisualRDFEdge, NodeId)>,
     /// Configuration for visualization styling and behavior
     config: RDFVisualizationConfig,
+    /// The named graphs of the dataset whose default graph is this graph
+    named_graphs: Vec<(VisualRDFNode, VisualRDFGraph)>,
 }
 
 impl VisualRDFGraph {
@@ -51,6 +53,7 @@ impl VisualRDFGraph {
             usage_count: HashMap::new(),
             edges: HashSet::new(),
             config,
+            named_graphs: Vec::new(),
         }
     }
 
@@ -88,6 +91,17 @@ impl VisualRDFGraph {
             graph.create_triple(rdf, subject, predicate, object)?;
         }
         Ok(graph)
+    }
+
+    /// Adds the triples of `graph` as the named graph `name`.
+    ///
+    /// The diagram has a figure around them, with the node of `name` on its border. The triples of this
+    /// graph, which is the default graph, can start or end at that node.
+    pub fn add_named_graph<R: NeighsRDF>(&mut self, name: &R::Subject, graph: &R) -> Result<(), RDFError> {
+        let mut named = VisualRDFGraph::from_rdf(graph, self.config.clone())?;
+        let name = VisualRDFNode::from_subject(graph, name, &mut named)?;
+        self.named_graphs.push((name, named));
+        Ok(())
     }
 
     /// Creates a visual representation of an RDF triple in the graph.
@@ -266,13 +280,112 @@ impl VisualRDFGraph {
         }
     }
 
-    /// Builds the technology-agnostic [`Diagram`] for this graph: one box per visualized node
+    /// Builds the technology-agnostic [`Diagram`] for this graph and its named graphs.
+    ///
+    /// Each named graph is a [`Shape::Group`] box around its triples, with its name on the border. A
+    /// node has one box in each graph that has it, so an arrow always shows the graph of its triple.
+    pub fn to_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
+        let mut diagram = self.graph_diagram()?;
+        if self.named_graphs.is_empty() {
+            return Ok(diagram);
+        }
+        let blank_nodes = self.shared_blank_nodes();
+        label_blank_nodes(&mut diagram, self, 0, &blank_nodes);
+        let nesting = diagram.nesting();
+
+        let mut offsets = Vec::new();
+        let mut names = Vec::new();
+        for (name, graph) in &self.named_graphs {
+            let inner = graph.graph_diagram()?;
+            let members: Vec<BoxId> = inner
+                .boxes()
+                .map(DiagramBox::id)
+                .filter(|id| inner.host(*id).is_none())
+                .collect();
+            let offset = diagram.append(inner);
+            label_blank_nodes(&mut diagram, graph, offset, &blank_nodes);
+            let members = members.into_iter().map(|id| BoxId::new(id.as_usize() + offset));
+            let figure = diagram.next_id();
+            let parts = GroupParts::new(members).with_outline(self.config.named_graph_outline());
+            let title = match name {
+                VisualRDFNode::BlankNode { label } => blank_nodes.get(label.as_str()).map_or(" ", String::as_str),
+                _ => iri_of(name).map_or(" ", |(_, label)| label),
+            };
+            diagram.add_box(DiagramBox::group(figure, title, parts).with_stereotype("named_graph"));
+            offsets.push((graph, offset));
+
+            // The box of the name in the default graph goes to the border, if it is not a part of another box
+            let in_default = self.box_of(&diagram, name, 0);
+            let movable = in_default.filter(|id| {
+                let is_plain = |b: &DiagramBox| !b.is_container() && b.shape() != Shape::Text;
+                nesting.parent(*id).is_none()
+                    && diagram.host(*id).is_none()
+                    && diagram.get_box(*id).is_some_and(is_plain)
+            });
+            let name_id = movable.unwrap_or_else(|| diagram.next_id());
+            let name_box = border_box(
+                name,
+                name_id,
+                title,
+                self.config.graph_name_shape(),
+                "graph_name",
+                figure,
+            );
+            if movable.is_some() {
+                diagram.change_box(name_id, |_| name_box);
+            } else {
+                diagram.add_box(name_box);
+                in_default
+                    .into_iter()
+                    .for_each(|id| diagram.add_connector(same_node(id, name_id)));
+            }
+            names.push((name, name_id));
+        }
+        for (name, name_id) in names {
+            for (graph, offset) in &offsets {
+                if let Some(id) = graph.box_of(&diagram, name, *offset) {
+                    diagram.add_connector(same_node(id, name_id));
+                }
+            }
+        }
+        Ok(diagram)
+    }
+
+    /// The box of `node` in `diagram`, where the ids of this graph start at `offset`.
+    fn box_of(&self, diagram: &Diagram, node: &VisualRDFNode, offset: usize) -> Option<BoxId> {
+        let id = self.nodes_map.get(node)?;
+        let id = *self.merged_reifiers().get(id).unwrap_or(id);
+        let id = BoxId::new(id.as_usize() + offset);
+        diagram.get_box(id).map(DiagramBox::id)
+    }
+
+    /// The text of the blank nodes that have a box in several graphs, by label. The other blank nodes
+    /// have no text.
+    fn shared_blank_nodes(&self) -> BTreeMap<&str, String> {
+        let mut graphs: BTreeMap<&str, HashSet<usize>> = BTreeMap::new();
+        let named = self.named_graphs.iter().map(|(_, graph)| graph);
+        for (i, graph) in std::iter::once(self).chain(named).enumerate() {
+            let names = graph.named_graphs.iter().map(|(name, _)| name);
+            for node in graph.nodes_map.keys().chain(names) {
+                if let VisualRDFNode::BlankNode { label } = node {
+                    graphs.entry(label).or_default().insert(i);
+                }
+            }
+        }
+        let shared = graphs.into_iter().filter(|(_, graphs)| graphs.len() > 1);
+        shared
+            .zip(1..)
+            .map(|((label, _), i)| (label, format!("_:b{i}")))
+            .collect()
+    }
+
+    /// Builds the [`Diagram`] for this graph, without its named graphs: one box per visualized node
     /// (see [`Self::show_node`]), one connector per RDF edge, and one connector per
     /// subject/predicate/object role for every triple term.
     ///
     /// If [`RDFVisualizationConfig::embed_triple_terms`] is set, a triple term is one
     /// [`Shape::Triple`] box instead, unless its predicate is the subject of other triples.
-    pub fn to_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
+    fn graph_diagram(&self) -> Result<Diagram, RdfVisualizerError> {
         if self.config.embed_triple_terms() {
             return self.to_embedded_diagram();
         }
@@ -437,22 +550,13 @@ impl VisualRDFGraph {
 
     /// The small box of a reifier on the border of `triple_term`.
     fn reifier_box(&self, node: &VisualRDFNode, id: NodeId, triple_term: NodeId) -> DiagramBox {
-        let shape = match self.config.reifier_shape() {
-            shape @ (Shape::Hexagon | Shape::Barrel | Shape::Ellipse | Shape::RoundedRectangle) => *shape,
-            _ => Shape::Rectangle,
-        };
         let title = if let VisualRDFNode::Iri { label, .. } = node {
             label
         } else {
             " "
         };
-        let b = DiagramBox::new(to_box_id(id), shape, title)
-            .with_stereotype("reifier")
-            .with_host(to_box_id(triple_term));
-        match node {
-            VisualRDFNode::Iri { url, .. } => b.with_href(url.clone()),
-            _ => b,
-        }
+        let shape = self.config.reifier_shape();
+        border_box(node, to_box_id(id), title, shape, "reifier", to_box_id(triple_term))
     }
 
     /// The triple terms that each node reifies.
@@ -729,6 +833,53 @@ impl VisualRDFGraph {
             },
             // All nodes are visualized by default
             _ => true,
+        }
+    }
+}
+
+/// The small box of `node` on the border of the box `host`.
+fn border_box(
+    node: &VisualRDFNode,
+    id: BoxId,
+    title: &str,
+    shape: &Shape,
+    stereotype: &str,
+    host: BoxId,
+) -> DiagramBox {
+    let shape = match shape {
+        shape @ (Shape::Hexagon | Shape::Barrel | Shape::Ellipse | Shape::RoundedRectangle) => *shape,
+        _ => Shape::Rectangle,
+    };
+    let b = DiagramBox::new(id, shape, title)
+        .with_stereotype(stereotype)
+        .with_host(host);
+    match node {
+        VisualRDFNode::Iri { url, .. } => b.with_href(url.clone()),
+        _ => b,
+    }
+}
+
+/// A dotted line between two boxes of the same node.
+fn same_node(source: BoxId, target: BoxId) -> Connector {
+    let style = ArrowStyle::new()
+        .with_line_color(Color::Gray)
+        .with_text_color(Color::Gray)
+        .with_line_thickness(LineStyle::Dotted);
+    Connector::new(source, target, ConnectorKind::Line).with_style(style)
+}
+
+/// Writes the texts of `blank_nodes` in the boxes of `graph`, whose ids start at `offset`.
+fn label_blank_nodes(
+    diagram: &mut Diagram,
+    graph: &VisualRDFGraph,
+    offset: usize,
+    blank_nodes: &BTreeMap<&str, String>,
+) {
+    for (node, id) in &graph.nodes_map {
+        if let VisualRDFNode::BlankNode { label } = node
+            && let Some(text) = blank_nodes.get(label.as_str())
+        {
+            diagram.change_box(BoxId::new(id.as_usize() + offset), |b| b.with_title(text));
         }
     }
 }
@@ -1678,5 +1829,135 @@ mod tests {
             let config: RDFVisualizationConfig = toml::from_str(text).unwrap();
             assert_eq!(config.predicate_nodes(), expected);
         }
+    }
+
+    const DATASET: &str = r#"
+        prefix : <http://example.org/>
+        :g1 :creator :alice .
+        :g1 { :alice :knows _:x . :g2 :topic :bob }
+        :g2 { :alice :age 23 . _:x :name "X" }
+    "#;
+
+    fn dataset_diagram(trig: &str) -> Diagram {
+        let rdf = OxigraphInMemory::from_str(trig, &RDFFormat::TriG, None, &ReaderMode::Strict).unwrap();
+        let mut graph = VisualRDFGraph::from_rdf(&rdf, RDFVisualizationConfig::default()).unwrap();
+        for name in rdf.graph_names() {
+            graph.add_named_graph(name, &rdf.named_graph(name).unwrap()).unwrap();
+        }
+        graph.to_diagram().unwrap()
+    }
+
+    /// The titles of the boxes inside the figure of the graph `name`, in order.
+    fn titles_inside<'a>(diagram: &'a Diagram, name: &str) -> Vec<&'a str> {
+        let figure = figure(diagram, name);
+        let held = diagram.held_boxes(&diagram.nesting(), figure.id());
+        let mut titles: Vec<_> = held.iter().map(|b| b.title()).collect();
+        titles.sort_unstable();
+        titles
+    }
+
+    fn figure<'a>(diagram: &'a Diagram, name: &str) -> &'a DiagramBox {
+        let mut figures = diagram.boxes().filter(|b| b.shape() == Shape::Group);
+        figures.find(|b| b.title() == name).unwrap()
+    }
+
+    fn name_box<'a>(diagram: &'a Diagram, name: &str) -> &'a DiagramBox {
+        let mut attached = diagram.attached_boxes(figure(diagram, name).id());
+        attached.find(|b| b.stereotype() == Some("graph_name")).unwrap()
+    }
+
+    #[test]
+    fn a_named_graph_is_a_figure_around_its_triples() {
+        let diagram = dataset_diagram(DATASET);
+        assert_eq!(titles_inside(&diagram, ":g1"), [":alice", ":bob", ":g2", "_:b1"]);
+        assert_eq!(titles_inside(&diagram, ":g2"), ["\"X\"", "23", ":alice", "_:b1"]);
+        assert_eq!(
+            arrows(&diagram),
+            [
+                ":alice -:age-> 23",
+                ":alice -:knows-> _:b1",
+                ":g1 -:creator-> :alice",
+                ":g2 -- :g2",
+                ":g2 -:topic-> :bob",
+                "_:b1 -:name-> \"X\"",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_name_of_a_graph_is_on_its_border_with_the_annotations() {
+        let diagram = dataset_diagram(DATASET);
+        let name = name_box(&diagram, ":g1");
+        assert_eq!(name.href(), Some("http://example.org/g1"));
+        let annotation = diagram.connectors().find(|c| c.source() == name.id()).unwrap();
+        // The `:alice` of the default graph is outside the figures
+        let alice = annotation.target();
+        assert_eq!(diagram.get_box(alice).unwrap().title(), ":alice");
+        assert_eq!(diagram.nesting().parent(alice), None);
+    }
+
+    /// The name of a graph can be a node of another graph. A dotted line joins the two boxes.
+    #[test]
+    fn a_dotted_line_joins_a_graph_name_inside_another_graph() {
+        let diagram = dataset_diagram(DATASET);
+        let name = name_box(&diagram, ":g2");
+        let line = diagram.connectors().find(|c| c.target() == name.id()).unwrap();
+        assert_eq!(line.kind(), ConnectorKind::Line);
+        let parent = diagram.nesting().parent(line.source());
+        assert_eq!(parent, Some(figure(&diagram, ":g1").id()));
+    }
+
+    #[test]
+    fn a_graph_name_inside_a_triple_term_has_two_boxes() {
+        let diagram = dataset_diagram(
+            "prefix : <http://example.org/> \
+             prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> \
+             :r rdf:reifies <<( :g :creator :alice )>> . :g { :a :p :b }",
+        );
+        let name = name_box(&diagram, ":g");
+        let line = diagram.connectors().find(|c| c.target() == name.id()).unwrap();
+        let triple = diagram.nesting().parent(line.source()).unwrap();
+        assert_eq!(diagram.get_box(triple).unwrap().shape(), Shape::Triple);
+    }
+
+    #[test]
+    fn a_named_graph_can_have_triple_terms_and_a_blank_node_as_name() {
+        let diagram = dataset_diagram(
+            "prefix : <http://example.org/> \
+             _:g :date 2024 . _:g { :a :p :b {| :since 2020 |} }",
+        );
+        let figure = diagram.boxes().find(|b| b.shape() == Shape::Group).unwrap();
+        let name = diagram.attached_boxes(figure.id()).next().unwrap();
+        assert_eq!(name.title(), " ");
+        let date = diagram.connectors().find(|c| c.source() == name.id()).unwrap();
+        assert_eq!(diagram.get_box(date.target()).unwrap().title(), "2024");
+        let held = diagram.held_boxes(&diagram.nesting(), figure.id());
+        let triple = held.iter().find(|b| b.shape() == Shape::Triple).unwrap();
+        assert_eq!(diagram.attached_boxes(triple.id()).count(), 1);
+    }
+
+    #[test]
+    fn the_style_of_the_named_graphs_can_change() {
+        let config: RDFVisualizationConfig = toml::from_str(
+            r##"
+            named_graph_outline = "cloud"
+            graph_name_shape = "hexagon"
+            named_graph_style = { line_color = "red", background_color = "#ffffff" }
+            "##,
+        )
+        .unwrap();
+        let rdf = OxigraphInMemory::from_str(DATASET, &RDFFormat::TriG, None, &ReaderMode::Strict).unwrap();
+        let mut graph = VisualRDFGraph::from_rdf(&rdf, config).unwrap();
+        let name = rdf.graph_names()[0];
+        graph.add_named_graph(name, &rdf.named_graph(name).unwrap()).unwrap();
+        let diagram = graph.to_diagram().unwrap();
+        assert_eq!(figure(&diagram, ":g1").outline(), Some(rudof_viz::TripleOutline::Cloud));
+        assert_eq!(name_box(&diagram, ":g1").shape(), Shape::Hexagon);
+        let rule = diagram
+            .style_sheet()
+            .rules()
+            .find(|r| r.name() == "named_graph")
+            .unwrap();
+        assert_eq!(rule.line_color(), Some(rudof_viz::Color::Red));
     }
 }

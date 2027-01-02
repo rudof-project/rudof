@@ -1,11 +1,12 @@
-use crate::{Result, Rudof, errors::DataError, formats::ResultDataFormat, utils::warn_about_named_graphs};
+use crate::{Result, Rudof, errors::DataError, formats::ResultDataFormat};
 use colored::{Color, Colorize};
 use rudof_rdf::rdf_core::{
-    RDFFormat,
-    visualizer::{PredicateNodes, VisualRDFGraph},
+    RDFError, RDFFormat,
+    visualizer::{PredicateNodes, RDFVisualizationConfig, VisualRDFGraph},
 };
 use rudof_viz::{DiagramScope, VizEngine};
 use serde_json::Value;
+use sparql_service::RdfData;
 use std::io;
 
 pub fn serialize_data<W: io::Write>(
@@ -142,12 +143,11 @@ fn serialize_rdf_data<W: io::Write>(
             })?;
         }
     } else {
-        warn_about_named_graphs(data.unwrap_rdf_mut(), "the diagram");
         let mut visualization_config = rudof.config.rdf_data().rdf_visualization_config().clone();
         if let Some(nodes) = predicate_nodes {
             visualization_config = visualization_config.with_predicate_nodes(nodes);
         }
-        let converter = VisualRDFGraph::from_rdf(data.unwrap_rdf_mut(), visualization_config).map_err(|e| {
+        let converter = visual_graph(data.unwrap_rdf_mut(), visualization_config).map_err(|e| {
             Box::new(DataError::FailedSerializingData {
                 format: result_data_format.to_string(),
                 error: e.to_string(),
@@ -192,6 +192,19 @@ fn serialize_rdf_data<W: io::Write>(
     }
 
     Ok(())
+}
+
+/// The default graph of `data` and its named graphs. Only the in-memory backend gives the named graphs.
+fn visual_graph(data: &RdfData, config: RDFVisualizationConfig) -> std::result::Result<VisualRDFGraph, RDFError> {
+    let mut visual = VisualRDFGraph::from_rdf(data, config)?;
+    if let Some(dataset) = data.backend().as_in_memory() {
+        for name in dataset.graph_names() {
+            if let Some(graph) = dataset.named_graph(name) {
+                visual.add_named_graph(name, &graph)?;
+            }
+        }
+    }
+    Ok(visual)
 }
 
 /// Re-parses compact JSON/JSON-LD bytes and re-emits them indented, optionally styled with

@@ -75,7 +75,15 @@ TriG, N-Quads and JSON-LD documents can have named graphs. rudof keeps them, and
 rudof data -t trig courses.trig -r nquads
 ```
 
-The other formats have no named graphs. With them, the output has only the default graph, and rudof shows a warning. See [Named graphs](../guides/named-graphs.md).
+The other RDF formats have no named graphs. With them, the output has only the default graph, and rudof shows a warning.
+
+The visual formats draw each named graph as a figure around its triples:
+
+```sh
+rudof data -t trig courses.trig -r svg -o named_graphs.svg
+```
+
+See [Named graphs](../guides/named-graphs.md).
 
 ## Read data from a URL
 

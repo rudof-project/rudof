@@ -50,6 +50,8 @@ pub enum Shape {
     RoundedRectangle,
     /// A text without a border.
     Text,
+    /// A figure around other boxes. See [`GroupParts`].
+    Group,
 }
 
 impl Shape {
@@ -59,7 +61,7 @@ impl Shape {
     }
 }
 
-/// The outline of a [`Shape::Triple`] box. Backends that cannot draw a cloud around other boxes
+/// The outline of a [`Shape::Triple`] or a [`Shape::Group`] box. Backends that cannot draw a cloud around other boxes
 /// fall back to a rectangle with rounded corners.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -120,6 +122,37 @@ impl TripleParts {
 
     pub fn object(&self) -> BoxId {
         self.object
+    }
+
+    pub fn outline(&self) -> TripleOutline {
+        self.outline
+    }
+}
+
+/// The parts of a [`Shape::Group`] box: any number of other boxes of the same [`Diagram`]. A box
+/// has one place, so it must be a member of one group only.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GroupParts {
+    members: Vec<BoxId>,
+    outline: TripleOutline,
+}
+
+impl GroupParts {
+    pub fn new(members: impl IntoIterator<Item = BoxId>) -> Self {
+        GroupParts {
+            members: members.into_iter().collect(),
+            outline: TripleOutline::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn with_outline(mut self, outline: TripleOutline) -> Self {
+        self.outline = outline;
+        self
+    }
+
+    pub fn members(&self) -> &[BoxId] {
+        &self.members
     }
 
     pub fn outline(&self) -> TripleOutline {
@@ -194,7 +227,9 @@ pub struct DiagramBox {
     separators: bool,
     /// The parts of a [`Shape::Triple`] box; `None` for every other shape.
     triple: Option<TripleParts>,
-    /// The triple box whose border has this box. See [`Diagram::host`].
+    /// The parts of a [`Shape::Group`] box; `None` for every other shape.
+    group: Option<GroupParts>,
+    /// The triple or group box whose border has this box. See [`Diagram::host`].
     host: Option<BoxId>,
 }
 
@@ -209,6 +244,7 @@ impl DiagramBox {
             compartments: Vec::new(),
             separators: false,
             triple: None,
+            group: None,
             host: None,
         }
     }
@@ -218,6 +254,14 @@ impl DiagramBox {
         DiagramBox {
             triple: Some(parts),
             ..DiagramBox::new(id, Shape::Triple, "")
+        }
+    }
+
+    /// A [`Shape::Group`] box. The interactive backends show its title when the pointer is over it.
+    pub fn group(id: BoxId, title: impl Into<String>, parts: GroupParts) -> Self {
+        DiagramBox {
+            group: Some(parts),
+            ..DiagramBox::new(id, Shape::Group, title)
         }
     }
 
@@ -248,7 +292,13 @@ impl DiagramBox {
         self
     }
 
-    /// Puts this small box on the border of the triple box `host`. Its connectors then start and end
+    #[must_use]
+    pub fn with_title(mut self, title: impl Into<String>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// Puts this small box on the border of the triple or group box `host`. Its connectors then start and end
     /// at that border.
     #[must_use]
     pub fn with_host(mut self, host: BoxId) -> Self {
@@ -287,6 +337,42 @@ impl DiagramBox {
     /// The parts of a [`Shape::Triple`] box.
     pub fn triple_parts(&self) -> Option<&TripleParts> {
         self.triple.as_ref()
+    }
+
+    /// The parts of a [`Shape::Group`] box.
+    pub fn group_parts(&self) -> Option<&GroupParts> {
+        self.group.as_ref()
+    }
+
+    /// Whether other boxes can be inside this box: a triple or a group.
+    pub fn is_container(&self) -> bool {
+        self.triple.is_some() || self.group.is_some()
+    }
+
+    /// The outline of a triple or a group.
+    pub fn outline(&self) -> Option<TripleOutline> {
+        let triple = self.triple.as_ref().map(TripleParts::outline);
+        triple.or(self.group.as_ref().map(GroupParts::outline))
+    }
+
+    /// The boxes that this box has as parts: the subject and the object of a triple, or the members
+    /// of a group. A backend that can only nest boxes uses [`Diagram::held_boxes`].
+    pub fn parts(&self) -> Vec<BoxId> {
+        let triple = self.triple.iter().flat_map(|t| [t.subject, t.object]);
+        let group = self.group.iter().flat_map(|g| g.members.iter().copied());
+        triple.chain(group).collect()
+    }
+
+    /// Adds `offset` to all the ids.
+    fn shift_ids(&mut self, offset: usize) {
+        let shift = |id: &mut BoxId| *id = BoxId::new(id.as_usize() + offset);
+        shift(&mut self.id);
+        self.host.iter_mut().for_each(shift);
+        if let Some(t) = &mut self.triple {
+            shift(&mut t.subject);
+            shift(&mut t.object);
+        }
+        self.group.iter_mut().flat_map(|g| &mut g.members).for_each(shift);
     }
 }
 
@@ -377,7 +463,7 @@ pub struct Nesting {
 }
 
 impl Nesting {
-    /// The triple box that holds the box `id`.
+    /// The triple or group box that holds the box `id`.
     pub fn parent(&self, id: BoxId) -> Option<BoxId> {
         self.parents.get(&id).copied()
     }
@@ -491,16 +577,45 @@ impl Diagram {
         self.connectors.iter()
     }
 
+    /// An id that no box has.
+    pub fn next_id(&self) -> BoxId {
+        BoxId::new(self.boxes.iter().map(|b| b.id.as_usize() + 1).max().unwrap_or(0))
+    }
+
+    /// Adds the boxes and the connectors of `other`, with new ids. Returns the number to add to an id
+    /// of `other` to get the new one.
+    pub fn append(&mut self, other: Diagram) -> usize {
+        let offset = self.next_id().as_usize();
+        self.boxes.extend(other.boxes.into_iter().map(|mut b| {
+            b.shift_ids(offset);
+            b
+        }));
+        self.connectors.extend(other.connectors.into_iter().map(|mut c| {
+            c.source = BoxId::new(c.source.as_usize() + offset);
+            c.target = BoxId::new(c.target.as_usize() + offset);
+            c
+        }));
+        offset
+    }
+
+    /// Replaces the box with this id, if it exists, with the result of `change`.
+    pub fn change_box(&mut self, id: BoxId, change: impl FnOnce(DiagramBox) -> DiagramBox) {
+        if let Some(b) = self.boxes.iter_mut().find(|b| b.id() == id) {
+            *b = change(b.clone());
+        }
+    }
+
     /// The box with this id.
     pub fn get_box(&self, id: BoxId) -> Option<&DiagramBox> {
         self.boxes.iter().find(|b| b.id() == id)
     }
 
-    /// Decides which boxes a backend can draw inside which [`Shape::Triple`] boxes.
+    /// Decides which boxes a backend can draw inside which [`Shape::Triple`] and [`Shape::Group`] boxes.
     ///
     /// A box is never drawn twice. The triple boxes are visited in insertion order. A triple box
     /// holds its subject and object if neither of them is held by another triple box, they are
-    /// different boxes, and holding them makes no cycle. Otherwise the triple box is flat.
+    /// different boxes, and holding them makes no cycle. Otherwise the triple box is flat. A group box
+    /// then holds its members that are not inside a triple box.
     pub fn nesting(&self) -> Nesting {
         let mut nesting = Nesting::default();
         for b in &self.boxes {
@@ -523,10 +638,33 @@ impl Diagram {
                 nesting.flat.insert(b.id());
             }
         }
+        for b in &self.boxes {
+            let Some(group) = b.group_parts() else { continue };
+            for member in group.members() {
+                let mut around = Some(b.id());
+                while around.is_some_and(|id| id != *member) {
+                    around = around.and_then(|id| nesting.parent(id));
+                }
+                let is_around = around.is_some();
+                if !is_around
+                    && nesting.parent(*member).is_none()
+                    && self.get_box(*member).is_some_and(|m| self.host_of(m).is_none())
+                {
+                    nesting.parents.insert(*member, b.id());
+                }
+            }
+        }
         nesting
     }
 
-    /// The triple box whose border has the box `id`. Only a triple box can have other boxes on its
+    /// The boxes that the `nesting` puts directly inside the triple or group box `id`.
+    pub fn held_boxes<'a>(&'a self, nesting: &Nesting, id: BoxId) -> Vec<&'a DiagramBox> {
+        let parts = self.get_box(id).map(DiagramBox::parts).unwrap_or_default();
+        let held = parts.into_iter().filter(|part| nesting.parent(*part) == Some(id));
+        held.filter_map(|part| self.get_box(part)).collect()
+    }
+
+    /// The triple or group box whose border has the box `id`. Only these boxes can have other boxes on its
     /// border, so a box with any other host is a normal box.
     pub fn host(&self, id: BoxId) -> Option<BoxId> {
         self.host_of(self.get_box(id)?)
@@ -534,17 +672,17 @@ impl Diagram {
 
     fn host_of(&self, b: &DiagramBox) -> Option<BoxId> {
         let host = b.host?;
-        self.get_box(host)?.triple_parts().map(|_| host)
+        self.get_box(host)?.is_container().then_some(host)
     }
 
-    /// The boxes on the border of the triple box `id`, in insertion order.
+    /// The boxes on the border of the triple or group box `id`, in insertion order.
     pub fn attached_boxes(&self, id: BoxId) -> impl Iterator<Item = &DiagramBox> {
         self.boxes
             .iter()
             .filter(move |b| b.host == Some(id) && self.host_of(b).is_some())
     }
 
-    /// The boxes that the `nesting` does not put inside a triple box and that are not on the border
+    /// The boxes that the `nesting` does not put inside another box and that are not on the border
     /// of one, in insertion order.
     pub fn top_level_boxes<'a>(&'a self, nesting: &'a Nesting) -> impl Iterator<Item = &'a DiagramBox> {
         self.boxes
@@ -643,11 +781,9 @@ impl Diagram {
         keep.extend(hosts);
         let mut pending: Vec<BoxId> = keep.iter().copied().collect();
         while let Some(id) = pending.pop() {
-            if let Some(t) = self.get_box(id).and_then(DiagramBox::triple_parts) {
-                for part in [t.subject(), t.object()] {
-                    if keep.insert(part) {
-                        pending.push(part);
-                    }
+            for part in self.get_box(id).map(DiagramBox::parts).unwrap_or_default() {
+                if keep.insert(part) {
+                    pending.push(part);
                 }
             }
         }
@@ -946,5 +1082,42 @@ mod tests {
         let scoped = d.scoped_by_id(BoxId::new(5));
         let ids: std::collections::HashSet<_> = scoped.boxes().map(DiagramBox::id).collect();
         assert_eq!(ids, [0, 1, 2, 4, 5].map(BoxId::new).into());
+    }
+
+    #[test]
+    fn a_group_holds_the_members_that_are_not_inside_a_triple_box() {
+        let d = crate::backends::fixtures::group_diagram();
+        let nesting = d.nesting();
+        let id = BoxId::new;
+        let held = |b| d.held_boxes(&nesting, id(b)).iter().map(|b| b.id()).collect::<Vec<_>>();
+        assert_eq!(held(6), [id(0), id(1), id(5)]);
+        assert_eq!(held(5), [id(2), id(3)]);
+        assert_eq!(d.host(id(7)), Some(id(6)));
+        let top: Vec<_> = d.top_level_boxes(&nesting).map(DiagramBox::id).collect();
+        assert_eq!(top, [id(4), id(6)]);
+    }
+
+    #[test]
+    fn a_group_does_not_hold_itself() {
+        let mut d = Diagram::new();
+        let (a, b) = (BoxId::new(0), BoxId::new(1));
+        d.add_box(DiagramBox::group(a, "a", GroupParts::new([a, b])));
+        d.add_box(DiagramBox::group(b, "b", GroupParts::new([a])));
+        let nesting = d.nesting();
+        assert_eq!((nesting.parent(a), nesting.parent(b)), (None, Some(a)));
+    }
+
+    #[test]
+    fn append_gives_new_ids_to_all_the_boxes() {
+        let group = crate::backends::fixtures::group_diagram();
+        let mut d = group.clone();
+        assert_eq!(d.append(group), 8);
+        let id = BoxId::new;
+        assert_eq!(d.boxes().count(), 16);
+        assert_eq!(d.get_box(id(13)).unwrap().parts(), [id(10), id(11)]);
+        assert_eq!(d.get_box(id(14)).unwrap().parts(), [8, 9, 10, 11, 13].map(id));
+        assert_eq!(d.host(id(15)), Some(id(14)));
+        let last = d.connectors().last().unwrap();
+        assert_eq!((last.source(), last.target()), (id(15), id(12)));
     }
 }

@@ -1,6 +1,8 @@
 //! Diagrams that the tests of several backends share.
 
-use crate::model::{BoxId, Connector, ConnectorKind, Diagram, DiagramBox, Shape, TripleOutline, TripleParts};
+use crate::model::{
+    BoxId, Connector, ConnectorKind, Diagram, DiagramBox, GroupParts, Shape, TripleOutline, TripleParts,
+};
 use crate::style::{Color, LineStyle, StyleRule, StyleSheet};
 
 /// `:belief reifies <<( :alice :knows <<( :bob :age 23 )>> )>>`, with nested triple boxes.
@@ -103,5 +105,30 @@ pub fn attached_to_flat_diagram() -> Diagram {
     let mut diagram = shared_subject_diagram();
     diagram.add_box(DiagramBox::new(BoxId::new(6), Shape::Hexagon, " ").with_host(BoxId::new(4)));
     diagram.add_connector(Connector::new(BoxId::new(6), BoxId::new(2), ConnectorKind::Association));
+    diagram
+}
+
+/// A group with `:alice :knows :bob`, a triple box and the box `:g` on its border. `:g` joins `:carol`,
+/// which is outside.
+pub fn group_diagram() -> Diagram {
+    let mut sheet = StyleSheet::new();
+    sheet.add_rule(StyleRule::new("named_graph").with_background_color(Color::LightGreen));
+    let mut diagram = Diagram::new().with_style_sheet(sheet);
+    let titles = [(0, ":alice"), (1, ":bob"), (2, ":s"), (3, ":o"), (4, ":carol")];
+    for (id, title) in titles {
+        diagram.add_box(DiagramBox::new(BoxId::new(id), Shape::Rectangle, title));
+    }
+    diagram.add_box(DiagramBox::triple(
+        BoxId::new(5),
+        TripleParts::new(BoxId::new(2), ":p", BoxId::new(3)),
+    ));
+    let members = [0, 1, 2, 3, 5].map(BoxId::new);
+    diagram.add_box(DiagramBox::group(BoxId::new(6), ":g", GroupParts::new(members)).with_stereotype("named_graph"));
+    diagram.add_box(DiagramBox::new(BoxId::new(7), Shape::RoundedRectangle, ":g").with_host(BoxId::new(6)));
+    for (source, target, label) in [(0, 1, ":knows"), (7, 4, ":creator")] {
+        diagram.add_connector(
+            Connector::new(BoxId::new(source), BoxId::new(target), ConnectorKind::Association).with_label(label),
+        );
+    }
     diagram
 }

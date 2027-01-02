@@ -82,17 +82,18 @@ pub(crate) struct WebDiagram {
 pub(crate) struct WebNode {
     pub id: String,
     pub label: String,
-    /// The name of the shape, such as `"rectangle"` or `"class"`. A `"triple"` node is a group
-    /// around its `members`.
+    /// The name of the shape, such as `"rectangle"` or `"class"`. A `"triple"` or a `"group"`
+    /// node is a group around its `members`.
     pub shape: &'static str,
-    /// The subject and the object of a triple node. A node can be a member of several groups.
-    pub members: Option<[String; 2]>,
-    /// The triple node that holds this node in a layout that can only nest boxes, such as
+    /// The subject and the object of a triple node, which can be members of several groups. Or the
+    /// boxes directly inside a group node.
+    pub members: Option<Vec<String>>,
+    /// The triple or group node that holds this node in a layout that can only nest boxes, such as
     /// Graphviz clusters. See [`Diagram::nesting`].
     pub parent: Option<String>,
-    /// The triple node whose border has this node.
+    /// The triple or group node whose border has this node.
     pub attached_to: Option<String>,
-    /// The outline of a triple node: `"rectangle"` or `"cloud"`.
+    /// The outline of a triple or group node: `"rectangle"` or `"cloud"`.
     pub outline: Option<&'static str>,
     pub href: Option<String>,
     pub compartments: Vec<WebText>,
@@ -173,7 +174,7 @@ impl WebDiagram {
             add_with_parts(&mut nodes, diagram, &nesting, b, skin, 0);
         }
         let attached = diagram.boxes().filter(|b| diagram.host(b.id()).is_some());
-        nodes.extend(attached.map(|b| web_node(b, diagram, skin)));
+        nodes.extend(attached.map(|b| web_node(b, diagram, &nesting, skin)));
         let mut edges: Vec<WebEdge> = diagram
             .connectors()
             .enumerate()
@@ -269,21 +270,15 @@ fn add_with_parts(
     skin: Option<ClassSkin>,
     depth: usize,
 ) {
-    let mut node = web_node(b, diagram, skin);
+    let mut node = web_node(b, diagram, nesting, skin);
     node.parent = nesting.parent(b.id()).map(|p| p.to_string());
     nodes.push(node);
     // Nesting has no cycles, but the bound keeps a malformed diagram from looping forever.
     if depth > diagram.boxes().count() {
         return;
     }
-    if let Some(parts) = b.triple_parts() {
-        for part in [parts.subject(), parts.object()] {
-            if nesting.parent(part) == Some(b.id())
-                && let Some(inner) = diagram.get_box(part)
-            {
-                add_with_parts(nodes, diagram, nesting, inner, skin, depth + 1);
-            }
-        }
+    for inner in diagram.held_boxes(nesting, b.id()) {
+        add_with_parts(nodes, diagram, nesting, inner, skin, depth + 1);
     }
 }
 
@@ -303,7 +298,12 @@ fn box_text(diagram: &Diagram, id: BoxId, depth: usize) -> String {
     }
 }
 
-fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNode {
+fn web_node(b: &DiagramBox, diagram: &Diagram, nesting: &Nesting, skin: Option<ClassSkin>) -> WebNode {
+    let members = match b.shape() {
+        Shape::Triple => Some(b.parts()),
+        Shape::Group => Some(diagram.held_boxes(nesting, b.id()).iter().map(|m| m.id()).collect()),
+        _ => None,
+    };
     let (label, title_href) = match b.shape() {
         Shape::Triple => (box_text(diagram, b.id(), 0), None),
         _ => strip_links(b.title()),
@@ -354,13 +354,12 @@ fn web_node(b: &DiagramBox, diagram: &Diagram, skin: Option<ClassSkin>) -> WebNo
             Shape::Ellipse => "ellipse",
             Shape::RoundedRectangle => "rounded",
             Shape::Text => "text",
+            Shape::Group => "group",
         },
-        members: b
-            .triple_parts()
-            .map(|t| [t.subject().to_string(), t.object().to_string()]),
+        members: members.map(|ids| ids.iter().map(ToString::to_string).collect()),
         parent: None,
         attached_to: host.map(|host| host.to_string()),
-        outline: b.triple_parts().map(|t| match t.outline() {
+        outline: b.outline().map(|outline| match outline {
             TripleOutline::Rectangle => "rectangle",
             TripleOutline::Cloud => "cloud",
         }),
@@ -473,6 +472,14 @@ function textWidth(text, font) {
 }
 // The space between the border of a triple box and the boxes inside it.
 const GROUP_PADDING = 16;
+// A figure around any number of boxes, such as a named graph. It needs space for triple boxes that have
+// boxes on their border.
+function isFigure(node) {
+  return node.shape === "group";
+}
+function paddingOf(node) {
+  return isFigure(node) ? 28 : GROUP_PADDING;
+}
 // The width of the two sides of a hexagon or of a barrel.
 const SIDE = 24;
 // A box with compartments, with or without a title.
@@ -491,7 +498,7 @@ function outlinePath(shape, width, height, x, y) {
     : `M${l + k},${t}H${r - k}Q${r},${t} ${r},${y}Q${r},${b} ${r - k},${b}H${l + k}Q${l},${b} ${l},${y}Q${l},${t} ${l + k},${t}Z`;
 }
 function isGroup(node) {
-  return node.shape === "triple";
+  return node.shape === "triple" || isFigure(node);
 }
 // Whether a layout places the node. A triple box follows its members, and a box on the border of a
 // triple box follows that triple box.
@@ -500,6 +507,7 @@ function isFree(node) {
 }
 // The size of the box of a node, from its texts. A triple box takes the size of its content.
 function nodeSize(node) {
+  if (node.block) { return node.block; }
   if (isGroup(node)) {
     return { width: 0, height: 0 };
   }
@@ -546,8 +554,8 @@ function groupInfo(nodes) {
   const leaves = id => [...reach(id, members)].filter(x => !members.has(x));
   // The groups that hold `id`, at any depth.
   const containers = id => [...reach(id, groupsOf)].filter(x => x !== id);
-  // Whether two boxes are members of the same group.
-  const together = (a, b) => (groupsOf.get(a) || []).some(g => (groupsOf.get(b) || []).includes(g));
+  // Whether two boxes are members of the same triple box.
+  const together = (a, b) => (groupsOf.get(a) || []).some(g => !isFigure(byId.get(g)) && (groupsOf.get(b) || []).includes(g));
   // A group that Graphviz can draw as a cluster: it holds all its members, as `parent` says.
   const isCluster = id => members.has(id) && members.get(id).length > 0 && members.get(id).every(m => byId.get(m).parent === id);
   // The boxes on the border of each group.
@@ -579,7 +587,8 @@ function groupInfo(nodes) {
   const groups = nodes.filter(isGroup).map(n => n.id).sort((a, b) => height(a) - height(b));
   return {
     members: members, groupsOf: groupsOf, leaves: leaves, containers: containers, together: together,
-    isCluster: isCluster, anchor: anchor, groups: groups, attached: attached, host: host
+    isCluster: isCluster, anchor: anchor, groups: groups, attached: attached, host: host,
+    isFigure: id => byId.has(id) && isFigure(byId.get(id))
   };
 }
 // Places the boxes that are on the border of the triple boxes, each one at the side of the boxes that
@@ -592,7 +601,7 @@ function placeAttached(info, edges, boxOf) {
     boxes.forEach(n => {
       // Where its edges go, on average
       let dx = 0, dy = 0;
-      edges.forEach(e => {
+      edges.filter(e => e.kind !== "line").forEach(e => {
         const other = e.source === n.id ? e.target : e.target === n.id ? e.source : null;
         if (other === null || info.host(other) === group) { return; }
         const b = boxOf(info.host(other));
@@ -600,8 +609,9 @@ function placeAttached(info, edges, boxOf) {
         dy += b.y - g.y;
       });
       if (dx === 0 && dy === 0) { dy = 1; }
-      const vertical = Math.abs(dy) * g.width >= Math.abs(dx) * g.height;
-      const at = vertical ? g.x + dx / Math.abs(dy) * g.height / 2 : g.y + dy / Math.abs(dx) * g.width / 2;
+      // A name on the left or the right of a figure would cover the boxes inside
+      const vertical = info.isFigure(group) || Math.abs(dy) * g.width >= Math.abs(dx) * g.height;
+      const at = vertical ? g.x + dx / (Math.abs(dy) || 1) * g.height / 2 : g.y + dy / Math.abs(dx) * g.width / 2;
       sides[vertical ? (dy < 0 ? "top" : "bottom") : (dx < 0 ? "left" : "right")].push({ node: n, at: at });
     });
     Object.entries(sides).forEach(([side, items]) => {
@@ -626,12 +636,13 @@ function placeAttached(info, edges, boxOf) {
   return centers;
 }
 // The box, as a center and a size, around boxes given as centers and sizes.
-function enclose(boxes) {
+function enclose(boxes, padding) {
+  padding = padding || GROUP_PADDING;
   if (boxes.length === 0) { return { x: 0, y: 0, width: 0, height: 0 }; }
-  const left = Math.min(...boxes.map(b => b.x - b.width / 2)) - GROUP_PADDING;
-  const right = Math.max(...boxes.map(b => b.x + b.width / 2)) + GROUP_PADDING;
-  const top = Math.min(...boxes.map(b => b.y - b.height / 2)) - GROUP_PADDING;
-  const bottom = Math.max(...boxes.map(b => b.y + b.height / 2)) + GROUP_PADDING;
+  const left = Math.min(...boxes.map(b => b.x - b.width / 2)) - padding;
+  const right = Math.max(...boxes.map(b => b.x + b.width / 2)) + padding;
+  const top = Math.min(...boxes.map(b => b.y - b.height / 2)) - padding;
+  const bottom = Math.max(...boxes.map(b => b.y + b.height / 2)) + padding;
   return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
 }
 // Moves the boxes that overlap a triple box they are not inside, for the layouts without physics.
@@ -642,7 +653,7 @@ function separateGroups(nodes, info, positions) {
   for (let round = 0; round < 50; round++) {
     let moved = false;
     const groupBoxes = new Map();
-    info.groups.forEach(g => groupBoxes.set(g, enclose(info.members.get(g).map(id => groupBoxes.get(id) || box(id)))));
+    info.groups.forEach(g => groupBoxes.set(g, enclose(info.members.get(g).map(id => groupBoxes.get(id) || box(id)), paddingOf(byId.get(g)))));
     groupBoxes.forEach((g, gid) => {
       const inside = new Set(info.leaves(gid));
       nodes.forEach(n => {
@@ -718,6 +729,39 @@ function layeredLayout(nodes, edges, direction, gap) {
   });
   return positions;
 }
+// The first position of the boxes without Graphviz. The boxes of a figure are placed together, and the
+// figure is then one box for the rest of the diagram.
+function startLayout(nodes, info, edges) {
+  const gap = options.spacing * 1.5;
+  const links = leafEdges(edges, info);
+  const figures = nodes.filter(isFigure);
+  if (figures.length === 0) { return layeredLayout(nodes.filter(isFree), links, options.direction, gap); }
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const figureOf = new Map();
+  const blocks = new Map();
+  const positions = new Map();
+  figures.forEach(f => {
+    const inside = nodes.filter(n => !n.attachedTo && info.containers(n.id).includes(f.id));
+    const free = inside.filter(isFree);
+    const ids = new Set(free.map(n => n.id));
+    ids.forEach(id => figureOf.set(id, f.id));
+    const inner = layeredLayout(free, links.filter(l => ids.has(l.source) && ids.has(l.target)), options.direction, gap);
+    separateGroups(inside, groupInfo(inside), inner);
+    const fitted = id => info.members.has(id)
+      ? enclose(info.members.get(id).map(fitted), paddingOf(byId.get(id)))
+      : Object.assign({}, nodeSize(byId.get(id)), inner.get(id));
+    blocks.set(f.id, { box: fitted(f.id), inner: inner });
+  });
+  const place = id => figureOf.get(id) || id;
+  const outer = nodes.filter(n => isFree(n) && !figureOf.has(n.id)).concat(figures.map(f => ({ id: f.id, block: blocks.get(f.id).box })));
+  const outerLinks = links.map(l => ({ source: place(l.source), target: place(l.target) }));
+  layeredLayout(outer, outerLinks, options.direction, gap).forEach((p, id) => {
+    const block = blocks.get(id);
+    if (!block) { positions.set(id, p); return; }
+    block.inner.forEach((q, member) => positions.set(member, { x: q.x - block.box.x + p.x, y: q.y - block.box.y + p.y }));
+  });
+  return positions;
+}
 // Adds `text` to the help line of the page.
 function note(text) {
   const help = document.getElementById("help");
@@ -755,11 +799,11 @@ async function graphvizLayout(nodes, links) {
       return;
     }
     if (!info.isCluster(n.id)) { return; }
-    dot.push(`subgraph ${quote(cluster(n.id))} {`, `margin=${GROUP_PADDING};`);
+    dot.push(`subgraph ${quote(cluster(n.id))} {`, `margin=${paddingOf(n)};`);
     const parts = info.members.get(n.id);
     parts.forEach(id => writeNode(byId.get(id)));
     // Side by side, as in `subject -> object`, when the direction is from top to bottom.
-    if (options.direction === "TB" && parts.length === 2 && parts.every(id => !isGroup(byId.get(id)))) {
+    if (options.direction === "TB" && !isFigure(n) && parts.length === 2 && parts.every(id => !isGroup(byId.get(id)))) {
       dot.push(`{ rank=same; ${parts.map(quote).join("; ")}; }`);
     }
     dot.push("}");
@@ -809,7 +853,7 @@ async function graphvizLayout(nodes, links) {
   info.groups.filter(id => !positions.has(id)).forEach(id => {
     const boxes = info.members.get(id).filter(m => positions.has(m))
       .map(m => Object.assign({}, sizes.get(m) || byId.get(m), positions.get(m)));
-    const box = enclose(boxes);
+    const box = enclose(boxes, paddingOf(byId.get(id)));
     positions.set(id, { x: box.x, y: box.y });
     sizes.set(id, { width: box.width, height: box.height });
   });
@@ -1170,5 +1214,16 @@ mod tests {
         assert_eq!(node("5").shape, "hexagon");
         assert_eq!(node("6").text_color, "white");
         assert_eq!(node("0").attached_to, None);
+    }
+
+    #[test]
+    fn a_group_has_its_members_and_its_attached_boxes() {
+        let web = WebDiagram::from_diagram(&crate::backends::fixtures::group_diagram());
+        let node = |id: &str| web.nodes.iter().find(|n| n.id == id).unwrap();
+        assert_eq!((node("6").shape, node("6").label.as_str()), ("group", ":g"));
+        assert_eq!(node("6").members.as_deref().unwrap(), ["0", "1", "5"]);
+        assert_eq!(node("5").parent.as_deref(), Some("6"));
+        assert_eq!(node("2").parent.as_deref(), Some("5"));
+        assert_eq!(node("7").attached_to.as_deref(), Some("6"));
     }
 }

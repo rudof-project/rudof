@@ -137,10 +137,10 @@ svg.call(zoom).on("dblclick.zoom", null);
   const links = diagram.edges.filter(e => byId.has(e.source) && byId.has(e.target)).map(e => Object.assign({}, e));
   assignBends(links);
   const placed = await placeWithGraphviz(all, links);
-  const start = placed ? placed.positions : layeredLayout(nodes, leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+  const start = placed ? placed.positions : startLayout(all, info, diagram.edges);
   // From the innermost triple box to the outermost one, so a box fits around the boxes inside it.
   function fitGroups() {
-    groups.forEach(g => Object.assign(g, enclose(info.members.get(g.id).map(id => byId.get(id)))));
+    groups.forEach(g => Object.assign(g, enclose(info.members.get(g.id).map(id => byId.get(id)), paddingOf(g))));
     placeAttached(info, links, id => byId.get(id)).forEach((p, id) => Object.assign(byId.get(id), p));
   }
   nodes.forEach(n => {
@@ -289,6 +289,27 @@ svg.call(zoom).on("dblclick.zoom", null);
     });
   });
 
+  // Keeps the boxes of a figure together, and the figures apart.
+  const figures = groups.filter(isFigure);
+  function figureForce(alpha) {
+    const push = (g, x, y) => info.leaves(g.id).forEach(id => { byId.get(id).vx += x; byId.get(id).vy += y; });
+    figures.forEach((g, i) => {
+      info.leaves(g.id).forEach(id => {
+        const n = byId.get(id);
+        n.vx += (g.x - n.x) * 0.15 * alpha;
+        n.vy += (g.y - n.y) * 0.15 * alpha;
+      });
+      figures.slice(i + 1).forEach(h => {
+        const dx = h.x - g.x, dy = h.y - g.y;
+        const ox = (g.width + h.width) / 2 + options.spacing - Math.abs(dx);
+        const oy = (g.height + h.height) / 2 + options.spacing - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) { return; }
+        const x = ox < oy ? (dx < 0 ? -1 : 1) * ox * 0.25 : 0, y = ox < oy ? 0 : (dy < 0 ? -1 : 1) * oy * 0.25;
+        push(h, x, y);
+        push(g, -x, -y);
+      });
+    });
+  }
   // Pushes the boxes that are not inside a triple box out of it.
   function groupForce(alpha) {
     fitGroups();
@@ -304,21 +325,25 @@ svg.call(zoom).on("dblclick.zoom", null);
       });
     });
   }
+  const figureOf = id => info.containers(id).find(info.isFigure);
+  const crosses = l => figureOf(l.source) !== figureOf(l.target);
   const simulation = d3.forceSimulation(nodes)
     .force("collide", d3.forceCollide().radius(d => Math.hypot(d.width, d.height) / 2 + options.spacing / 4))
-    .force("groups", groupForce);
+    .force("groups", groupForce)
+    .force("figures", figureForce);
   if (placed) {
     // Boxes make room for a dragged box, then go back to their Graphviz position.
     simulation.force("x", d3.forceX(d => d.home.x).strength(0.2)).force("y", d3.forceY(d => d.home.y).strength(0.2));
   } else {
     simulation
       .force("link", d3.forceLink(leafEdges(links, info).filter(l => l.source !== l.target)
-        .map(l => ({ source: l.source, target: l.target, inner: info.together(l.source, l.target) })))
+        .map(l => ({ source: l.source, target: l.target, inner: info.together(l.source, l.target), crosses: crosses(l) })))
         .id(d => d.id)
-        // The subject and the object of a triple box stay close.
-        .distance(l => (Math.hypot(l.source.width, l.source.height) + Math.hypot(l.target.width, l.target.height)) / 2
+        // The subject and the object of a triple box stay close. A link that crosses the border of a
+        // figure keeps its first length, so it does not pull its box into the figure.
+        .distance(l => l.crosses ? Math.hypot(l.source.x - l.target.x, l.source.y - l.target.y) : (Math.hypot(l.source.width, l.source.height) + Math.hypot(l.target.width, l.target.height)) / 2
           + (l.inner ? options.spacing : 2 * options.spacing))
-        .strength(l => l.inner ? 1 : 0.5))
+        .strength(l => l.crosses ? 0.2 : l.inner ? 1 : 0.5))
       .force("charge", d3.forceManyBody().strength(-800))
       .force("x", d3.forceX(d => d.startX).strength(0.05))
       .force("y", d3.forceY(d => d.startY).strength(0.05));

@@ -183,8 +183,9 @@ const info = groupInfo(diagram.nodes);
 const placed = await placeWithGraphviz(diagram.nodes.map(n => Object.assign({}, n, nodeSize(n))), links);
 const positions = placed
   ? placed.positions
-  : layeredLayout(diagram.nodes.filter(isFree), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+  : startLayout(diagram.nodes, info, diagram.edges);
 if (!placed) { separateGroups(diagram.nodes, info, positions); }
+const nodeOf = new Map(diagram.nodes.map(n => [n.id, n]));
 const elements = new Map();
 diagram.nodes.forEach(n => {
   const element = makeElement(n, positions.get(n.id) || { x: 0, y: 0 });
@@ -203,7 +204,7 @@ function fitGroups() {
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, width: b.width, height: b.height };
   };
   info.groups.forEach(id => {
-    const b = enclose(info.members.get(id).map(box));
+    const b = enclose(info.members.get(id).map(box), paddingOf(nodeOf.get(id)));
     elements.get(id).set({
       position: { x: b.x - b.width / 2, y: b.y - b.height / 2 },
       size: { width: b.width, height: b.height }

@@ -5,6 +5,7 @@ use crate::backends::markup::{spans, strip_links};
 use crate::config::{EdgeShape, Layout, VizConfig};
 use crate::model::{
     BoxId, Connector, ConnectorKind, Diagram, DiagramBox, Direction, LineType, Nesting, Shape, TripleOutline,
+    TripleParts,
 };
 use crate::render::{DiagramRenderer, RenderError};
 use crate::style::{Color, LineStyle, StyleRule, StyleSheet};
@@ -97,8 +98,8 @@ impl DiagramRenderer for GraphVizBackend {
             writeln!(writer, "  edge [color=\"{}\"];", skin.arrow_color.name())?;
         }
 
-        // Edges to a triple box end at the border of its cluster.
-        if diagram.boxes().any(|b| b.triple_parts().is_some()) {
+        // Edges to a triple or group box end at the border of its cluster.
+        if diagram.boxes().any(DiagramBox::is_container) {
             writeln!(writer, "  compound=true;")?;
         }
         let ctx = Context {
@@ -150,15 +151,15 @@ impl Context<'_> {
         self.nesting.is_flat(id) && self.diagram.attached_boxes(id).next().is_none()
     }
 
-    /// The nodes of the content of the cluster of the triple box `id`, at any depth.
+    /// The nodes of the content of the cluster of the box `id`, at any depth.
     fn nodes_inside(&self, id: BoxId) -> Vec<BoxId> {
         if self.nesting.is_flat(id) {
             return vec![id];
         }
         let mut nodes = Vec::new();
-        let mut pending: Vec<BoxId> = self.held_by(id).collect();
+        let mut pending = self.held_by(id);
         while let Some(part) = pending.pop() {
-            if self.diagram.get_box(part).is_some_and(|b| b.triple_parts().is_none()) || self.is_plain_node(part) {
+            if self.diagram.get_box(part).is_some_and(|b| !b.is_container()) || self.is_plain_node(part) {
                 nodes.push(part);
                 continue;
             }
@@ -171,11 +172,10 @@ impl Context<'_> {
         nodes
     }
 
-    /// The object and the subject of the triple box `id`, if they are inside it.
-    fn held_by(&self, id: BoxId) -> impl Iterator<Item = BoxId> {
-        let parts = self.diagram.get_box(id).and_then(DiagramBox::triple_parts);
-        let parts = parts.map(|t| [t.object(), t.subject()]).into_iter().flatten();
-        parts.filter(move |part| self.nesting.parent(*part) == Some(id))
+    /// The boxes directly inside the box `id`, the last one first.
+    fn held_by(&self, id: BoxId) -> Vec<BoxId> {
+        let held = self.diagram.held_boxes(&self.nesting, id).into_iter().rev();
+        held.map(DiagramBox::id).collect()
     }
 }
 
@@ -279,24 +279,21 @@ fn write_box<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &s
                 style_rule_for(b, style_sheet),
             )?;
         },
-        Shape::Triple => write_cluster(writer, ctx, b, indent)?,
+        Shape::Triple | Shape::Group => write_cluster(writer, ctx, b, indent)?,
     }
     Ok(())
 }
 
 /// Writes a triple box as a cluster around its subject and its object, or around its predicate if it
-/// is flat. The boxes on its border are the last nodes of the cluster.
+/// is flat. Writes a group as a cluster around its members. The boxes on its border are the last nodes of the cluster.
 fn write_cluster<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent: &str) -> Result<(), RenderError> {
     let diagram = ctx.diagram;
-    let Some(parts) = b.triple_parts() else {
-        return Ok(());
-    };
     writeln!(writer, "{indent}subgraph \"{}\" {{", cluster_name(b.id()))?;
     let outer = format!("{indent}  ");
     writeln!(writer, "{outer}label=\"\";")?;
     write_cluster_style(
         writer,
-        parts.outline(),
+        b.outline().unwrap_or_default(),
         style_rule_for(b, diagram.style_sheet()),
         &outer,
     )?;
@@ -311,36 +308,12 @@ fn write_cluster<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent
         inner.push_str("  ");
         writeln!(writer, "{inner}style=\"\"; peripheries=0; margin=12;")?;
     }
-    let (text, text_href) = strip_links(parts.predicate());
-    let href = parts.predicate_href().or(text_href.as_deref());
-    if ctx.nesting.is_flat(b.id()) {
-        let link = href.map(|h| format!(", URL=\"{}\"", escape_dot(h))).unwrap_or_default();
-        writeln!(
-            writer,
-            "{inner}\"{}\" [shape=plaintext, margin=0, width=0, height=0, label=\"{}\"{link}];",
-            b.id(),
-            escape_dot(&text)
-        )?;
-    } else {
-        for part in [parts.subject(), parts.object()] {
-            if let Some(part_box) = diagram.get_box(part) {
-                write_box(writer, ctx, part_box, &inner)?;
-            }
-        }
-        let mut attrs = vec![format!("label=\"{}\"", escape_dot(&text))];
-        if let Some(href) = href {
-            attrs.push(format!("URL=\"{}\"", escape_dot(href)));
-        }
-        write_edge(writer, ctx, &inner, parts.subject(), parts.object(), attrs)?;
-        // Puts a plain subject and object side by side, as in `subject -> object`.
-        let is_plain = |id| diagram.get_box(id).is_some_and(|p| p.triple_parts().is_none());
-        if ctx.side_by_side && is_plain(parts.subject()) && is_plain(parts.object()) {
-            writeln!(
-                writer,
-                "{inner}{{ rank=same; \"{}\"; \"{}\"; }}",
-                parts.subject(),
-                parts.object()
-            )?;
+    if let Some(parts) = b.triple_parts() {
+        write_triple_content(writer, ctx, b, parts, &inner)?;
+    }
+    if b.group_parts().is_some() {
+        for member in diagram.held_boxes(&ctx.nesting, b.id()) {
+            write_box(writer, ctx, member, &inner)?;
         }
     }
     if !attached.is_empty() {
@@ -355,11 +328,57 @@ fn write_cluster<W: Write>(writer: &mut W, ctx: &Context, b: &DiagramBox, indent
                 if !below_all && j != i % content.len() {
                     continue;
                 }
-                writeln!(writer, "{outer}\"{node}\" -> \"{}\" [style=\"invis\"];", a.id())?;
+                // A group can have many nodes, so these edges must not pull them together
+                let weight = if b.group_parts().is_some() { ", weight=0" } else { "" };
+                writeln!(writer, "{outer}\"{node}\" -> \"{}\" [style=\"invis\"{weight}];", a.id())?;
             }
         }
     }
     writeln!(writer, "{indent}}}")?;
+    Ok(())
+}
+
+/// Writes the subject, the object and the predicate of a triple box, or only its predicate if it is flat.
+fn write_triple_content<W: Write>(
+    writer: &mut W,
+    ctx: &Context,
+    b: &DiagramBox,
+    parts: &TripleParts,
+    indent: &str,
+) -> Result<(), RenderError> {
+    let diagram = ctx.diagram;
+    let (text, text_href) = strip_links(parts.predicate());
+    let href = parts.predicate_href().or(text_href.as_deref());
+    if ctx.nesting.is_flat(b.id()) {
+        let link = href.map(|h| format!(", URL=\"{}\"", escape_dot(h))).unwrap_or_default();
+        writeln!(
+            writer,
+            "{indent}\"{}\" [shape=plaintext, margin=0, width=0, height=0, label=\"{}\"{link}];",
+            b.id(),
+            escape_dot(&text)
+        )?;
+    } else {
+        for part in [parts.subject(), parts.object()] {
+            if let Some(part_box) = diagram.get_box(part) {
+                write_box(writer, ctx, part_box, indent)?;
+            }
+        }
+        let mut attrs = vec![format!("label=\"{}\"", escape_dot(&text))];
+        if let Some(href) = href {
+            attrs.push(format!("URL=\"{}\"", escape_dot(href)));
+        }
+        write_edge(writer, ctx, indent, parts.subject(), parts.object(), attrs)?;
+        // Puts a plain subject and object side by side, as in `subject -> object`.
+        let is_plain = |id| diagram.get_box(id).is_some_and(|p| !p.is_container());
+        if ctx.side_by_side && is_plain(parts.subject()) && is_plain(parts.object()) {
+            writeln!(
+                writer,
+                "{indent}{{ rank=same; \"{}\"; \"{}\"; }}",
+                parts.subject(),
+                parts.object()
+            )?;
+        }
+    }
     Ok(())
 }
 
@@ -495,8 +514,8 @@ fn cluster_name(id: BoxId) -> String {
     format!("cluster_{id}")
 }
 
-/// The node that an edge to box `id` attaches to: the box itself, or for a triple box that is a
-/// cluster, the first node inside it. The second value is the cluster of the triple box.
+/// The node that an edge to box `id` attaches to: the box itself, or for a cluster, the
+/// first node inside it. The second value is the cluster.
 fn edge_end(ctx: &Context, id: BoxId) -> (BoxId, Option<String>) {
     let mut node = id;
     // Nesting has no cycles, but the bound keeps a malformed diagram from looping forever.
@@ -504,8 +523,8 @@ fn edge_end(ctx: &Context, id: BoxId) -> (BoxId, Option<String>) {
         if ctx.nesting.is_flat(node) {
             break;
         }
-        match ctx.diagram.get_box(node).and_then(DiagramBox::triple_parts) {
-            Some(parts) => node = parts.subject(),
+        match ctx.diagram.held_boxes(&ctx.nesting, node).first() {
+            Some(first) => node = first.id(),
             None => break,
         }
     }
@@ -638,7 +657,7 @@ impl ExternalToolRenderer for GraphVizBackend {
 mod tests {
     use super::*;
     use crate::backends::fixtures::{
-        attached_diagram, attached_to_flat_diagram, nested_triple_diagram, shared_subject_diagram,
+        attached_diagram, attached_to_flat_diagram, group_diagram, nested_triple_diagram, shared_subject_diagram,
     };
     use crate::model::{BoxId, ClassSkin, Diagram, DiagramBox, Shape};
     use crate::style::{ArrowStyle, Color, LineStyle, StyleRule, StyleSheet};
@@ -1088,5 +1107,17 @@ mod tests {
             text.contains("\"5\" -> \"4\" [label=\"reifies\", lhead=\"cluster_4\"]"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_group_is_a_cluster_around_its_members() {
+        let text = render_to_string(&group_diagram());
+        let group = text.find("subgraph \"cluster_6\"").unwrap();
+        let triple = text.find("subgraph \"cluster_5\"").unwrap();
+        let name = text.find("\"7\" [shape=box").unwrap();
+        let end = text.find("\n  }\n").unwrap();
+        assert!(group < triple && triple < name && name < end, "{text}");
+        assert!(text.find("\"4\" [").unwrap() < group, "{text}");
+        assert!(text.contains("\"7\" -> \"4\" [label=\":creator\"]"), "{text}");
     }
 }

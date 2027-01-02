@@ -208,7 +208,7 @@ fn title_text(b: &DiagramBox) -> String {
     }
 }
 
-/// Writes the boxes on the border of the triple box `host` as ports. PlantUML draws every port as a
+/// Writes the boxes on the border of the triple or group box `host` as ports. PlantUML draws every port as a
 /// square, with its title outside.
 fn write_ports<W: Write>(writer: &mut W, diagram: &Diagram, host: BoxId) -> Result<(), RenderError> {
     for b in diagram.attached_boxes(host) {
@@ -237,7 +237,7 @@ fn write_box<W: Write>(
         Shape::Barrel => "storage",
         Shape::Ellipse => "usecase",
         Shape::Text => "label",
-        Shape::Triple => match b.triple_parts().map(TripleParts::outline).unwrap_or_default() {
+        Shape::Triple | Shape::Group => match b.outline().unwrap_or_default() {
             TripleOutline::Rectangle => "rectangle",
             TripleOutline::Cloud => "cloud",
         },
@@ -275,6 +275,14 @@ fn write_box<W: Write>(
                     parts.object(),
                     predicate_text(parts)
                 )?;
+            }
+            write_ports(writer, diagram, b.id())?;
+            writeln!(writer, "}}")?;
+        },
+        Shape::Group => {
+            writeln!(writer, "{keyword} \" \"{stereotype} as {} {{", b.id())?;
+            for inner in diagram.held_boxes(nesting, b.id()) {
+                write_box(writer, diagram, nesting, inner)?;
             }
             write_ports(writer, diagram, b.id())?;
             writeln!(writer, "}}")?;
@@ -460,7 +468,7 @@ fn check_plantuml_jar(path: &Path) -> Result<(), RenderError> {
 mod tests {
     use super::*;
     use crate::backends::fixtures::{
-        attached_diagram, attached_to_flat_diagram, nested_triple_diagram, shared_subject_diagram,
+        attached_diagram, attached_to_flat_diagram, group_diagram, nested_triple_diagram, shared_subject_diagram,
     };
     use crate::config::{EdgeShape, VizConfig};
     use crate::model::{BoxId, ClassSkin, Connector, ConnectorKind, Diagram, DiagramBox, Shape};
@@ -769,5 +777,14 @@ rectangle \":CERN\" as 1
             ),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_group_is_a_container_with_ports() {
+        let text = render_to_string(&group_diagram());
+        let expected = "rectangle \" \" <<named_graph>> as 6 {\nrectangle \":alice\" as 0\nrectangle \":bob\" as 1\n\
+            rectangle \" \" as 5 {\nrectangle \":s\" as 2\nrectangle \":o\" as 3\n2 -> 3 : :p\n}\nportout \":g\" as 7\n}\n";
+        assert!(text.contains(expected), "{text}");
+        assert!(text.contains("7 --> 4 : :creator"), "{text}");
     }
 }

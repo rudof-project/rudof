@@ -116,6 +116,29 @@ pub struct RDFVisualizationConfig {
     #[serde(rename = "non_asserted_triple_term_outline", default)]
     pub(crate) non_asserted_triple_term_outline: TripleOutline,
 
+    // === Named graphs ===
+    /// Style of the figure around the triples of a named graph.
+    #[serde(
+        rename = "named_graph_style",
+        default = "RDFVisualizationConfig::default_named_graph_style"
+    )]
+    pub(crate) named_graph_style: NodeStyle,
+    /// Outline of the figure around the triples of a named graph.
+    #[serde(rename = "named_graph_outline", default)]
+    pub(crate) named_graph_outline: TripleOutline,
+    /// Style of the name of a named graph, on the border of its figure.
+    #[serde(
+        rename = "graph_name_style",
+        default = "RDFVisualizationConfig::default_graph_name_style"
+    )]
+    pub(crate) graph_name_style: NodeStyle,
+    /// Shape of the name of a named graph.
+    #[serde(
+        rename = "graph_name_shape",
+        default = "RDFVisualizationConfig::default_graph_name_shape"
+    )]
+    pub(crate) graph_name_shape: UmlShape,
+
     // === Labels and shapes ===
     /// Label for subject triple term.
     #[serde(rename = "subject_label", default = "RDFVisualizationConfig::default_subject_label")]
@@ -246,6 +269,22 @@ impl RDFVisualizationConfig {
             .with_line_style(LineStyle::Dashed)
     }
 
+    #[inline] fn default_named_graph_style() -> NodeStyle {
+        NodeStyle::new()
+            .with_line_color(Color::Rgb(0x2E, 0x7D, 0x32))
+            .with_line_thickness(1)
+            .with_background_color(Color::Rgb(0xF1, 0xF8, 0xE9))
+            .with_round_corner(10)
+    }
+    #[inline] fn default_graph_name_style() -> NodeStyle {
+        NodeStyle::new()
+            .with_line_color(Color::Black)
+            .with_line_thickness(1)
+            .with_background_color(Color::Rgb(0x2E, 0x7D, 0x32))
+            .with_round_corner(10)
+    }
+    #[inline] fn default_graph_name_shape() -> UmlShape { UmlShape::RoundedRectangle }
+
     #[inline] fn default_subject_label() -> String { "subject".to_owned() }
     #[inline] fn default_predicate_label() -> String { "predicate".to_owned() }
     #[inline] fn default_object_label() -> String { "object".to_owned() }
@@ -299,6 +338,11 @@ impl RDFVisualizationConfig {
             non_asserted_triple_term_style: Self::default_non_asserted_triple_term_style(),
             asserted_triple_term_outline: TripleOutline::default(),
             non_asserted_triple_term_outline: TripleOutline::default(),
+
+            named_graph_style: Self::default_named_graph_style(),
+            named_graph_outline: TripleOutline::default(),
+            graph_name_style: Self::default_graph_name_style(),
+            graph_name_shape: Self::default_graph_name_shape(),
 
             triple_term_subject_label: Self::default_subject_label(),
             triple_term_predicate_label: Self::default_predicate_label(),
@@ -427,6 +471,34 @@ impl RDFVisualizationConfig {
     #[must_use]
     pub fn with_non_asserted_triple_term_outline(mut self, outline: TripleOutline) -> Self {
         self.non_asserted_triple_term_outline = outline;
+        self
+    }
+
+    /// Sets the style of the figure around the triples of a named graph
+    #[must_use]
+    pub fn with_named_graph_style(mut self, style: NodeStyle) -> Self {
+        self.named_graph_style = style;
+        self
+    }
+
+    /// Sets the outline of the figure around the triples of a named graph
+    #[must_use]
+    pub fn with_named_graph_outline(mut self, outline: TripleOutline) -> Self {
+        self.named_graph_outline = outline;
+        self
+    }
+
+    /// Sets the style of the names of the named graphs
+    #[must_use]
+    pub fn with_graph_name_style(mut self, style: NodeStyle) -> Self {
+        self.graph_name_style = style;
+        self
+    }
+
+    /// Sets the shape of the names of the named graphs
+    #[must_use]
+    pub fn with_graph_name_shape(mut self, shape: UmlShape) -> Self {
+        self.graph_name_shape = shape;
         self
     }
 
@@ -596,6 +668,26 @@ impl RDFVisualizationConfig {
         self.non_asserted_triple_term_outline
     }
 
+    /// Gets the style of the figure around the triples of a named graph
+    pub fn named_graph_style(&self) -> &NodeStyle {
+        &self.named_graph_style
+    }
+
+    /// Gets the outline of the figure around the triples of a named graph
+    pub fn named_graph_outline(&self) -> TripleOutline {
+        self.named_graph_outline
+    }
+
+    /// Gets the style of the names of the named graphs
+    pub fn graph_name_style(&self) -> &NodeStyle {
+        &self.graph_name_style
+    }
+
+    /// Gets the shape of the names of the named graphs
+    pub fn graph_name_shape(&self) -> &UmlShape {
+        &self.graph_name_shape
+    }
+
     /// Gets the subject triple term label
     pub fn triple_term_subject_label(&self) -> &String {
         &self.triple_term_subject_label
@@ -674,6 +766,8 @@ impl RDFVisualizationConfig {
             "non_asserted_triple_term",
             &self.non_asserted_triple_term_style,
         ));
+        sheet.add_rule(node_style_rule("named_graph", &self.named_graph_style));
+        sheet.add_rule(node_style_rule("graph_name", &self.graph_name_style));
         sheet
     }
 }

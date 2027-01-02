@@ -100,7 +100,36 @@ $ rudof data -t trig courses.trig -r trig
 }
 ```
 
-The other formats can write only one graph. They write the default graph, and rudof shows a warning.
+The other RDF formats can write only one graph. They write the default graph, and rudof shows a warning.
+
+## Draw a dataset
+
+The visual formats, such as `svg` and `html`, draw all the graphs:
+
+```sh
+rudof data -t trig courses.trig -r svg -o named_graphs.svg
+```
+
+![Two named graphs, each one with its name on the border](../assets/img/named_graphs.svg)
+
+Each named graph is a figure around its triples. The node on the border is the name of the graph. The triples of the default graph are outside the figures. If they describe a named graph, their arrows start or end at its name. In the example, `:spring2024 :publishedBy :registry` starts at the border of `:spring2024`.
+
+With Graphviz, the name of the graph is inside its node:
+
+```sh
+rudof data -t trig courses.trig -r svg --viz-engine graphviz -o named_graphs_graphviz.svg
+```
+
+![The same dataset with Graphviz](../assets/img/named_graphs_graphviz.svg)
+
+With `-r html`, you can move the figures. If you drag a figure, all its nodes move with it.
+
+A node that is in several graphs has one box in each graph, such as `:alice` in the example. So the place of an arrow always shows the graph of its triple. Two rules show that some boxes are the same node:
+
+- If a blank node is in several graphs, its boxes have the same text, for example `_:b1`.
+- If the name of a graph is also a node inside a graph, a dotted line joins that node to the name on the border.
+
+To change the figures, see [Named graphs](../references/config.md#named-graphs) in the configuration file.
 
 ## Load several files
 
@@ -108,6 +137,7 @@ rudof merges the files that you load. If two files have a graph with the same na
 
 ## Limitations
 
-- The validation with ShEx and SHACL, the inference, `rudof node`, the comparison of data, the diagrams and the conversion to property graphs read only the default graph. They show a warning if the data has named graphs.
+- The validation with ShEx and SHACL, the inference, `rudof node`, the comparison of data and the conversion to property graphs read only the default graph. They show a warning if the data has named graphs.
 - rudof does not keep the named graphs that have no triples, for example `:g { }` in TriG.
+- The diagrams have the named graphs of the `memory` backend only.
 - The backends are different in the default graph of a query. See [RDF backends](./backends.md#named-graphs).

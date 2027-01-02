@@ -117,7 +117,7 @@ const freeStyle = {
   const placed = await placeWithGraphviz(nodes, links);
   const start = placed
     ? placed.positions
-    : layeredLayout(nodes.filter(isFree), leafEdges(diagram.edges, info), options.direction, options.spacing * 1.5);
+    : startLayout(nodes, info, diagram.edges);
 
   // The style of an edge that follows its Graphviz route: its bends relative to the centers of
   // its boxes, and its ends on the borders of the boxes.
@@ -250,7 +250,7 @@ const freeStyle = {
     const box = n => boxes.get(n.id()) || Object.assign({ width: n.data("width"), height: n.data("height") }, n.position());
     info.groups.forEach(id => {
       const g = cy.getElementById(id);
-      const b = enclose(info.members.get(id).map(m => box(cy.getElementById(m))));
+      const b = enclose(info.members.get(id).map(m => box(cy.getElementById(m))), paddingOf(byId.get(id)));
       boxes.set(id, b);
       g.data({ width: b.width, height: b.height });
       g.position({ x: b.x, y: b.y });
@@ -258,7 +258,8 @@ const freeStyle = {
     placeAttached(info, links, id => box(cy.getElementById(id))).forEach((p, id) => cy.getElementById(id).position(p));
     fitting = false;
   }
-  if (!placed && leafNodes.length > 0) {
+  // The force layout does not know the figures, and it would mix their boxes.
+  if (!placed && leafNodes.length > 0 && !nodes.some(isFigure)) {
     leafNodes.union(leafNodes.edgesWith(leafNodes)).layout({
         name: "cose",
         animate: false,

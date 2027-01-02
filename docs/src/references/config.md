@@ -196,6 +196,10 @@ Controls the appearance of `--result-format svg`/`png`/`plantuml` graph output.
 | `non_asserted_triple_term_style` | [node style](#node-style-fields) | gray dashed outline, light gray fill, rounded | Style of the box of an embedded non-asserted triple term. |
 | `asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded asserted triple term. |
 | `non_asserted_triple_term_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the box of an embedded non-asserted triple term. |
+| `named_graph_style` | [node style](#node-style-fields) | green outline, light green fill, rounded | Style of the figure around the triples of a named graph. See [Named graphs](#named-graphs). |
+| `named_graph_outline` | `"rectangle"` \| `"cloud"` | `"rectangle"` | Outline of the figure around the triples of a named graph. |
+| `graph_name_style` | [node style](#node-style-fields) | black outline, dark green fill, rounded | Style of the name of a named graph, on the border of its figure. |
+| `graph_name_shape` | `"rounded_rectangle"` \| `"rectangle"` \| `"hexagon"` \| `"ellipse"` \| `"barrel"` | `"rounded_rectangle"` | Shape of the name of a named graph. PlantUML always draws a square. |
 
 #### Short literals
 
@@ -307,6 +311,28 @@ reifier_shape = "ellipse"
 background_color = "#E97132"
 line_color = "black"
 line_thickness = 1
+```
+
+#### Named graphs
+
+rudof draws each named graph as a figure around its triples, with its name on the border. See [Draw a dataset](../guides/named-graphs.md#draw-a-dataset).
+
+The engines have some differences:
+
+- `plantuml` draws a square on the border, and writes the name of the graph next to it.
+- `graphviz` draws the name inside the figure, next to the border.
+- `d3`, `cytoscape` and `jointjs` draw the name on the top or the bottom border, near the nodes that its arrows join.
+
+A `"cloud"` outline needs the `plantuml` engine. The other engines draw a figure with rounded corners instead.
+
+```toml
+[rdf.visualization]
+named_graph_outline = "cloud"
+graph_name_shape = "hexagon"
+
+[rdf.visualization.named_graph_style]
+line_color = "blue"
+background_color = "white"
 ```
 
 #### Node-style fields

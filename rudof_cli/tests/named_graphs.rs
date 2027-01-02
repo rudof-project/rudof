@@ -90,4 +90,14 @@ mod tests {
         ]);
         assert!(warns(&output), "{}", String::from_utf8_lossy(&output.stderr));
     }
+
+    #[test]
+    fn a_diagram_has_a_figure_for_each_named_graph() {
+        let output = rudof(&["data", "-t", "trig", "courses.trig", "-r", "plantuml"]);
+        let text = stdout(&output);
+        assert_eq!(text.matches("<<named_graph>> as").count(), 2, "{text}");
+        assert_eq!(text.matches("<<graph_name>> as").count(), 2, "{text}");
+        assert!(text.contains("cs101") && text.contains("math201"), "{text}");
+        assert!(!warns(&output));
+    }
 }
