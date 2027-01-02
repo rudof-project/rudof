@@ -58,27 +58,53 @@ pub fn apply_blank_node_mode(triples: Vec<Triple>, mode: BlankNodeMode) -> Vec<T
         return triples;
     }
 
-    let mut relabeled: HashMap<BlankNode, BlankNode> = HashMap::new();
-    let mut relabel = |b: &BlankNode| -> BlankNode {
-        let next_id = relabeled.len();
-        relabeled
-            .entry(b.clone())
+    let mut labels = ShortLabels::default();
+    triples.into_iter().map(|t| labels.triple(t)).collect()
+}
+
+/// The short label of each blank node.
+#[derive(Default)]
+struct ShortLabels(HashMap<BlankNode, BlankNode>);
+
+impl ShortLabels {
+    fn node(&mut self, node: BlankNode) -> BlankNode {
+        let next_id = self.0.len();
+        self.0
+            .entry(node)
             .or_insert_with(|| BlankNode::new_unchecked(format!("b{next_id}")))
             .clone()
-    };
+    }
 
-    triples
-        .into_iter()
-        .map(|t| {
-            let subject = match t.subject {
-                NamedOrBlankNode::BlankNode(b) => NamedOrBlankNode::BlankNode(relabel(&b)),
-                other => other,
-            };
-            let object = match t.object {
-                Term::BlankNode(b) => Term::BlankNode(relabel(&b)),
-                other => other,
-            };
-            Triple::new(subject, t.predicate, object)
-        })
-        .collect()
+    fn triple(&mut self, triple: Triple) -> Triple {
+        let subject = match triple.subject {
+            NamedOrBlankNode::BlankNode(b) => self.node(b).into(),
+            other => other,
+        };
+        let object = match triple.object {
+            Term::BlankNode(b) => self.node(b).into(),
+            Term::Triple(t) => self.triple(*t).into(),
+            other => other,
+        };
+        Triple::new(subject, triple.predicate, object)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::rdf_core::{BuildRDF, RDFFormat};
+    use crate::rdf_impl::{OxigraphInMemory, ReaderMode};
+
+    #[test]
+    fn a_node_has_the_same_label_inside_triple_terms() {
+        let read = |data: &str| OxigraphInMemory::from_str(data, &RDFFormat::NTriples, None, &ReaderMode::Strict);
+        let graph = read(
+            "_:x <http://example.org/p> _:y .\n\
+             _:r <http://example.org/says> <<( _:x <http://example.org/p> <<( _:y <http://example.org/p> _:z )>> )>> .",
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        graph.serialize(&RDFFormat::NTriples, &mut out).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(read(&text).unwrap().is_isomorphic(&graph), "{text}");
+    }
 }

@@ -28,6 +28,10 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 - `rudof_iri`, `rudof_rdf`: WebAssembly builds use version 0.4 of `getrandom`, through `oxigraph` 0.5.14 and `oxrdf` 0.3.6.
 - `rudof_generate`, `rudof_cli`, `pyrudof`, `rudof_wasm`: the data generator uses version 0.10 of `rand`. A seed gives other values than before, for example other names and numbers. The same seed still gives the same data on each run.
 
+### Fixed
+
+- `rudof_rdf`: the output of RDF 1.2 data gives the same label to a blank node in all its places. Before, a blank node inside a triple term kept its old label, and the same node outside the triple term had a new one. So the output was a different graph.
+
 ## 0.3.57
 
 ### Added
