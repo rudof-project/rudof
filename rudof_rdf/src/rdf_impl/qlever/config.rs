@@ -4,10 +4,11 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 use super::decompressor::Compression;
+use super::index_builder::Fnv1a;
 
 /// Default upstream image
 const DEFAULT_IMAGE_NAME: &str = "adfreiburg/qlever";
-const DEFAULT_IMAGE_TAG: &str = "commit-a307781";
+const DEFAULT_IMAGE_TAG: &str = "0.7.0";
 
 /// Default internal container port. Matches the upstream `adfreiburg/qlever` image's documented default.
 const DEFAULT_CONTAINER_PORT: u16 = 7001;
@@ -41,7 +42,7 @@ pub struct QleverConfig {
     /// Docker image name. Default: `adfreiburg/qlever`.
     pub image_name: String,
 
-    /// Image tag. Default: `commit-a307781`.
+    /// Image tag. Default: `0.7.0`.
     pub image_tag: String,
 
     /// Where on the host the index lives. `None` means `<dirs::cache_dir()>/rudof/qlever/<hash>`.
@@ -287,8 +288,8 @@ impl QleverConfig {
         format!("{}:{}", self.image_name, self.image_tag)
     }
 
-    /// Resolve the index directory, falling back to a per-input cached path
-    /// under the platform cache dir.
+    /// Resolve the index directory, falling back to a cached path per input and image
+    /// under the platform cache dir: a QLever version can refuse the index of another one.
     pub fn resolve_index_dir(&self, fingerprint: &str) -> PathBuf {
         if let Some(p) = &self.index_dir {
             return p.clone();
@@ -300,7 +301,12 @@ impl QleverConfig {
                 None => std::env::temp_dir(),
             },
         };
-        base.join("rudof").join("qlever").join(fingerprint)
+        let mut hash = Fnv1a::new();
+        hash.write_bytes(fingerprint.as_bytes());
+        hash.write_bytes(self.image().as_bytes());
+        base.join("rudof")
+            .join("qlever")
+            .join(format!("{:016x}", hash.finish()))
     }
 }
 
@@ -372,5 +378,24 @@ impl NativeFormat {
             "nq" => Some(NativeFormat::NQuads),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A QLever version can refuse the index of another one.
+    #[test]
+    fn each_image_has_its_own_index_folder() {
+        let folder = |tag: &str| QleverConfig::default().with_image_tag(tag).resolve_index_dir("data");
+        assert_eq!(folder("0.7.0"), folder("0.7.0"));
+        assert_ne!(folder("0.7.0"), folder("commit-a307781"));
+    }
+
+    #[test]
+    fn the_index_folder_of_the_configuration_is_kept() {
+        let config = QleverConfig::default().with_index_dir("/data/index");
+        assert_eq!(config.resolve_index_dir("data"), PathBuf::from("/data/index"));
     }
 }

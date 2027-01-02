@@ -25,6 +25,8 @@ This ChangeLog follows the [Keep a ChangeLog guidelines](https://keepachangelog.
 
 ### Changed
 
+- `rudof_rdf`: the default version of the QLever Docker image is `0.7.0`. In this version, `GRAPH ?g` gives only the named graphs, as the SPARQL standard defines. Before, it also gave the default graph. rudof builds the indexes of its cache again, because QLever `0.7.0` refuses the old ones. If you set `index_dir` in `[rdf.qlever]`, delete that folder. To keep the old version, set `image_tag = "commit-a307781"` ([#1041](https://github.com/rudof-project/rudof/issues/1041)).
+- `rudof_rdf`: if the QLever server stops at startup, the error shows the output of QLever. Before, it showed only that a port was not available ([#1041](https://github.com/rudof-project/rudof/issues/1041)).
 - `rudof_rdf`: the triples of a named graph are not in the default graph. Before, rudof merged all the graphs of TriG, N-Quads and JSON-LD into one. Now a query without `GRAPH` or `FROM`, the validation with ShEx and SHACL, and the other commands read only the default graph. They show a warning if the data has named graphs, but a query does not. To query the named graphs as one graph, use `FROM` for each graph ([#1041](https://github.com/rudof-project/rudof/issues/1041)).
 - `rudof_rdf`: `quads` of `OxigraphInMemory` also gives the quads of the named graphs. `len`, `is_empty` and `triples` are about the default graph ([#1041](https://github.com/rudof-project/rudof/issues/1041)).
 - `rudof_lib`: `DataStats::Rdf` has the new field `named_graphs` ([#1041](https://github.com/rudof-project/rudof/issues/1041)).

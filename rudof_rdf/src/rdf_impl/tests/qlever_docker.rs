@@ -215,8 +215,7 @@ async fn named_graphs_of_trig() {
 
     for (query, expected) in [
         ("SELECT ?o { GRAPH :g { ?s ?p ?o } }", vec!["c"]),
-        // This version of QLever also gives the default graph here. The standard and the later versions do not
-        ("SELECT ?o { GRAPH ?g { ?s ?p ?o } } ORDER BY ?o", vec!["b", "c", "d"]),
+        ("SELECT ?o { GRAPH ?g { ?s ?p ?o } } ORDER BY ?o", vec!["c", "d"]),
         ("SELECT ?o FROM :g { ?s ?p ?o }", vec!["c"]),
         ("SELECT ?o FROM NAMED :h { GRAPH ?g { ?s ?p ?o } }", vec!["d"]),
         ("SELECT ?o { ?s ?p ?o } ORDER BY ?o", vec!["b", "c", "d"]),
@@ -232,4 +231,26 @@ async fn named_graphs_of_trig() {
         let expected: Vec<_> = expected.iter().map(|o| format!("<http://example.org/{o}>")).collect();
         assert_eq!(values, expected, "{query}");
     }
+}
+
+/// The server stops if it cannot read the index, for example the index of another version.
+#[tokio::test]
+async fn a_server_that_stops_shows_its_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ttl_path = tmp.path().join("data.ttl");
+    std::fs::write(&ttl_path, "<http://example.org/a> <http://example.org/p> 1 .\n").unwrap();
+    let index_dir = tmp.path().join("idx");
+    std::fs::create_dir_all(&index_dir).unwrap();
+    std::fs::write(index_dir.join("default.meta-data.json"), "{}").unwrap();
+
+    let config = QleverConfig::default().with_index_dir(&index_dir);
+    let error = QleverGraphContainer::from_path(&ttl_path, config)
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("rebuild your index"), "{error}");
+    assert!(
+        error.contains(&format!("delete the index in {}", index_dir.display())),
+        "{error}"
+    );
 }

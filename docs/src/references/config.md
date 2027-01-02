@@ -348,7 +348,7 @@ This section applies only to RDF data in a [QLever](https://github.com/ad-freibu
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `image_name` | string | `"adfreiburg/qlever"` | Docker image to run. |
-| `image_tag` | string | `"commit-a307781"` | Docker image tag. |
+| `image_tag` | string | `"0.7.0"` | Docker image tag. |
 | `index_dir` | path, optional | `<cache dir>/rudof/qlever/<hash>` | The host folder for the QLever index. The `--qlever-index-dir <DIR>` option sets it for one run and has priority over this key. If unset, rudof logs the folder at startup, so that you can reuse it later or copy it to another machine. If the folder already has a complete index, rudof does not build it again. |
 | `index_name` | string | `"default"` | Index base name (QLever's `-i`). |
 | `auto_delete_if_created` | boolean | `false` | Delete the index directory when the container is dropped, if this run created it. |

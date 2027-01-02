@@ -21,7 +21,9 @@ The backends `memory`, `endpoint` and `qlever` can query [named graphs](./named-
 |---|---|---|
 | `memory` | `GRAPH`, `FROM` and `FROM NAMED` work. | Only the triples outside the named graphs. |
 | `endpoint` | rudof sends the query without changes. The result depends on the endpoint. | The endpoint selects it. |
-| `qlever` | `GRAPH`, `FROM` and `FROM NAMED` work. `GRAPH ?g` also gives the triples outside the named graphs, which is different from the SPARQL standard. | The triples of all the graphs. |
+| `qlever` | `GRAPH`, `FROM` and `FROM NAMED` work. | The triples of all the graphs. |
+
+The SPARQL standard lets a service select its default graph, so the two behaviours are correct. To get the same results in `memory` and `qlever`, use `FROM` or `GRAPH` in the query.
 
 ## The `memory` backend (default)
 
@@ -122,7 +124,7 @@ The `qlever` backend loads the data into a local QLever Docker container. QLever
 
 A QLever run has two phases. It builds the index once, and serves it on each run.
 
-1. rudof selects the index folder: `[rdf.qlever].index_dir` from the configuration, or a folder in the platform cache (typically `~/.cache/rudof/qlever/<fingerprint>/`). The fingerprint comes from the path, format, graph IRI and compression of each input, so different inputs use different folders.
+1. rudof selects the index folder: `[rdf.qlever].index_dir` from the configuration, or a folder in the platform cache (typically `~/.cache/rudof/qlever/<fingerprint>/`). The fingerprint comes from the Docker image, and from the path, format, graph IRI and compression of each input. So different inputs and different versions of QLever use different folders.
 2. If the index already exists, rudof skips the build.
 3. rudof connects to Docker and pulls the `adfreiburg/qlever` image if necessary (about 1 GB on the first run).
 4. A one-shot container builds the index:
@@ -142,7 +144,7 @@ When you pass a compressed file, `rudof`:
 
 1. Probes `$PATH` for a decompressor for that family (preferring parallel implementations).
 2. Spawns it on the host with the compressed file as input.
-3. Pipes its stdout straight into the QLever container's stdin, where `IndexBuilderMain` reads it via `-f -`.
+3. Pipes its stdout straight into the QLever container's stdin, where `qlever-index` reads it via `-f -`.
 
 The decompressed data never goes to disk. The decompressor runs on the CPU cores of the host, not of the container. So multi-threaded tools such as `lbzip2` and `pigz` use the full machine.
 
@@ -181,9 +183,9 @@ QLever-specific settings live in a `[rdf.qlever]` section of the TOML config fil
 
 ```toml
 [rdf.qlever]
-# Docker image. Defaults: adfreiburg/qlever : commit-a307781.
+# Docker image. Defaults: adfreiburg/qlever : 0.7.0.
 image_name = "adfreiburg/qlever"
-image_tag  = "commit-a307781"
+image_tag  = "0.7.0"
 
 # Where on the host the index lives. If unset, defaults to <XDG_CACHE_HOME>/rudof/qlever/<input-fingerprint>.
 # index_dir = "/var/lib/rudof/qlever"
@@ -200,7 +202,7 @@ auto_delete_if_created = false
 # Container-side port the QLever server binds to.
 container_port = 7001
 
-# QLever server flags (see IndexBuilderMain -h / ServerMain -h).
+# QLever server flags (see qlever-server -h).
 memory_max_size           = "5G"  # -m
 cache_max_size            = "2G"  # -c
 cache_max_size_single_entry = "1G" # -e
@@ -227,6 +229,10 @@ All `[rdf.qlever]` fields are optional (an empty `[rdf.qlever]` section is enoug
 
 > [!NOTE]
 > rudof reads the `[rdf.qlever]` section only if it is built with the `qlever` feature.
+
+### Changing the QLever version
+
+A QLever server can refuse an index that another version built. Then rudof shows the message of QLever and the folder of the index. If you set `index_dir` and you change the version of QLever, delete the folder of the index. Then rudof builds the index again. Without `index_dir`, rudof uses a new folder for each version, and you can delete the old folders in `~/.cache/rudof/qlever/`.
 
 ### Limitations
 

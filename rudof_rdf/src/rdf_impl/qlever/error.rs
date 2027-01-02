@@ -35,6 +35,12 @@ pub enum QleverError {
     #[error("QLever server at {endpoint} did not respond within {timeout_secs}s")]
     ServerStartupTimeout { endpoint: String, timeout_secs: u64 },
 
+    /// The server stopped at startup, for example because another QLever version built the index.
+    #[error(
+        "the QLever server stopped at startup:\n{logs}\n\nIf another version of QLever built the index, delete the index in {path} and rudof builds it again"
+    )]
+    ServerStopped { path: PathBuf, logs: String },
+
     /// The on-disk index directory could not be created / accessed.
     #[error("I/O error on index dir {path}: {error}")]
     IndexDirIo {

@@ -120,6 +120,14 @@ impl QleverServer {
         let container = request.start().await?;
         let runtime = tokio::runtime::Handle::current();
 
+        if !container.is_running().await? {
+            let logs = [container.stdout_to_vec().await?, container.stderr_to_vec().await?].concat();
+            return Err(QleverError::ServerStopped {
+                path: handle.path().to_path_buf(),
+                logs: String::from_utf8_lossy(&logs).trim().to_owned(),
+            });
+        }
+
         let mapped = container.get_host_port_ipv4(ContainerPort::Tcp(container_port)).await?;
         let endpoint_url = format!("http://127.0.0.1:{mapped}/");
 
